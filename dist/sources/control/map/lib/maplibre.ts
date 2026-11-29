@@ -1,3 +1,5 @@
+import type { IMarkerContent } from './marker';
+
 /** 地理坐标。 */
 export interface IPoint {
     'lat': number;
@@ -30,7 +32,8 @@ export interface IMapLibreOptions {
     'center': IPoint;
     'zoom': number;
     'zoomControl': boolean;
-    'markerImage': string;
+    'createMarkerContent': (title?: string) => IMarkerContent;
+    'defaultStrokeColor': string;
     'urlCn'?: string;
     /** OpenFreeMap 兼容镜像的主机名及可选端口；空值使用 tiles.openfreemap.org。 */
     'hostIntl'?: string;

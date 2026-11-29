@@ -76,25 +76,27 @@ Google 地图 ID。默认为空，使用 `DEMO_MAP_ID` 供开发测试；生产�
 
 `Record<string, IMarker>`
 
-双向绑定，标记点集合。
+双向绑定，标记点集合。`title` 显示在图标上方。
+
+每个标记可通过 `icon` 指定图片。Google Maps 和天地图都支持应用包路径（如 `/package/res/truck.svg` 或相对于当前窗体目录的路径）、HTTP/HTTPS、Data URL 和 Blob URL。图标按比例显示在 36 × 36 像素内，底部居中对准坐标。省略、清空或加载失败时使用控件的默认图钉。修改 `icon` 时原位更新标记。
 
 #### lines
 
 `Record<string, ILine>`
 
-双向绑定，折线集合。编辑时至少保留两个节点。
+双向绑定，折线集合。两种地图在未指定 `strokeColor` 时使用 `#3388ff`。编辑时至少保留两个节点。
 
 #### polygons
 
 `Record<string, IPolygon>`
 
-双向绑定，多边形集合。编辑时至少保留三个节点。
+双向绑定，多边形集合。两种地图在未指定 `strokeColor` 时使用 `#3388ff` 描边。编辑时至少保留三个节点。
 
 #### overlays
 
 `Record<string, IOverlay>`
 
-自定义覆盖物集合。
+自定义覆盖物集合。两种地图使用相同的默认字体和行高，可通过 `css` 覆盖。
 
 修改底图地址、海外主机、版权或 CSS 参数会重新加载地图。
 

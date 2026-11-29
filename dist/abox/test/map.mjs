@@ -6,9 +6,13 @@ import { inflateSync } from 'node:zlib';
 import { JSDOM } from 'jsdom';
 import ts from 'typescript';
 import JSZip from 'jszip';
-import { reactive } from 'vue';
+import { nextTick, reactive, watch } from 'vue';
+import { clone, urlResolve } from '../tool.js';
 
 const source = await readFile(new URL('../../sources/control/map/abox/maplibre.ts', import.meta.url), 'utf8');
+const markerSource = await readFile(new URL('../../sources/control/map/lib/marker.ts', import.meta.url), 'utf8');
+const markerExports = {};
+vm.runInNewContext(ts.transpileModule(markerSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: markerExports });
 const exports = {};
 const requests = [];
 const styleFixture = { glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sprite: 'https://tiles.openfreemap.org/sprites/ofm', sources: { openmaptiles: { url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'background', type: 'background' }, { id: 'country', type: 'symbol', source: 'openmaptiles', maxzoom: 9 }, { id: 'road', type: 'line', source: 'openmaptiles' }] };
@@ -16,6 +20,7 @@ const tileFixture = { tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.
 const context = { exports, structuredClone, URL, AbortController, atob, fetch: async url => { requests.push(url); return { ok: true, json: async () => String(url).includes('styles/liberty') ? structuredClone(styleFixture) : structuredClone(tileFixture), arrayBuffer: async () => new ArrayBuffer(1) }; } };
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, context);
 const { MapLibreAdapter } = exports;
+const controlDependencies = { MapLibreAdapter, ...markerExports };
 const dom = new JSDOM('<!doctype html><div id="map"></div>');
 
 class Evented {
@@ -61,7 +66,9 @@ const lib = { Map: FakeMap, Marker: FakeMarker, NavigationControl: class {}, Att
 function create(overrides = {}) {
     FakeMarker.instances = [];
     const events = [], paths = [], markers = [], menus = [];
-    const adapter = new MapLibreAdapter({ lib, container: dom.window.document.querySelector('#map'), key: 'test key', center: { lat: 31, lng: 121 }, zoom: 10, zoomControl: false, markerImage: 'marker.svg', inChina: p => p.lng > 70 && p.lng < 140 && p.lat > 10 && p.lat < 60, emit: (...args) => events.push(args), pathChange: (...args) => paths.push(args), markerChange: (...args) => markers.push(args), nodeMenu: (...args) => menus.push(args), ...overrides });
+    const container = overrides.container ?? dom.window.document.querySelector('#map');
+    const createMarkerContent = title => markerExports.createMarkerContent(container.ownerDocument, 'marker.svg', title, icon => icon);
+    const adapter = new MapLibreAdapter({ lib, container, key: 'test key', center: { lat: 31, lng: 121 }, zoom: 10, zoomControl: false, createMarkerContent, defaultStrokeColor: '#3388ff', inChina: p => p.lng > 70 && p.lng < 140 && p.lat > 10 && p.lat < 60, emit: (...args) => events.push(args), pathChange: (...args) => paths.push(args), markerChange: (...args) => markers.push(args), nodeMenu: (...args) => menus.push(args), ...overrides });
     return { adapter, map: adapter.map, events, paths, markers, menus };
 }
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -74,7 +81,7 @@ test('control dispatches updates to each engine and removes only its matching Go
     const controlExports = {};
     vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
         exports: controlExports,
-        require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : { MapLibreAdapter }
+        require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
     });
     const control = new controlExports.default();
     const methods = [['updateOverlays', 'overlays'], ['updateLines', 'lines'], ['updatePolygons', 'polygons']];
@@ -104,22 +111,39 @@ test('control dispatches updates to each engine and removes only its matching Go
     control.removeNode();
 });
 
-test('Google AdvancedMarker syncs positions and events and detaches on removal and teardown', async () => {
+test('Google AdvancedMarker displays and updates its title, syncs events, and detaches on teardown', async () => {
     const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const controlExports = {};
     vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : { MapLibreAdapter }
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
     });
     class AdvancedMarker extends dom.window.EventTarget {
-        constructor(options) { super(); Object.assign(this, options); }
+        constructor(options) { super(); this.ownerDocument = dom.window.document; this.children = []; Object.assign(this, options); }
+        append(child) { this.children.push(child); }
     }
     const control = new controlExports.default(), emitted = [];
     control.emit = (...args) => emitted.push(args);
+    control.access.markerImg = 'data:image/svg+xml;base64,PHN2Zy8+';
     control.access.markerLib = { AdvancedMarkerElement: AdvancedMarker };
     control.access.map = {};
     control.props.markers = { a: { lat: 1, lng: 2, title: 'A', drag: true } };
     control.updateMarkers();
     const obj = control.access.markers.a.obj;
+    const content = obj.children[0];
+    const label = content.firstElementChild;
+    const icon = content.lastElementChild;
+    assert.equal(label.className, 'cg-map-marker-title');
+    assert.equal(label.textContent, 'A');
+    assert.equal(icon.src, control.access.markerImg);
+    assert.equal(icon.width, 36);
+    assert.equal(icon.height, 36);
+    control.props.markers.a.icon = 'https://example.test/marker.png';
+    control.updateMarkers();
+    assert.equal(icon.src, control.props.markers.a.icon);
+    icon.dispatchEvent(new dom.window.Event('error'));
+    assert.equal(icon.src, control.access.markerImg);
+    delete control.props.markers.a.icon;
+    control.updateMarkers();
     assert.equal(obj.gmpClickable, true); assert.equal(obj.gmpDraggable, true); assert.equal(obj.title, 'A');
     obj.dispatchEvent(new dom.window.Event('gmp-click'));
     obj.position = { lat: 3, lng: 4 }; obj.dispatchEvent(new dom.window.Event('gmp-drag'));
@@ -130,7 +154,11 @@ test('Google AdvancedMarker syncs positions and events and detaches on removal a
     control.props.markers.a = { lat: 8, lng: 9, title: 'B', drag: false };
     control.updateMarkers();
     assert.deepEqual(plain(obj.position), point(8, 9)); assert.equal(obj.title, 'B'); assert.equal(obj.gmpDraggable, false);
+    assert.equal(label.textContent, 'B');
     assert.deepEqual(emitted.slice(-2).map(e => e[0]), ['update:markers', 'markerUpdate']);
+    delete control.props.markers.a.title;
+    control.updateMarkers();
+    assert.equal(label.textContent, ''); assert.equal(obj.title, '');
     const afterUpdate = emitted.length; control.updateMarkers(); assert.equal(emitted.length, afterUpdate);
     const stale = control.access.markers.a.listeners[0].callback;
     control.props.markers = {}; control.updateMarkers();
@@ -145,22 +173,69 @@ test('Google AdvancedMarker syncs positions and events and detaches on removal a
     control.onUnmounted(); assert.equal(disposedMarker.map, null);
 });
 
-test('Google loads both libraries and passes the Map ID', async () => {
+test('marker package icons share reads, support relative paths, and ignore stale results', async () => {
+    const source = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const exports = {};
+    const reads = [];
+    let finishRead;
+    vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports, require: name => name === 'clickgo' ? {
+            control: { AbstractControl: class {} },
+            tool: { urlResolve, blob2DataUrl: async () => 'data:image/svg+xml;base64,PHN2Zy8+' },
+            fs: { getContent: (_, path) => {
+                reads.push(path);
+                return path.endsWith('/missing.svg') ? Promise.resolve(null) : new Promise(resolve => { finishRead = resolve; });
+            } }
+        } : controlDependencies
+    });
+    const control = new exports.default();
+    control.path = '/form/control/map';
+    const createMarker = () => markerExports.createMarkerContent(dom.window.document, 'default.svg', undefined, icon => control._resolveMarkerIcon(icon));
+    const first = createMarker(), second = createMarker();
+    const firstImage = first.element.querySelector('img'), secondImage = second.element.querySelector('img');
+    first.setIcon('/package/res/truck.svg');
+    second.setIcon('../../../res/truck.svg');
+    assert.deepEqual(reads, ['/package/res/truck.svg']);
+    assert.equal(firstImage.getAttribute('src'), 'default.svg');
+    first.setIcon('blob:https://example.test/icon');
+    finishRead(new Blob());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(firstImage.getAttribute('src'), 'blob:https://example.test/icon');
+    assert.equal(secondImage.getAttribute('src'), 'data:image/svg+xml;base64,PHN2Zy8+');
+    first.setIcon('/package/res/missing.svg');
+    second.setIcon('   ');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(reads, ['/package/res/truck.svg', '/package/res/missing.svg']);
+    assert.equal(firstImage.getAttribute('src'), 'default.svg');
+    assert.equal(secondImage.getAttribute('src'), 'default.svg');
+});
+
+test('Google loads both libraries, passes the Map ID, and uses ClickGo overlay typography', async () => {
     const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const controlExports = {};
     class AbstractControl { propNumber(key) { return Number(this.props[key]); } propBoolean(key) { return !!this.props[key]; } emit() {} }
     vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl } } : { MapLibreAdapter }
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl } } : controlDependencies
     });
     for (const [mapId, expected] of [['', 'DEMO_MAP_ID'], ['production-map-id', 'production-map-id']]) {
-        const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+        const frame = new JSDOM('<!doctype html><html><head></head><body><div id="pane" style="font:10px Arial"></div></body></html>');
         const calls = [], maps = [];
         class GoogleMap { constructor(el, options) { maps.push(options); } addListener() {} }
-        frame.window.google = { maps: { importLibrary: async name => { calls.push(name); return name === 'marker' ? { AdvancedMarkerElement: class {} } : {}; }, Map: GoogleMap, OverlayView: class {} } };
+        class OverlayView {
+            setMap() { this.onAdd(); }
+            getPanes() { return { overlayMouseTarget: frame.window.document.querySelector('#pane') }; }
+            addListener() {}
+        }
+        frame.window.google = { maps: { importLibrary: async name => { calls.push(name); return name === 'marker' ? { AdvancedMarkerElement: class {} } : {}; }, Map: GoogleMap, OverlayView, LatLng: class {} } };
         const control = new controlExports.default(); control.props.mapId = mapId;
+        control.props.overlays = { a: { lat: 1, lng: 2, html: '<span>Label</span>' } };
         control.iframeLoad({ currentTarget: { contentWindow: frame.window } });
         await new Promise(resolve => setTimeout(resolve, 0));
         assert.deepEqual(calls, ['maps', 'marker']); assert.equal(maps[0].mapId, expected);
+        const overlay = frame.window.document.querySelector('#pane > .cg-map-overlay');
+        assert.equal(overlay.textContent, 'Label');
+        const style = frame.window.getComputedStyle(overlay);
+        assert.equal(style.fontSize, '12px'); assert.equal(style.lineHeight, '1');
         frame.window.close();
     }
 });
@@ -170,7 +245,7 @@ test('Google map ID changes reload only Google maps', async () => {
     const exports = {}, watchers = new Map();
     class AbstractControl { watch(name, fn) { watchers.set(name, fn); } }
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports, require: name => name === 'clickgo' ? { control: { AbstractControl }, tool: { blob2DataUrl: async () => 'image' } } : { MapLibreAdapter }
+        exports, require: name => name === 'clickgo' ? { control: { AbstractControl }, tool: { blob2DataUrl: async () => 'image' } } : controlDependencies
     });
     const control = new exports.default(); control.packageFiles = { '/res/marker.svg': new Blob() };
     let reloads = 0; control.load = () => { ++reloads; };
@@ -179,27 +254,90 @@ test('Google map ID changes reload only Google maps', async () => {
     control.props.factory = 'tianditu'; watchers.get('mapId')(); assert.equal(reloads, 2);
 });
 
-test('zoom binding echoes leave animated zoom alone and external zoom still applies', async () => {
+test('two bound maps follow fractional wheel zoom without sending camera updates back to the source', async () => {
     const source = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
-    const exports = {}, watchers = new Map();
-    class AbstractControl { watch(name, fn) { watchers.set(name, fn); } propNumber(key) { return Number(this.props[key]); } }
+    const exports = {};
+    class AbstractControl {
+        watch(name, fn) { watch(() => this.props[name], fn); }
+        propNumber(key) { return Number(this.props[key]); }
+        propBoolean(key) { return !!this.props[key]; }
+    }
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports, require: name => name === 'clickgo' ? { control: { AbstractControl }, tool: { blob2DataUrl: async () => 'image' } } : { MapLibreAdapter }
+        exports, require: name => name === 'clickgo' ? { control: { AbstractControl }, tool: { blob2DataUrl: async () => 'image' }, getCdn: () => 'https://cdn.jsdelivr.net' } : controlDependencies
     });
-    const control = new exports.default(); control.packageFiles = { '/res/marker.svg': new Blob() };
-    await control.onMounted();
-    for (const factory of ['tianditu', 'google']) {
-        const commands = [];
+    const camera = reactive({ lat: 31, lng: 121, zoom: 10 });
+    const panes = {};
+    for (const factory of ['google', 'tianditu']) {
+        const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+        const control = new exports.default();
         control.props.factory = factory;
-        control.access.map = { setZoom: value => commands.push(value) };
-        for (const frame of [10.02, 10.6, 11, 10.8, 10]) {
-            control.zoomData = frame;
-            control.props.zoom = frame;
-            watchers.get('zoom')();
+        Object.defineProperties(control.props, Object.fromEntries(Object.keys(camera).map(key => [key, { get: () => camera[key] }])));
+        control.packageFiles = { '/res/marker.svg': new Blob() };
+        control.emit = (event, value) => { if (event.startsWith('update:')) camera[event.slice(7)] = value; };
+        await control.onMounted();
+        panes[factory] = { control, frame };
+    }
+    const calls = { google: [], tianditu: [] };
+    const recordOptions = options => Object.fromEntries(Object.entries(options).map(([k, v]) => [k, v && typeof v === 'object' ? plain(v) : v]));
+    class GoogleMap extends Evented {
+        constructor(el, { center, zoom }) { super(); this.center = center; this.zoom = zoom; }
+        addListener(event, callback) { this.on(event, callback); }
+        getZoom() { return this.zoom; }
+        getCenter() { return { lat: () => this.center.lat, lng: () => this.center.lng }; }
+        cameraChanged({ center, zoom }) {
+            if (center) { this.center = center; this.fire('center_changed'); }
+            if (zoom !== undefined) { this.zoom = zoom; this.fire('zoom_changed'); }
         }
-        assert.deepEqual(commands, []);
-        control.props.zoom = 12.5; watchers.get('zoom')();
-        assert.deepEqual(commands, [factory === 'tianditu' ? 11.5 : 12.5]);
+        moveCamera(options) {
+            calls.google.push(recordOptions(options));
+            // SDKs can represent incoming camera values at different precision.
+            const round = value => Number(value.toFixed(6));
+            const center = options.center && point(round(options.center.lat), round(options.center.lng));
+            const zoom = options.zoom === undefined ? undefined : round(options.zoom);
+            this.cameraChanged({ center, zoom });
+            queueMicrotask(() => { this.fire('center_changed'); this.fire('zoom_changed'); });
+        }
+        setCenter(center) { this.moveCamera({ center }); }
+        setZoom(zoom) { this.moveCamera({ zoom }); }
+    }
+    class TiandituMap extends FakeMap {
+        cameraChanged({ center, zoom }) {
+            if (center) this.center = point(center[1], center[0]);
+            if (zoom !== undefined) this.options.zoom = zoom;
+            if (zoom !== undefined) this.fire('zoom');
+            this.fire('move');
+        }
+        jumpTo(options) { calls.tianditu.push(recordOptions(options)); this.cameraChanged(options); }
+        setCenter(center) { this.jumpTo({ center }); }
+        setZoom(zoom) { this.jumpTo({ zoom }); }
+    }
+    const { control: google, frame: googleFrame } = panes.google;
+    const { control: tianditu, frame: tiandituFrame } = panes.tianditu;
+    googleFrame.window.google = { maps: { importLibrary: async () => ({}), Map: GoogleMap, OverlayView: class {} } };
+    google.iframeLoad({ currentTarget: { contentWindow: googleFrame.window } });
+    tianditu.iframeLoad({ currentTarget: { contentWindow: tiandituFrame.window } });
+    tiandituFrame.window.initMapLibre({ ...lib, Map: TiandituMap });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    for (const zoom of [10.123456789, 10.5, 10.75, 11]) {
+        const center = point(31.123456789, 121.234567891);
+        tianditu.access.map.cameraChanged({ center: [center.lng, center.lat], zoom: zoom - 1 });
+        await nextTick();
+        assert.deepEqual(plain(camera), { ...center, zoom });
+    }
+    assert.deepEqual(calls.tianditu, [], 'the follower must not interrupt wheel zoom at the source');
+    assert.equal(calls.google.length, 4);
+    assert.deepEqual(calls.google[0], { center: point(31.123456789, 121.234567891), zoom: 10.123456789 });
+    google.access.map.cameraChanged({ center: point(31.2, 121.4), zoom: 11.5 });
+    await nextTick();
+    assert.deepEqual(calls.tianditu, [{ center: [121.4, 31.2], zoom: 10.5 }]);
+    assert.equal(calls.google.length, 4);
+    camera.zoom = 12.5;
+    await nextTick();
+    assert.deepEqual(calls.google.at(-1), { zoom: 12.5 });
+    assert.deepEqual(calls.tianditu.at(-1), { zoom: 11.5 });
+    for (const { control, frame } of Object.values(panes)) {
+        control.onUnmounted();
+        frame.window.close();
     }
 });
 
@@ -208,7 +346,7 @@ test('obsolete Google iframe cannot initialize after library imports resolve', a
     const exports = {}, pending = [];
     class AbstractControl { propNumber(key) { return Number(this.props[key]); } propBoolean(key) { return !!this.props[key]; } emit() {} }
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports, require: name => name === 'clickgo' ? { control: { AbstractControl } } : { MapLibreAdapter }
+        exports, require: name => name === 'clickgo' ? { control: { AbstractControl } } : controlDependencies
     });
     const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
     let created = 0;
@@ -223,7 +361,7 @@ test('reload and unmount release maps, SDK references and all Google objects', a
     const source = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const exports = {};
     vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : { MapLibreAdapter }
+        exports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
     });
     for (const action of ['load', 'onUnmounted']) {
         const control = new exports.default(), removed = [];
@@ -254,7 +392,7 @@ test('Google polygon updates emit polygon events and detach replaced paths', asy
     const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const controlExports = {};
     vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : { MapLibreAdapter }
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
     });
     const control = new controlExports.default();
     const emitted = []; control.emit = (...args) => emitted.push(args);
@@ -268,6 +406,79 @@ test('Google polygon updates emit polygon events and detach replaced paths', asy
     control.props.polygons = {};
     control.updatePolygons();
     assert.equal(callbacks.size, 0);
+});
+
+test('both engines apply the default stroke, preserve explicit colors, and restore the default', async () => {
+    const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const controlExports = {};
+    vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
+    });
+    class Shape {
+        constructor(options) { this.options = options; }
+        getPath() { return { addListener: () => ({ remove() {} }) }; }
+        addListener() {}
+        setOptions(options) { Object.assign(this.options, options); }
+    }
+    const google = new controlExports.default();
+    google.access.lib = { Polyline: Shape, Polygon: Shape };
+    const tianditu = create();
+    for (const [kind, prop, update] of [['line', 'lines', 'updateLines'], ['polygon', 'polygons', 'updatePolygons']]) {
+        const path = [point(31, 121), point(32, 122), point(31, 122)];
+        const items = { a: { path }, b: { path, strokeColor: '#008000' } };
+        google.props[prop] = items;
+        for (const strokeColor of [undefined, '', '#ff0000', undefined]) {
+            items.a.strokeColor = strokeColor;
+            google[update]();
+            tianditu.adapter.syncShapes(kind, items);
+            for (const [key, item] of Object.entries(items)) {
+                const expected = item.strokeColor || '#3388ff';
+                assert.equal(google.access[prop][key].obj.options.strokeColor, expected);
+                const { id } = tianditu.adapter.shapes.get(`${kind}:${key}`);
+                assert.equal(tianditu.map.getLayer(id).paint['line-color'], expected);
+            }
+        }
+    }
+    tianditu.adapter.destroy();
+});
+
+test('dragging a Google line or polygon synchronizes its path to Tianditu without vertex events', async () => {
+    const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const controlExports = {};
+    vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl: class {} } } : controlDependencies
+    });
+    class Shape extends Evented {
+        constructor({ path }) { super(); this.path = { addListener: () => ({ remove() {} }) }; this.move(path); }
+        addListener(event, callback) { this.on(event, callback); }
+        getPath() { return this.path; }
+        move(path) { this.path.getArray = () => path.map(point => ({ toJSON: () => point })); }
+    }
+    for (const [kind, prop, update] of [['line', 'lines', 'updateLines'], ['polygon', 'polygons', 'updatePolygons']]) {
+        const google = new controlExports.default();
+        // ClickGo builds each Vue instance from cloned control state.
+        Object.assign(google, clone({ ...google }));
+        const tianditu = create();
+        const events = [];
+        google.emit = (event, ...args) => {
+            events.push(event);
+            if (event === `update:${prop}`) tianditu.adapter.syncShapes(kind, args[0]);
+        };
+        google.access.lib = { Polyline: Shape, Polygon: Shape };
+        const initial = kind === 'line' ? [point(31, 121), point(32, 122)] : [point(31, 121), point(32, 122), point(31, 122)];
+        const moved = kind === 'line' ? [point(31.5, 121.5), point(32.5, 122.5)] : [point(31.5, 121.5), point(32.5, 122.5), point(31.5, 122.5)];
+        google.props[prop] = { a: { path: initial, drag: true } };
+        google[update]();
+        const shape = google.access[prop].a.obj;
+        shape.move(moved);
+        shape.fire('drag');
+        shape.fire('dragend');
+        assert.deepEqual(plain(google.props[prop].a.path), moved);
+        const [entry] = tianditu.adapter.shapes.values();
+        assert.deepEqual(plain(entry.shape.path), moved);
+        assert.deepEqual(events, [`update:${prop}`, `${kind}Update`, `${kind}Drag`, `${kind}Dragend`]);
+        tianditu.adapter.destroy();
+    }
 });
 
 test('iframe imports the v6 ESM entry and initializes from its module namespace', async () => {
@@ -285,7 +496,7 @@ test('iframe imports the v6 ESM entry and initializes from its module namespace'
     }
     vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
         exports: controlExports,
-        require: name => name === 'clickgo' ? { control: { AbstractControl }, getCdn: () => 'https://cdn.jsdelivr.net' } : { MapLibreAdapter: Adapter }
+        require: name => name === 'clickgo' ? { control: { AbstractControl }, getCdn: () => 'https://cdn.jsdelivr.net' } : { ...controlDependencies, MapLibreAdapter: Adapter }
     });
     const control = new controlExports.default();
     control.props.factory = 'tianditu';
@@ -299,6 +510,7 @@ test('iframe imports the v6 ESM entry and initializes from its module namespace'
     const module = { Map: class {} };
     frame.window.initMapLibre(module);
     assert.equal(initialized[0].lib, module);
+    assert.equal(initialized[0].defaultStrokeColor, '#3388ff');
     assert.equal(control.access.lib, module);
     control.access.iwindow = undefined;
     frame.window.initMapLibre(module);
@@ -386,13 +598,23 @@ test('markers and overlays synchronize, emit events and release replaced entries
     m.adapter.syncOverlays({ b: { lat: 3, lng: 4, html: '<b>hello</b>' } });
     const [marker, overlay] = FakeMarker.instances;
     assert.deepEqual(plain(marker.position), { lng: 2, lat: 1 });
-    assert.equal(marker.options.element.textContent, 'A');
+    const label = marker.options.element.firstElementChild;
+    const icon = marker.options.element.querySelector('img');
+    assert.equal(label.className, 'cg-map-marker-title');
+    assert.equal(label.textContent, 'A');
+    assert.equal(icon.getAttribute('src'), 'marker.svg');
+    assert.equal(overlay.options.element.className, 'cg-map-overlay');
     assert.equal(overlay.options.element.textContent, 'hello');
     marker.options.element.click(); overlay.options.element.click();
     marker.setLngLat([9, 8]); marker.fire('drag'); marker.fire('dragend');
     assert.deepEqual(plain(m.markers), [['a', { lat: 8, lng: 9 }]]);
     assert.deepEqual(plain(m.events), [['markerClick', 'a'], ['overlayClick', 'b'], ['markerDrag', 'a'], ['markerDragend', 'a']]);
+    m.adapter.syncMarkers({ a: { lat: 8, lng: 9, title: 'B', icon: 'custom.svg' } });
+    assert.equal(label.textContent, 'B');
+    assert.equal(icon.getAttribute('src'), 'custom.svg');
     m.adapter.syncMarkers({ a: { lat: 5, lng: 6 } });
+    assert.equal(label.textContent, '');
+    assert.equal(icon.getAttribute('src'), 'marker.svg');
     m.adapter.syncMarkers({ a: { lat: 5, lng: 6 } });
     assert.deepEqual(plain(m.markers), [['a', { lat: 8, lng: 9 }], ['a', { lat: 5, lng: 6 }]]);
     m.adapter.syncOverlays({});

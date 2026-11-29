@@ -272,11 +272,6 @@ export class MapLibreAdapter {
             this.control = undefined;
         }
     }
-    setMarkerImage(image) {
-        this.options.markerImage = image;
-        this.markers.forEach(entry => { const img = entry.element.querySelector('img'); if (img)
-            img.src = image; });
-    }
     syncMarkers(items) {
         for (const [key, entry] of this.markers) {
             if (!(key in items)) {
@@ -288,17 +283,10 @@ export class MapLibreAdapter {
             const item = items[key];
             let entry = this.markers.get(key);
             if (!entry) {
-                const doc = this.options.container.ownerDocument;
-                const element = doc.createElement('div');
-                const label = doc.createElement('div');
-                const img = doc.createElement('img');
-                Object.assign(element.style, { display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer' });
-                Object.assign(label.style, { whiteSpace: 'nowrap', color: '#222', textShadow: '0 0 3px white, 0 0 3px white' });
-                Object.assign(img.style, { width: '36px', height: '36px' });
-                img.src = this.options.markerImage;
-                element.append(label, img);
+                const { element, label, setIcon } = this.options.createMarkerContent(item.title);
+                setIcon(item.icon);
                 const marker = new this.options.lib.Marker({ element, anchor: 'bottom', draggable: !!item.drag }).setLngLat([item.lng, item.lat]).addTo(this.map);
-                entry = { marker, element, snapshot: JSON.stringify(item) };
+                entry = { marker, element, label, setIcon, snapshot: JSON.stringify(item) };
                 this.markers.set(key, entry);
                 element.addEventListener('click', e => { e.stopPropagation(); this.options.emit('markerClick', key); });
                 marker.on('drag', () => {
@@ -320,9 +308,10 @@ export class MapLibreAdapter {
             if (moved)
                 entry.marker.setLngLat([item.lng, item.lat]);
             entry.marker.setDraggable(!!item.drag);
-            const label = entry.element.firstElementChild;
-            if (label)
-                label.textContent = item.title ?? '';
+            if (previous.title !== item.title)
+                entry.label.textContent = item.title ?? '';
+            if (previous.icon !== item.icon)
+                entry.setIcon(item.icon);
             entry.snapshot = JSON.stringify(item);
             if (moved)
                 this.options.markerChange(key, { lat: item.lat, lng: item.lng });
@@ -340,6 +329,7 @@ export class MapLibreAdapter {
             let entry = this.overlays.get(key);
             if (!entry) {
                 const element = this.options.container.ownerDocument.createElement('div');
+                element.className = 'cg-map-overlay';
                 element.innerHTML = item.html;
                 element.addEventListener('click', e => { e.stopPropagation(); this.options.emit('overlayClick', key); });
                 const marker = new this.options.lib.Marker({ element, anchor: 'center' }).setLngLat([item.lng, item.lat]).addTo(this.map);
@@ -387,7 +377,7 @@ export class MapLibreAdapter {
                 else if (pathChanged)
                     this.positionHandles(kind, existing);
                 if (previous.strokeColor !== item.strokeColor)
-                    this.map.setPaintProperty(existing.id, 'line-color', item.strokeColor ?? '#3388ff');
+                    this.map.setPaintProperty(existing.id, 'line-color', item.strokeColor?.trim() ? item.strokeColor : this.options.defaultStrokeColor);
                 if (previous.strokeOpacity !== item.strokeOpacity)
                     this.map.setPaintProperty(existing.id, 'line-opacity', item.strokeOpacity ?? 1);
                 if (previous.strokeWeight !== item.strokeWeight)
@@ -405,7 +395,7 @@ export class MapLibreAdapter {
             this.map.addSource(layer, this.inMapRealm({ type: 'geojson', data: this.geometry(kind, shape.path) }));
             if (kind === 'polygon')
                 this.map.addLayer(this.inMapRealm({ id: `${layer}-fill`, type: 'fill', source: layer, paint: { 'fill-color': shape.fillColor ?? '#3388ff', 'fill-opacity': shape.fillOpacity ?? 0.3 } }));
-            this.map.addLayer(this.inMapRealm({ id: layer, type: 'line', source: layer, paint: { 'line-color': shape.strokeColor ?? '#3388ff', 'line-opacity': shape.strokeOpacity ?? 1, 'line-width': shape.strokeWeight ?? 3 } }));
+            this.map.addLayer(this.inMapRealm({ id: layer, type: 'line', source: layer, paint: { 'line-color': shape.strokeColor?.trim() ? shape.strokeColor : this.options.defaultStrokeColor, 'line-opacity': shape.strokeOpacity ?? 1, 'line-width': shape.strokeWeight ?? 3 } }));
             const target = kind === 'polygon' ? `${layer}-fill` : layer;
             const on = (event, fn) => { this.map.on(event, target, fn); entry.listeners.push([event, target, fn]); };
             on('click', () => { this.options.emit(`${kind}Click`, key); });

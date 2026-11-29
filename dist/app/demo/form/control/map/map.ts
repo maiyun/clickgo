@@ -2,13 +2,17 @@ import * as clickgo from 'clickgo';
 
 export default class extends clickgo.form.AbstractForm {
 
-    public key = '6901643c38b65f1f9770196343cf72b2';
+    /** --- Google 地图 API Key 输入值，点 Load 后再同步到 googleKeyReal 以免输入时反复重载地图 --- */
+    public googleKey = '';
 
-    public factory = ['tianditu'];
+    /** --- 天地图 API Key 输入值，点 Load 后再同步到 tiandituKeyReal 以免输入时反复重载地图 --- */
+    public tiandituKey = '';
 
-    public keyReal = '';
+    /** --- 实际传给 Google 地图控件的 API Key --- */
+    public googleKeyReal = '';
 
-    public factoryReal = 'google';
+    /** --- 实际传给天地图控件的 API Key --- */
+    public tiandituKeyReal = '';
 
     public css = '.label{background:rgba(255,255,255,.7);padding:5px;border:solid 1px #000;position:absolute;transform:translateX(-27px) translateY(5px);}';
 
@@ -70,7 +74,6 @@ export default class extends clickgo.form.AbstractForm {
             'lat': 31.583912,
             'lng': 121.029381
         }],
-        'strokeColor': 'hsl(210, 100%, 50%)',
         'strokeWeight': 3,
         'fillColor': 'hsl(210, 100%, 50%)',
         'drag': this.lineDrag,
@@ -85,10 +88,18 @@ export default class extends clickgo.form.AbstractForm {
         return (this as any)[this.ntab + 's'];
     }
 
-    /** --- 加载地图 --- */
-    public load(): void {
-        this.keyReal = this.key;
-        this.factoryReal = this.factory[0];
+    /**
+     * --- 让 Google 地图接收天地图产生的小数缩放值，并使用相同的缩放范围 ---
+     * @param e Google 地图初始化事件
+     * @returns 无返回值
+     */
+    public googleInit(e: { 'map': google.maps.Map; }): void {
+        e.map.setOptions({
+            'isFractionalZoomEnabled': true,
+            'minZoom': 0,
+            'maxZoom': 18,
+            'zoom': Number(this.zoom)
+        });
     }
 
     public async markerAddGaoqiao(wgs: boolean): Promise<void> {
@@ -102,6 +113,7 @@ export default class extends clickgo.form.AbstractForm {
             'lat': lat,
             'lng': lng,
             'title': 'Gaoqiao',
+            'icon': '/package/res/r-1.svg',
             'drag': true
         });
         this.overlays.push({
@@ -149,6 +161,7 @@ export default class extends clickgo.form.AbstractForm {
             return;
         }
         this.markers.splice(-1);
+        this.overlays.splice(-1);
         if (this.markers.length < 3 && this.lines.length) {
             this.lines.splice(-1);
         }

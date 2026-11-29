@@ -2,15 +2,11 @@
 
 import * as clickgo from 'clickgo';
 import { MapLibreAdapter } from './abox/maplibre';
+import { createMarkerContent, type IMarker } from './lib/marker';
 import type { IMapLibreOptions } from './lib/maplibre';
 
-/** --- 标记点 --- */
-interface IMarker {
-    'lat': number;
-    'lng': number;
-    'title'?: string;
-    'drag'?: boolean;
-}
+/** --- 两种地图引擎共用的默认描边色 --- */
+const defaultStrokeColor = '#3388ff';
 
 /** --- 折线 --- */
 interface ILine {
@@ -84,8 +80,6 @@ function isPointInPolygon(point: {
 export default class extends clickgo.control.AbstractControl {
 
     private _disposed = false;
-
-    private readonly _pathListeners = new WeakMap<object, Array<{ remove(): void; }>>();
 
     public emits = {
         'mapClick': null,
@@ -172,6 +166,13 @@ export default class extends clickgo.control.AbstractControl {
 
         'overlay': any;
         'markerImg': string;
+        /** --- 同一应用包路径的标记图标共用一次读取和转换 --- */
+        'markerIcons'?: Map<string, Promise<string>>;
+        /** --- 地图引擎返回的视图值，可能经过取整或经度归一化 --- */
+        'lastCamera': Partial<Record<'lat' | 'lng' | 'zoom', number>>;
+        'applyingCamera': boolean;
+        /** --- 第一次监听路径时创建，避免在控件实例复制时丢失 WeakMap 方法 --- */
+        'pathListeners'?: WeakMap<object, Array<{ remove(): void; }>>;
 
         /** --- iframe 对象 --- */
         'iframe'?: HTMLIFrameElement;
@@ -181,8 +182,11 @@ export default class extends clickgo.control.AbstractControl {
             'lat': number;
             'lng': number;
             'title'?: string;
+            'icon'?: string;
             'drag': boolean;
             'obj': google.maps.marker.AdvancedMarkerElement;
+            'label': HTMLDivElement;
+            'setIcon': (icon?: string) => void;
             'listeners': Array<{ type: string; callback: EventListener; }>;
         }>;
         'lines': Record<string, {
@@ -190,7 +194,7 @@ export default class extends clickgo.control.AbstractControl {
                 'lat': number;
                 'lng': number;
             }>;
-            'strokeColor'?: string;
+            'strokeColor': string;
             'strokeOpacity'?: number;
             'strokeWeight'?: number;
             'drag': boolean;
@@ -202,7 +206,7 @@ export default class extends clickgo.control.AbstractControl {
                 'lat': number;
                 'lng': number;
             }>;
-            'strokeColor'?: string;
+            'strokeColor': string;
             'strokeOpacity'?: number;
             'strokeWeight'?: number;
             'fillColor'?: string;
@@ -225,6 +229,8 @@ export default class extends clickgo.control.AbstractControl {
 
             'overlay': undefined,
             'markerImg': '',
+            'lastCamera': {},
+            'applyingCamera': false,
 
             'iframe': undefined,
             'iwindow': undefined,
@@ -322,7 +328,13 @@ export default class extends clickgo.control.AbstractControl {
         idoc.body.style.overflow = 'hidden';
         // --- 创建 style ---
         const styleEl = idoc.createElement('style');
-        styleEl.textContent = 'body,html{font-size:12px;line-height:1;font-family:"Lucida Sans Unicode","Helvetica Neue","Helvetica","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif;}' + this.props.css;
+        styleEl.textContent = `
+body,html,.cg-map-overlay,.cg-map-marker{font-size:12px;line-height:1;font-family:"Lucida Sans Unicode","Helvetica Neue","Helvetica","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif;}
+.cg-map-marker{display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+.cg-map-marker-title{color:#222;line-height:20px;white-space:nowrap;text-shadow:0 0 3px white,0 0 3px white;}
+.cg-map-marker-title:empty{display:none;}
+.cg-map-marker img{display:block;object-fit:contain;object-position:center bottom;}
+${this.props.css}`;
         idoc.head.append(styleEl);
         // --- 创建 map 标签 ---
         const mapEl = idoc.createElement('div');
@@ -388,6 +400,7 @@ export default class extends clickgo.control.AbstractControl {
                                 return;
                             }
                             this._el = idoc.createElement('div');
+                            this._el.className = 'cg-map-overlay';
                             this._el.style.position = 'absolute';
                             this._el.innerHTML = props.overlays[this._key].html;
                             this._el.addEventListener('click', (event) => {
@@ -461,20 +474,15 @@ export default class extends clickgo.control.AbstractControl {
                         });
                     });
                     map.addListener('zoom_changed', () => {
-                        this.zoomData = map.getZoom() ?? 0;
-                        this.emit('update:zoom', this.zoomData);
+                        if (this.access.map === map) {
+                            this._reportCameraValue('zoom', map.getZoom());
+                        }
                     });
                     map.addListener('center_changed', () => {
-                        const center = map.getCenter();
-                        const lat = center?.lat() ?? 0;
-                        const lng = center?.lng() ?? 0;
-                        if (lat !== this.latData) {
-                            this.latData = lat;
-                            this.emit('update:lat', lat);
-                        }
-                        if (lng !== this.lngData) {
-                            this.lngData = lng;
-                            this.emit('update:lng', lng);
+                        if (this.access.map === map) {
+                            const center = map.getCenter();
+                            this._reportCameraValue('lat', center?.lat());
+                            this._reportCameraValue('lng', center?.lng());
                         }
                     });
                     // --- 更新 ---
@@ -523,25 +531,19 @@ export default class extends clickgo.control.AbstractControl {
                             'center': { 'lat': this.latData, 'lng': this.lngData },
                             'zoom': this.zoomData,
                             'zoomControl': this.propBoolean('zoomControl'),
-                            'markerImage': this.access.markerImg,
+                            'createMarkerContent': (title) => createMarkerContent(idoc, this.access.markerImg, title, (icon) => this._resolveMarkerIcon(icon)),
+                            'defaultStrokeColor': defaultStrokeColor,
                             'urlCn': this.props.tdurlcn,
                             'hostIntl': this.props.tdhostintl,
                             'inChina': (point) => isPointInPolygon(point, tdpolygon),
                             'emit': (event, ...args) => {
                                 if (event === 'center') {
                                     const center = args[0];
-                                    if (center.lat !== this.latData) {
-                                        this.latData = center.lat;
-                                        this.emit('update:lat', center.lat);
-                                    }
-                                    if (center.lng !== this.lngData) {
-                                        this.lngData = center.lng;
-                                        this.emit('update:lng', center.lng);
-                                    }
+                                    this._reportCameraValue('lat', center.lat);
+                                    this._reportCameraValue('lng', center.lng);
                                 }
                                 else if (event === 'zoom') {
-                                    this.zoomData = args[0];
-                                    this.emit('update:zoom', this.zoomData);
+                                    this._reportCameraValue('zoom', args[0]);
                                 }
                                 else {
                                     this.emit(event, ...args);
@@ -652,6 +654,7 @@ export default class extends clickgo.control.AbstractControl {
         this.access.lib = undefined;
         this.access.map = undefined;
         this.access.overlay = undefined;
+        this.access.lastCamera = {};
         this.access.markers = {};
         this.access.lines = {};
         this.access.polygons = {};
@@ -680,6 +683,30 @@ export default class extends clickgo.control.AbstractControl {
         this.isLoading = true;
     }
 
+    /**
+     * --- 按应用包路径读取标记图标，图片 URL 直接交给浏览器 ---
+     * @param icon 应用包路径或图片 URL
+     * @returns 图片地址，资源不可用时为空字符串
+     */
+    private _resolveMarkerIcon(icon: string): string | Promise<string> {
+        if (/^(?:https?:\/\/|data:|blob:)/i.test(icon)) {
+            return icon;
+        }
+        const path = clickgo.tool.urlResolve(`/package${this.path}/`, icon);
+        if (!path.startsWith('/package/')) {
+            return '';
+        }
+        const icons = this.access.markerIcons ??= new Map();
+        let image = icons.get(path);
+        if (!image) {
+            image = clickgo.fs.getContent(this, path).then((blob) => {
+                return !blob || typeof blob === 'string' ? '' : clickgo.tool.blob2DataUrl(blob);
+            }).catch(() => '');
+            icons.set(path, image);
+        }
+        return image;
+    }
+
     /** --- 按地图引擎同步标记的新增、修改和移除 --- */
     public updateMarkers(): void {
         if (this.props.factory === 'tianditu') {
@@ -696,12 +723,21 @@ export default class extends clickgo.control.AbstractControl {
                     'gmpClickable': true,
                     'map': this.access.map
                 });
+                const { element, label, setIcon } = createMarkerContent(
+                    obj.ownerDocument, this.access.markerImg, marker.title, (icon) => this._resolveMarkerIcon(icon)
+                );
+                setIcon(marker.icon);
+                label.setAttribute('aria-hidden', 'true');
+                obj.append(element);
                 const entry = {
                     'lat': marker.lat,
                     'lng': marker.lng,
                     'title': marker.title,
+                    'icon': marker.icon,
                     'drag': marker.drag ?? false,
                     'obj': obj,
+                    'label': label,
+                    'setIcon': setIcon,
                     'listeners': [] as Array<{ type: string; callback: EventListener; }>
                 };
                 this.access.markers[key] = entry;
@@ -756,6 +792,11 @@ export default class extends clickgo.control.AbstractControl {
             if (entry.title !== marker.title) {
                 entry.title = marker.title;
                 entry.obj.title = marker.title ?? '';
+                entry.label.textContent = marker.title ?? '';
+            }
+            if (entry.icon !== marker.icon) {
+                entry.icon = marker.icon;
+                entry.setIcon(marker.icon);
             }
             const drag = marker.drag ?? false;
             if (entry.drag !== drag) {
@@ -834,10 +875,11 @@ export default class extends clickgo.control.AbstractControl {
         }
         for (const key in this.props.lines) {
             const line = this.props.lines[key];
+            const strokeColor = line.strokeColor?.trim() ? line.strokeColor : defaultStrokeColor;
             if (!this.access.lines[key]) {
-                const obj = new this.access.lib.Polyline({
+                const obj: google.maps.Polyline = new this.access.lib.Polyline({
                     'path': line.path,
-                    'strokeColor': line.strokeColor,
+                    'strokeColor': strokeColor,
                     'strokeOpacity': line.strokeOpacity,
                     'strokeWeight': line.strokeWeight,
                     'draggable': line.drag ?? false,
@@ -850,9 +892,11 @@ export default class extends clickgo.control.AbstractControl {
                     this.emit('lineClick', key);
                 });
                 obj.addListener('drag', () => {
+                    this._syncGoogleDraggedPath('line', key, obj);
                     this.emit('lineDrag', key);
                 });
                 obj.addListener('dragend', () => {
+                    this._syncGoogleDraggedPath('line', key, obj);
                     this.emit('lineDragend', key);
                 });
                 // --- 其他事件 ---
@@ -874,7 +918,7 @@ export default class extends clickgo.control.AbstractControl {
                 });
                 this.access.lines[key] = {
                     'path': JSON.parse(JSON.stringify(line.path)),
-                    'strokeColor': line.strokeColor,
+                    'strokeColor': strokeColor,
                     'strokeOpacity': line.strokeOpacity,
                     'strokeWeight': line.strokeWeight,
                     'drag': line.drag ?? false,
@@ -892,10 +936,10 @@ export default class extends clickgo.control.AbstractControl {
                 this.access.lines[key].obj.setPath(line.path);
                 this.addLinePathEvent(this.access.lines[key].obj.getPath(), key);
             }
-            if (this.access.lines[key].strokeColor !== line.strokeColor) {
-                this.access.lines[key].strokeColor = line.strokeColor;
+            if (this.access.lines[key].strokeColor !== strokeColor) {
+                this.access.lines[key].strokeColor = strokeColor;
                 this.access.lines[key].obj.setOptions({
-                    'strokeColor': line.strokeColor
+                    'strokeColor': strokeColor
                 });
             }
             if (this.access.lines[key].strokeOpacity !== line.strokeOpacity) {
@@ -927,7 +971,8 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 给 line 的 path 增加事件 --- */
     public addLinePathEvent(path: Record<string, any>, key: string): void {
         const listeners: Array<{ remove(): void; }> = [];
-        this._pathListeners.set(path, listeners);
+        this.access.pathListeners ??= new WeakMap();
+        this.access.pathListeners.set(path, listeners);
         listeners.push(path.addListener('insert_at', (index: number) => {
             const pathArray = JSON.parse(JSON.stringify(path.getArray()));
             this.access.lines[key].path = pathArray;
@@ -965,10 +1010,11 @@ export default class extends clickgo.control.AbstractControl {
         }
         for (const key in this.props.polygons) {
             const polygon = this.props.polygons[key];
+            const strokeColor = polygon.strokeColor?.trim() ? polygon.strokeColor : defaultStrokeColor;
             if (!this.access.polygons[key]) {
-                const obj = new this.access.lib.Polygon({
+                const obj: google.maps.Polygon = new this.access.lib.Polygon({
                     'path': polygon.path,
-                    'strokeColor': polygon.strokeColor,
+                    'strokeColor': strokeColor,
                     'strokeOpacity': polygon.strokeOpacity,
                     'strokeWeight': polygon.strokeWeight,
                     'fillColor': polygon.fillColor,
@@ -983,9 +1029,11 @@ export default class extends clickgo.control.AbstractControl {
                     this.emit('polygonClick', key);
                 });
                 obj.addListener('drag', () => {
+                    this._syncGoogleDraggedPath('polygon', key, obj);
                     this.emit('polygonDrag', key);
                 });
                 obj.addListener('dragend', () => {
+                    this._syncGoogleDraggedPath('polygon', key, obj);
                     this.emit('polygonDragend', key);
                 });
                 // --- 其他事件 ---
@@ -1007,7 +1055,7 @@ export default class extends clickgo.control.AbstractControl {
                 });
                 this.access.polygons[key] = {
                     'path': JSON.parse(JSON.stringify(polygon.path)),
-                    'strokeColor': polygon.strokeColor,
+                    'strokeColor': strokeColor,
                     'strokeOpacity': polygon.strokeOpacity,
                     'strokeWeight': polygon.strokeWeight,
                     'fillColor': polygon.fillColor,
@@ -1027,10 +1075,10 @@ export default class extends clickgo.control.AbstractControl {
                 this.access.polygons[key].obj.setPath(polygon.path);
                 this.addPolygonPathEvent(this.access.polygons[key].obj.getPath(), key);
             }
-            if (this.access.polygons[key].strokeColor !== polygon.strokeColor) {
-                this.access.polygons[key].strokeColor = polygon.strokeColor;
+            if (this.access.polygons[key].strokeColor !== strokeColor) {
+                this.access.polygons[key].strokeColor = strokeColor;
                 this.access.polygons[key].obj.setOptions({
-                    'strokeColor': polygon.strokeColor
+                    'strokeColor': strokeColor
                 });
             }
             if (this.access.polygons[key].strokeOpacity !== polygon.strokeOpacity) {
@@ -1074,7 +1122,8 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 给 polygon 的 path 增加事件 --- */
     public addPolygonPathEvent(path: Record<string, any>, key: string): void {
         const listeners: Array<{ remove(): void; }> = [];
-        this._pathListeners.set(path, listeners);
+        this.access.pathListeners ??= new WeakMap();
+        this.access.pathListeners.set(path, listeners);
         listeners.push(path.addListener('insert_at', (index: number) => {
             const pathArray = JSON.parse(JSON.stringify(path.getArray()));
             this.access.polygons[key].path = pathArray;
@@ -1104,11 +1153,45 @@ export default class extends clickgo.control.AbstractControl {
         }));
     }
 
+    /**
+     * --- 同步 Google 折线或多边形整体拖动后的节点坐标到绑定数据并触发更新事件 ---
+     * @param type 图形类型
+     * @param key 图形键
+     * @param obj Google 折线或多边形实例
+     * @returns 无返回值
+     */
+    private _syncGoogleDraggedPath(
+        type: 'line' | 'polygon',
+        key: string,
+        obj: google.maps.Polyline | google.maps.Polygon
+    ): void {
+        const accessMap = type === 'line' ? this.access.lines : this.access.polygons;
+        const propMap = type === 'line' ? this.props.lines : this.props.polygons;
+        const entry = accessMap[key];
+        const item = propMap[key];
+        if (entry?.obj !== obj || !item) {
+            return;
+        }
+        const nextPath = obj.getPath().getArray().map((point) => point.toJSON());
+        if (JSON.stringify(nextPath) === JSON.stringify(entry.path)) {
+            return;
+        }
+        entry.path = nextPath;
+        item.path = nextPath.map((point) => ({ ...point }));
+        this.emit(type === 'line' ? 'update:lines' : 'update:polygons', propMap);
+        this.emit(type === 'line' ? 'lineUpdate' : 'polygonUpdate', key);
+    }
+
+    /**
+     * --- 移除已绑定在 Google 路径对象上的全部节点事件监听 ---
+     * @param path Google MVCArray 路径对象
+     * @returns 无返回值
+     */
     private _removePathListeners(path: object): void {
-        for (const listener of this._pathListeners.get(path) ?? []) {
+        for (const listener of this.access.pathListeners?.get(path) ?? []) {
             listener.remove();
         }
-        this._pathListeners.delete(path);
+        this.access.pathListeners?.delete(path);
     }
 
     /**
@@ -1172,9 +1255,83 @@ export default class extends clickgo.control.AbstractControl {
         this._disposeMap();
     }
 
+    /**
+     * --- 上报地图引擎中改变的视图值，过滤设置绑定值时引擎产生的回传 ---
+     * @param key 变化的视图属性
+     * @param value 地图引擎返回的值
+     * @returns 无返回值
+     */
+    private _reportCameraValue(key: 'lat' | 'lng' | 'zoom', value: number | undefined): void {
+        if (value === undefined || this.access.lastCamera[key] === value) {
+            return;
+        }
+        this.access.lastCamera[key] = value;
+        const field = `${key}Data` as const;
+        if (!this.access.applyingCamera && this[field] !== value) {
+            this[field] = value;
+            this.emit(`update:${key}`, value);
+        }
+    }
+
+    /**
+     * --- 一次设置变动的中心点和缩放值，避免来回设置中断滚轮动画 ---
+     * @returns 无返回值
+     */
+    private _applyBoundCamera(): void {
+        const map = this.access.map;
+        if (!map) {
+            return;
+        }
+        const lat = this.propNumber('lat');
+        const lng = this.propNumber('lng');
+        const zoom = this.propNumber('zoom');
+        const centerChanged = lat !== this.latData || lng !== this.lngData;
+        const zoomChanged = zoom !== this.zoomData;
+        if (!centerChanged && !zoomChanged) {
+            return;
+        }
+        this.latData = lat;
+        this.lngData = lng;
+        this.zoomData = zoom;
+        this.access.applyingCamera = true;
+        try {
+            if (this.props.factory === 'tianditu') {
+                const options: { 'center'?: [number, number]; 'zoom'?: number; } = {};
+                if (centerChanged) {
+                    options.center = [lng, lat];
+                }
+                if (zoomChanged) {
+                    options.zoom = zoom - 1;
+                }
+                map.jumpTo(options);
+                const center = map.getCenter();
+                this.access.lastCamera = { 'lat': center.lat, 'lng': center.lng, 'zoom': map.getZoom() + 1 };
+            }
+            else {
+                const options: google.maps.CameraOptions = {};
+                if (centerChanged) {
+                    options.center = { 'lat': lat, 'lng': lng };
+                }
+                if (zoomChanged) {
+                    options.zoom = zoom;
+                }
+                map.moveCamera(options);
+                const center = map.getCenter();
+                this.access.lastCamera = { 'lat': center?.lat(), 'lng': center?.lng(), 'zoom': map.getZoom() };
+            }
+        }
+        finally {
+            this.access.applyingCamera = false;
+        }
+    }
+
     // --- 初次装载 ---
 
     public async onMounted(): Promise<void> {
+        this.access.markerImg = await clickgo.tool.blob2DataUrl(this.packageFiles['/res/marker.svg'] as Blob);
+        if (this._disposed) {
+            return;
+        }
         this.load();
         this.watch('akey', () => {
             this.load();
@@ -1193,68 +1350,13 @@ export default class extends clickgo.control.AbstractControl {
             this.load();
         });
 
-        /** --- 加载 marker 样式图片（天地图） --- */
-        this.access.markerImg = await clickgo.tool.blob2DataUrl(this.packageFiles['/res/marker.svg'] as Blob);
-        if (this._disposed) {
-            return;
-        }
-        this.access.mapLibre?.setMarkerImage(this.access.markerImg);
-
         // --- 选项变更 ---
 
-        this.watch('lat', () => {
-            if (!this.access.map) {
-                return;
-            }
-            if (this.latData === this.propNumber('lat')) {
-                return;
-            }
-            this.latData = this.propNumber('lat');
-            switch (this.props.factory) {
-                case 'google': {
-                    this.access.map.setCenter({
-                        'lat': this.latData,
-                        'lng': this.lngData
-                    });
-                    break;
-                }
-                case 'tianditu': {
-                    this.access.map.setCenter([this.lngData, this.latData]);
-                    break;
-                }
-            }
-        });
-        this.watch('lng', () => {
-            if (!this.access.map) {
-                return;
-            }
-            if (this.lngData === this.propNumber('lng')) {
-                return;
-            }
-            this.lngData = this.propNumber('lng');
-            switch (this.props.factory) {
-                case 'google': {
-                    this.access.map.setCenter({
-                        'lat': this.latData,
-                        'lng': this.lngData
-                    });
-                    break;
-                }
-                case 'tianditu': {
-                    this.access.map.setCenter([this.lngData, this.latData]);
-                    break;
-                }
-            }
-        });
-        this.watch('zoom', () => {
-            const zoom = this.propNumber('zoom');
-            // 地图动画也会逐帧更新绑定值，重复设置会中止当前动画。
-            if (!this.access.map || zoom === this.zoomData) {
-                return;
-            }
-            this.zoomData = zoom;
-            this.access.map.setZoom(this.props.factory === 'tianditu' ? zoom - 1 : zoom);
-        });
+        for (const prop of ['lat', 'lng', 'zoom'] as const) {
+            this.watch(prop, () => {
+                this._applyBoundCamera();
+            });
+        }
         this.watch('zoomControl', () => {
             if (!this.access.map) {
                 return;
