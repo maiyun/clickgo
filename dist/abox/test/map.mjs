@@ -62,7 +62,14 @@ class FakeMarker extends Evented {
     remove() { this.removed = true; }
 }
 const protocols = new Map();
-const lib = { Map: FakeMap, Marker: FakeMarker, NavigationControl: class {}, AttributionControl: class { constructor(options) { this.options = options; } }, addProtocol: (name, fn) => protocols.set(name, fn), removeProtocol: name => protocols.delete(name) };
+const lib = { Map: FakeMap, Marker: FakeMarker, NavigationControl: class {}, AttributionControl: class { constructor(options) { this.options = options; } }, addProtocol: (name, fn) => protocols.set(name, fn), removeProtocol: name => protocols.delete(name), setWorkerUrl() {} };
+
+function stubWorkerDownload(frame) {
+    frame.fetch = async () => ({ ok: true, blob: async () => new frame.Blob() });
+    frame.URL.createObjectURL = () => 'blob:https://example.test/map-worker';
+    frame.URL.revokeObjectURL = () => {};
+}
+
 function create(overrides = {}) {
     FakeMarker.instances = [];
     const events = [], paths = [], markers = [], menus = [];
@@ -313,10 +320,11 @@ test('two bound maps follow fractional wheel zoom without sending camera updates
     }
     const { control: google, frame: googleFrame } = panes.google;
     const { control: tianditu, frame: tiandituFrame } = panes.tianditu;
+    stubWorkerDownload(tiandituFrame.window);
     googleFrame.window.google = { maps: { importLibrary: async () => ({}), Map: GoogleMap, OverlayView: class {} } };
     google.iframeLoad({ currentTarget: { contentWindow: googleFrame.window } });
     tianditu.iframeLoad({ currentTarget: { contentWindow: tiandituFrame.window } });
-    tiandituFrame.window.initMapLibre({ ...lib, Map: TiandituMap });
+    await tiandituFrame.window.initMapLibre({ ...lib, Map: TiandituMap });
     await new Promise(resolve => setTimeout(resolve, 0));
     for (const zoom of [10.123456789, 10.5, 10.75, 11]) {
         const center = point(31.123456789, 121.234567891);
@@ -377,7 +385,8 @@ test('partial camera bindings do not snap unbound zoom or center back to default
         jumpTo(options) { calls.push(plain(options)); this.cameraChanged(options); }
     }
     control.iframeLoad({ currentTarget: { contentWindow: frame.window } });
-    frame.window.initMapLibre({ ...lib, Map: PartialMap });
+    stubWorkerDownload(frame.window);
+    await frame.window.initMapLibre({ ...lib, Map: PartialMap });
     await new Promise(resolve => setTimeout(resolve, 0));
     // Wheel zoom shifts both zoom and center while zoom is not v-modeled.
     control.access.map.cameraChanged({ center: [121.3, 31.2], zoom: 12 });
@@ -415,7 +424,8 @@ test('partial camera bindings do not snap unbound zoom or center back to default
         jumpTo(options) { zoomCalls.push(plain(options)); this.cameraChanged(options); }
     }
     zoomControl.iframeLoad({ currentTarget: { contentWindow: zoomFrame.window } });
-    zoomFrame.window.initMapLibre({ ...lib, Map: ZoomOnlyMap });
+    stubWorkerDownload(zoomFrame.window);
+    await zoomFrame.window.initMapLibre({ ...lib, Map: ZoomOnlyMap });
     await new Promise(resolve => setTimeout(resolve, 0));
     zoomControl.access.map.cameraChanged({ center: [118, 35], zoom: 11 });
     await nextTick();
@@ -538,7 +548,8 @@ test('both engines emit markerEnter with host viewport rects and close hover on 
     tianditu.access.markerImg = 'marker.svg';
     tianditu.iframeLoad({ currentTarget: { contentWindow: frame.window, getBoundingClientRect: () => ({ left: 200, top: 40, width: 400, height: 300 }) } });
     FakeMarker.instances = [];
-    frame.window.initMapLibre(lib);
+    stubWorkerDownload(frame.window);
+    await frame.window.initMapLibre(lib);
     tianditu.props.markers = { b: { lat: 31, lng: 121, title: 'B', drag: true } };
     tianditu.updateMarkers();
     const tMarker = FakeMarker.instances[0];
@@ -629,12 +640,14 @@ test('dragging a Google line or polygon synchronizes its path to Tianditu withou
     }
 });
 
-test('iframe imports the v6 ESM entry and initializes from its module namespace', async () => {
+test('iframe imports MapLibre and configures its versioned Worker before creating the map', async () => {
     const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const controlExports = {};
     const initialized = [];
+    const actions = [];
     class Adapter {
-        constructor(options) { initialized.push(options); this.map = {}; }
+        constructor(options) { initialized.push(options); actions.push('create map'); this.map = new Evented(); }
+        destroy() { actions.push('destroy map'); }
         syncMarkers() {} syncOverlays() {} syncShapes() {}
     }
     class AbstractControl {
@@ -649,20 +662,58 @@ test('iframe imports the v6 ESM entry and initializes from its module namespace'
     const control = new controlExports.default();
     control.props.factory = 'tianditu';
     const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const workerBlob = 'blob:https://example.test/map-worker';
+    frame.window.fetch = async url => {
+        assert.equal(url, 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl-worker.mjs?v=6.18.0');
+        actions.push('download worker');
+        return { ok: true, blob: async () => new frame.window.Blob(['worker source']) };
+    };
+    frame.window.URL.createObjectURL = blob => {
+        assert.equal(blob.type, 'text/javascript');
+        assert.equal(blob.size, 13);
+        return workerBlob;
+    };
+    frame.window.URL.revokeObjectURL = url => {
+        assert.equal(url, workerBlob);
+        actions.push('release worker');
+    };
     control.iframeLoad({ currentTarget: { contentWindow: frame.window } });
     const script = frame.window.document.querySelector('script');
     assert.equal(script.type, 'module');
     assert.equal(script.hasAttribute('src'), false);
     assert.match(script.textContent, /import \* as maplibregl from "https:\/\/cdn\.jsdelivr\.net\/npm\/maplibre-gl@6\.18\.0\/dist\/maplibre-gl\.mjs"/);
     assert.match(script.textContent, /window\.initMapLibre\(maplibregl\)/);
-    const module = { Map: class {} };
-    frame.window.initMapLibre(module);
+    assert.equal(frame.window.document.querySelector('link[rel=stylesheet]').href, 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.css');
+    const module = { setWorkerUrl(url) { assert.equal(url, workerBlob); actions.push('configure worker'); } };
+    await frame.window.initMapLibre(module);
     assert.equal(initialized[0].lib, module);
     assert.equal(initialized[0].defaultStrokeColor, '#3388ff');
     assert.equal(control.access.lib, module);
-    control.access.iwindow = undefined;
-    frame.window.initMapLibre(module);
+    control.onUnmounted();
+    await frame.window.initMapLibre(module);
     assert.equal(initialized.length, 1, 'obsolete iframe must not initialize a map');
+    assert.deepEqual(actions, ['download worker', 'configure worker', 'create map', 'destroy map', 'release worker']);
+
+    const secondControl = new controlExports.default();
+    secondControl.props.factory = 'tianditu';
+    const errors = [];
+    secondControl.emit = (event, error) => errors.push([event, error.message]);
+    secondControl.iframeLoad({ currentTarget: { contentWindow: frame.window } });
+    frame.window.fetch = async () => ({ ok: false, status: 403 });
+    secondControl.isLoading = true;
+    await frame.window.initMapLibre(module);
+    assert.deepEqual(errors, [['error', 'MapLibre Worker request failed: HTTP 403']]);
+    assert.equal(secondControl.isLoading, false);
+
+    let finishWorker;
+    frame.window.fetch = () => new Promise(resolve => { finishWorker = resolve; });
+    const staleLoad = frame.window.initMapLibre(module);
+    secondControl.onUnmounted();
+    finishWorker({ ok: true, blob: async () => new frame.window.Blob(['worker source']) });
+    await staleLoad;
+    assert.equal(initialized.length, 1, 'a Worker fetched after unmount must not initialize a map');
+    assert.equal(actions.filter(action => action === 'configure worker').length, 1);
+    assert.equal(errors.length, 1);
     frame.window.close();
 });
 
@@ -1068,6 +1119,7 @@ if (process.env.CLICKGO_MAP_TEST_ARCHIVE === '1') test('map archive contains cur
     assert.equal(archived, packed, 'map archive must contain current packaged code');
     assert.ok(archived.includes('maplibre-gl'), 'map archive must contain MapLibre integration');
     const layout = await zip.file('map/layout.html').async('string');
+    assert.match(layout, /<iframe\b[^>]*\bsrcdoc="&lt;!doctype html&gt;"/);
     assert.match(layout, /<cg-menulist-item alt="Ctrl\+R" alt-popup @click="removeNode">/);
 });
 

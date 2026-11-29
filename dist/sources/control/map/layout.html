@@ -1,6 +1,7 @@
 <div class="wrap" :data-cg-disabled="propBoolean('disabled') ? '' : undefined">
     <div v-if="notInit" class="notInit">Key not found.</div>
-    <iframe v-else class="iframe" @load="iframeLoad"></iframe>
+    <!-- srcdoc 让 iframe 的样式表请求使用宿主页面的 Referer -->
+    <iframe v-else class="iframe" srcdoc="&lt;!doctype html&gt;" @load="iframeLoad"></iframe>
     <div class="mask" :class="[isLoading && 'loading']" v-show="showMask">
         <cg-loading v-if="isLoading"></cg-loading>
     </div>

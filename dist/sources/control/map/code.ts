@@ -8,6 +8,9 @@ import type { IMapLibreOptions } from './lib/maplibre';
 /** --- 两种地图引擎共用的默认描边色 --- */
 const defaultStrokeColor = '#3388ff';
 
+/** --- MapLibre 主模块、样式和 Worker 共用的版本 --- */
+const mapLibreVersion = '6.18.0';
+
 /** --- 折线 --- */
 interface ILine {
     'path': Array<{
@@ -187,6 +190,8 @@ export default class extends clickgo.control.AbstractControl {
         /** --- iframe 对象 --- */
         'iframe'?: HTMLIFrameElement;
         'iwindow'?: Window & Record<string, any>;
+        /** --- 地图销毁后释放当前 iframe 的 Worker Blob URL --- */
+        'releaseMapLibreWorker'?: () => void;
 
         'markers': Record<string, {
             'lat': number;
@@ -524,26 +529,53 @@ ${this.props.css}`;
                 break;
             }
             case 'tianditu': {
+                const frame = idoc.defaultView;
+                if (!frame) {
+                    return;
+                }
+                const sdkPath = `${clickgo.getCdn()}/npm/maplibre-gl@${mapLibreVersion}/dist`;
+                const isCurrentFrame = (): boolean => this.access.iwindow === frame && frame.document === idoc;
+                const reportLoadError = (error: unknown): void => {
+                    if (isCurrentFrame()) {
+                        this.isLoading = false;
+                        this.emit('error', error);
+                    }
+                };
                 const scriptEl = idoc.createElement('script');
                 scriptEl.type = 'module';
-                const moduleUrl = `${clickgo.getCdn()}/npm/maplibre-gl@6.18.0/dist/maplibre-gl.mjs`;
+                const moduleUrl = `${sdkPath}/maplibre-gl.mjs`;
                 scriptEl.textContent = `import * as maplibregl from ${JSON.stringify(moduleUrl)};
                     window.initMapLibre(maplibregl);`;
                 // --- 模块在 iframe 中执行，SDK 不会自动挂载到 window ---
-                this.access.iwindow.initMapLibre = (lib: IMapLibreOptions['lib']) => {
-                    if (this.access.iwindow !== idoc.defaultView || this.access.iwindow?.document !== idoc) {
+                this.access.iwindow.initMapLibre = async (lib: IMapLibreOptions['lib']): Promise<void> => {
+                    if (!isCurrentFrame()) {
                         return;
                     }
-                    this.access.lib = lib;
-                    this.latData = this.propNumber('lat');
-                    this.lngData = this.propNumber('lng');
-                    this.zoomData = this.propNumber('zoom');
-                    this.access.boundCamera = {
-                        'lat': this.latData,
-                        'lng': this.lngData,
-                        'zoom': this.zoomData
-                    };
                     try {
+                        // --- 让文档下载 Worker，因为 Blob Worker 跨域导入模块时不会发送 Referer ---
+                        const response = await frame.fetch(`${sdkPath}/maplibre-gl-worker.mjs?v=${mapLibreVersion}`);
+                        if (!response.ok) {
+                            reportLoadError(new Error(`MapLibre Worker request failed: HTTP ${response.status}`));
+                            return;
+                        }
+                        const source = await response.blob();
+                        if (!isCurrentFrame()) {
+                            return;
+                        }
+                        const workerUrl = frame.URL.createObjectURL(new frame.Blob([source], { 'type': 'text/javascript' }));
+                        this.access.releaseMapLibreWorker = () => {
+                            frame.URL.revokeObjectURL(workerUrl);
+                        };
+                        lib.setWorkerUrl(workerUrl);
+                        this.access.lib = lib;
+                        this.latData = this.propNumber('lat');
+                        this.lngData = this.propNumber('lng');
+                        this.zoomData = this.propNumber('zoom');
+                        this.access.boundCamera = {
+                            'lat': this.latData,
+                            'lng': this.lngData,
+                            'zoom': this.zoomData
+                        };
                         this.access.mapLibre = new MapLibreAdapter({
                             'lib': this.access.lib,
                             'container': mapEl,
@@ -632,38 +664,36 @@ ${this.props.css}`;
                             }
                             catch (error) {
                                 adapter.destroy();
+                                this._releaseMapLibreWorker();
                                 this.access.mapLibre = undefined;
                                 this.access.map = undefined;
-                                this.isLoading = false;
-                                this.emit('error', error);
+                                reportLoadError(error);
                             }
                         });
                     }
                     catch (error) {
-                        this.isLoading = false;
-                        this.emit('error', error);
+                        if (isCurrentFrame()) {
+                            this._releaseMapLibreWorker();
+                            reportLoadError(error);
+                        }
                     }
                 };
-                scriptEl.onerror = (event) => {
-                    if (this.access.iwindow === idoc.defaultView && this.access.iwindow?.document === idoc) {
-                        this.isLoading = false;
-                        this.emit('error', event);
-                    }
-                };
+                scriptEl.onerror = reportLoadError;
                 idoc.head.append(scriptEl);
                 const linkEl = idoc.createElement('link');
                 linkEl.rel = 'stylesheet';
-                linkEl.href = `${clickgo.getCdn()}/npm/maplibre-gl@6.18.0/dist/maplibre-gl.css`;
-                linkEl.onerror = (event) => {
-                    if (this.access.iwindow === idoc.defaultView && this.access.iwindow?.document === idoc) {
-                        this.isLoading = false;
-                        this.emit('error', event);
-                    }
-                };
+                linkEl.href = `${sdkPath}/maplibre-gl.css`;
+                linkEl.onerror = reportLoadError;
                 idoc.head.append(linkEl);
                 break;
             }
         }
+    }
+
+    /** --- 释放 MapLibre Worker 的 Blob URL，须在销毁地图之后调用 --- */
+    private _releaseMapLibreWorker(): void {
+        this.access.releaseMapLibreWorker?.();
+        this.access.releaseMapLibreWorker = undefined;
     }
 
     /**
@@ -674,6 +704,7 @@ ${this.props.css}`;
         this._leaveHoveredMarker();
         this.access.iwindow = undefined;
         this.access.mapLibre?.destroy();
+        this._releaseMapLibreWorker();
         for (const key in this.access.markers) {
             this._removeGoogleMarker(key);
         }
