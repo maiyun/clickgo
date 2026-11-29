@@ -341,6 +341,93 @@ test('two bound maps follow fractional wheel zoom without sending camera updates
     }
 });
 
+test('partial camera bindings do not snap unbound zoom or center back to defaults', async () => {
+    const source = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const exports = {};
+    class AbstractControl {
+        watch(name, fn) { watch(() => this.props[name], fn); }
+        propNumber(key) { return Number(this.props[key]); }
+        propBoolean(key) { return !!this.props[key]; }
+    }
+    vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports, require: name => name === 'clickgo' ? { control: { AbstractControl }, tool: { blob2DataUrl: async () => 'image' }, getCdn: () => 'https://cdn.jsdelivr.net' } : controlDependencies
+    });
+    const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const control = new exports.default();
+    const state = reactive({ lat: 31, lng: 121 });
+    control.props.factory = 'tianditu';
+    control.props.zoom = 10;
+    Object.defineProperties(control.props, {
+        lat: { get: () => state.lat },
+        lng: { get: () => state.lng },
+    });
+    control.packageFiles = { '/res/marker.svg': new Blob() };
+    control.emit = (event, value) => {
+        if (event === 'update:lat') state.lat = value;
+        else if (event === 'update:lng') state.lng = value;
+    };
+    await control.onMounted();
+    const calls = [];
+    class PartialMap extends FakeMap {
+        cameraChanged({ center, zoom }) {
+            if (center) this.center = point(center[1], center[0]);
+            if (zoom !== undefined) { this.options.zoom = zoom; this.fire('zoom'); }
+            this.fire('move');
+        }
+        jumpTo(options) { calls.push(plain(options)); this.cameraChanged(options); }
+    }
+    control.iframeLoad({ currentTarget: { contentWindow: frame.window } });
+    frame.window.initMapLibre({ ...lib, Map: PartialMap });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    // Wheel zoom shifts both zoom and center while zoom is not v-modeled.
+    control.access.map.cameraChanged({ center: [121.3, 31.2], zoom: 12 });
+    await nextTick();
+    assert.deepEqual(calls, [], 'unbound zoom must not snap back when bound center updates');
+    assert.equal(control.access.map.getZoom(), 12);
+    // Programmatic center update must move center without resetting zoom.
+    state.lat = 32; state.lng = 120;
+    await nextTick();
+    assert.deepEqual(calls, [{ center: [120, 32] }]);
+    assert.equal(control.access.map.getZoom(), 12);
+    control.onUnmounted();
+    frame.window.close();
+
+    // Reverse case: only v-model:zoom is bound while lat/lng are unbound.
+    const zoomFrame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const zoomControl = new exports.default();
+    const zoomState = reactive({ zoom: 10 });
+    zoomControl.props.factory = 'tianditu';
+    zoomControl.props.lat = 31;
+    zoomControl.props.lng = 121;
+    Object.defineProperty(zoomControl.props, 'zoom', { get: () => zoomState.zoom });
+    zoomControl.packageFiles = { '/res/marker.svg': new Blob() };
+    zoomControl.emit = (event, value) => {
+        if (event === 'update:zoom') zoomState.zoom = value;
+    };
+    await zoomControl.onMounted();
+    const zoomCalls = [];
+    class ZoomOnlyMap extends FakeMap {
+        cameraChanged({ center, zoom }) {
+            if (center) this.center = point(center[1], center[0]);
+            if (zoom !== undefined) { this.options.zoom = zoom; this.fire('zoom'); }
+            this.fire('move');
+        }
+        jumpTo(options) { zoomCalls.push(plain(options)); this.cameraChanged(options); }
+    }
+    zoomControl.iframeLoad({ currentTarget: { contentWindow: zoomFrame.window } });
+    zoomFrame.window.initMapLibre({ ...lib, Map: ZoomOnlyMap });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    zoomControl.access.map.cameraChanged({ center: [118, 35], zoom: 11 });
+    await nextTick();
+    assert.deepEqual(zoomCalls, [], 'unbound center must not snap back when bound zoom updates');
+    zoomState.zoom = 14;
+    await nextTick();
+    assert.deepEqual(zoomCalls, [{ zoom: 13 }]);
+    assert.deepEqual(plain(zoomControl.access.map.getCenter()), { lat: 35, lng: 118 });
+    zoomControl.onUnmounted();
+    zoomFrame.window.close();
+});
+
 test('obsolete Google iframe cannot initialize after library imports resolve', async () => {
     const source = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const exports = {}, pending = [];

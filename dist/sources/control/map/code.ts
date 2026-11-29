@@ -172,6 +172,12 @@ export default class extends clickgo.control.AbstractControl {
         'markerIcons'?: Map<string, Promise<string>>;
         /** --- 当前悬停的标记键，用于去重与在拖动/缩放/销毁时收口 markerLeave --- */
         'hoveredMarker'?: string;
+        /** --- 上次从 props 读取的绑定视图值，用于区分外部变更与未绑定维度的默认值 --- */
+        'boundCamera'?: {
+            'lat': number;
+            'lng': number;
+            'zoom': number;
+        };
         /** --- 地图引擎返回的视图值，可能经过取整或经度归一化 --- */
         'lastCamera': Partial<Record<'lat' | 'lng' | 'zoom', number>>;
         'applyingCamera': boolean;
@@ -470,6 +476,11 @@ ${this.props.css}`;
                     this.latData = this.propNumber('lat');
                     this.lngData = this.propNumber('lng');
                     this.zoomData = this.propNumber('zoom');
+                    this.access.boundCamera = {
+                        'lat': this.latData,
+                        'lng': this.lngData,
+                        'zoom': this.zoomData
+                    };
                     // --- 绑定事件 ---
                     map.addListener('click', (e: any) => {
                         this.emit('mapClick', {
@@ -527,6 +538,11 @@ ${this.props.css}`;
                     this.latData = this.propNumber('lat');
                     this.lngData = this.propNumber('lng');
                     this.zoomData = this.propNumber('zoom');
+                    this.access.boundCamera = {
+                        'lat': this.latData,
+                        'lng': this.lngData,
+                        'zoom': this.zoomData
+                    };
                     try {
                         this.access.mapLibre = new MapLibreAdapter({
                             'lib': this.access.lib,
@@ -669,6 +685,7 @@ ${this.props.css}`;
         this.access.lib = undefined;
         this.access.map = undefined;
         this.access.overlay = undefined;
+        this.access.boundCamera = undefined;
         this.access.lastCamera = {};
         this.access.markers = {};
         this.access.lines = {};
@@ -1365,21 +1382,41 @@ ${this.props.css}`;
         const lat = this.propNumber('lat');
         const lng = this.propNumber('lng');
         const zoom = this.propNumber('zoom');
-        const centerChanged = lat !== this.latData || lng !== this.lngData;
-        const zoomChanged = zoom !== this.zoomData;
+        const bound = this.access.boundCamera ?? {
+            'lat': this.latData,
+            'lng': this.lngData,
+            'zoom': this.zoomData
+        };
+        const latPropChanged = lat !== bound.lat;
+        const lngPropChanged = lng !== bound.lng;
+        const zoomPropChanged = zoom !== bound.zoom;
+        this.access.boundCamera = {
+            'lat': lat,
+            'lng': lng,
+            'zoom': zoom
+        };
+        const nextLat = latPropChanged ? lat : this.latData;
+        const nextLng = lngPropChanged ? lng : this.lngData;
+        const centerChanged = (latPropChanged || lngPropChanged)
+            && (nextLat !== this.latData || nextLng !== this.lngData);
+        const zoomChanged = zoomPropChanged && zoom !== this.zoomData;
         if (!centerChanged && !zoomChanged) {
             return;
         }
         this._leaveHoveredMarker();
-        this.latData = lat;
-        this.lngData = lng;
-        this.zoomData = zoom;
+        if (centerChanged) {
+            this.latData = nextLat;
+            this.lngData = nextLng;
+        }
+        if (zoomChanged) {
+            this.zoomData = zoom;
+        }
         this.access.applyingCamera = true;
         try {
             if (this.props.factory === 'tianditu') {
                 const options: { 'center'?: [number, number]; 'zoom'?: number; } = {};
                 if (centerChanged) {
-                    options.center = [lng, lat];
+                    options.center = [nextLng, nextLat];
                 }
                 if (zoomChanged) {
                     options.zoom = zoom - 1;
@@ -1391,7 +1428,7 @@ ${this.props.css}`;
             else {
                 const options: google.maps.CameraOptions = {};
                 if (centerChanged) {
-                    options.center = { 'lat': lat, 'lng': lng };
+                    options.center = { 'lat': nextLat, 'lng': nextLng };
                 }
                 if (zoomChanged) {
                     options.zoom = zoom;
