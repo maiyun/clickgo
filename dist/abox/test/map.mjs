@@ -239,6 +239,8 @@ test('Google loads both libraries, passes the Map ID, and uses ClickGo overlay t
         control.iframeLoad({ currentTarget: { contentWindow: frame.window } });
         await new Promise(resolve => setTimeout(resolve, 0));
         assert.deepEqual(calls, ['maps', 'marker']); assert.equal(maps[0].mapId, expected);
+        assert.equal(frame.window.getComputedStyle(frame.window.document.documentElement).height, '100%');
+        assert.equal(frame.window.getComputedStyle(frame.window.document.body).height, '100%');
         const overlay = frame.window.document.querySelector('#pane > .cg-map-overlay');
         assert.equal(overlay.textContent, 'Label');
         const style = frame.window.getComputedStyle(overlay);
