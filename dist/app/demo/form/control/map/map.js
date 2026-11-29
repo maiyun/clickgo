@@ -19,6 +19,15 @@ export default class extends clickgo.form.AbstractForm {
     logs = [];
     // --- 点 ---
     markers = [];
+    /** --- 当前鼠标悬停的标记键 --- */
+    hoveredMarkerKey = '';
+    /** --- 当前鼠标悬停的标记对象，供悬浮 tip 渲染 --- */
+    get hoveredMarker() {
+        if (!this.hoveredMarkerKey) {
+            return null;
+        }
+        return this.markers[Number(this.hoveredMarkerKey)] ?? null;
+    }
     // --- 折线 ---
     lines = [];
     lineDrag = true;
@@ -171,6 +180,34 @@ export default class extends clickgo.form.AbstractForm {
         this.log('marker', 'click', {
             'key': key
         });
+    }
+    /**
+     * --- 悬停标记时在对应宿主坐标显示 tip ---
+     * @param key 标记键
+     * @param rect 标记在宿主视口中的位置与尺寸
+     * @returns 无返回值
+     */
+    markerEnter(key, rect) {
+        this.hoveredMarkerKey = key;
+        this.refs.markerTip?.show(rect);
+    }
+    /**
+     * --- 移出标记时隐藏 tip ---
+     * @returns 无返回值
+     */
+    markerLeave() {
+        this.refs.markerTip?.hide();
+    }
+    /**
+     * --- 在悬停 tip 内切换当前标记的可拖拽状态 ---
+     * @returns 无返回值
+     */
+    toggleHoveredDrag() {
+        const marker = this.hoveredMarker;
+        if (!marker) {
+            return;
+        }
+        marker.drag = !marker.drag;
     }
     markerEvent(key) {
         const i = parseInt(key);

@@ -12,6 +12,7 @@ const target = {
 };
 const span = { previousElementSibling: target, remove() {} };
 const pop = { dataset: {} };
+const showCalls = [];
 const clickgo = {
     control: { AbstractControl: class {
         constructor() { this.refs = { span, pop }; this.props = {}; }
@@ -19,7 +20,7 @@ const clickgo = {
     } },
     modules: { pointer: { hover(_event, options) { hover = options; options.enter(); } } },
     form: {
-        showPop() { calls.push('show'); },
+        showPop(el, popEl, direction, opt) { calls.push('show'); showCalls.push({ el, popEl, direction, opt }); },
         hidePop() { calls.push('hide'); },
     },
     tool: { sleep(ms) { return new Promise(resolve => {
@@ -31,7 +32,7 @@ const source = await readFile(new URL('../../sources/control/tip/code.ts', impor
 const exports = {};
 vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports, require: () => clickgo });
+}).outputText, { exports, require: () => clickgo, window: { innerWidth: 800, innerHeight: 600 } });
 const tip = new exports.default();
 tip.onMounted();
 
@@ -62,4 +63,42 @@ await finish(150);
 assert.equal(calls.at(-1), 'show', 'unmount cancels pending hide work');
 assert.equal(target.pointerenter, undefined);
 assert.equal(target.pointerdown, undefined);
-console.log('Tip rapid re-entry and unmount hide timing passed.');
+
+// Standalone manual tip mode (no default slot)
+const sibling = { addEventListener() { throw new Error('standalone tip must not bind previousElementSibling'); } };
+let spanRemoved = false;
+const manualSpan = { previousElementSibling: sibling, remove() { spanRemoved = true; } };
+const styleProps = {};
+const manualPop = {
+    dataset: { cgOpen: '' },
+    offsetWidth: 120,
+    offsetHeight: 40,
+    clientLeft: 1,
+    clientTop: 1,
+    style: { setProperty(name, value) { styleProps[name] = value; } },
+};
+const manualTip = new exports.default();
+manualTip.slots = { content: () => [] };
+manualTip.refs = { span: manualSpan, pop: manualPop };
+manualTip.onMounted();
+assert.equal(spanRemoved, false, 'standalone tip keeps span as showPop anchor');
+const beforeShow = showCalls.length;
+manualTip.show({ left: 200, top: 150, width: 36, height: 56 });
+assert.equal(showCalls.length, beforeShow + 1);
+assert.equal(showCalls.at(-1).el, manualSpan);
+assert.deepEqual({ ...showCalls.at(-1).direction }, { x: 200, y: 150 });
+// Drain any earlier 34ms waits before finishing manualTip's 34ms positioning wait
+while ((pending.get(34)?.length ?? 0) > 1) { pending.get(34).shift()(); }
+await finish(34);
+assert.equal(manualPop.dataset.tipDirection, 'top');
+assert.equal(manualPop.style.left, '158px');
+assert.equal(manualPop.style.top, '100px');
+assert.equal(styleProps['--tip-arrow-x'], '59px');
+const hiding = manualTip.hide();
+await finish(150);
+await hiding;
+assert.equal(calls.at(-1), 'hide');
+manualTip.show({ left: 200, top: 150, width: 36, height: 56 });
+manualTip.hide(true);
+assert.equal(calls.at(-1), 'hide', 'immediate hide skips 150ms delay');
+console.log('Tip rapid re-entry, unmount timing, and manual rect positioning passed.');

@@ -11,7 +11,7 @@
                     <text v-model="googleKey" placeholder="API Key" style="flex: 1; min-width: 0;" />
                     <button @click="googleKeyReal = googleKey">Load</button>
                 </layout>
-                <map factory="google" :akey="googleKeyReal" :css="css" v-model:zoom="zoom" :zoomControl="zoomControl" v-model:lat="lat" v-model:lng="lng" v-model:markers="markers" v-model:lines="lines" v-model:polygons="polygons" v-model:overlays="overlays" @init="googleInit" @mapClick="click" @markerClick="mc" @markerUpdate="markerEvent" @lineInsert="lineEvent" @lineRemove="lineEvent" @lineUpdate="lineEvent" style="flex: 1; height: 0;"></map>
+                <map factory="google" :akey="googleKeyReal" :css="css" v-model:zoom="zoom" :zoomControl="zoomControl" v-model:lat="lat" v-model:lng="lng" v-model:markers="markers" v-model:lines="lines" v-model:polygons="polygons" v-model:overlays="overlays" @init="googleInit" @mapClick="click" @markerClick="mc" @markerEnter="markerEnter" @markerLeave="markerLeave" @markerUpdate="markerEvent" @lineInsert="lineEvent" @lineRemove="lineEvent" @lineUpdate="lineEvent" style="flex: 1; height: 0;"></map>
             </layout>
             <layout direction="v" gutter="5" style="flex: 1; min-width: 0;">
                 <label>Tianditu</label>
@@ -19,9 +19,19 @@
                     <text v-model="tiandituKey" placeholder="API Key" style="flex: 1; min-width: 0;" />
                     <button @click="tiandituKeyReal = tiandituKey">Load</button>
                 </layout>
-                <map factory="tianditu" :akey="tiandituKeyReal" :css="css" v-model:zoom="zoom" :zoomControl="zoomControl" v-model:lat="lat" v-model:lng="lng" v-model:markers="markers" v-model:lines="lines" v-model:polygons="polygons" v-model:overlays="overlays" @mapClick="click" @markerClick="mc" @markerUpdate="markerEvent" @lineInsert="lineEvent" @lineRemove="lineEvent" @lineUpdate="lineEvent" style="flex: 1; height: 0;"></map>
+                <map factory="tianditu" :akey="tiandituKeyReal" :css="css" v-model:zoom="zoom" :zoomControl="zoomControl" v-model:lat="lat" v-model:lng="lng" v-model:markers="markers" v-model:lines="lines" v-model:polygons="polygons" v-model:overlays="overlays" @mapClick="click" @markerClick="mc" @markerEnter="markerEnter" @markerLeave="markerLeave" @markerUpdate="markerEvent" @lineInsert="lineEvent" @lineRemove="lineEvent" @lineUpdate="lineEvent" style="flex: 1; height: 0;"></map>
             </layout>
         </layout>
+        <!-- 标记悬停提示：通过 markerEnter/markerLeave 驱动独立 tip，支持放任意 ClickGo 控件 -->
+        <tip ref="markerTip" plain>
+            <template #content>
+                <layout v-if="hoveredMarker" direction="v" gutter="5">
+                    <label>{{hoveredMarker.title || `Marker ${hoveredMarkerKey}`}}</label>
+                    <label>{{hoveredMarker.lat.toFixed(6)}}, {{hoveredMarker.lng.toFixed(6)}}</label>
+                    <button size="s" @click="toggleHoveredDrag">{{hoveredMarker.drag ? 'Disable drag' : 'Enable drag'}}</button>
+                </layout>
+            </template>
+        </tip>
         <layout gutter="10" align-v="center">
             <label>zoom:</label><text v-model="zoom" style="flex: 1;" />
             <button @click="zoomControl = !zoomControl">zoomCtrl: {{zoomControl ? 'true' : 'false'}}</button>

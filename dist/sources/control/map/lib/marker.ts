@@ -15,6 +15,14 @@ export interface IMarkerContent {
     'setIcon': (icon?: string) => void;
 }
 
+/** --- 标记在宿主视口中的位置与尺寸 --- */
+export interface IMarkerRect {
+    'left': number;
+    'top': number;
+    'width': number;
+    'height': number;
+}
+
 /**
  * --- 为两种地图创建同样的标记布局，标题位于图钉上方 ---
  * @param doc 地图 iframe 的文档

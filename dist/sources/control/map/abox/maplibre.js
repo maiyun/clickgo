@@ -277,6 +277,7 @@ export class MapLibreAdapter {
             if (!(key in items)) {
                 entry.marker.remove();
                 this.markers.delete(key);
+                this.options.emit('markerLeave', key);
             }
         }
         for (const key of Object.keys(items)) {
@@ -289,6 +290,8 @@ export class MapLibreAdapter {
                 entry = { marker, element, label, setIcon, snapshot: JSON.stringify(item) };
                 this.markers.set(key, entry);
                 element.addEventListener('click', e => { e.stopPropagation(); this.options.emit('markerClick', key); });
+                element.addEventListener('pointerenter', () => { this.options.emit('markerEnter', key, element); });
+                element.addEventListener('pointerleave', () => { this.options.emit('markerLeave', key); });
                 marker.on('drag', () => {
                     const p = marker.getLngLat();
                     const current = this.markers.get(key);

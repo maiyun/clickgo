@@ -1,5 +1,5 @@
 <slot></slot>
-<span ref="span"></span>
+<span ref="span" style="display: none;"></span>
 <teleport to="system">
     <div ref="pop" class="pop" :class="[type, propBoolean('plain') && 'plain', propBoolean('immediate') && 'immediate']" :style="{'max-width': propNumber('maxwidth') + 'px'}" @pointerenter="popEnter" @pointerdown="popEnter">
         <template v-if="label">{{label}}</template>

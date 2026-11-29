@@ -408,6 +408,67 @@ test('Google polygon updates emit polygon events and detach replaced paths', asy
     assert.equal(callbacks.size, 0);
 });
 
+test('both engines emit markerEnter with host viewport rects and close hover on leave, drag, removal and camera changes', async () => {
+    const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const controlExports = {};
+    class AbstractControl { propNumber(key) { return Number(this.props[key]); } propBoolean(key) { return !!this.props[key]; } }
+    vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl }, getCdn: () => 'https://cdn.jsdelivr.net' } : controlDependencies
+    });
+    // Google Maps
+    class AdvancedMarker extends dom.window.EventTarget {
+        constructor(options) { super(); this.ownerDocument = dom.window.document; this.children = []; Object.assign(this, options); }
+        append(child) { this.children.push(child); }
+    }
+    const google = new controlExports.default(), gEvents = [];
+    google.emit = (...args) => gEvents.push(args);
+    google.access.iframe = { getBoundingClientRect: () => ({ left: 100, top: 50, width: 400, height: 300 }) };
+    google.access.markerImg = 'marker.svg';
+    google.access.markerLib = { AdvancedMarkerElement: AdvancedMarker };
+    google.access.map = {};
+    google.props.markers = { a: { lat: 1, lng: 2, title: 'A', drag: true } };
+    google.updateMarkers();
+    const gEl = google.access.markers.a.obj.children[0];
+    gEl.getBoundingClientRect = () => ({ left: 20, top: 30, width: 36, height: 56 });
+    gEl.dispatchEvent(new dom.window.Event('pointerenter'));
+    assert.deepEqual(plain(gEvents.at(-1)), ['markerEnter', 'a', { left: 120, top: 80, width: 36, height: 56 }]);
+    gEl.dispatchEvent(new dom.window.Event('pointerleave'));
+    gEl.dispatchEvent(new dom.window.Event('pointerleave'));
+    assert.deepEqual(plain(gEvents.filter(e => e[0] === 'markerLeave')), [['markerLeave', 'a']]);
+    gEl.dispatchEvent(new dom.window.Event('pointerenter'));
+    google.access.markers.a.obj.dispatchEvent(new dom.window.Event('gmp-drag'));
+    assert.deepEqual(plain(gEvents.filter(e => e[0] === 'markerLeave')), [['markerLeave', 'a'], ['markerLeave', 'a']]);
+    gEl.dispatchEvent(new dom.window.Event('pointerenter'));
+    google.props.markers = {};
+    google.updateMarkers();
+    assert.equal(gEvents.filter(e => e[0] === 'markerLeave').length, 3);
+
+    // Tianditu (MapLibre)
+    const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const tianditu = new controlExports.default(), tEvents = [];
+    tianditu.props.factory = 'tianditu';
+    tianditu.emit = (...args) => tEvents.push(args);
+    tianditu.access.markerImg = 'marker.svg';
+    tianditu.iframeLoad({ currentTarget: { contentWindow: frame.window, getBoundingClientRect: () => ({ left: 200, top: 40, width: 400, height: 300 }) } });
+    FakeMarker.instances = [];
+    frame.window.initMapLibre(lib);
+    tianditu.props.markers = { b: { lat: 31, lng: 121, title: 'B', drag: true } };
+    tianditu.updateMarkers();
+    const tMarker = FakeMarker.instances[0];
+    const tEl = tMarker.options.element;
+    tEl.getBoundingClientRect = () => ({ left: 15, top: 25, width: 36, height: 56 });
+    tEl.dispatchEvent(new frame.window.Event('pointerenter'));
+    assert.deepEqual(plain(tEvents.at(-1)), ['markerEnter', 'b', { left: 215, top: 65, width: 36, height: 56 }]);
+    tianditu.access.map.options.zoom = 12;
+    tianditu.access.map.fire('zoom');
+    assert.deepEqual(plain(tEvents.filter(e => e[0] === 'markerLeave')), [['markerLeave', 'b']]);
+    tEl.dispatchEvent(new frame.window.Event('pointerenter'));
+    tEl.dispatchEvent(new frame.window.Event('pointerleave'));
+    assert.equal(tEvents.filter(e => e[0] === 'markerLeave').length, 2);
+    tianditu.onUnmounted();
+    frame.window.close();
+});
+
 test('both engines apply the default stroke, preserve explicit colors, and restore the default', async () => {
     const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
     const controlExports = {};

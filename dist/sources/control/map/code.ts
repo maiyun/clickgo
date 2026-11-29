@@ -2,7 +2,7 @@
 
 import * as clickgo from 'clickgo';
 import { MapLibreAdapter } from './abox/maplibre';
-import { createMarkerContent, type IMarker } from './lib/marker';
+import { createMarkerContent, type IMarker, type IMarkerRect } from './lib/marker';
 import type { IMapLibreOptions } from './lib/maplibre';
 
 /** --- 两种地图引擎共用的默认描边色 --- */
@@ -86,6 +86,8 @@ export default class extends clickgo.control.AbstractControl {
         'init': null,
         'error': null,
         'markerClick': null,
+        'markerEnter': null,
+        'markerLeave': null,
         'markerDrag': null,
         'markerDragend': null,
         'markerUpdate': null,
@@ -168,6 +170,8 @@ export default class extends clickgo.control.AbstractControl {
         'markerImg': string;
         /** --- 同一应用包路径的标记图标共用一次读取和转换 --- */
         'markerIcons'?: Map<string, Promise<string>>;
+        /** --- 当前悬停的标记键，用于去重与在拖动/缩放/销毁时收口 markerLeave --- */
+        'hoveredMarker'?: string;
         /** --- 地图引擎返回的视图值，可能经过取整或经度归一化 --- */
         'lastCamera': Partial<Record<'lat' | 'lng' | 'zoom', number>>;
         'applyingCamera': boolean;
@@ -187,7 +191,7 @@ export default class extends clickgo.control.AbstractControl {
             'obj': google.maps.marker.AdvancedMarkerElement;
             'label': HTMLDivElement;
             'setIcon': (icon?: string) => void;
-            'listeners': Array<{ type: string; callback: EventListener; }>;
+            'listeners': Array<{ target?: EventTarget; type: string; callback: EventListener; }>;
         }>;
         'lines': Record<string, {
             'path': Array<{
@@ -545,6 +549,16 @@ ${this.props.css}`;
                                 else if (event === 'zoom') {
                                     this._reportCameraValue('zoom', args[0]);
                                 }
+                                else if (event === 'markerEnter') {
+                                    this._enterMarker(args[0], args[1]);
+                                }
+                                else if (event === 'markerLeave') {
+                                    this._leaveHoveredMarker(args[0]);
+                                }
+                                else if (event === 'markerDrag') {
+                                    this._leaveHoveredMarker(args[0]);
+                                    this.emit(event, ...args);
+                                }
                                 else {
                                     this.emit(event, ...args);
                                 }
@@ -641,6 +655,7 @@ ${this.props.css}`;
      * @returns 无返回值
      */
     private _disposeMap(): void {
+        this._leaveHoveredMarker();
         this.access.iwindow = undefined;
         this.access.mapLibre?.destroy();
         for (const key in this.access.markers) {
@@ -738,7 +753,7 @@ ${this.props.css}`;
                     'obj': obj,
                     'label': label,
                     'setIcon': setIcon,
-                    'listeners': [] as Array<{ type: string; callback: EventListener; }>
+                    'listeners': [] as Array<{ target?: EventTarget; type: string; callback: EventListener; }>
                 };
                 this.access.markers[key] = entry;
                 const syncPosition = (): void => {
@@ -758,9 +773,9 @@ ${this.props.css}`;
                     this.emit('update:markers', this.props.markers);
                     this.emit('markerUpdate', key);
                 };
-                const listen = (type: string, callback: EventListener): void => {
-                    obj.addEventListener(type, callback);
-                    entry.listeners.push({ type, callback });
+                const listen = (type: string, callback: EventListener, target: EventTarget = obj): void => {
+                    target.addEventListener(type, callback);
+                    entry.listeners.push({ 'target': target, 'type': type, 'callback': callback });
                 };
                 listen('gmp-click', () => {
                     if (this.access.markers[key] === entry && this.props.markers[key]) {
@@ -768,6 +783,7 @@ ${this.props.css}`;
                     }
                 });
                 listen('gmp-drag', () => {
+                    this._leaveHoveredMarker(key);
                     syncPosition();
                     if (this.access.markers[key] === entry && this.props.markers[key]) {
                         this.emit('markerDrag', key);
@@ -779,6 +795,14 @@ ${this.props.css}`;
                         this.emit('markerDragend', key);
                     }
                 });
+                listen('pointerenter', () => {
+                    if (this.access.markers[key] === entry && this.props.markers[key]) {
+                        this._enterMarker(key, element);
+                    }
+                }, element);
+                listen('pointerleave', () => {
+                    this._leaveHoveredMarker(key);
+                }, element);
                 continue;
             }
             const entry = this.access.markers[key];
@@ -817,15 +841,70 @@ ${this.props.css}`;
      * @returns 无返回值
      */
     private _removeGoogleMarker(key: string): void {
+        this._leaveHoveredMarker(key);
         const entry = this.access.markers[key];
         if (!entry) {
             return;
         }
         delete this.access.markers[key];
         for (const listener of entry.listeners) {
-            entry.obj.removeEventListener(listener.type, listener.callback);
+            (listener.target ?? entry.obj).removeEventListener(listener.type, listener.callback);
         }
         entry.obj.map = null;
+    }
+
+    /**
+     * --- 将 iframe 内标记元素位置换算为宿主视口坐标 ---
+     * @param element iframe 内的标记元素
+     * @returns 宿主视口坐标矩形，无法获取边界时返回 null
+     */
+    private _getHostRect(element: HTMLElement): IMarkerRect | null {
+        const frameRect = (this.access.iframe ?? this.element)?.getBoundingClientRect?.();
+        if (!frameRect) {
+            return null;
+        }
+        const rect = element.getBoundingClientRect();
+        return {
+            'left': frameRect.left + rect.left,
+            'top': frameRect.top + rect.top,
+            'width': rect.width,
+            'height': rect.height
+        };
+    }
+
+    /**
+     * --- 触发标记悬停进入事件，并附带换算后的宿主视口坐标 ---
+     * @param key 标记键
+     * @param element iframe 内的标记元素
+     * @returns 无返回值
+     */
+    private _enterMarker(key: string, element: HTMLElement): void {
+        const rect = this._getHostRect(element);
+        if (!rect) {
+            return;
+        }
+        if (this.access.hoveredMarker !== undefined && this.access.hoveredMarker !== key) {
+            this.emit('markerLeave', this.access.hoveredMarker);
+        }
+        this.access.hoveredMarker = key;
+        this.emit('markerEnter', key, rect);
+    }
+
+    /**
+     * --- 结束当前悬停标记并触发 markerLeave 事件 ---
+     * @param key 指定离开的标记键；省略时清理任意当前悬停标记
+     * @returns 无返回值
+     */
+    private _leaveHoveredMarker(key?: string): void {
+        if (this.access.hoveredMarker === undefined) {
+            return;
+        }
+        if (key !== undefined && this.access.hoveredMarker !== key) {
+            return;
+        }
+        const current = this.access.hoveredMarker;
+        this.access.hoveredMarker = undefined;
+        this.emit('markerLeave', current);
     }
 
     /** --- 按地图引擎同步自定义覆盖物的新增、修改和移除 --- */
@@ -1265,6 +1344,7 @@ ${this.props.css}`;
         if (value === undefined || this.access.lastCamera[key] === value) {
             return;
         }
+        this._leaveHoveredMarker();
         this.access.lastCamera[key] = value;
         const field = `${key}Data` as const;
         if (!this.access.applyingCamera && this[field] !== value) {
@@ -1290,6 +1370,7 @@ ${this.props.css}`;
         if (!centerChanged && !zoomChanged) {
             return;
         }
+        this._leaveHoveredMarker();
         this.latData = lat;
         this.lngData = lng;
         this.zoomData = zoom;

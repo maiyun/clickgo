@@ -248,7 +248,7 @@ export class MapLibreAdapter {
 
     public syncMarkers(items: Record<string, IMarker>): void {
         for (const [key, entry] of this.markers) {
-            if (!(key in items)) { entry.marker.remove(); this.markers.delete(key); }
+            if (!(key in items)) { entry.marker.remove(); this.markers.delete(key); this.options.emit('markerLeave', key); }
         }
         for (const key of Object.keys(items)) {
             const item = items[key];
@@ -259,6 +259,8 @@ export class MapLibreAdapter {
                 const marker = new this.options.lib.Marker({ element, anchor: 'bottom', draggable: !!item.drag }).setLngLat([item.lng, item.lat]).addTo(this.map);
                 entry = { marker, element, label, setIcon, snapshot: JSON.stringify(item) }; this.markers.set(key, entry);
                 element.addEventListener('click', e => { e.stopPropagation(); this.options.emit('markerClick', key); });
+                element.addEventListener('pointerenter', () => { this.options.emit('markerEnter', key, element); });
+                element.addEventListener('pointerleave', () => { this.options.emit('markerLeave', key); });
                 marker.on('drag', () => {
                     const p = marker.getLngLat();
                     const current = this.markers.get(key);

@@ -126,6 +126,18 @@ Google 地图 ID。默认为空，使用 `DEMO_MAP_ID` 供开发测试；生产�
 
 点击标记点时触发。
 
+#### markerEnter
+
+`(key: string, rect: { left: number; top: number; width: number; height: number }) => void`
+
+鼠标移入标记点时触发。`rect` 为标记在宿主视口中的位置与尺寸，可直接传给 `<tip>` 的 `show(rect)` 方法。
+
+#### markerLeave
+
+`(key: string) => void`
+
+鼠标移出标记点，或标记开始拖拽、被移除以及地图视图变化时触发。
+
 #### markerDrag
 
 `(key: string) => void`

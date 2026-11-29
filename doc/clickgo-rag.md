@@ -5570,6 +5570,18 @@ Google 地图 ID。默认为空，使用 `DEMO_MAP_ID` 供开发测试；生产�
 
 点击标记点时触发。
 
+#### markerEnter
+
+`(key: string, rect: { left: number; top: number; width: number; height: number }) => void`
+
+鼠标移入标记点时触发。`rect` 为标记在宿主视口中的位置与尺寸，可直接传给 `<tip>` 的 `show(rect)` 方法。
+
+#### markerLeave
+
+`(key: string) => void`
+
+鼠标移出标记点，或标记开始拖拽、被移除以及地图视图变化时触发。
+
 #### markerDrag
 
 `(key: string) => void`
@@ -9101,6 +9113,25 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 
 提示框具有淡入淡出的显示/隐藏动画，并带有对应方向的箭头。开启 `immediate` 后会在移出触发元素时立刻隐藏，并禁用提示层的鼠标交互。
 
+### 插槽
+
+- 默认插槽：被包裹的触发控件；省略时作为手动模式，不自动绑定前一个兄弟元素。
+- `content`：自定义提示内容（未设置 `label` 时生效），可放置任意 ClickGo 控件。
+
+### 方法
+
+#### show
+
+`(target: HTMLElement | { left: number; top: number; width: number; height: number }) => void`
+
+手动按目标元素或宿主视口坐标矩形显示提示框，适用于地图标记、画布图元等无法直接用 `<tip>` 包裹的场景。
+
+#### hide
+
+`(immediate?: boolean) => Promise<void>`
+
+隐藏提示框；默认遵循 `immediate` 参数与移出缓冲，传入 `true` 时立即隐藏。
+
 ### 示例
 
 ```xml
@@ -9114,6 +9145,15 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 
 <tip label="Immediate tip" immediate>
 	<button>Hover me</button>
+</tip>
+
+<tip ref="markerTip">
+	<template #content>
+		<layout direction="v" gutter="5">
+			<label>{{ hoveredTitle }}</label>
+			<button size="s" @click="openDetail">Detail</button>
+		</layout>
+	</template>
 </tip>
 ```
 

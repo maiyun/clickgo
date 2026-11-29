@@ -1,5 +1,13 @@
 import * as clickgo from 'clickgo';
 
+/** --- 提示框定位锚点矩形（宿主视口坐标） --- */
+export interface ITipRect {
+    'left': number;
+    'top': number;
+    'width': number;
+    'height': number;
+}
+
 export default class extends clickgo.control.AbstractControl {
 
     public props: {
@@ -28,20 +36,39 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 每次进入或离开后递增，旧的隐藏等待不能关闭新一轮提示 --- */
     public hideVersion = 0;
 
+    /** --- 每次显示后递增，旧的定位回调不会覆盖新一轮显示位置 --- */
+    public showVersion = 0;
+
     /** --- 绑定的目标元素 --- */
     public bindEl: HTMLElement | null = null;
 
     /** --- 进入事件 --- */
     public enterHandler?: (e: PointerEvent) => void;
 
-    /** --- 获取实际展示方向和坐标 --- */
-    public getPopPosition(el: HTMLElement): {
+    /**
+     * --- 提取定位目标在视口中的矩形 ---
+     * @param target 目标元素或视口坐标矩形
+     * @returns 视口坐标矩形
+     */
+    private _resolveRect(target: HTMLElement | ITipRect): ITipRect {
+        if ('getBoundingClientRect' in target) {
+            return target.getBoundingClientRect();
+        }
+        return target;
+    }
+
+    /**
+     * --- 获取实际展示方向和坐标 ---
+     * @param target 目标元素或视口坐标矩形
+     * @returns 计算后的坐标与最终方向
+     */
+    public getPopPosition(target: HTMLElement | ITipRect): {
         'left': number;
         'top': number;
         'direction': 'top' | 'right' | 'bottom' | 'left';
     } {
         const pop = this.refs.pop as HTMLElement;
-        const bcr = el.getBoundingClientRect();
+        const bcr = this._resolveRect(target);
         const width = pop.offsetWidth;
         const height = pop.offsetHeight;
         const gap = 10;
@@ -119,15 +146,19 @@ export default class extends clickgo.control.AbstractControl {
         };
     }
 
-    /** --- 更新提示位置 --- */
-    public updatePopPosition(el: HTMLElement): void {
+    /**
+     * --- 更新提示位置 ---
+     * @param target 目标元素或视口坐标矩形
+     * @returns 无返回值
+     */
+    public updatePopPosition(target: HTMLElement | ITipRect): void {
         const pop = this.refs.pop as HTMLElement;
-        const position = this.getPopPosition(el);
+        const position = this.getPopPosition(target);
         pop.dataset.tipDirection = position.direction;
-        pop.style.left = position.left.toString() + 'px';
-        pop.style.top = position.top.toString() + 'px';
+        pop.style.left = `${position.left}px`;
+        pop.style.top = `${position.top}px`;
         // --- 弹层靠近视口边缘被平移后，箭头仍指向触发元素 ---
-        const rect = el.getBoundingClientRect();
+        const rect = this._resolveRect(target);
         const x = Math.max(10, Math.min(pop.offsetWidth - 10, rect.left + rect.width / 2 - position.left));
         const y = Math.max(10, Math.min(pop.offsetHeight - 10, rect.top + rect.height / 2 - position.top));
         // --- 箭头的绝对定位原点在边框内侧，先扣除边框，避免中心向右下偏移。 ---
@@ -135,11 +166,45 @@ export default class extends clickgo.control.AbstractControl {
         pop.style.setProperty('--tip-arrow-y', `${y - pop.clientTop}px`);
     }
 
-    /** --- 隐藏 tip --- */
-    public async hideTip(): Promise<void> {
+    /**
+     * --- 手动按目标元素或视口坐标矩形显示提示框 ---
+     * 供无法直接用 tip 包裹的外部区域（如地图 iframe 标记、画布图元）调用。
+     * @param target 目标元素或宿主视口坐标矩形
+     * @returns 无返回值
+     */
+    public show(target: HTMLElement | ITipRect): void {
+        const isElement = 'getBoundingClientRect' in target;
+        const anchor = isElement ? target : (this.bindEl ?? (this.refs.span as HTMLElement | null));
+        if (!anchor) {
+            return;
+        }
+        this.inTip = true;
+        ++this.hideVersion;
+        const version = ++this.showVersion;
+        const direction = isElement ? this.getShowDirection() : { 'x': target.left, 'y': target.top };
+        clickgo.form.showPop(anchor, this.refs.pop, direction, {
+            'flow': false,
+            'overflow': 'visible'
+        });
+        clickgo.tool.sleep(34).then(() => {
+            if (version !== this.showVersion || this.refs.pop.dataset.cgOpen === undefined) {
+                return;
+            }
+            this.updatePopPosition(target);
+        }).catch(() => {
+            // --- 忽略定位等待中止 ---
+        });
+    }
+
+    /**
+     * --- 隐藏提示框，默认遵循 immediate 参数与 150ms 移出缓冲 ---
+     * @param immediate 是否跳过缓冲立即隐藏
+     * @returns 无返回值
+     */
+    public async hide(immediate?: boolean): Promise<void> {
         this.inTip = false;
         const version = ++this.hideVersion;
-        if (this.propBoolean('immediate')) {
+        if (immediate || this.propBoolean('immediate')) {
             clickgo.form.hidePop(this.refs.pop);
             return;
         }
@@ -148,6 +213,11 @@ export default class extends clickgo.control.AbstractControl {
             return;
         }
         clickgo.form.hidePop(this.refs.pop);
+    }
+
+    /** --- 隐藏 tip --- */
+    public async hideTip(): Promise<void> {
+        await this.hide();
     }
 
     /** --- 获取初始定位方向 --- */
@@ -179,8 +249,11 @@ export default class extends clickgo.control.AbstractControl {
         });
     }
 
-    /** --- 挂载后绑定前一个控件 --- */
+    /** --- 挂载后绑定前一个控件；未提供默认插槽时作为手动触发模式保留锚点 --- */
     public onMounted(): void | Promise<void> {
+        if (this.slots && !this.slots['default']) {
+            return;
+        }
         // --- 当前框架下直接用 display: contents 包裹 slot 会让相邻 tip 的边界变得不稳定，这里仍使用标记节点精确取当前 tip 的触发体 ---
         const el = this.refs.span.previousElementSibling as HTMLElement | null;
         if (!el) {
@@ -191,23 +264,10 @@ export default class extends clickgo.control.AbstractControl {
         this.enterHandler = (e: PointerEvent): void => {
             clickgo.modules.pointer.hover(e, {
                 enter: () => {
-                    this.inTip = true;
-                    ++this.hideVersion;
-                    clickgo.form.showPop(el, this.refs.pop, this.getShowDirection(), {
-                        'flow': false,
-                        'overflow': 'visible'
-                    });
-                    clickgo.tool.sleep(34).then(() => {
-                        if (this.refs.pop.dataset.cgOpen === undefined) {
-                            return;
-                        }
-                        this.updatePopPosition(el);
-                    }).catch(() => {
-                        // --- 忽略定位等待中止 ---
-                    });
+                    this.show(el);
                 },
                 leave: async () => {
-                    await this.hideTip();
+                    await this.hide();
                 }
             });
         };
@@ -218,6 +278,7 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 卸载时移除事件绑定 --- */
     public onUnmounted(): void | Promise<void> {
         ++this.hideVersion;
+        ++this.showVersion;
         if (!this.bindEl || !this.enterHandler) {
             return;
         }
