@@ -55,25 +55,47 @@ function pair(group) {
         }
         extra = Math.max(0, bottom - occupiedBottom);
     }
-    return { next, first, second, minFirst, minSecond, extra };
+    // Keep the other growers at their current size while the pair exchanges space.
+    const otherGrowers = group.canGrow || next.canGrow ? group.groups
+        .filter(current => current !== group && current !== next && current.isExpanded && !current.isCollapsed && current.canGrow)
+        .map(current => ({ group: current, height: current.element.getBoundingClientRect().height })) : [];
+    return { next, first, second, minFirst, minSecond, extra, otherGrowers };
 }
 function apply(group, snapshot, delta) {
     const change = Math.max(snapshot.minFirst - snapshot.first, Math.min(snapshot.extra + snapshot.second - snapshot.minSecond, delta));
+    if (!change)
+        return false;
+    for (const other of snapshot.otherGrowers) {
+        other.group.heightData = other.height;
+    }
     group.heightData = snapshot.first + change;
     snapshot.next.heightData = snapshot.second - change + Math.max(0, Math.min(change, snapshot.extra));
+    return true;
 }
 function emit(group) {
-    group.emit('update:height', group.heightData);
+    const height = group.heightData;
+    group.access.emittedHeight = height;
+    group.emit('update:height', height);
+    group.nextTick().then(() => {
+        if (group.access.emittedHeight === height)
+            group.access.emittedHeight = null;
+    }).catch(() => { });
 }
 export function resizeDown(group, event) {
     if (event.button !== 0)
         return;
-    group.access.cancelResize?.();
+    if (group.groups.some(current => current.access.cancelResize))
+        return;
     const snapshot = pair(group);
     if (!snapshot)
         return;
-    snapshot.next.access.cancelResize?.();
-    const previous = [group.heightData, snapshot.next.heightData];
+    const resized = [group, snapshot.next, ...snapshot.otherGrowers.map(other => other.group)];
+    const previous = resized.map(current => current.heightData);
+    const restore = () => {
+        for (const [index, current] of resized.entries()) {
+            current.heightData = previous[index];
+        }
+    };
     const start = event.clientY;
     let moved = false;
     event.preventDefault();
@@ -86,14 +108,17 @@ export function resizeDown(group, event) {
                 group.access.cancelResize?.();
                 return;
             }
-            moved = true;
-            apply(group, snapshot, e.clientY - start);
+            const changed = apply(group, snapshot, e.clientY - start);
+            if (!changed && moved)
+                restore();
+            moved = changed;
         },
         finish: (_event, detail) => {
-            group.access.cancelResize = null;
-            snapshot.next.access.cancelResize = null;
+            for (const current of resized) {
+                current.access.cancelResize = null;
+            }
             if (detail.cancelled || !group.canResize || group.nextGroup !== snapshot.next) {
-                [group.heightData, snapshot.next.heightData] = previous;
+                restore();
             }
             else if (moved) {
                 emit(group);
@@ -101,8 +126,9 @@ export function resizeDown(group, event) {
             }
         }
     });
-    group.access.cancelResize = result.cancel;
-    snapshot.next.access.cancelResize = result.cancel;
+    for (const current of resized) {
+        current.access.cancelResize = result.cancel;
+    }
 }
 export function resizeKeydown(group, event) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
@@ -112,7 +138,10 @@ export function resizeKeydown(group, event) {
         return;
     event.preventDefault();
     event.stopPropagation();
-    apply(group, snapshot, (event.key === 'ArrowUp' ? -1 : 1) * (event.shiftKey ? 1 : 10));
-    emit(group);
-    emit(snapshot.next);
+    if (group.groups.some(current => current.access.cancelResize))
+        return;
+    if (apply(group, snapshot, (event.key === 'ArrowUp' ? -1 : 1) * (event.shiftKey ? 1 : 10))) {
+        emit(group);
+        emit(snapshot.next);
+    }
 }

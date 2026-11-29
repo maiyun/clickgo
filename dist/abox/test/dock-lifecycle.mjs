@@ -29,10 +29,15 @@ class AbstractControl {
     }
 
     watch(name, callback, options) {
+        if (typeof name === 'string') {
+            (this.propWatchers ??= new Map()).set(name, callback);
+        }
         if (options?.immediate) {
             callback();
         }
     }
+
+    slotsAll() { return []; }
 
     async nextTick() {}
 
@@ -278,7 +283,7 @@ firstGroup.collapsedData = true;
 assert.equal(firstGroup.canResize, false);
 assert.equal(firstGroup.groupStyle, undefined);
 firstGroup.collapsedData = false;
-assert.equal(firstGroup.groupStyle.flex, '0 1 340px', 'expanding restores the saved height');
+assert.deepEqual(firstGroup.groupStyle, { 'flex-basis': '340px' }, 'expanding restores the saved height');
 // Reordering during a drag cancels it even when no further pointermove occurs before release.
 const firstEventCount = firstGroup.events.length;
 const nextEventCount = nextGroup.events.length;
@@ -337,7 +342,6 @@ for (const [index, current] of freeGroups.entries()) {
 // A hidden trailing slot must not make the occupied height appear to be zero.
 freeBody.children.push({ getBoundingClientRect: () => ({ 'height': 0, 'bottom': 0 }) });
 const [freeFirst, freeNext, freeLast] = freeGroups;
-freeFirst.props.grow = true;
 const downEvent = { 'button': 0, 'clientY': 100, preventDefault() {}, stopPropagation() {} };
 freeFirst.resizeDown(downEvent);
 pointerSession.move({ 'clientY': 200 });
@@ -371,6 +375,132 @@ for (const current of freeGroups) {
 }
 globalThis.getComputedStyle = previousComputedStyle;
 
+function mountGroups(growFlags, heights, explicitHeights = []) {
+    let nextIndex = 0;
+    const dock = { 'expandedData': true, registerGroup: () => nextIndex++, unregisterGroup() {} };
+    return growFlags.map((grow, index) => {
+        const current = new DockGroup();
+        current.parents = { dock };
+        current.props.grow = grow;
+        current.props.height = explicitHeights[index] ?? 0;
+        current.element = {
+            'isConnected': true,
+            'order': index,
+            getBoundingClientRect: () => ({ 'height': heights[index] })
+        };
+        current.onMounted();
+        return current;
+    });
+}
+
+function setHeightProp(current, height) {
+    current.props.height = height;
+    current.propWatchers.get('height')();
+}
+
+const arrowDown = { 'key': 'ArrowDown', preventDefault() {}, stopPropagation() {} };
+const finishDrag = (cancelled, reason) => pointerSession.finish(undefined, { cancelled, reason });
+
+// The basis changes by the same amount for each combination. The grow class keeps its role in layout.
+for (const grows of [[false, true], [true, false], [true, true], [false, false]]) {
+    const measures = [180, 220];
+    const pair = mountGroups(grows, measures);
+    const [upper, lower] = pair;
+    assert.deepEqual(pair.map(item => item.groupStyle), [undefined, undefined]);
+    upper.resizeDown(downEvent);
+    pointerSession.move({ 'clientY': 130 });
+    assert.deepEqual(pair.map(item => item.groupStyle), [{ 'flex-basis': '210px' }, { 'flex-basis': '190px' }]);
+    assert.deepEqual(pair.map(item => item.canGrow), grows);
+    assert.equal(upper.events, undefined);
+    finishDrag(false, 'up');
+    assert.deepEqual(pair.map(item => item.events.at(-1)), [['update:height', 210], ['update:height', 190]]);
+
+    // Simulate a synchronous v-model echo during the same render, including numeric string props.
+    setHeightProp(upper, '210');
+    setHeightProp(lower, 190);
+    assert.deepEqual(pair.map(item => item.canGrow), grows);
+    const growCount = grows.filter(Boolean).length;
+    const expandedHeights = [210, 190].map((height, index) => grows[index] ? height + 60 / growCount : height);
+    measures.splice(0, 2, ...expandedHeights);
+    upper.resizeKeydown(arrowDown);
+    const resizedHeights = [expandedHeights[0] + 10, expandedHeights[1] - 10];
+    assert.deepEqual(pair.map(item => item.groupStyle), resizedHeights.map(height => ({ 'flex-basis': `${height}px` })),
+        'keyboard resizing uses the current geometry after the Form grows');
+    assert.deepEqual(pair.map(item => item.events.at(-1)), resizedHeights.map(height => ['update:height', height]));
+    assert.deepEqual(pair.map(item => item.canGrow), grows);
+    lower.toggleCollapsed();
+    assert.equal(upper.canResize, false);
+    assert.equal(lower.groupStyle, undefined);
+    lower.toggleCollapsed();
+    assert.deepEqual(lower.groupStyle, { 'flex-basis': `${resizedHeights[1]}px` });
+    lower.dock.expandedData = false;
+    assert.deepEqual(pair.map(item => item.groupStyle), [undefined, undefined]);
+    lower.dock.expandedData = true;
+    assert.deepEqual(pair.map(item => item.canGrow), grows);
+    assert.deepEqual(lower.groupStyle, { 'flex-basis': `${resizedHeights[1]}px` });
+    pair.forEach(item => item.onUnmounted());
+}
+
+// A grow group already allocated space elsewhere in the column must keep its rendered height.
+const multiGroups = mountGroups([true, false, true, true, false], [150, 100, 150, 150, 80], [0, 0, 0, 0, 80]);
+const [, multiUpper, multiLower] = multiGroups;
+const multiHeights = () => multiGroups.map(item => item.heightData);
+for (const reason of ['escape', 'cancel']) {
+    multiUpper.resizeDown(downEvent);
+    pointerSession.move({ 'clientY': 120 });
+    assert.deepEqual(multiHeights(), [150, 120, 130, 150, 80]);
+    finishDrag(true, reason);
+    assert.deepEqual(multiHeights(), [0, 0, 0, 0, 80]);
+    assert.ok(multiGroups.every(item => item.events === undefined && !item.access.cancelResize));
+}
+multiUpper.resizeDown(downEvent);
+pointerSession.move({ 'clientY': 120 });
+pointerSession.move({ 'clientY': downEvent.clientY });
+finishDrag(false, 'up');
+assert.deepEqual(multiHeights(), [0, 0, 0, 0, 80], 'a drag back to its starting point restores auto sizing');
+assert.ok(multiGroups.every(item => item.events === undefined));
+multiUpper.resizeKeydown(arrowDown);
+assert.deepEqual(multiHeights(), [150, 110, 140, 150, 80]);
+assert.deepEqual(multiGroups.map(item => item.events?.at(-1)), [
+    undefined, ['update:height', 110], ['update:height', 140], undefined, undefined
+]);
+assert.equal(multiLower.canGrow, true);
+multiGroups.forEach(item => item.onUnmounted());
+
+// A supplied positive height takes priority over grow, including during a cramped resize.
+const tightGroups = mountGroups([true, true], [35, 45], ['180', 0]);
+const [explicit, tight] = tightGroups;
+assert.deepEqual(explicit.groupStyle, { 'flex-basis': '180px' });
+assert.equal(explicit.canGrow, false);
+assert.equal(tight.canGrow, true);
+explicit.resizeKeydown(arrowDown);
+assert.equal(explicit.heightData, 180, 'keyboard input clamped to zero preserves the saved basis');
+assert.equal(tight.heightData, 0);
+assert.equal(explicit.events, undefined);
+explicit.resizeDown(downEvent);
+pointerSession.move({ 'clientY': 120 });
+finishDrag(false, 'up');
+assert.equal(explicit.heightData, 180, 'a clamped drag does not replace the saved height with the cramped measurement');
+assert.equal(explicit.canGrow, false);
+setHeightProp(explicit, 0);
+assert.equal(explicit.groupStyle, undefined);
+assert.equal(explicit.canGrow, true);
+setHeightProp(tight, 200);
+assert.equal(tight.canGrow, false);
+assert.deepEqual(tight.groupStyle, { 'flex-basis': '200px' });
+tightGroups.forEach(item => item.onUnmounted());
+
+const fixedPair = mountGroups([true, true], [180, 220], [180, 0]);
+const [fixed, elastic] = fixedPair;
+fixed.resizeDown(downEvent);
+pointerSession.move({ 'clientY': 125 });
+assert.deepEqual(fixedPair.map(item => item.canGrow), [false, true]);
+assert.deepEqual(fixedPair.map(item => item.heightData), [205, 195]);
+setHeightProp(fixed, 200);
+assert.deepEqual(fixedPair.map(item => item.heightData), [200, 0], 'an external height cancels the preview before applying the new basis');
+assert.equal(elastic.events, undefined);
+fixedPair.forEach(item => item.onUnmounted());
+
 
 group.floatAreaHeight = 700;
 assert.equal(group.floatMaxHeight, '700px', 'the default has no fixed 400px cap');
@@ -401,7 +531,7 @@ assert.equal(firstGroup.access.menuElement, null);
 
 // Render the actual template with and without the scoped slot in both presentation modes.
 const groupTemplate = await readFile(new URL('../../sources/control/dock-group/layout.html', import.meta.url), 'utf8');
-async function renderGroup(expanded, withMenu) {
+async function renderGroup(expanded, withMenu, sizing = {}) {
     const control = {
         'template': groupTemplate,
         setup(_props, context) {
@@ -412,7 +542,7 @@ async function renderGroup(expanded, withMenu) {
                 'groupStyle': undefined, 'floatStyle': undefined, 'formFocus': true,
                 'selectedData': 'assets', 'items': [{ 'name': 'assets', 'label': 'Assets', 'icon': '' }],
                 'select': () => {}, 'activateKeydown': () => {}, 'iconClick': () => {},
-                'menuClick': () => {}, 'menuKeydown': () => {}, 'tabsWheel': () => {}
+                'menuClick': () => {}, 'menuKeydown': () => {}, 'tabsWheel': () => {}, ...sizing
             };
         }
     };
@@ -427,6 +557,12 @@ async function renderGroup(expanded, withMenu) {
     const html = await renderToString(app, context);
     return html + Object.values(context.teleports ?? {}).join('');
 }
+const sizedGroup = new DockGroup();
+sizedGroup.heightData = 210;
+sizedGroup.props.grow = true;
+const sizedGroupHtml = await renderGroup(true, false, { 'canGrow': sizedGroup.canGrow, 'groupStyle': sizedGroup.groupStyle });
+assert.match(sizedGroupHtml, /^<div\b[^>]*class="wrap expanded grow"/, 'resizing keeps the grow rule active');
+assert.match(sizedGroupHtml, /^<div\b[^>]*style="flex-basis:210px;"/, 'resizing sets only the flex basis');
 for (const expanded of [true, false]) {
     assert.doesNotMatch(await renderGroup(expanded, false), /class="menu-btn"/);
     const rendered = await renderGroup(expanded, true);
@@ -634,6 +770,8 @@ const toggleStyle = await readFile(new URL('../../sources/control/sidebar-toggle
 assert.match(toggleStyle, /:dir\(rtl\)[\s\S]*scaleX\(-1\)/, 'shared sidebar chevron must mirror in RTL');
 
 const groupStyle = await readFile(new URL('../../sources/control/dock-group/style.scss', import.meta.url), 'utf8');
+assert.match(groupStyle, /&\.expanded\s*\{[^{}]*flex:\s*0 1 auto/, 'expanded groups can still shrink below their flex basis');
+assert.match(groupStyle, /&\.grow\s*\{\s*flex-grow:\s*1;\s*flex-basis:\s*0;/, 'auto grow groups fill remaining space without a content-derived basis');
 assert.match(groupStyle, /inset-inline-start:\s*100%/, 'left Dock floating panel must open toward inline end');
 assert.match(groupStyle, /inset-inline-end:\s*100%/, 'right Dock floating panel must open toward inline start');
 

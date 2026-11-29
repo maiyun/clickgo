@@ -8,10 +8,13 @@ export interface IDockGroupSizing extends clickgo.control.AbstractControl {
     'heightData': number;
     'isExpanded': boolean;
     'isCollapsed': boolean;
+    'canGrow': boolean;
     'canResize': boolean;
     'minimumHeight': number;
     'nextGroup': IDockGroupSizing | null;
     'access': {
         'cancelResize': (() => void) | null;
+        /** --- 等待 v-model 在本次渲染中回写的高度，单位为像素 --- */
+        'emittedHeight': number | null;
     };
 }

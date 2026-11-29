@@ -19,10 +19,13 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 不参与响应式处理的拖拽会话和菜单元素 --- */
     access = {
         'cancelResize': null,
+        'emittedHeight': null,
         'menuElement': null
     };
-    /** --- 用户指定或拖拽得到的分组总高度 --- */
+    /** --- 分组布局基准高度，0 使用自动布局 --- */
     heightData = 0;
+    /** --- 调用方指定了正数高度时，分组不参与分配剩余空间 --- */
+    heightFixed = false;
     /** --- 同列分组，按当前 DOM 顺序排列 --- */
     groups = [];
     /** --- 当前分组后面的相邻分组 --- */
@@ -40,12 +43,12 @@ export default class extends clickgo.control.AbstractControl {
         const height = this.propNumber('minHeight');
         return Math.max(this.refs.tabs?.offsetHeight + 8 || 30, Number.isFinite(height) ? height : 60);
     }
-    /** --- 手动高度优先于 grow；空间不足时仍允许压缩和滚动 --- */
+    /** --- 设置展开分组的基准高度，伸缩仍由分组样式控制 --- */
     get groupStyle() {
         if (!this.isExpanded || this.isCollapsed || !this.heightData) {
             return undefined;
         }
-        return { 'flex': `0 1 ${this.heightData}px` };
+        return { 'flex-basis': `${this.heightData}px` };
     }
     /**
      * --- 调整本组与下一组的高度 ---
@@ -134,9 +137,9 @@ export default class extends clickgo.control.AbstractControl {
     get canCollapse() {
         return this.propBoolean('collapsible');
     }
-    /** --- 当前分组是否优先占用剩余高度 --- */
+    /** --- 当前分组是否参与分配剩余高度 --- */
     get canGrow() {
-        return this.propBoolean('grow');
+        return this.propBoolean('grow') && !this.heightFixed;
     }
     /** --- 浮动面板宽度 --- */
     get floatWidth() {
@@ -295,12 +298,17 @@ export default class extends clickgo.control.AbstractControl {
         }
         resize.register(this);
         this.watch('height', () => {
-            this.access.cancelResize?.();
             const height = this.propNumber('height');
+            if (height === this.access.emittedHeight) {
+                // --- v-model 回写分隔条的结果时，保留当前伸缩模式 ---
+                return;
+            }
+            this.access.cancelResize?.();
             this.heightData = Number.isFinite(height) ? Math.max(0, height) : 0;
+            this.heightFixed = this.heightData > 0;
         }, { 'immediate': true });
         this.watch(() => [
-            this.isExpanded, this.isCollapsed, this.propBoolean('resizable'), this.canResize,
+            this.isExpanded, this.isCollapsed, this.propBoolean('resizable'), this.canResize, this.canGrow,
             this.dock?.floatAreaHeight, this.props.minHeight
         ], () => {
             this.access.cancelResize?.();
