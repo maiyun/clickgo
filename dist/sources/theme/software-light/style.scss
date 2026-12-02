@@ -12,12 +12,12 @@ global {
     --cg-focus:var(--cg);
     --cg-disabled:color-mix(in oklch, var(--cg), #b4b7c0 78%);
     --cg-bg:color-mix(in srgb, var(--cg), var(--face) 88%);
-    --software-accent-text:oklch(from var(--cg) min(l, .48) c h);
-    --software-accent-border:oklch(from var(--cg) min(l, .62) c h);
-    --software-accent-soft:color-mix(in srgb, var(--cg), var(--face) 88%);
-    --software-accent-soft-hover:color-mix(in srgb, var(--cg), var(--face) 82%);
-    --software-accent-soft-active:color-mix(in srgb, var(--cg), var(--face) 76%);
-    --software-accent-ring:color-mix(in srgb, var(--software-accent-border), transparent 74%);
+    --software-accent-text:oklch(from var(--cg) min(l, .42) c h);
+    --software-accent-border:oklch(from var(--cg) min(l, .60) c h);
+    --software-accent-soft:color-mix(in srgb, var(--cg), var(--face) 92%);
+    --software-accent-soft-hover:color-mix(in srgb, var(--cg), var(--face) 87%);
+    --software-accent-soft-active:color-mix(in srgb, var(--cg), var(--face) 82%);
+    --software-accent-ring:color-mix(in srgb, var(--software-accent-border), transparent 76%);
 
     --success:#237443;
     --success-hover:#1c6137;
@@ -107,20 +107,34 @@ global {
     --software-btn-shadow:0 1px 1px rgb(15 23 42 / .03);
     --software-primary-btn-shadow:0 1px 2px rgb(15 23 42 / .12), inset 0 1px 0 rgb(255 255 255 / .18);
 
-    // --- 选中态：普通参数按钮采用柔和主色底 + 1px 清晰描边 ---
+    // --- 选中态：普通参数按钮采用极轻主色底 + 克制描边，工具选中态用柔底配深主色前景 ---
     --software-selection-color:var(--g-color-focus);
     --software-selection-color-hover:var(--g-color-hover);
     --software-selection-color-active:var(--g-color-active);
     --software-selection-background:var(--software-accent-soft);
     --software-selection-hover:var(--software-accent-soft-hover);
     --software-selection-active:var(--software-accent-soft-active);
-    --software-selection-border:var(--software-accent-border);
+    --software-selection-border:color-mix(in srgb, var(--software-accent-border), var(--software-btn-border) 32%);
     --software-selection-border-hover:var(--software-accent-border);
     --software-selection-border-active:var(--software-accent-border);
 
+    --software-tool-selected-color:var(--software-accent-text);
+    --software-tool-selected-bg:color-mix(in srgb, var(--cg), var(--face) 84%);
+    --software-tool-selected-bg-hover:color-mix(in srgb, var(--cg), var(--face) 78%);
+    --software-tool-selected-bg-active:color-mix(in srgb, var(--cg), var(--face) 72%);
+    --software-tool-selected-border:color-mix(in srgb, var(--software-accent-border), transparent 48%);
+
+    // --- 输入与下拉框：统一纯白表面配细腻 1px 描边，与按钮卡片视觉一致 ---
+    --software-input-bg:#ffffff;
+    --software-input-bg-hover:#fafbfc;
+    --software-input-bg-focus:#ffffff;
+    --software-input-border:#dcdfe6;
+    --software-input-border-hover:#c3c7d1;
+
     // --- 分段控制器（Figma 风格浅槽 + 纯白微影滑块） ---
-    --software-segment-bg:#eff0f3;
+    --software-segment-bg:#f0f1f4;
     --software-segment-thumb:#ffffff;
+    --software-segment-ring:inset 0 0 0 1px rgb(15 23 42 / .05);
     --software-segment-shadow:0 1px 2px rgb(15 23 42 / .09), 0 0 0 .5px rgb(15 23 42 / .05);
 
     // --- 滑块与开关微质感 ---

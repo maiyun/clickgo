@@ -14,18 +14,18 @@
 @mixin metrics {
     --g-clear-margin-inline:0;
     --g-padding-xs:2px;
-    --g-padding-s:3px;
-    --g-padding:5px;
-    --g-padding-h:5px 10px;
-    --g-padding-l:8px;
+    --g-padding-s:4px;
+    --g-padding:6px;
+    --g-padding-h:5px 11px;
+    --g-padding-l:10px;
     --g-padding-l-h:7px 14px;
-    --g-padding-xl:12px;
+    --g-padding-xl:14px;
     --g-padding-xl-h:9px 18px;
     --g-bpadding:16px;
-    --g-margin:5px;
+    --g-margin:6px;
     --g-radius:6px;
-    --g-radius-l:10px;
-    --g-radius-xl:13px;
+    --g-radius-l:8px;
+    --g-radius-xl:12px;
     --g-size-xs:11px;
     --g-size:13px;
     --g-size-m:18px;
@@ -39,8 +39,11 @@
     --g-boxsize:30px;
 }
 
-// --- 统一现代按钮体系：次要按钮轻浮描边，主按钮饱满微立体，选中态用柔和底色配 1px 主色描边 ---
+// --- 统一现代软件按钮体系：次要按钮轻浮描边，主按钮高对比突出，选中态克制不抢工作区 ---
 @mixin button {
+    .bgroup_wrap {
+        box-shadow: none;
+    }
     .button_wrap {
         --bgroup-outline-shadow: none;
         --bgroup-checked-outset: 0px;
@@ -72,16 +75,16 @@
             }
         }
         &.button_tool {
-            // --- 工具选中态用主色饱满填充，普通参数按钮由柔和底色与 1px 描边标记选中 ---
-            --software-selection-color:#{contrast.on-color('var(--cg)')};
-            --software-selection-color-hover:#{contrast.on-color('var(--cg-hover)')};
-            --software-selection-color-active:#{contrast.on-color('var(--cg-active)')};
-            --software-selection-background:var(--cg);
-            --software-selection-hover:var(--cg-hover);
-            --software-selection-active:var(--cg-active);
-            --software-selection-border:transparent;
-            --software-selection-border-hover:transparent;
-            --software-selection-border-active:transparent;
+            // --- 工具选中态用柔和主色底与轻描边加高对比前景，既明确激活又避免抢夺画布注意力 ---
+            --software-selection-color:var(--software-tool-selected-color);
+            --software-selection-color-hover:var(--software-tool-selected-color);
+            --software-selection-color-active:var(--software-tool-selected-color);
+            --software-selection-background:var(--software-tool-selected-bg);
+            --software-selection-hover:var(--software-tool-selected-bg-hover);
+            --software-selection-active:var(--software-tool-selected-bg-active);
+            --software-selection-border:var(--software-tool-selected-border);
+            --software-selection-border-hover:var(--software-tool-selected-border);
+            --software-selection-border-active:var(--software-tool-selected-border);
             &.button_plain, &:not(.button_plain) {
                 --background:transparent;
                 --background-hover:var(--face-hover);
@@ -95,10 +98,13 @@
                 --border-disabled:solid 1px transparent;
                 --shadow:none;
             }
+            &[data-cg-disabled] {
+                opacity: .48;
+            }
         }
         &.button_cg {
             &:not(.button_plain) {
-                font-weight: 500;
+                font-weight: 600;
                 --border:solid 1px transparent;
                 --border-hover:solid 1px transparent;
                 --border-active:solid 1px transparent;
@@ -121,6 +127,7 @@
         &:not([data-cg-disabled]) {
             &:focus, &.button_childfocus, &:active, &.button_active, &[data-cg-pop-open] { box-shadow: none; }
             &.button_checked {
+                font-weight: 500;
                 --color:var(--software-selection-color);
                 --color-hover:var(--software-selection-color-hover);
                 --color-active:var(--software-selection-color-active);
@@ -169,9 +176,13 @@
         &.dialog_padding .dialog_content {
             padding: var(--g-bpadding);
         }
-        .dialog_controls .dialog_tag-cg-button {
-            min-width: 72px;
-            box-sizing: border-box;
+        .dialog_controls {
+            padding: 10px var(--g-bpadding);
+            border-top: solid 1px var(--software-divider);
+            .dialog_tag-cg-button {
+                min-width: 72px;
+                box-sizing: border-box;
+            }
         }
     }
 }
@@ -237,7 +248,14 @@
 }
 
 @mixin menu-item {
+    // --- 菜单栏与工具栏保持一致的水平内边距与底部细分隔线 ---
+    .menu_wrap {
+        background: var(--face);
+        padding: 2px 6px;
+        border-bottom: solid 1px var(--software-divider);
+    }
     .menu-item_wrap {
+        padding: 4px 8px;
         border-radius: var(--g-radius);
         &:not([data-cg-disabled]) {
             &:hover, &:active, &[data-cg-pop-open] {
@@ -291,10 +309,34 @@
 
 @mixin panels($dock-outline) {
     .group_wrap {
+        border-width: 1px;
+        border-color: var(--software-divider);
         border-radius: var(--g-radius-l);
         &.group_hover:hover, &:not(.group_hover) {
             box-shadow: none;
         }
+        .group_title .group_text {
+            font-size: var(--g-size);
+            font-weight: 600;
+        }
+    }
+    .desc_wrap {
+        border-radius: var(--g-radius-l);
+        .desc_inner.desc_outside {
+            border: solid 1px var(--software-divider);
+            border-radius: var(--g-radius-l);
+        }
+    }
+    .desc-head_wrap {
+        background-color: var(--g-background);
+        color: var(--g-color-tip);
+        font-weight: 500;
+        &.desc-head_border, &.desc-head_rowlr { border-color: var(--software-divider); }
+        &.desc-head_size-m { padding: 7px 12px; }
+    }
+    .desc-cell_wrap {
+        &.desc-cell_border, &.desc-cell_rowlr { border-color: var(--software-divider); }
+        &.desc-cell_size-m { padding: 7px 12px; }
     }
     .toolbar_wrap {
         background: var(--face);
@@ -302,11 +344,20 @@
         border-bottom: solid 1px var(--software-divider);
         &.toolbar_borderless { border-bottom-color: transparent; }
         > .toolbar_body, > .toolbar_right {
-            padding-block: 5px;
-            gap: 4px;
+            padding: 5px 8px;
+            gap: 6px;
+        }
+        > .toolbar_right {
+            padding-inline-start: 0;
         }
     }
+    .toolbar-split_wrap {
+        height: 16px;
+        margin-inline: 2px;
+        background: var(--software-divider);
+    }
     .statusbar_wrap {
+        min-height: 26px;
         background: var(--face);
         border-top: solid 1px var(--software-divider);
         &.statusbar_borderless { border-top-color: transparent; }
@@ -320,7 +371,9 @@
         }
     }
     .statusbar-item_wrap {
+        padding: 0 10px;
         font-size: var(--g-size-xs);
+        font-variant-numeric: tabular-nums;
         color: var(--g-color-tip);
         &.statusbar-item_cg { color: var(--software-accent-text); font-weight: 500; }
     }
@@ -332,6 +385,8 @@
     }
     .dock-column_wrap:not(:first-child) { border-color: var(--software-divider); }
     .sidebar-toggle_wrap {
+        height: 22px;
+        color: var(--g-color-tip);
         --sidebar-toggle-border: var(--software-divider);
         --sidebar-toggle-background-hover: var(--software-dock-hover);
     }
@@ -342,13 +397,18 @@
     // --- 与控件的分组条件保持相同优先级，避免透明输入边框覆盖分隔线。 ---
     .toolbox-group_wrap:not(:last-child) { border-bottom: solid 1px var(--software-divider); }
 
-    // --- 面板页签：选中态用轻抬起底块与字重区分，hover 柔和过渡 ---
+    // --- 面板页签：多页签用轻抬起底块区分，单页签呈现为干净的分组标题 ---
     .dock-group_wrap {
+        padding: 0;
+        gap: 0;
         &.dock-group_expanded, &.dock-group_collapsed { border-bottom-color: var(--software-divider); }
         &.dock-group_expanded > .dock-group_tabs,
         &.dock-group_collapsed.dock-group_floating > .dock-group_content > .dock-group_float-tabs {
-            padding: 4px 6px;
-            gap: 3px;
+            padding: 5px 8px;
+            min-height: 34px;
+            box-sizing: border-box;
+            align-items: center;
+            gap: 4px;
             border-bottom-color: var(--software-divider);
             > .dock-group_tab-items {
                 gap: 3px;
@@ -363,14 +423,22 @@
                 &.dock-group_selected {
                     color: var(--g-color-focus);
                     background: var(--software-tab-selected);
-                    font-weight: 500;
+                    font-weight: 600;
                     border-bottom-color: transparent;
+                    &:only-child {
+                        padding-inline: 4px 6px;
+                        background: transparent;
+                        color: var(--g-color);
+                    }
                 }
                 &:not(.dock-group_selected):hover { background: var(--face-hover); color: var(--g-color-hover); }
             }
             > .dock-group_collapse-btn, > .dock-group_menu-btn {
                 flex-basis: 26px;
+                height: 24px;
                 border-radius: var(--g-radius);
+                color: var(--g-color-tip);
+                &:hover { color: var(--g-color-hover); }
             }
         }
         &.dock-group_collapsed > .dock-group_icon-btn {
@@ -422,9 +490,10 @@
         border: none;
         gap: 2px;
         &.stab_rect {
-            padding: 2px;
+            padding: 3px;
             background: var(--software-segment-bg);
             border-radius: calc(var(--g-radius) + 2px);
+            box-shadow: var(--software-segment-ring);
             &::before {
                 background: var(--software-segment-thumb);
                 border-radius: var(--g-radius);
@@ -449,6 +518,7 @@
         }
         &[data-cg-disabled] {
             color: var(--g-color-disabled);
+            opacity: .72;
             &.stab-item_selected { background: var(--g-background-disabled); }
         }
     }
@@ -531,7 +601,13 @@
         &:not(.circle_plain) { background: var(--g-color-tip); color: var(--face); }
         &.circle_plain { border-color: var(--g-color-tip); }
     }
-    .title_wrap.title_default .title_left { background: var(--g-color-tip); }
+    .title_wrap {
+        .title_left {
+            width: 3px;
+            border-radius: 99px;
+        }
+        &.title_default .title_left { background: var(--g-color-tip); }
+    }
     .greatlist_wrap .greatlist_t .greatlist_tag-cg-vflow .greatlist_split,
     .greatlist_wrap .greatlist_t .greatlist_tag-cg-flow .greatlist_split { background: var(--software-divider); }
     .alert_wrap.alert_default .alert_tag-svg,
@@ -557,24 +633,37 @@
     }
 }
 
-// --- 输入框与下拉框：现代轻内嵌底色，hover 显细腻 1px 描边，focus 切清晰表面与主色焦点环 ---
+// --- 输入框与下拉框：统一清晰表面与 1px 描边，与按钮体系保持一致的现代软件质感 ---
 @mixin inputs {
     .text_wrap {
         border-width: 1px;
         &.text_plain { border-width: 0; }
+        &:not(.text_plain):not([data-cg-disabled]) {
+            background: var(--software-input-bg);
+            border-color: var(--software-input-border);
+            &:hover {
+                background: var(--software-input-bg-hover);
+                border-color: var(--software-input-border-hover);
+            }
+            &:focus-within {
+                background: var(--software-input-bg-focus);
+                border-color: var(--software-accent-border);
+                box-shadow: var(--g-outline-shadow);
+            }
+        }
         .text_text::placeholder { color: var(--g-color-placeholder); }
     }
     .greatselect_wrap:not(.greatselect_plain) {
         border-width: 1px;
-        border-color: var(--g-plain-border-color);
+        border-color: var(--software-input-border);
         &:not([data-cg-disabled]) {
-            background: var(--g-plain-background);
+            background: var(--software-input-bg);
             &:hover {
-                background: var(--g-plain-background-hover);
-                border-color: var(--g-plain-border-color-hover);
+                background: var(--software-input-bg-hover);
+                border-color: var(--software-input-border-hover);
             }
             &:focus-within, &[data-cg-pop-open] {
-                background: var(--g-plain-background-focus);
+                background: var(--software-input-bg-focus);
                 border-color: var(--software-accent-border);
                 box-shadow: var(--g-outline-shadow);
             }
