@@ -1,7 +1,22 @@
-import * as range from '../abox/range';
-
 /** --- 内置快捷范围；天数含今天，月份从回退自然月的次日起算 --- */
-export type Shortcut = 'today' | 'last3days' | 'last7days' | 'thismonth' | 'last1month' | 'last3months' | 'last6months';
+export type Shortcut =
+    | 'today'
+    | 'last3days'
+    | 'last7days'
+    | 'thismonth'
+    | 'last1month'
+    | 'last3months'
+    | 'last6months';
+
+/** --- 一小时对应的毫秒数 --- */
+const hourMs = 3_600_000;
+
+/** --- 各按月快捷选项对应的回退自然月数 --- */
+const monthSteps: Record<'last1month' | 'last3months' | 'last6months', number> = {
+    'last1month': 1,
+    'last3months': 3,
+    'last6months': 6,
+};
 
 /**
  * --- 按指定时区计算完整日期范围，精度与日期面板一致为秒 ---
@@ -11,7 +26,26 @@ export type Shortcut = 'today' | 'last3days' | 'last7days' | 'thismonth' | 'last
  * @returns 开始日 00:00:00 至今天 23:59:59 的毫秒时间戳
  */
 export function getRange(shortcut: Shortcut, now: number, tz: number): [number, number] {
-    return range.getRange(shortcut, now, tz);
+    const offset = tz * hourMs;
+    const first = new Date(now + offset);
+    first.setUTCHours(0, 0, 0, 0);
+    const last = new Date(first);
+    last.setUTCHours(23, 59, 59, 0);
+    if (shortcut === 'last3days' || shortcut === 'last7days') {
+        first.setUTCDate(first.getUTCDate() - (shortcut === 'last3days' ? 2 : 6));
+    }
+    else if (shortcut === 'thismonth') {
+        first.setUTCDate(1);
+    }
+    else if (shortcut !== 'today') {
+        const months = monthSteps[shortcut];
+        const day = first.getUTCDate();
+        first.setUTCDate(1);
+        first.setUTCMonth(first.getUTCMonth() - months);
+        const daysInMonth = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+        first.setUTCDate(Math.min(day, daysInMonth) + 1);
+    }
+    return [first.getTime() - offset, last.getTime() - offset];
 }
 
 /**
@@ -24,7 +58,14 @@ export function getRange(shortcut: Shortcut, now: number, tz: number): [number, 
 export function restrictRange(
     value: [number, number], start?: number | string, end?: number | string
 ): [number, number] | null {
-    return range.restrictRange(value, start, end);
+    const lower = start === undefined ? Date.UTC(1900, 0, 1) : toTimestampMs(start);
+    const upper = end === undefined ? Infinity : toTimestampMs(end);
+    const first = Math.max(value[0], lower);
+    const last = Math.min(value[1], upper);
+    if (!Number.isFinite(first) || !Number.isFinite(last) || first > last) {
+        return null;
+    }
+    return [first, last];
 }
 
 /**
@@ -35,5 +76,18 @@ export function restrictRange(
  * @returns 设置时间后的毫秒时间戳
  */
 export function withTime(value: number, tz: number, time: string): number {
-    return range.withTime(value, tz, time);
+    const offset = tz * hourMs;
+    const date = new Date(value + offset);
+    date.setUTCHours(Number(time.slice(0, 2)), Number(time.slice(2, 4)), Number(time.slice(4)), 0);
+    return date.getTime() - offset;
+}
+
+/**
+ * --- 将秒级或毫秒级边界值归一化为毫秒时间戳 ---
+ * @param value 边界参数
+ * @returns 毫秒时间戳
+ */
+function toTimestampMs(value: number | string): number {
+    const num = Number(value);
+    return num.toString().length < 13 ? num * 1000 : num;
 }

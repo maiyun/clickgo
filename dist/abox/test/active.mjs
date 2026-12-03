@@ -25,7 +25,7 @@ class Target {
     }
 }
 
-const { watchActive } = await load('../active.ts');
+const { watchActive } = await load('../../lib/dom/active.ts');
 function fixture(visibilityState, focused) {
     const win = new Target();
     const doc = new Target();

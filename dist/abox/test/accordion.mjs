@@ -11,14 +11,10 @@ const vue = await import('vue');
 const instances = [];
 const focusState = { active: true };
 const parentKey = Symbol('accordion');
-const runtimeSource = await readFile(new URL('../../sources/control/accordion/abox/runtime.ts', import.meta.url), 'utf8');
+const runtimeSource = await readFile(new URL('../../sources/control/accordion/lib/runtime.ts', import.meta.url), 'utf8');
 const runtimeCompiled = ts.transpileModule(runtimeSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-const runtimeModule = { exports: {} };
-new Function('require', 'module', 'exports', runtimeCompiled)(() => ({}), runtimeModule, runtimeModule.exports);
-const wrapperSource = await readFile(new URL('../../sources/control/accordion/lib/runtime.ts', import.meta.url), 'utf8');
-const wrapperCompiled = ts.transpileModule(wrapperSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 const wrapperModule = { exports: {} };
-new Function('require', 'module', 'exports', wrapperCompiled)(() => runtimeModule.exports, wrapperModule, wrapperModule.exports);
+new Function('require', 'module', 'exports', runtimeCompiled)(() => ({}), wrapperModule, wrapperModule.exports);
 
 class AbstractControl {
     propBoolean(name) { return this.props[name] === true || this.props[name] === 'true'; }

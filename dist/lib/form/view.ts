@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { AbstractComponent } from './abstract-component';
-import type * as lTask from '../task';
-import { notify } from './notification';
-import * as lTool from '../tool';
-import * as lDom from '../dom';
 import * as lControl from '../control';
-import { createViewRuntime } from '../../abox/form';
+import type * as lCore from '../core';
+import * as lDom from '../dom';
+import type * as lTask from '../task';
+import * as lTool from '../tool';
+import { AbstractComponent } from './abstract-component';
+import { notify } from './notification';
 
 /** --- 隔离后的视图源码 --- */
 export interface IPreparedView {
@@ -28,19 +28,9 @@ export interface IPreparedView {
     'prep': string;
 }
 
-/** --- 视图构建依赖，由框架入口提供 --- */
-export interface IViewDependencies {
-    'lTool': typeof lTool;
-    'lDom': typeof lDom;
-    'lControl': typeof lControl;
-    'notify': typeof notify;
-    'componentClass': typeof AbstractComponent;
-}
+/** --- 按任务、路径、布局与样式源码缓存隔离后的视图结果 --- */
+const preparedViewCache = new WeakMap<lTask.ITask, Map<string, Map<string, Map<string, Promise<IPreparedView>>>>>();
 
-let view: ReturnType<typeof createViewRuntime> | undefined;
-function getView(): ReturnType<typeof createViewRuntime> {
-    return view ??= createViewRuntime({ lTool, lDom, lControl, notify, componentClass: AbstractComponent });
-}
 /**
  * --- 隔离视图布局与样式，按任务和源码复用结果 ---
  * @param task 所属任务
@@ -50,7 +40,62 @@ function getView(): ReturnType<typeof createViewRuntime> {
  * @returns 隔离后的布局、样式和前缀；处理失败时拒绝
  */
 export function prepareView(task: lTask.ITask, path: string, layout: string, style: string): Promise<IPreparedView> {
-    return getView().prepareView(task, path, layout, style);
+    const styleKey = style;
+    let taskCache = preparedViewCache.get(task);
+    if (!taskCache) {
+        taskCache = new Map();
+        preparedViewCache.set(task, taskCache);
+    }
+    let pathCache = taskCache.get(path);
+    if (!pathCache) {
+        pathCache = new Map();
+        taskCache.set(path, pathCache);
+    }
+    let layoutCache = pathCache.get(layout);
+    if (!layoutCache) {
+        layoutCache = new Map();
+        pathCache.set(layout, layoutCache);
+    }
+    const cached = layoutCache.get(styleKey);
+    if (cached) {
+        return cached;
+    }
+    const preparing = (async (): Promise<IPreparedView> => {
+        let prep = '';
+        let scopedStyle = style;
+        if (scopedStyle) {
+            const prepResult = lTool.stylePrepend(scopedStyle);
+            prep = prepResult.prep;
+            scopedStyle = await lTool.styleUrl2DataUrl(
+                `${path}/`,
+                prepResult.style,
+                (filePath) => task.app.package.getContent(filePath)
+            );
+        }
+        let scopedLayout = lTool.purify(layout);
+        scopedLayout = lTool.layoutAddTagClassAndReTagName(scopedLayout, true);
+        const prepList = [`cg-task${task.id}_`];
+        if (prep) {
+            prepList.push(prep);
+        }
+        scopedLayout = lTool.layoutClassPrepend(scopedLayout, prepList);
+        scopedLayout = lTool.eventsAttrWrap(scopedLayout);
+        if (scopedLayout.includes('@click="')) {
+            scopedLayout = scopedLayout.replaceAll('@click="', '@tap="');
+        }
+        return {
+            'layout': scopedLayout,
+            'style': scopedStyle,
+            'prep': prep,
+        };
+    })();
+    layoutCache.set(styleKey, preparing);
+    return preparing.catch((err: unknown) => {
+        if (layoutCache.get(styleKey) === preparing) {
+            layoutCache.delete(styleKey);
+        }
+        return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+    });
 }
 
 /**
@@ -63,13 +108,179 @@ export function prepareView(task: lTask.ITask, path: string, layout: string, sty
  * @param chain 当前递归构建链
  * @returns 组件定义；源码无效或构建失败时拒绝
  */
-export function buildLocalComponents(
+export async function buildLocalComponents(
     task: lTask.ITask,
     formId: string,
     findex: number,
     componentClasses: Record<string, new () => AbstractComponent>,
     panelId?: string,
-    chain?: Array<new () => AbstractComponent>
+    chain: Array<new () => AbstractComponent> = []
 ): Promise<Record<string, any>> {
-    return getView().buildLocalComponents(task, formId, findex, componentClasses, panelId, chain);
+    const rtn: Record<string, any> = {};
+    for (const name in componentClasses) {
+        if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(name)) {
+            return Promise.reject(
+                new Error(`The component name must be lowercase kebab-case and contain "-".\nName: ${name}`)
+            );
+        }
+        const cls = componentClasses[name];
+        if (chain.includes(cls)) {
+            return Promise.reject(new Error(`Circular local component registration.\nName: ${name}`));
+        }
+        Object.defineProperty(cls.prototype, 'taskId', {
+            get: () => task.id,
+            'configurable': true,
+        });
+        const component = new cls();
+        const filename = component.filename;
+        if (!filename) {
+            return Promise.reject(new Error(`The component filename is empty.\nName: ${name}`));
+        }
+        const path = filename.slice(0, filename.lastIndexOf('/'));
+        const layoutSource = await task.app.package.getContent(`${filename.slice(0, -2)}xml`);
+        if (typeof layoutSource !== 'string') {
+            return Promise.reject(new Error(`The component layout was not found.\nFile: ${filename.slice(0, -2)}xml`));
+        }
+        const styleSource = await task.app.package.getContent(`${filename.slice(0, -2)}css`);
+        const prepared = await prepareView(
+            task,
+            path,
+            layoutSource,
+            typeof styleSource === 'string' ? styleSource : ''
+        );
+        let layout = prepared.layout;
+        if (layout.includes('<teleport')) {
+            layout = lTool.teleportGlue(layout, formId);
+            if (panelId) {
+                layout = layout.replaceAll(
+                    ' data-cg-pop data-cg-pop-none',
+                    ` data-cg-panel-owner="${panelId}" data-cg-pop data-cg-pop-none`
+                );
+            }
+        }
+        if (prepared.style) {
+            lDom.pushStyle(task.id, prepared.style, 'form', formId, panelId);
+        }
+        const controls = lControl.buildComponents(task.id, formId, path);
+        if (!controls) {
+            return Promise.reject(new Error(`Build controls failed.\nComponent: ${name}`));
+        }
+        const childComponents = await buildLocalComponents(
+            task,
+            formId,
+            findex,
+            component.components,
+            panelId,
+            [...chain, cls]
+        );
+        for (const childName in childComponents) {
+            if (controls[childName]) {
+                return Promise.reject(
+                    new Error(`The component name conflicts with a control.\nName: ${childName.slice(3)}`)
+                );
+            }
+            controls[childName] = childComponents[childName];
+        }
+
+        const props: Record<string, { 'default': unknown; }> = {};
+        for (const key in component.props) {
+            const val = (component.props as Record<string, unknown>)[key];
+            props[key] = {
+                'default': val !== null && typeof val === 'object' ? (): unknown => lTool.clone(val) : val,
+            };
+        }
+        const idata: Record<string, unknown> = {};
+        let access: Record<string, unknown> | null = null;
+        for (const item of Object.entries(component)) {
+            if (['components', 'emits', 'packageFiles', 'props', 'slots'].includes(item[0])) {
+                continue;
+            }
+            if (item[0] === 'access') {
+                access = item[1] as Record<string, unknown>;
+                continue;
+            }
+            idata[item[0]] = item[1];
+        }
+        const prot = lTool.getClassPrototype(component);
+        const methods = prot.method;
+        const computed = prot.access;
+        computed.controlName = createReadonlyComputed(name, 'controlName', name);
+        computed.taskId = createReadonlyComputed(task.id, 'taskId', name);
+        computed.formId = createReadonlyComputed(formId, 'formId', name);
+        computed.findex = createReadonlyComputed(findex, 'findex', name);
+        computed.path = createReadonlyComputed(path, 'path', name);
+        computed.prep = createReadonlyComputed(prepared.prep, 'prep', name);
+
+        const hasBeforeCreate = methods.onBeforeCreate !== AbstractComponent.prototype.onBeforeCreate;
+        const hasCreated = methods.onCreated !== AbstractComponent.prototype.onCreated;
+        const hasBeforeMount = methods.onBeforeMount !== AbstractComponent.prototype.onBeforeMount;
+        const hasMounted = methods.onMounted !== AbstractComponent.prototype.onMounted;
+        const hasBeforeUpdate = methods.onBeforeUpdate !== AbstractComponent.prototype.onBeforeUpdate;
+        const hasUpdated = methods.onUpdated !== AbstractComponent.prototype.onUpdated;
+        const hasBeforeUnmount = methods.onBeforeUnmount !== AbstractComponent.prototype.onBeforeUnmount;
+        const hasUnmounted = methods.onUnmounted !== AbstractComponent.prototype.onUnmounted;
+        rtn[`cg-${name}`] = {
+            'template': layout,
+            'components': controls,
+            'props': props,
+            'emits': component.emits,
+            data: function(): Record<string, unknown> {
+                return lTool.clone(idata);
+            },
+            'methods': methods,
+            'computed': computed,
+            'beforeCreate': hasBeforeCreate ? methods.onBeforeCreate : undefined,
+            created: function(this: lCore.IVue): void {
+                this.props = this.$props;
+                this.slots = this.$slots;
+                if (access) {
+                    this.access = lTool.clone(access);
+                }
+                if (hasCreated) {
+                    this.onCreated();
+                }
+            },
+            'beforeMount': hasBeforeMount ? methods.onBeforeMount : undefined,
+            'mounted': hasMounted ? async function(this: lCore.IVue): Promise<void> {
+                await this.$nextTick();
+                await this.onMounted();
+            } : undefined,
+            'beforeUpdate': hasBeforeUpdate ? methods.onBeforeUpdate : undefined,
+            'updated': hasUpdated ? async function(this: lCore.IVue): Promise<void> {
+                await this.$nextTick();
+                await this.onUpdated();
+            } : undefined,
+            'beforeUnmount': hasBeforeUnmount ? methods.onBeforeUnmount : undefined,
+            'unmounted': hasUnmounted ? async function(this: lCore.IVue): Promise<void> {
+                await this.$nextTick();
+                await this.onUnmounted();
+            } : undefined,
+        };
+    }
+    return rtn;
+}
+
+/**
+ * --- 构造局部组件的只读系统计算属性，禁止业务代码改写 ---
+ * @param value 固定返回值
+ * @param field 系统属性名
+ * @param componentName 所属局部组件名
+ * @returns Vue 计算属性定义
+ */
+function createReadonlyComputed<T>(value: T, field: string, componentName: string): {
+    get: () => T;
+    set: () => void;
+} {
+    return {
+        get: function(): T {
+            return value;
+        },
+        set: function(): void {
+            notify({
+                'title': 'Error',
+                'content': `The software tries to modify the system variable "${field}".\nComponent: ${componentName}`,
+                'type': 'danger',
+            });
+        },
+    };
 }

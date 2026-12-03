@@ -1,5 +1,4 @@
 import { app } from 'electron';
-import * as lAboxUpdate from '../abox/update.js';
 
 /** --- 下载进度，不含下载地址或本地文件路径 --- */
 export interface IUpdateProgress {
@@ -39,12 +38,14 @@ export interface IUpdateDriver {
 
 /** --- 仅由 launcher 在主进程显式启用 --- */
 let enabled = false;
+
 /** --- 软件级状态；进程内只允许一个检测和一个下载 --- */
 let state: IUpdateState = { 'status': 'disabled', 'currentVersion': app.getVersion(), 'reason': 'not-enabled' };
 let checking: Promise<IUpdateState> | undefined;
 let downloading: Promise<IUpdateState> | undefined;
 let downloadedVersion: string | undefined;
 let driver: IUpdateDriver | undefined;
+let pendingDriver: Promise<IUpdateDriver | false> | undefined;
 const listeners = new Set<(state: IUpdateState) => void>();
 
 /**
@@ -55,24 +56,6 @@ const listeners = new Set<(state: IUpdateState) => void>();
 export function setEnabled(value: boolean): void {
     enabled = value;
     publish(disabled() ?? { 'status': 'idle', 'currentVersion': app.getVersion() });
-}
-
-/**
- * --- 读取当前环境不能更新的原因 ---
- * @returns 禁用状态，可更新时为 null
- */
-function disabled(): IUpdateState | null {
-    const currentVersion = app.getVersion();
-    if (!enabled) {
-        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'not-enabled' };
-    }
-    if (!app.isPackaged) {
-        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'development' };
-    }
-    if (process.env.PORTABLE_EXECUTABLE_FILE) {
-        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'portable' };
-    }
-    return null;
 }
 
 /**
@@ -88,23 +71,6 @@ export function getUpdateState(): IUpdateState {
 }
 
 /**
- * --- 发布已确定的状态，监听者错误不阻断更新流程 ---
- * @param value 新状态
- * @returns 无返回值
- */
-function publish(value: IUpdateState): void {
-    state = value;
-    for (const listener of listeners) {
-        try {
-            listener(getUpdateState());
-        }
-        catch {
-            // --- 单个订阅者不能阻断其他订阅者或安装状态 ---
-        }
-    }
-}
-
-/**
  * --- 主进程监听软件级状态和下载进度 ---
  * @param handler 状态副本回调，不含 URL、凭据或安装路径
  * @returns 取消订阅函数
@@ -112,26 +78,6 @@ function publish(value: IUpdateState): void {
 export function onUpdateState(handler: (state: IUpdateState) => void): () => void {
     listeners.add(handler);
     return (): void => { listeners.delete(handler); };
-}
-
-/**
- * --- 加载更新适配器，安装异步失败允许业务恢复编辑和重试 ---
- * @returns 适配器，初始化失败为 false
- */
-async function load(): Promise<IUpdateDriver | false> {
-    const result = await lAboxUpdate.load((): void => {
-        if (state.status === 'restarting') {
-            publish({ ...state, 'status': 'error', 'errorCode': 'install-failed' });
-        }
-    }, (progress): void => {
-        if (state.status === 'downloading') {
-            publish({ ...state, 'progress': progress });
-        }
-    });
-    if (result !== false) {
-        driver = result;
-    }
-    return result;
 }
 
 /**
@@ -229,4 +175,123 @@ export function installUpdate(): IUpdateState {
         publish({ ...state, 'status': 'error', 'errorCode': 'install-failed' });
     }
     return getUpdateState();
+}
+
+/**
+ * --- 读取当前环境不能更新的原因 ---
+ * @returns 禁用状态，可更新时为 null
+ */
+function disabled(): IUpdateState | null {
+    const currentVersion = app.getVersion();
+    if (!enabled) {
+        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'not-enabled' };
+    }
+    if (!app.isPackaged) {
+        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'development' };
+    }
+    if (process.env.PORTABLE_EXECUTABLE_FILE) {
+        return { 'status': 'disabled', 'currentVersion': currentVersion, 'reason': 'portable' };
+    }
+    return null;
+}
+
+/**
+ * --- 发布已确定的状态，监听者错误不阻断更新流程 ---
+ * @param value 新状态
+ * @returns 无返回值
+ */
+function publish(value: IUpdateState): void {
+    state = value;
+    for (const listener of listeners) {
+        try {
+            listener(getUpdateState());
+        }
+        catch {
+            // --- 单个订阅者不能阻断其他订阅者或安装状态 ---
+        }
+    }
+}
+
+/**
+ * --- 将进度数值归一化为非负有限数 ---
+ * @param value 原始数值
+ * @returns 非负有限数值，异常值归零
+ */
+function finite(value: number): number {
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+/**
+ * --- 按需加载 electron-updater 并挂载事件；安装异步失败允许业务恢复编辑和重试 ---
+ * @returns 适配器，初始化失败为 false
+ */
+function load(): Promise<IUpdateDriver | false> {
+    if (pendingDriver) {
+        return pendingDriver;
+    }
+    pendingDriver = (async (): Promise<IUpdateDriver | false> => {
+        try {
+            const module = await import('electron-updater');
+            const updater = module.default.autoUpdater;
+            updater.autoDownload = false;
+            updater.autoInstallOnAppQuit = false;
+            updater.on('error', (error): void => {
+                updater.logger?.error(error);
+                if (state.status === 'restarting') {
+                    publish({ ...state, 'status': 'error', 'errorCode': 'install-failed' });
+                }
+            });
+            updater.on('download-progress', (progress): void => {
+                if (state.status === 'downloading') {
+                    publish({ ...state, 'progress': {
+                        'percent': Math.min(100, finite(progress.percent)),
+                        'transferred': finite(progress.transferred),
+                        'total': finite(progress.total),
+                        'bytesPerSecond': finite(progress.bytesPerSecond),
+                    } });
+                }
+            });
+            const loaded: IUpdateDriver = {
+                check: async (): Promise<IUpdateCheck | null | false> => {
+                    try {
+                        const result = await updater.checkForUpdates();
+                        if (!result) {
+                            return null;
+                        }
+                        return { 'available': result.isUpdateAvailable, 'version': result.updateInfo.version };
+                    }
+                    catch (error) {
+                        updater.logger?.error(error);
+                        return false;
+                    }
+                },
+                download: async (): Promise<boolean> => {
+                    try {
+                        return (await updater.downloadUpdate()).length > 0;
+                    }
+                    catch (error) {
+                        updater.logger?.error(error);
+                        return false;
+                    }
+                },
+                install: (): boolean => {
+                    try {
+                        updater.quitAndInstall(false, true);
+                        return true;
+                    }
+                    catch (error) {
+                        updater.logger?.error(error);
+                        return false;
+                    }
+                },
+            };
+            driver = loaded;
+            return loaded;
+        }
+        catch {
+            pendingDriver = undefined;
+            return false;
+        }
+    })();
+    return pendingDriver;
 }

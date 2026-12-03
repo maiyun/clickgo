@@ -14,7 +14,6 @@ async function load(path, modules) {
     } }).outputText, scope);
     return scope.exports;
 }
-const viewModule = await load('../form/view.ts', {});
 let reads = 0;
 const tool = {
     stylePrepend: style => ({ prep: 'scope', style }),
@@ -25,7 +24,9 @@ const tool = {
     urlResolve: (path, file) => `${path.replace(/\/$/, '')}/${file}`,
     nextFrame: async () => {},
 };
-const runtime = viewModule.createViewRuntime({ lTool: tool, lDom: {}, lControl: {}, notify() {}, componentClass: class {} });
+const runtime = await load('../../lib/form/view.ts', {
+    '../tool': tool, '../dom': {}, '../control': {}, './notification': { notify() {} }, './abstract-component': { AbstractComponent: class {} },
+});
 const cachedTask = { id: 'one', app: { package: { getContent: async () => {
     if (++reads === 1) { throw new Error('temporary'); } return 'ok';
 } } } };
@@ -47,8 +48,10 @@ class LocalComponent {
     access = { link: 'value' };
     content = 'kept';
 }
-const localRuntime = viewModule.createViewRuntime({ lTool: tool, lDom: { pushStyle() {} },
-    lControl: { buildComponents: () => ({}) }, notify() {}, componentClass: LocalComponent });
+const localRuntime = await load('../../lib/form/view.ts', {
+    '../tool': tool, '../dom': { pushStyle() {} },
+    '../control': { buildComponents: () => ({}) }, './notification': { notify() {} }, './abstract-component': { AbstractComponent: LocalComponent },
+});
 const localTask = { id: 'local', app: { package: { getContent: async path => path.endsWith('.xml') ? '<div/>' : '' } } };
 const built = await localRuntime.buildLocalComponents(localTask, 'form', 1, { 'local-component': LocalComponent });
 const component = built['cg-local-component'];

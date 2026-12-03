@@ -42,32 +42,22 @@ async function load(path, modules, extra = {}) {
     return scope.exports;
 }
 
-const toolBox = await load('../tool.ts', {});
-const tool = await load('../../lib/tool.ts', { '../abox/tool.js': toolBox });
-const jsonBox = await load('../command/json.ts', {});
-const webBox = await load('../command/webmcp.ts', { './json.js': jsonBox });
-const runtimeBox = await load('../command/runtime.ts', {});
-const sampleBox = await load('../command/sample.ts', {});
-let fileNow = Date.now();
-const fileBox = await load('../command/file.ts', {}, {
-    Date: class extends Date { static now() { return fileNow; } },
-});
-const commandBox = await load('../command.ts', {
-    './tool.js': toolBox, './command/json.js': jsonBox, './command/webmcp.js': webBox,
-    './command/runtime.js': runtimeBox,
-    './command/file.js': fileBox,
-    './command/sample.js': sampleBox,
-});
+const toolHelper = await load('../../lib/tool/helper.ts', {});
+const toolEncoding = await load('../../lib/tool/encoding.ts', {});
+const tool = await load('../../lib/tool.ts', { './tool/helper.js': toolHelper, './tool/encoding.js': toolEncoding });
+const sample = await load('../../lib/command/sample.ts', {});
 const schema = await load('../../lib/command/schema.ts', {
-    '../../abox/command.js': commandBox, '../../abox/tool.js': toolBox,
+    '../tool/helper.js': toolHelper,
+    './sample': sample,
 });
 assert.equal(schema.isJson({ value: [1, null] }), true);
 assert.equal(schema.isJson(1, undefined, 65), false);
 const known = {};
 assert.equal(schema.isJson(known, new Set([known])), false);
-const guide = await load('../../lib/command/guide.ts', { '../../abox/command.js': commandBox });
-const data = await load('../../lib/command/data.ts', { '../../abox/command.js': commandBox });
-const webMcp = await load('../../lib/command/webmcp.ts', { '../../abox/command.js': commandBox });
+const guide = await load('../../lib/command/guide.ts', {});
+const data = await load('../../lib/command/data.ts', { './schema': schema });
+const webMcp = await load('../../lib/command/webmcp.ts', { './data': data });
+let fileNow = Date.now();
 const fileTimers = new Map();
 let fileTimerId = 0;
 let beforeFileRead;
@@ -83,17 +73,17 @@ const taskRuntime = {
     removeTimer: (id, timer) => { delete tasks[id].timers[timer]; fileTimers.delete(timer); },
 };
 const fileStore = await load('../../lib/command/file.ts', {
-    '../../abox/command.js': commandBox,
     '../task': taskRuntime,
     '../tool': { blob2DataUrl: async blob => {
         await beforeFileRead?.();
         return `data:application/octet-stream;base64,${Buffer.from(await blob.arrayBuffer()).toString('base64')}`;
     } },
+}, {
+    Date: class extends Date { static now() { return fileNow; } },
 });
 let native;
 const guideWindow = {};
 const command = await load('../../lib/command.ts', {
-    '../abox/command.js': commandBox,
     './core': coreScope.exports,
     './tool': tool,
     './task': taskRuntime,
@@ -214,9 +204,9 @@ const persistentStorage = await load('../../lib/native/storage.ts', {
 const persistentSecret = await load('../../lib/native/secret.ts', {
     '../native': { callPersistence: (...args) => native.callPersistence(...args) },
 });
-const nativeEventsBox = await load('../native-events.ts', {});
+const nativeEvents = await load('../../lib/native/events.ts', {});
 native = await load('../../lib/native.ts', {
-    '../abox/native-events': nativeEventsBox,
+    './native/events': nativeEvents,
     '../clickgo': { isNative: () => nativeEnvironment },
     './core': {}, './tool': { random: () => 'test-session', 'RANDOM_LUNS': '' },
     './native/storage': persistentStorage, './native/secret': persistentSecret,

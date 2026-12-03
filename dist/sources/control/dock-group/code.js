@@ -1,5 +1,5 @@
 import * as clickgo from 'clickgo';
-import * as resize from './abox/resize';
+import * as resize from './lib/resize';
 export default class extends clickgo.control.AbstractControl {
     emits = {
         'update:height': null,

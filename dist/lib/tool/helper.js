@@ -1,23 +1,5 @@
-/**
- * Copyright 2007-2025 MAIYUN.NET
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *   https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-import type { IClassPrototype, ICompressorOptions, IUrl, IRequestOptions, TFalsy, TJson, ESTATE } from '../lib/tool.js';
-
-let compressorjs: typeof import('compressorjs').default | null = null;
-
-export function isJson(value: unknown, seen?: Set<object>, depth = 0): value is TJson {
+let compressorjs = null;
+export function isJson(value, seen, depth = 0) {
     if (depth > 64) {
         return false;
     }
@@ -40,7 +22,7 @@ export function isJson(value: unknown, seen?: Set<object>, depth = 0): value is 
     if (!array && Object.prototype.toString.call(value) !== '[object Object]') {
         return false;
     }
-    const prototype = Object.getPrototypeOf(value) as object | null;
+    const prototype = Object.getPrototypeOf(value);
     if (!array && prototype && Object.getPrototypeOf(prototype) !== null) {
         return false;
     }
@@ -48,7 +30,7 @@ export function isJson(value: unknown, seen?: Set<object>, depth = 0): value is 
     if (array && keys.length !== length + 1) {
         return false;
     }
-    seen ??= new Set<object>();
+    seen ??= new Set();
     seen.add(value);
     for (let index = 0; index < length; ++index) {
         const property = Object.getOwnPropertyDescriptor(value, array ? index : keys[index]);
@@ -61,13 +43,11 @@ export function isJson(value: unknown, seen?: Set<object>, depth = 0): value is 
     seen.delete(value);
     return true;
 }
-
-export function runIife(code: string): any {
+export function runIife(code) {
     const func = new Function(code + '\nreturn emodule;');
     return func();
 }
-
-export async function compressor<T extends File | Blob>(file: T, options: ICompressorOptions = {}): Promise<T | false> {
+export async function compressor(file, options = {}) {
     const quality = options.quality ?? 0.8;
     const qualities = typeof quality === 'number' ? [quality] : quality;
     if (!qualities.length || qualities.some(value => !Number.isFinite(value) || value < 0 || value > 1) ||
@@ -77,25 +57,25 @@ export async function compressor<T extends File | Blob>(file: T, options: ICompr
     }
     if (!compressorjs) {
         try {
-            const cdn = (window as any).clickgo.config?.cdn ?? 'https://cdn.jsdelivr.net';
+            const cdn = window.clickgo.config?.cdn ?? 'https://cdn.jsdelivr.net';
             await loadScript(cdn + '/npm/compressorjs@1.4.0/dist/compressor.min.js');
-            if (!(window as any).Compressor) {
+            if (!window.Compressor) {
                 throw Error('Compressor load failed.');
             }
-            compressorjs = (window as any).Compressor;
+            compressorjs = window.Compressor;
         }
         catch {
             return false;
         }
     }
-    const Compressor = compressorjs;
-    if (!Compressor) {
+    const compressorCtor = compressorjs;
+    if (!compressorCtor) {
         return false;
     }
     try {
-        const surface: { canvas?: HTMLCanvasElement; } = {};
-        let result = await new Promise<File | Blob | false>(resolve => {
-            new Compressor(file, {
+        const surface = {};
+        let result = await new Promise(resolve => {
+            new compressorCtor(file, {
                 'quality': qualities[0],
                 'maxWidth': options.maxWidth,
                 'maxHeight': options.maxHeight,
@@ -115,10 +95,10 @@ export async function compressor<T extends File | Blob>(file: T, options: ICompr
                 if (!canvas || !['image/jpeg', 'image/webp'].includes(mimeType)) {
                     return false;
                 }
-                const blob = await new Promise<Blob | null>(resolve => {
+                const blob = await new Promise(resolve => {
                     canvas.toBlob(resolve, mimeType, qualities[index]);
                 });
-                if (blob === null || blob.type !== result.type) {
+                if (blob?.type !== result.type) {
                     return false;
                 }
                 result = blob;
@@ -131,21 +111,20 @@ export async function compressor<T extends File | Blob>(file: T, options: ICompr
             const extension = result.type === 'image/jpeg' ? 'jpg' : result.type.slice(6);
             const name = result.type === file.type ? file.name : file.name.replace(/\.[^.]+$/, '') + '.' + extension;
             if (!(result instanceof File) || result.name !== name) {
-                return new File([result], name, { 'lastModified': file.lastModified, 'type': result.type }) as T;
+                return new File([result], name, { 'lastModified': file.lastModified, 'type': result.type });
             }
         }
-        return result as T;
+        return result;
     }
     catch {
         return false;
     }
 }
-
-export function getClassPrototype(obj: object, over: string[] = [], level: number = 0): IClassPrototype {
+export function getClassPrototype(obj, over = [], level = 0) {
     if (level === 0) {
         obj = Object.getPrototypeOf(obj);
     }
-    const rtn: IClassPrototype = {
+    const rtn = {
         'method': {},
         'access': {},
     };
@@ -182,18 +161,16 @@ export function getClassPrototype(obj: object, over: string[] = [], level: numbe
         own = false;
     }
 }
-
-export function blob2ArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+export function blob2ArrayBuffer(blob) {
     return new Promise(function (resove) {
         const fr = new FileReader();
         fr.addEventListener('load', function () {
-            resove(fr.result as ArrayBuffer);
+            resove(fr.result);
         });
         fr.readAsArrayBuffer(blob);
     });
 }
-
-export function sizeFormat(size: number, spliter: string = ' '): string {
+export function sizeFormat(size, spliter = ' ') {
     const units = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
     let i = 0;
     while (i < units.length - 1 && size >= 1024.0) {
@@ -202,8 +179,7 @@ export function sizeFormat(size: number, spliter: string = ' '): string {
     }
     return (Math.round(size * 100) / 100).toString() + spliter + units[i];
 }
-
-export function weightFormat(weight: number, spliter: string = ' '): string {
+export function weightFormat(weight, spliter = ' ') {
     const units = ['mg', 'g', 'kg'];
     let i = 0;
     for (; i < 3 && weight >= 1000; ++i) {
@@ -211,19 +187,18 @@ export function weightFormat(weight: number, spliter: string = ' '): string {
     }
     return (Math.round(weight * 100) / 100).toString() + spliter + units[i];
 }
-
-function cloneValue<T>(value: T, cache: WeakMap<object, unknown>): T {
+function cloneValue(value, cache) {
     if ((value === null) || (typeof value !== 'object')) {
         return value;
     }
     const cached = cache.get(value);
     if (cached !== undefined) {
-        return cached as T;
+        return cached;
     }
     if (value instanceof Date) {
         const date = new Date(value.getTime());
         cache.set(value, date);
-        return date as T;
+        return date;
     }
     if (value instanceof FormData) {
         const formData = new FormData();
@@ -231,45 +206,43 @@ function cloneValue<T>(value: T, cache: WeakMap<object, unknown>): T {
         for (const item of value) {
             formData.append(item[0], item[1]);
         }
-        return formData as T;
+        return formData;
     }
     if (value instanceof Map) {
-        const map = new Map<unknown, unknown>();
+        const map = new Map();
         cache.set(value, map);
         for (const item of value) {
             map.set(cloneValue(item[0], cache), cloneValue(item[1], cache));
         }
-        return map as T;
+        return map;
     }
     if (value instanceof Set) {
-        const set = new Set<unknown>();
+        const set = new Set();
         cache.set(value, set);
         for (const item of value) {
             set.add(cloneValue(item, cache));
         }
-        return set as T;
+        return set;
     }
     if (Array.isArray(value)) {
-        const array: unknown[] = [];
+        const array = [];
         cache.set(value, array);
         for (let i = 0; i < value.length; ++i) {
             array[i] = cloneValue(value[i], cache);
         }
-        return array as T;
+        return array;
     }
-    const object: Record<string, unknown> = {};
+    const object = {};
     cache.set(value, object);
     for (const key in value) {
         object[key] = cloneValue(value[key], cache);
     }
-    return object as T;
+    return object;
 }
-
-export function clone<T>(obj: T): T {
+export function clone(obj) {
     return cloneValue(obj, new WeakMap());
 }
-
-export function sleep(ms: number = 0): Promise<boolean> {
+export function sleep(ms = 0) {
     return new Promise(function (resolve) {
         if (ms > 30000) {
             resolve(false);
@@ -280,16 +253,14 @@ export function sleep(ms: number = 0): Promise<boolean> {
         }, ms);
     });
 }
-
-export function nextFrame(): Promise<void> {
+export function nextFrame() {
     return new Promise(function (resolve) {
         requestAnimationFrame(() => {
             resolve();
         });
     });
 }
-
-export async function sleepFrame(count: number): Promise<void> {
+export async function sleepFrame(count) {
     if (count > 10) {
         count = 10;
     }
@@ -297,24 +268,22 @@ export async function sleepFrame(count: number): Promise<void> {
         await nextFrame();
     }
 }
-
-export function purify(text: string): string {
+export function purify(text) {
     text = '>' + text + '<';
-    const scripts: string[] = [];
-    let num: number = -1;
-    text = text.replace(/<!--([\s\S]*?)-->/g, '').replace(/<script[\s\S]+?<\/script>/g, function (t: string): string {
+    const scripts = [];
+    let num = -1;
+    text = text.replace(/<!--([\s\S]*?)-->/g, '').replace(/<script[\s\S]+?<\/script>/g, function (t) {
         scripts.push(t);
         return '[SCRIPT]';
-    }).replace(/>([\s\S]*?)</g, function (t: string, t1: string): string {
+    }).replace(/>([\s\S]*?)</g, function (t, t1) {
         return '>' + t1.replace(/\t|\r\n| {2}/g, '').replace(/\n|\r/g, '') + '<';
-    }).replace(/\[SCRIPT\]/g, function (): string {
+    }).replace(/\[SCRIPT\]/g, function () {
         ++num;
         return scripts[num];
     });
     return text.slice(1, -1);
 }
-
-export function match(str: string, regs: RegExp[]): boolean {
+export function match(str, regs) {
     for (const reg of regs) {
         if (reg.test(str)) {
             return true;
@@ -322,10 +291,9 @@ export function match(str: string, regs: RegExp[]): boolean {
     }
     return false;
 }
-
-export async function styleUrl2DataUrl(path: string, style: string, files: Record<string, Blob | string> | ((path: string) => Promise<Blob | string | null>)): Promise<string> {
+export async function styleUrl2DataUrl(path, style, files) {
     const reg = /url\(["']{0,1}(.+?)["']{0,1}\)/ig;
-    let match: RegExpExecArray | null = null;
+    let match = null;
     while ((match = reg.exec(style))) {
         let realPath = urlResolve(path, match[1]);
         if (realPath.startsWith('/package/')) {
@@ -341,17 +309,16 @@ export async function styleUrl2DataUrl(path: string, style: string, files: Recor
     }
     return style;
 }
-
-export function layoutAddTagClassAndReTagName(layout: string, retagname: boolean): string {
-    const list: string[] = [];
-    layout = layout.replace(/([^\s<>]+)=(".+?"|'.+?')/g, function (t, t1): string {
+export function layoutAddTagClassAndReTagName(layout, retagname) {
+    const list = [];
+    layout = layout.replace(/([^\s<>]+)=(".+?"|'.+?')/g, function (t, t1) {
         if (t1 === 'class') {
             return t;
         }
         list.push(t);
         return '"CG-PLACEHOLDER"';
     });
-    layout = layout.replace(/<(\/{0,1})([\w-]+)([\s\S]*?>)/g, function (t, t1, t2: string, t3: string): string {
+    layout = layout.replace(/<(\/{0,1})([\w-]+)([\s\S]*?>)/g, function (t, t1, t2, t3) {
         if (['template', 'slot', 'teleport', 'canvas'].includes(t2)) {
             return t;
         }
@@ -365,7 +332,7 @@ export function layoutAddTagClassAndReTagName(layout: string, retagname: boolean
                 }
             }
             if (/\sclass\s*=/.test(t3.toLowerCase())) {
-                t3 = t3.replace(/\sclass\s*=(["']{0,1})/i, function (t, t1: string): string {
+                t3 = t3.replace(/\sclass\s*=(["']{0,1})/i, function (t, t1) {
                     return `${t.slice(0, t.indexOf('class'))}class=${t1}tag-${t2} `;
                 });
             }
@@ -385,12 +352,8 @@ export function layoutAddTagClassAndReTagName(layout: string, retagname: boolean
         return list[++i];
     });
 }
-
-export function layoutInsertAttr(layout: string, insert: string, opt: {
-    'ignore'?: RegExp[];
-    'include'?: RegExp[];
-} = {}): string {
-    return layout.replace(/<([\w-]+)[\s\S]*?>/g, function (t, t1): string {
+export function layoutInsertAttr(layout, insert, opt = {}) {
+    return layout.replace(/<([\w-]+)[\s\S]*?>/g, function (t, t1) {
         if (opt.ignore) {
             for (const item of opt.ignore) {
                 if (item.test(t1)) {
@@ -415,9 +378,8 @@ export function layoutInsertAttr(layout: string, insert: string, opt: {
         });
     });
 }
-
-function splitTopLevel(source: string, delimiter: string): string[] {
-    const result: string[] = [];
+function splitTopLevel(source, delimiter) {
+    const result = [];
     let start = 0;
     let depth = 0;
     let quote = '';
@@ -449,8 +411,7 @@ function splitTopLevel(source: string, delimiter: string): string[] {
     result.push(source.slice(start));
     return result;
 }
-
-function findTopLevelColon(entry: string): number {
+function findTopLevelColon(entry) {
     let depth = 0;
     let quote = '';
     for (let i = 0; i < entry.length; ++i) {
@@ -479,15 +440,14 @@ function findTopLevelColon(entry: string): number {
     }
     return -1;
 }
-
-function layoutClassPrependObject(object: string, attrQuote: string = '"'): string {
+function layoutClassPrependObject(object, attrQuote = '"') {
     const inner = object.slice(1, -1).trim();
     if (!inner) {
         return '{}';
     }
     const keyQuote = attrQuote === '\'' ? '"' : '\'';
     const entries = splitTopLevel(inner, ',');
-    const rewritten: string[] = [];
+    const rewritten = [];
     for (const raw of entries) {
         const entry = raw.trim();
         if (!entry) {
@@ -500,15 +460,13 @@ function layoutClassPrependObject(object: string, attrQuote: string = '"'): stri
         }
         const rawKey = entry.slice(0, colonIdx).trim();
         const val = entry.slice(colonIdx + 1).trim();
-        let nextKey: string;
+        let nextKey;
         if (rawKey.startsWith('[') && rawKey.endsWith(']')) {
             nextKey = `[classPrepend(${rawKey.slice(1, -1).trim()})]`;
         }
-        else if (
-            (rawKey.startsWith('\'') && rawKey.endsWith('\'')) ||
+        else if ((rawKey.startsWith('\'') && rawKey.endsWith('\'')) ||
             (rawKey.startsWith('"') && rawKey.endsWith('"')) ||
-            (rawKey.startsWith('`') && rawKey.endsWith('`'))
-        ) {
+            (rawKey.startsWith('`') && rawKey.endsWith('`'))) {
             nextKey = `[classPrepend(${rawKey})]`;
         }
         else {
@@ -518,12 +476,11 @@ function layoutClassPrependObject(object: string, attrQuote: string = '"'): stri
     }
     return `{${rewritten.join(', ')}}`;
 }
-
-export function layoutClassPrepend(layout: string, preps: string[]): string {
-    const rtn = layout.replace(/(\s)class=(["'])([\s\S]*?)\2/gi, function (t, t0: string, _quote: string, t1: string) {
+export function layoutClassPrepend(layout, preps) {
+    const rtn = layout.replace(/(\s)class=(["'])([\s\S]*?)\2/gi, function (t, t0, _quote, t1) {
         t1 = t1.trim();
         const classList = t1.split(/\s+/);
-        const resultList: string[] = [];
+        const resultList = [];
         for (const item of classList) {
             if (!item) {
                 continue;
@@ -538,7 +495,7 @@ export function layoutClassPrepend(layout: string, preps: string[]): string {
             }
         }
         return `${t0}class="${resultList.join(' ')}"`;
-    }).replace(/(\s)(?:v-bind)?:class=(["'])([\s\S]*?)\2/gi, function (_t, lead: string, sp: string, rawExpr: string) {
+    }).replace(/(\s)(?:v-bind)?:class=(["'])([\s\S]*?)\2/gi, function (_t, lead, sp, rawExpr) {
         let expr = rawExpr.trim();
         if (expr.startsWith('[') && expr.endsWith(']')) {
             const items = parseArrayString(expr);
@@ -563,65 +520,59 @@ export function layoutClassPrepend(layout: string, preps: string[]): string {
     }).replace(/(\s)id=(["'])/gi, `$1id=$2${preps[0]}`);
     return rtn;
 }
-
-export function eventsAttrWrap(layout: string): string {
+export function eventsAttrWrap(layout) {
     const events = ['click', 'dblclick', 'pointerdown', 'pointerenter', 'pointerleave', 'pointerup', 'mousedown', 'mouseenter', 'mouseleave', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'keydown', 'keypress', 'keyup', 'contextmenu'];
     const reg = new RegExp(`@(${events.join('|')})="(.+?)"`, 'g');
-    return layout.replace(reg, function (t, t1, t2): string {
+    return layout.replace(reg, function (t, t1, t2) {
         if (/^[\w]+$/.test(t2)) {
             return `@${t1}="allowEvent($event) && ${t2}($event)"`;
         }
         return `@${t1}=";if(allowEvent($event)){${t2}}"`;
     });
 }
-
-export function teleportGlue(layout: string, formId: string): string {
-    return layout.replace(/<teleport([\s\S]+?)to="(.+?)"([\s\S]+?<[\w-]+)/g, (v, v1, v2, v3): string => {
+export function teleportGlue(layout, formId) {
+    return layout.replace(/<teleport([\s\S]+?)to="(.+?)"([\s\S]+?<[\w-]+)/g, (v, v1, v2, v3) => {
         if (v2 !== 'system') {
             return v;
         }
         return '<teleport' + v1 + 'to="#cg-pop-list > [data-form-id=\'' + formId + '\']"' + v3 + ' data-cg-pop data-cg-pop-none';
     });
 }
-
-export function stylePrepend(style: string, prep: string = ''): {
-    'style': string;
-    'prep': string;
-} {
+export function stylePrepend(style, prep = '') {
     if (prep === '') {
         prep = 'cg-scope' + Math.round(Math.random() * 1000000000000000).toString() + '_';
     }
-    style = style.replace(/([^{}]+){([^{}]*)}/g, function (t, t1: string, t2: string) {
+    style = style.replace(/([^{}]+){([^{}]*)}/g, function (t, t1, t2) {
         if (/^(?:from|to|\d+(?:\.\d+)?%)(?:\s*,\s*(?:from|to|\d+(?:\.\d+)?%))*$/i.test(t1.trim())) {
             return t;
         }
-        t1 = t1.replace(/(^|[ >,}\r\n])([a-zA-Z-_][a-zA-Z0-9-_]*)/g, function (t: string, t1: string, t2: string) {
+        t1 = t1.replace(/(^|[ >,}\r\n])([a-zA-Z-_][a-zA-Z0-9-_]*)/g, function (t, t1, t2) {
             if (t2 === 'global') {
                 return '[CGTMP-GLOBAL]';
             }
             return t1 + '.tag-' + t2;
         });
-        t1 = t1.replace(/keyframes \.tag-([a-zA-Z0-9-_]+)/g, function (t: string, t1: string) {
+        t1 = t1.replace(/keyframes \.tag-([a-zA-Z0-9-_]+)/g, function (t, t1) {
             return 'keyframes ' + t1;
         });
-        t1 = t1.replace(/([.#])([a-zA-Z0-9-_]+)/g, function (t: string, t1: string, t2: string) {
+        t1 = t1.replace(/([.#])([a-zA-Z0-9-_]+)/g, function (t, t1, t2) {
             return t1 + prep + t2;
         }) + '{' + t2 + '}';
         return t1;
     });
-    const fontList: string[] = [];
-    style = style.replace(/(@font-face[\s\S]+?font-family\s*:\s*["']{0,1})(.+?)(["']{0,1}\s*[;\r\n }])/gi, function (t, t1: string, t2: string, t3: string) {
+    const fontList = [];
+    style = style.replace(/(@font-face[\s\S]+?font-family\s*:\s*["']{0,1})(.+?)(["']{0,1}\s*[;\r\n }])/gi, function (t, t1, t2, t3) {
         fontList.push(t2);
         return t1 + prep + t2 + t3;
     });
     for (const font of fontList) {
         const reg = new RegExp(`(font.+?[: "'])(${font})`, 'gi');
-        style = style.replace(reg, function (t, t1: string, t2: string) {
+        style = style.replace(reg, function (t, t1, t2) {
             return t1 + prep + t2;
         });
     }
-    const keyframeList: string[] = [];
-    style = style.replace(/([-@]keyframes *["']{0,1})([\w-]+)(["']{0,1}\s*?\{)/gi, function (t, t1: string, t2: string, t3: string) {
+    const keyframeList = [];
+    style = style.replace(/([-@]keyframes *["']{0,1})([\w-]+)(["']{0,1}\s*?\{)/gi, function (t, t1, t2, t3) {
         if (!keyframeList.includes(t2)) {
             keyframeList.push(t2);
         }
@@ -629,11 +580,11 @@ export function stylePrepend(style: string, prep: string = ''): {
     });
     for (const keyframe of keyframeList) {
         let reg = new RegExp(`(animation[ :\\r\\n]+)(${keyframe})([ ;}\\r\\n])`, 'gi');
-        style = style.replace(reg, function (t, t1: string, t2: string, t3: string) {
+        style = style.replace(reg, function (t, t1, t2, t3) {
             return t1 + prep + t2 + t3;
         });
         reg = new RegExp(`(animation-name[ :\\r\\n]+)(${keyframe})([ ;}\\r\\n])`, 'gi');
-        style = style.replace(reg, function (t, t1: string, t2: string, t3: string) {
+        style = style.replace(reg, function (t, t1, t2, t3) {
             return t1 + prep + t2 + t3;
         });
     }
@@ -642,14 +593,10 @@ export function stylePrepend(style: string, prep: string = ''): {
         'style': style
     };
 }
-
-export function getMimeByPath(path: string): {
-    'mime': string;
-    'ext': string;
-} {
+export function getMimeByPath(path) {
     const lio = path.lastIndexOf('.');
-    const ext: string = (lio === -1 ? path : path.slice(lio + 1)).toLowerCase();
-    const exts: Record<string, string> = {
+    const ext = (lio === -1 ? path : path.slice(lio + 1)).toLowerCase();
+    const exts = {
         'eot': 'application/vnd.ms-fontobject',
         'woff': 'font/woff',
         'ttf': 'font/ttf',
@@ -659,14 +606,13 @@ export function getMimeByPath(path: string): {
         'gif': 'image/gif',
         'png': 'image/png'
     };
-    const mime: string = exts[ext] ?? 'application/octet-stream';
+    const mime = exts[ext] ?? 'application/octet-stream';
     return {
         'mime': mime,
         'ext': ext
     };
 }
-
-export function rand(min: number, max: number, prec: number = 0): number {
+export function rand(min, max, prec = 0) {
     if (prec < 0) {
         prec = 0;
     }
@@ -676,8 +622,8 @@ export function rand(min: number, max: number, prec: number = 0): number {
     const p = Math.pow(10, prec);
     return Math.round((Math.random() * (max - min) + min) * p) / p;
 }
-
-export function random(length: number = 8, source: string, block: string = ''): string {
+export function random(length, source, block = '') {
+    length ??= 8;
     let len = block.length;
     if (len > 0) {
         for (let i = 0; i < len; ++i) {
@@ -694,31 +640,28 @@ export function random(length: number = 8, source: string, block: string = ''): 
     }
     return temp;
 }
-
-export function getBoolean(param: boolean | string | number | undefined): boolean {
+export function getBoolean(param) {
     const t = typeof param;
     if (t === 'boolean') {
-        return param as boolean;
+        return param;
     }
     if (t === 'string') {
         return param === 'false' ? false : true;
     }
     return param ? true : false;
 }
-
-export function getNumber(param: string | number): number {
+export function getNumber(param) {
     if (typeof param === 'number') {
         return param;
     }
     return parseFloat(param);
 }
-
-export function getArray(param: string | any[]): any[] {
+export function getArray(param) {
     if (typeof param !== 'string') {
         return param;
     }
     param = param.trim();
-    let rtn: any[] = [];
+    let rtn = [];
     if (param.startsWith('[')) {
         try {
             rtn = JSON.parse(param);
@@ -733,16 +676,14 @@ export function getArray(param: string | any[]): any[] {
     }
     return rtn;
 }
-
-export function escapeHTML(html: string): string {
+export function escapeHTML(html) {
     return html.replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&#34;')
         .replace(/'/g, '&#39;');
 }
-
-export function unescapeHTML(html: string): string {
+export function unescapeHTML(html) {
     return html.replace(/&amp;/g, '&')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
@@ -751,19 +692,17 @@ export function unescapeHTML(html: string): string {
         .replace(/&#39;/g, '\'')
         .replace(/&apos;/g, '\'');
 }
-
-export function formatColor(color: string): number[] {
+export function formatColor(color) {
     const matc = /[0-9.%, ]+/.exec(color);
     if (!matc) {
         return [];
     }
     const arr = matc[0].split(',');
-    return arr.map((v: string) => {
+    return arr.map((v) => {
         return parseFloat(v);
     });
 }
-
-export function rgb2hex(r: string | number, g?: string | number, b?: string | number, a: string | number = 1): string {
+export function rgb2hex(r, g, b, a = 1) {
     if (g === undefined || b === undefined) {
         if (typeof r !== 'string') {
             return '';
@@ -790,14 +729,7 @@ export function rgb2hex(r: string | number, g?: string | number, b?: string | nu
     }
     return ((r << 16) + (g << 8) + b).toString(16).padStart(6, '0') + (a === 1 ? '' : Math.round(a * 255).toString(16).padStart(2, '0'));
 }
-
-export function hex2rgb(hex: string): {
-    'r': number;
-    'g': number;
-    'b': number;
-    'a': number;
-    'rgb': string;
-} {
+export function hex2rgb(hex) {
     const rgb = {
         'r': 0,
         'g': 0,
@@ -822,14 +754,7 @@ export function hex2rgb(hex: string): {
     rgb.rgb = `${alpha ? 'a' : ''}(${rgb.r},${rgb.g},${rgb.b}${alpha ? ',' + rgb.a : ''})`;
     return rgb;
 }
-
-export function rgb2hsl(r: string | number, g?: string | number, b?: string | number, a: string | number = 1, decimal: boolean = false): {
-    'h': number;
-    's': number;
-    'l': number;
-    'a': number;
-    'hsl': string;
-} {
+export function rgb2hsl(r, g, b, a = 1, decimal = false) {
     const hsl = {
         'h': 0,
         's': 0,
@@ -898,14 +823,7 @@ export function rgb2hsl(r: string | number, g?: string | number, b?: string | nu
     hsl.hsl += (hsl.a === 1 ? '' : 'a') + `(${hsl.h},${hsl.s}%,${hsl.l}%${hsl.a === 1 ? '' : ',' + hsl.a})`;
     return hsl;
 }
-
-export function hsl2rgb(h: string | number, s?: string | number, l?: string | number, a: string | number = 1, decimal: boolean = false): {
-    'r': number;
-    'g': number;
-    'b': number;
-    'a': number;
-    'rgb': string;
-} {
+export function hsl2rgb(h, s, l, a = 1, decimal = false) {
     const rgb = {
         'r': 0,
         'g': 0,
@@ -939,9 +857,9 @@ export function hsl2rgb(h: string | number, s?: string | number, l?: string | nu
     }
     s /= 100;
     l /= 100;
-    const k = (n: number): number => (n + h / 30) % 12;
+    const k = (n) => (n + h / 30) % 12;
     const aa = s * Math.min(l, 1 - l);
-    const f = (n: number): number => l - aa * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const f = (n) => l - aa * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
     rgb.r = 255 * f(0);
     rgb.g = 255 * f(8);
     rgb.b = 255 * f(4);
@@ -954,15 +872,14 @@ export function hsl2rgb(h: string | number, s?: string | number, l?: string | nu
     rgb.rgb += (rgb.a === 1 ? '' : 'a') + `(${rgb.r},${rgb.g},${rgb.b}${rgb.a === 1 ? '' : ',' + rgb.a})`;
     return rgb;
 }
-
-export function request(url: string, opt: IRequestOptions): Promise<null | any> {
+export function request(url, opt) {
     return new Promise(function (resove) {
         const xhr = new XMLHttpRequest();
         if (opt.credentials === false) {
             xhr.withCredentials = false;
         }
         if (opt.uploadStart) {
-            xhr.upload.onloadstart = function (e: ProgressEvent): void {
+            xhr.upload.onloadstart = function (e) {
                 const r = opt.uploadStart?.(e.total);
                 if (r && (r instanceof Promise)) {
                     r.catch(() => { });
@@ -970,7 +887,7 @@ export function request(url: string, opt: IRequestOptions): Promise<null | any> 
             };
         }
         if (opt.uploadProgress) {
-            xhr.upload.onprogress = function (e: ProgressEvent): void {
+            xhr.upload.onprogress = function (e) {
                 const r = opt.uploadProgress?.(e.loaded, e.total);
                 if (r && (r instanceof Promise)) {
                     r.catch(() => { });
@@ -978,32 +895,32 @@ export function request(url: string, opt: IRequestOptions): Promise<null | any> 
             };
         }
         if (opt.uploadEnd) {
-            xhr.upload.onloadend = function (): void {
+            xhr.upload.onloadend = function () {
                 const r = opt.uploadEnd?.();
                 if (r && (r instanceof Promise)) {
                     r.catch(() => { });
                 }
             };
         }
-        xhr.onloadstart = function (e: ProgressEvent): void {
+        xhr.onloadstart = function (e) {
             const r = opt.start?.(e.total);
             if (r && (r instanceof Promise)) {
                 r.catch(() => { });
             }
         };
-        xhr.onprogress = function (e: ProgressEvent): void {
+        xhr.onprogress = function (e) {
             const r = opt.progress?.(e.loaded, e.total);
             if (r && (r instanceof Promise)) {
                 r.catch(() => { });
             }
         };
-        xhr.onloadend = function (): void {
+        xhr.onloadend = function () {
             const r = opt.end?.();
             if (r && (r instanceof Promise)) {
                 r.catch(() => { });
             }
         };
-        xhr.onload = function (): void {
+        xhr.onload = function () {
             let res = this.response;
             if (this.getResponseHeader('content-type')?.includes('json')) {
                 try {
@@ -1019,7 +936,7 @@ export function request(url: string, opt: IRequestOptions): Promise<null | any> 
             }
             resove(res);
         };
-        xhr.onerror = function (): void {
+        xhr.onerror = function () {
             const r = opt.error?.();
             if (r && (r instanceof Promise)) {
                 r.catch(() => { });
@@ -1035,14 +952,13 @@ export function request(url: string, opt: IRequestOptions): Promise<null | any> 
         }
         if (opt.headers && !Array.isArray(opt.headers)) {
             for (const k in opt.headers) {
-                xhr.setRequestHeader(k, (opt.headers as any)[k]);
+                xhr.setRequestHeader(k, opt.headers[k]);
             }
         }
         xhr.send(opt.body);
     });
 }
-
-export async function fetch(url: string, init?: RequestInit): Promise<string | Blob | null> {
+export async function fetch(url, init) {
     try {
         const res = await window.fetch(url, init);
         if (res.status === 200 || res.status === 304) {
@@ -1056,12 +972,8 @@ export async function fetch(url: string, init?: RequestInit): Promise<string | B
         return null;
     }
 }
-
 const retryTimes = [300, 1000, 2000];
-
-export async function get(url: string, init?: RequestInit, opt: {
-    'retry'?: number;
-} = {}): Promise<string | Blob | null> {
+export async function get(url, init, opt = {}) {
     init ??= {};
     init.method = 'GET';
     const retry = opt.retry ?? 3;
@@ -1077,8 +989,7 @@ export async function get(url: string, init?: RequestInit, opt: {
     }
     return null;
 }
-
-export async function post(url: string, data: Record<string, any> | FormData, init?: RequestInit): Promise<string | Blob | null> {
+export async function post(url, data, init) {
     init ??= {};
     init.method = 'POST';
     init.headers ??= {};
@@ -1087,15 +998,14 @@ export async function post(url: string, data: Record<string, any> | FormData, in
             init.headers.set('content-type', 'application/json');
         }
         else {
-            (init.headers as Record<string, string>)['content-type'] = 'application/json';
+            init.headers['content-type'] = 'application/json';
         }
     }
     init.body = data instanceof FormData ? data : JSON.stringify(data);
     const res = await fetch(url, init);
     return res;
 }
-
-export async function getResponseJson(url: string, init?: RequestInit): Promise<any | null> {
+export async function getResponseJson(url, init) {
     const res = await get(url, init);
     if (!res) {
         return null;
@@ -1110,18 +1020,7 @@ export async function getResponseJson(url: string, init?: RequestInit): Promise<
         return null;
     }
 }
-
-export function postResponseEventStream(url: string, data: Record<string, any>, opts: {
-    'init'?: RequestInit;
-    onStart?: () => void | Promise<void>;
-    onInit?: (data: {
-        'uid': string;
-        'name': string;
-    }) => void | Promise<void>;
-    onData?: (chunk: string) => void | Promise<void>;
-    onEnd?: () => void | Promise<void>;
-    onTimeout?: () => void | Promise<void>;
-} = {}): AbortController {
+export function postResponseEventStream(url, data, opts = {}) {
     const controller = new AbortController();
     setTimeout(() => {
         (async () => {
@@ -1176,8 +1075,7 @@ export function postResponseEventStream(url: string, data: Record<string, any>, 
     }, 0);
     return controller;
 }
-
-export async function postResponseJson(url: string, data: Record<string, any> | FormData, init?: RequestInit): Promise<any | null> {
+export async function postResponseJson(url, data, init) {
     const res = await post(url, data, init);
     if (!res) {
         return null;
@@ -1192,9 +1090,8 @@ export async function postResponseJson(url: string, data: Record<string, any> | 
         return null;
     }
 }
-
-export function parseUrl(url: string): IUrl {
-    const rtn: IUrl = {
+export function parseUrl(url) {
+    const rtn = {
         'protocol': null,
         'auth': null,
         'user': null,
@@ -1266,8 +1163,7 @@ export function parseUrl(url: string): IUrl {
     rtn['path'] = rtn['pathname'] + (rtn['query'] ? '?' + rtn['query'] : '');
     return rtn;
 }
-
-export function urlResolve(from: string, to: string): string {
+export function urlResolve(from, to) {
     from = from.replace(/\\/g, '/');
     to = to.replace(/\\/g, '/');
     if (to === '') {
@@ -1308,8 +1204,7 @@ export function urlResolve(from: string, to: string): string {
         return urlAtom((f.protocol ? f.protocol + '//' : '') + abs);
     }
 }
-
-export function urlAtom(url: string): string {
+export function urlAtom(url) {
     while (url.includes('/./')) {
         url = url.replace(/\/\.\//g, '/');
     }
@@ -1319,13 +1214,12 @@ export function urlAtom(url: string): string {
     url = url.replace(/\.\.\//g, '');
     return url;
 }
-
-export function blob2Text(blob: Blob): Promise<string> {
+export function blob2Text(blob) {
     return new Promise(function (resove) {
         const fr = new FileReader();
         fr.addEventListener('load', function (e) {
             if (e.target) {
-                resove(e.target.result as string);
+                resove(e.target.result);
             }
             else {
                 resove('');
@@ -1334,19 +1228,17 @@ export function blob2Text(blob: Blob): Promise<string> {
         fr.readAsText(blob);
     });
 }
-
-const blobDataUrlCache = new WeakMap<Blob, Promise<string>>();
-
-export function blob2DataUrl(blob: Blob): Promise<string> {
+const blobDataUrlCache = new WeakMap();
+export function blob2DataUrl(blob) {
     const cached = blobDataUrlCache.get(blob);
     if (cached) {
         return cached;
     }
-    const converting = new Promise<string>(function (resolve) {
+    const converting = new Promise(function (resolve) {
         const fr = new FileReader();
         fr.addEventListener('load', function (e) {
             if (e.target) {
-                resolve(e.target.result as string);
+                resolve(e.target.result);
             }
             else {
                 resolve('');
@@ -1357,31 +1249,15 @@ export function blob2DataUrl(blob: Blob): Promise<string> {
     blobDataUrlCache.set(blob, converting);
     return converting;
 }
-
-export function execCommand(ac: string): void {
+export function execCommand(ac) {
     if (!['copy', 'cut'].includes(ac)) {
         return;
     }
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     document.execCommand(ac);
 }
-
-export function compar(before: Array<string | number>, after: Array<string | number>): {
-    'remove': Record<string, number>;
-    'add': Record<string, number>;
-    'length': {
-        'remove': number;
-        'add': number;
-    };
-} {
-    const rtn: {
-        'remove': Record<string, number>;
-        'add': Record<string, number>;
-        'length': {
-            'remove': number;
-            'add': number;
-        };
-    } = {
+export function compar(before, after) {
+    const rtn = {
         'remove': {},
         'add': {},
         'length': {
@@ -1410,20 +1286,14 @@ export function compar(before: Array<string | number>, after: Array<string | num
     }
     return rtn;
 }
-
-export function formatSecond(second: number): string {
+export function formatSecond(second) {
     const h = Math.floor(second / 3600);
     second = second - h * 3600;
     const m = Math.floor(second / 60);
     const s = Math.floor(second - m * 60);
     return (h ? h.toString().padStart(2, '0') + ':' : '') + m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0');
 }
-
-export function formatTime(ts: number | Date, tz?: number): {
-    'date': string;
-    'time': string;
-    'zone': string;
-} {
+export function formatTime(ts, tz) {
     const rtn = {
         'date': '',
         'time': '',
@@ -1439,12 +1309,10 @@ export function formatTime(ts: number | Date, tz?: number): {
     rtn.zone = 'UTC' + (ntz >= 0 ? '+' : '') + ntz.toString();
     return rtn;
 }
-
-export function isMs(time: number): boolean {
+export function isMs(time) {
     return time > 1000000000000 ? true : false;
 }
-
-export function queryStringify(query: Record<string, any>, encode: boolean = true): string {
+export function queryStringify(query, encode = true) {
     if (encode) {
         return Object.entries(query).map(([k, v]) => {
             if (Array.isArray(v)) {
@@ -1460,10 +1328,9 @@ export function queryStringify(query: Record<string, any>, encode: boolean = tru
         return `${k}=${v}`;
     }).join('&');
 }
-
-export function queryParse(query: string): Record<string, string | string[]> {
-    const ret: Record<string, string | string[]> = {};
-    const arrayKeys: Record<string, boolean> = {};
+export function queryParse(query) {
+    const ret = {};
+    const arrayKeys = {};
     for (const i of query.split('&')) {
         if (!i.length) {
             continue;
@@ -1472,30 +1339,28 @@ export function queryParse(query: string): Record<string, string | string[]> {
         const key = decodeURIComponent(pos === -1 ? i : i.slice(0, pos));
         const value = pos === -1 ? '' : decodeURIComponent(i.slice(pos + 1));
         if (arrayKeys[key]) {
-            (ret[key] as string[]).push(value);
+            ret[key].push(value);
         }
         else if (undefined === ret[key]) {
             ret[key] = value;
         }
         else {
-            ret[key] = [ret[key] as string, value];
+            ret[key] = [ret[key], value];
             arrayKeys[key] = true;
         }
     }
     return ret;
 }
-
-export function isEscaped(str: string, pos: number): boolean {
+export function isEscaped(str, pos) {
     let count = 0;
     for (let i = pos - 1; i >= 0 && str[i] === '\\'; i--) {
         count++;
     }
     return count % 2 !== 0;
 }
-
-export function parseArrayString(arrayStr: string): string[] {
+export function parseArrayString(arrayStr) {
     const content = arrayStr.trim().slice(1, -1);
-    const result: string[] = [];
+    const result = [];
     let start = 0;
     let depth = 0;
     let inString = false;
@@ -1532,8 +1397,7 @@ export function parseArrayString(arrayStr: string): string[] {
     }
     return result;
 }
-
-export function isEscapeChar(code: string, index: number): boolean {
+export function isEscapeChar(code, index) {
     let preChar = code[index - 1];
     let count = 0;
     while (preChar === '\\') {
@@ -1541,53 +1405,30 @@ export function isEscapeChar(code: string, index: number): boolean {
     }
     return count % 2 === 0 ? false : true;
 }
-
 const wordCharacters = new Uint8Array(128);
-for (let code = 48; code <= 57; ++code) wordCharacters[code] = 1;
-for (let code = 65; code <= 90; ++code) wordCharacters[code] = 1;
-for (let code = 97; code <= 122; ++code) wordCharacters[code] = 1;
+for (let code = 48; code <= 57; ++code)
+    wordCharacters[code] = 1;
+for (let code = 65; code <= 90; ++code)
+    wordCharacters[code] = 1;
+for (let code = 97; code <= 122; ++code)
+    wordCharacters[code] = 1;
 wordCharacters[95] = 1;
 wordCharacters[36] = 2;
-
-function isWordCharacter(char: string, dollar = true): boolean {
+function isWordCharacter(char, dollar = true) {
     const kind = wordCharacters[char?.charCodeAt(0) ?? 117];
     return kind === 1 || dollar && kind === 2;
 }
-
-export function stateMachine(code: string, start: number, process: (event: {
-    'state': ESTATE;
-    'start': number;
-    'end': number;
-    'word': string;
-    'pre': {
-        'state': ESTATE;
-        'word': string;
-        'nonnull': string;
-    };
-    'bracket': {
-        's': number;
-        'm': number;
-        'l': number;
-    };
-}) => boolean, states: typeof import('../lib/tool.js').ESTATE): void {
-    let state: ESTATE = states.NORMAL;
+export function stateMachine(code, start, process, states) {
+    let state = states.NORMAL;
     code = code.replace(/\r\n?/g, '\n');
-    const bracket: {
-        's': number;
-        'm': number;
-        'l': number;
-    } = {
+    const bracket = {
         's': 0,
         'm': 0,
         'l': 0,
     };
     let marker = '';
     let word = '';
-    let pre: {
-        'state': ESTATE;
-        'word': string;
-        'nonnull': string;
-    } = {
+    let pre = {
         'state': states.NORMAL,
         'word': '',
         'nonnull': '',
@@ -2155,18 +1996,15 @@ export function stateMachine(code: string, start: number, process: (event: {
         });
     }
 }
-
-let headElement: HTMLHeadElement;
-
-function getHeadElement(): HTMLHeadElement {
+let headElement;
+function getHeadElement() {
     if (!headElement) {
         const heads = document.querySelectorAll('head');
         headElement = heads[heads.length - 1];
     }
     return headElement;
 }
-
-export async function loadScript(url: string, ordered: boolean = false): Promise<boolean> {
+export async function loadScript(url, ordered = false) {
     return new Promise((resolve) => {
         const script = document.createElement('script');
         script.addEventListener('load', function () {
@@ -2180,18 +2018,13 @@ export async function loadScript(url: string, ordered: boolean = false): Promise
         getHeadElement().appendChild(script);
     });
 }
-
-export async function loadScripts(urls: string[], opt: {
-    loaded?: (url: string, state: number) => void;
-    'ordered'?: boolean;
-} = {}): Promise<void> {
+export async function loadScripts(urls, opt = {}) {
     await Promise.all(urls.map(async (url) => {
         const res = await loadScript(url, opt.ordered);
         opt.loaded?.(url, res ? 1 : 0);
     }));
 }
-
-export async function loadLink(url: string, pos: 'before' | 'after' = 'after'): Promise<boolean> {
+export async function loadLink(url, pos = 'after') {
     return new Promise((resolve) => {
         const head = getHeadElement();
         const link = document.createElement('link');
@@ -2211,21 +2044,15 @@ export async function loadLink(url: string, pos: 'before' | 'after' = 'after'): 
         }
     });
 }
-
-export async function loadLinks(urls: string[], opt: {
-    loaded?: (url: string, state: number) => void;
-} = {}): Promise<void> {
+export async function loadLinks(urls, opt = {}) {
     await Promise.all(urls.map(async (url) => {
         const res = await loadLink(url);
         opt.loaded?.(url, res ? 1 : 0);
     }));
 }
-
-export async function loadAssets(urls: string[], opt: {
-    loaded?: (url: string, state: number) => void;
-} = {}): Promise<boolean> {
-    const scripts: string[] = [];
-    const links: string[] = [];
+export async function loadAssets(urls, opt = {}) {
+    const scripts = [];
+    const links = [];
     for (const url of urls) {
         if (url.split(/[?#]/, 1)[0].toLowerCase().endsWith('.css')) {
             links.push(url);
@@ -2235,7 +2062,7 @@ export async function loadAssets(urls: string[], opt: {
         }
     }
     let loaded = true;
-    const onLoaded = (url: string, state: number): void => {
+    const onLoaded = (url, state) => {
         if (state === 0) {
             loaded = false;
         }
@@ -2247,25 +2074,17 @@ export async function loadAssets(urls: string[], opt: {
     ]);
     return loaded;
 }
-
-export function loadStyle(style: string): void {
+export function loadStyle(style) {
     const sel = document.createElement('style');
     sel.innerHTML = style;
     getHeadElement().appendChild(sel);
 }
-
-export function isFalsy(val: any): val is TFalsy {
+export function isFalsy(val) {
     return (val === null) || (val === undefined) || (val === '') || (val === false) || (val === 0);
 }
-
-export function isTruthy(val: any): val is Exclude<typeof val, TFalsy> {
+export function isTruthy(val) {
     return !isFalsy(val);
 }
-
-export function logicalOr<T, T2>(v1: T, v2: T2): [
-    T
-] extends [
-    TFalsy
-] ? T2 : T {
-    return (isFalsy(v1) ? v2 : v1) as any;
+export function logicalOr(v1, v2) {
+    return (isFalsy(v1) ? v2 : v1);
 }

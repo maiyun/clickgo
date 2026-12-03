@@ -17,12 +17,17 @@ let timerId = 0;
 let observerCallback;
 let area = { left: 0, top: 0, width: 800, height: 600 };
 const core = { config: { locale: 'en' }, getAvailArea: () => area };
-const source = await readFile(new URL('../form/notification.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../lib/form/notification.ts', import.meta.url), 'utf8');
 const exports = {};
+const modules = {
+    '../core': core,
+    '../tool': { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' }, escapeHTML: value => value },
+    './system': { elements: { notify } },
+};
 vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, {
-    exports, document,
+    exports, require: name => modules[name], document,
     window: { innerWidth: 800, innerHeight: 600, setTimeout: schedule },
     setTimeout: schedule, clearTimeout: id => timers.delete(id),
     requestAnimationFrame: cb => frames.push(cb),
@@ -32,7 +37,7 @@ vm.runInNewContext(ts.transpileModule(source, {
         unobserve(el) { observed.delete(el); }
     },
 });
-const api = exports.createNotificationRuntime({ getElements: () => ({ notify }), lCore: core, lTool: { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' }, escapeHTML: value => value } });
+const api = exports;
 function schedule(callback, delay) { const id = ++timerId; timers.set(id, { callback, delay }); return id; }
 function frame() { frames.splice(0).forEach(callback => callback()); }
 function remove() {

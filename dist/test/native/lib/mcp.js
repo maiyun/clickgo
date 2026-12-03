@@ -1,27 +1,16 @@
+// --- 系统 ---
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
-import { createMcpHandler, fromJsonSchema, McpServer } from '@modelcontextprotocol/server';
+// --- 第三方 ---
+import { createMcpHandler, fromJsonSchema, McpServer, ResourceNotFoundError, ResourceTemplate, } from '@modelcontextprotocol/server';
+import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from '@modelcontextprotocol/node';
+// --- 库和定义 ---
 import * as lInstance from './instance.js';
 import { version } from './version.js';
-import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from '@modelcontextprotocol/node';
-import * as aMcp from '../abox/mcp.js';
-/**
- * --- 将已校验的框架文件描述转成标准资源链接，同时保留原有结构化结果 ---
- * @param result 页面统一执行器的 JSON 结果
- * @param taskId 本次调用所属 App，链接不得指向其他 App
- * @returns MCP 文本、结构化数据及文件资源链接
- */
-const fileResult = aMcp.resultContent;
-/**
- * --- 让 MCP 客户端读取 App 已交付的文件 ---
- * @param server 要添加文件读取功能的 HTTP 或 stdio MCP 服务
- * @param invoke App 命令调用函数；按 taskId 执行 clickgo.file.read，并传递取消信号
- * @returns 无返回值；读取失败时客户端收到 MCP 资源错误
- * @example
- * 客户端请求 resources/read({ uri: 'clickgo-file:///task/<taskId>/<fileId>' })，
- * 框架通过 invoke 分段读取该 App 的文件，再合并返回。
- */
-const registerFileResources = aMcp.registerFiles;
+/** --- 单次分段读取交付文件的字节数（3 的倍数，保证 base64 无填充错位） --- */
+const CHUNK_BYTES = 393216;
+/** --- 单个导出文件允许读取的最大字节数，64 MiB --- */
+const MAX_FILE_BYTES = 64 * 1024 * 1024;
 /**
  * --- 创建标准 MCP 服务，将三种操作转发到原有命令接口 ---
  * @param invoke 经过主窗体与生命周期检查的页面调用
@@ -126,7 +115,7 @@ Rediscover IDs after restart or a stale ID error. Never invent IDs or automatica
      */
     const call = async (request, signal) => {
         const result = await invoke(request, signal);
-        return fileResult(result, request.taskId);
+        return resultContent(result, request.taskId);
     };
     server.registerTool('clickgo_list_apps', {
         'title': 'List running applications inside this software',
@@ -190,4 +179,117 @@ Rediscover IDs after restart or a stale ID error. Never invent IDs or automatica
         'method': 'execute', 'taskId': args.taskId, 'name': args.name, 'args': args.args ?? {},
     }, context.mcpReq.signal));
     return server;
+}
+/**
+ * --- 校验命令返回的文件描述，确保 URI 和读取命令归属当前 App ---
+ * @param value 待校验的文件描述
+ * @param taskId 当前 App 实例 ID
+ * @returns 通过校验的文件描述对象，无效时为 false
+ */
+function fileInfo(value, taskId) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return false;
+    }
+    const file = value;
+    if (typeof file['fileId'] !== 'string' || !/^[0-9a-f-]{36}$/.test(file['fileId']) ||
+        typeof file['fileName'] !== 'string' || !file['fileName'] ||
+        typeof file['mimeType'] !== 'string' ||
+        typeof file['byteLength'] !== 'number' || !Number.isSafeInteger(file['byteLength']) ||
+        file['byteLength'] < 0 || file['byteLength'] > MAX_FILE_BYTES ||
+        file['uri'] !== `clickgo-file:///task/${encodeURIComponent(taskId)}/${file['fileId']}` ||
+        file['readCommand'] !== 'clickgo.file.read') {
+        return false;
+    }
+    return file;
+}
+/**
+ * --- 将已校验的框架文件描述转成标准资源链接，同时保留原有结构化结果 ---
+ * @param result 页面统一执行器的 JSON 结果
+ * @param taskId 本次调用所属 App，链接不得指向其他 App
+ * @returns MCP 文本、结构化数据及文件资源链接
+ */
+function resultContent(result, taskId) {
+    const content = [{ 'type': 'text', 'text': JSON.stringify(result) }];
+    if (result['ok'] === true && taskId && Array.isArray(result['files'])) {
+        for (const value of result['files']) {
+            const file = fileInfo(value, taskId);
+            if (file === false) {
+                continue;
+            }
+            content.push({
+                'type': 'resource_link',
+                'uri': file['uri'],
+                'name': file['fileName'],
+                'mimeType': file['mimeType'],
+                'size': file['byteLength'],
+                'description': 'File produced by the application export. Read this resource to retrieve the exact bytes before it expires.',
+            });
+        }
+    }
+    return { 'content': content, 'structuredContent': result, 'isError': result['ok'] !== true };
+}
+/**
+ * --- 注册 MCP 文件资源模板，按 taskId 分段读取 App 已交付的文件 ---
+ * @param server 要添加文件读取功能的 HTTP 或 stdio MCP 服务
+ * @param invoke App 命令调用函数；按 taskId 执行 clickgo.file.read，并传递取消信号
+ * @returns 无返回值；读取失败时按 MCP SDK 契约抛出 ResourceNotFoundError
+ */
+function registerFileResources(server, invoke) {
+    server.registerResource('application-export', new ResourceTemplate('clickgo-file:///task/{taskId}/{fileId}', { 'list': undefined }), {
+        'title': 'Application export',
+        'description': 'Read files explicitly delivered by an App command. Handles expire with the App, Form or Panel; no filesystem path is accepted.',
+    }, async (uri, variables, context) => {
+        const taskId = variables['taskId'];
+        const fileId = variables['fileId'];
+        if (typeof taskId !== 'string' || typeof fileId !== 'string') {
+            throw new ResourceNotFoundError(uri.href);
+        }
+        const parts = [];
+        let offset = 0;
+        let expected;
+        for (;;) {
+            if (context.mcpReq.signal.aborted) {
+                throw new ResourceNotFoundError(uri.href, 'File transfer was cancelled');
+            }
+            const result = await invoke({
+                'method': 'execute',
+                'taskId': taskId,
+                'name': 'clickgo.file.read',
+                'args': { 'fileId': fileId, 'offset': offset, 'length': CHUNK_BYTES },
+            }, context.mcpReq.signal);
+            const chunk = result['data'];
+            if (result['ok'] !== true || !chunk || typeof chunk !== 'object' || Array.isArray(chunk)) {
+                throw new ResourceNotFoundError(uri.href, 'The exported file is no longer available');
+            }
+            const file = fileInfo(chunk['file'], taskId);
+            if (file === false || file['uri'] !== uri.href || file['fileId'] !== fileId ||
+                chunk['offset'] !== offset || chunk['encoding'] !== 'base64' || typeof chunk['data'] !== 'string' ||
+                chunk['data'].length > CHUNK_BYTES / 3 * 4 ||
+                expected && (file['byteLength'] !== expected['byteLength'] || file['mimeType'] !== expected['mimeType'])) {
+                throw new ResourceNotFoundError(uri.href, 'Invalid exported file response');
+            }
+            expected ??= file;
+            const bytes = Buffer.from(chunk['data'], 'base64');
+            if (bytes.toString('base64') !== chunk['data'] || offset + bytes.length > file['byteLength']) {
+                throw new ResourceNotFoundError(uri.href, 'Invalid exported file bytes');
+            }
+            parts.push(bytes);
+            offset += bytes.length;
+            if (chunk['nextOffset'] === null) {
+                if (offset !== file['byteLength']) {
+                    throw new ResourceNotFoundError(uri.href, 'Incomplete exported file');
+                }
+                return {
+                    'contents': [{
+                            'uri': uri.href,
+                            'mimeType': file['mimeType'],
+                            'blob': Buffer.concat(parts, offset).toString('base64'),
+                        }],
+                };
+            }
+            if (!bytes.length || chunk['nextOffset'] !== offset) {
+                throw new ResourceNotFoundError(uri.href, 'Invalid file offset');
+            }
+        }
+    });
 }

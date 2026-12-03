@@ -8,14 +8,10 @@ const dom = new JSDOM('<!doctype html><div id="form"><button id="a"></button><bu
 const { window } = dom, { document, Element, HTMLElement } = window;
 const pending = [];
 const size = new Map(), positions = new Map();
-const source = await readFile(new URL('../form/popup.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');
 const exports = {};
 const FakeDate = class extends Date { static now() { return now; } };
 let now = 1000;
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
-    exports, window, document, Element, HTMLElement, PointerEvent: window.MouseEvent,
-    getComputedStyle: window.getComputedStyle.bind(window), Date: FakeDate,
-});
 const lDom = {
     findParentByData: () => null,
     watchSize(_id, el, cb) { if (size.has(el)) return false; size.set(el, cb); return true; },
@@ -23,8 +19,18 @@ const lDom = {
     watchPosition(el, cb) { if (positions.has(el)) return false; positions.set(el, cb); return true; },
     unwatchPosition(el) { positions.delete(el); },
 };
-const popup = exports.createPopupRuntime({ getElements: () => ({ popList: document.body }), getSysId: () => 'sys', lDom,
-    lTool: { sleep: delay => new Promise(resolve => pending.push({ delay, resolve })) }, changeFocus: async () => {} });
+const modules = {
+    '../dom': lDom,
+    '../tool': { sleep: delay => new Promise(resolve => pending.push({ delay, resolve })) },
+    './state': { state: { sysId: 'sys' } },
+    './system': { elements: { popList: document.body } },
+    './window': { changeFocus: async () => {} },
+};
+vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
+    exports, require: name => modules[name], window, document, Element, HTMLElement, PointerEvent: window.MouseEvent,
+    getComputedStyle: window.getComputedStyle.bind(window), Date: FakeDate,
+});
+const popup = exports;
 const form = document.querySelector('#form'), a = document.querySelector('#a'), b = document.querySelector('#b'), pop = document.querySelector('#pop');
 a.getBoundingClientRect = () => ({ left: 10, top: 10, right: 30, bottom: 30, width: 20, height: 20 });
 b.getBoundingClientRect = () => ({ left: 100, top: 10, right: 120, bottom: 30, width: 20, height: 20 });

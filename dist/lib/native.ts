@@ -20,7 +20,7 @@ import * as lTask from './task';
 import * as lNativeCommand from './command/native';
 import type * as lNativeStorage from './native/storage';
 import type * as lNativeEvents from './native/events';
-import { createNativeEventDispatcher } from '../abox/native-events';
+import { createNativeEventDispatcher } from './native/events';
 
 export * as storage from './native/storage';
 export * as secret from './native/secret';

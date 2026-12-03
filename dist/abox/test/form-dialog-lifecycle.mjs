@@ -45,12 +45,14 @@ function load(name) {
 }
 const { AbstractForm, setTopMostLayer } = load('abstract-form');
 const { changeFocus, changeFocusMaxZIndex, restoreFocusAfterTaskEnd } = load('window');
-const popupSource = readFileSync(new URL('../form/popup.ts', import.meta.url), 'utf8');
+const popupSource = readFileSync(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');
 const popupExports = {};
+const popupModules = {
+    '../dom': {}, '../tool': {}, './state': { state: { sysId: 'sys' } }, './system': { elements }, './window': { changeFocus },
+};
 vm.runInNewContext(ts.transpileModule(popupSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: popupExports, window: dom.window });
-popupExports.createPopupRuntime({ changeFocus });
+}).outputText, { exports: popupExports, require: name => popupModules[name], window: dom.window });
 const outside = document.body.appendChild(document.createElement('button'));
 const pressOutside = () => outside.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true }));
 // Apply the production computed properties so tests exercise focus changes made by their setters.

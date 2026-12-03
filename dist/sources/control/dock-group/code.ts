@@ -1,5 +1,5 @@
 import * as clickgo from 'clickgo';
-import * as resize from './abox/resize';
+import * as resize from './lib/resize';
 import type { IDockGroupSizing } from './lib/resize';
 
 interface IDockItemInfo {

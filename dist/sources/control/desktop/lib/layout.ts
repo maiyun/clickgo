@@ -1,4 +1,3 @@
-import * as lAboxDesktop from '../abox/layout.js';
 import type * as clickgo from 'clickgo';
 
 /** --- 桌面布局使用的尺寸和排列偏好 --- */
@@ -30,7 +29,7 @@ export interface ILayoutResult {
  * @returns 内容和顺序是否相等
  */
 export function sameValues(a: string[], b: string[]): boolean {
-    return lAboxDesktop.sameValues(a, b);
+    return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 /**
@@ -42,7 +41,20 @@ export function sameValues(a: string[], b: string[]): boolean {
 export function copyPositions(
     ids: string[], positions: clickgo.control.TDesktopPositions
 ): clickgo.control.TDesktopPositions {
-    return lAboxDesktop.copyPositions(ids, positions);
+    const copied: clickgo.control.TDesktopPositions = {};
+    for (const id of ids) {
+        if (!Object.hasOwn(positions, id)) {
+            continue;
+        }
+        const point = positions[id];
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+            copied[id] = {
+                'x': point.x,
+                'y': point.y,
+            };
+        }
+    }
+    return copied;
 }
 
 /**
@@ -51,8 +63,18 @@ export function copyPositions(
  * @param b 位置快照
  * @returns 内容是否相等
  */
-export function samePositions(a: clickgo.control.TDesktopPositions, b: clickgo.control.TDesktopPositions): boolean {
-    return lAboxDesktop.samePositions(a, b);
+export function samePositions(
+    a: clickgo.control.TDesktopPositions, b: clickgo.control.TDesktopPositions
+): boolean {
+    const ids = Object.keys(a);
+    if (ids.length !== Object.keys(b).length) {
+        return false;
+    }
+    return ids.every(
+        (id) => Object.hasOwn(b, id) &&
+            Number.isFinite(a[id]?.x) && Number.isFinite(a[id]?.y) &&
+            a[id]?.x === b[id]?.x && a[id]?.y === b[id]?.y
+    );
 }
 
 /**
@@ -68,7 +90,33 @@ export function getDragPositions(
     moving: string[], original: clickgo.control.TDesktopPositions,
     start: clickgo.control.IDesktopPosition, current: clickgo.control.IDesktopPosition, options: ILayoutOptions
 ): clickgo.control.TDesktopPositions {
-    return lAboxDesktop.getDragPositions(moving, original, start, current, options);
+    const { width, height, cellWidth, cellHeight, padding, gap, snap } = options;
+    const stepX = cellWidth + gap;
+    const stepY = cellHeight + gap;
+    const maxX = snap
+        ? padding + Math.floor((width - padding * 2 - cellWidth) / stepX) * stepX
+        : width - padding - cellWidth;
+    const maxY = snap
+        ? padding + Math.floor((height - padding * 2 - cellHeight) / stepY) * stepY
+        : height - padding - cellHeight;
+    let dx = current.x - start.x;
+    let dy = current.y - start.y;
+    if (snap) {
+        dx = Math.round(dx / stepX) * stepX;
+        dy = Math.round(dy / stepY) * stepY;
+    }
+    const xs = moving.map((id) => original[id].x);
+    const ys = moving.map((id) => original[id].y);
+    dx = Math.min(maxX - Math.max(...xs), Math.max(padding - Math.min(...xs), dx));
+    dy = Math.min(maxY - Math.max(...ys), Math.max(padding - Math.min(...ys), dy));
+    const moved: clickgo.control.TDesktopPositions = {};
+    for (const id of moving) {
+        moved[id] = {
+            'x': original[id].x + dx,
+            'y': original[id].y + dy,
+        };
+    }
+    return moved;
 }
 
 /**
@@ -82,5 +130,127 @@ export function getDragPositions(
 export function resolveLayout(
     ids: string[], positions: clickgo.control.TDesktopPositions, options: ILayoutOptions, priority: string[] = []
 ): ILayoutResult {
-    return lAboxDesktop.resolveLayout(ids, positions, options, priority);
+    const { width, height, cellWidth, cellHeight, gap, padding } = options;
+    const stepX = cellWidth + gap;
+    const stepY = cellHeight + gap;
+    const columns = Math.max(0, Math.floor((width - padding * 2 + gap) / stepX));
+    const rows = Math.max(0, Math.floor((height - padding * 2 + gap) / stepY));
+    const cells: clickgo.control.IDesktopPosition[] = [];
+    for (let i = 0; i < columns * rows; ++i) {
+        const column = options.direction === 'column' ? Math.floor(i / rows) : i % columns;
+        const row = options.direction === 'column' ? i % rows : Math.floor(i / columns);
+        cells.push({
+            'x': padding + (options.rtl ? columns - 1 - column : column) * stepX,
+            'y': padding + row * stepY,
+        });
+    }
+    const priorityIds = new Set(priority);
+    const ordered = [
+        ...new Set(priority.filter((id) => ids.includes(id))),
+        ...ids.filter((id) => !priorityIds.has(id)),
+    ];
+    const more = cells.at(-1) ?? null;
+    if (ids.length > cells.length) {
+        return placeIcons(ids, ordered, positions, cells, options, more);
+    }
+    const result = placeIcons(ids, ordered, positions, cells, options, null);
+    if (result.overflow.length && more) {
+        return placeIcons(ids, ordered, positions, cells, options, more);
+    }
+    return result;
+}
+
+/**
+ * --- 按给定网格和可选溢出入口执行一次完整摆放 ---
+ * @param ids 原始图标 ID 顺序
+ * @param ordered 按优先级排好的图标 ID 顺序
+ * @param positions 已有位置映射
+ * @param cells 可用网格槽位列表
+ * @param options 可用尺寸与偏好
+ * @param more 预留给溢出入口的槽位，不预留时为 null
+ * @returns 本次摆放结果
+ */
+function placeIcons(
+    ids: string[],
+    ordered: string[],
+    positions: clickgo.control.TDesktopPositions,
+    cells: clickgo.control.IDesktopPosition[],
+    options: ILayoutOptions,
+    more: clickgo.control.IDesktopPosition | null
+): ILayoutResult {
+    const { width, height, cellWidth, cellHeight, gap, padding } = options;
+    const stepX = cellWidth + gap;
+    const stepY = cellHeight + gap;
+    const result = new Map(Object.entries(copyPositions(ids, positions)));
+    const placed = new Set<string>();
+    const occupied: clickgo.control.IDesktopPosition[] = more ? [more] : [];
+    const grid = new Set(occupied.map((point) => `${point.x},${point.y}`));
+    const fits = (point: clickgo.control.IDesktopPosition): boolean =>
+        point.x >= padding && point.y >= padding &&
+        point.x + cellWidth <= width - padding && point.y + cellHeight <= height - padding;
+    const free = (point: clickgo.control.IDesktopPosition): boolean => {
+        if (options.snap) {
+            return !grid.has(`${point.x},${point.y}`);
+        }
+        return !occupied.some(
+            (other) => point.x < other.x + stepX && point.x + stepX > other.x &&
+                point.y < other.y + stepY && point.y + stepY > other.y
+        );
+    };
+    const put = (id: string, point: clickgo.control.IDesktopPosition): void => {
+        result.set(id, { 'x': point.x, 'y': point.y });
+        placed.add(id);
+        occupied.push(point);
+        grid.add(`${point.x},${point.y}`);
+    };
+    // --- 非自动整理时先保留未越界且无碰撞的原有坐标 ---
+    if (!options.arrange) {
+        for (const id of ordered) {
+            const point = result.get(id);
+            if (!point) {
+                continue;
+            }
+            const next = options.snap
+                ? {
+                    'x': padding + Math.round((point.x - padding) / stepX) * stepX,
+                    'y': padding + Math.round((point.y - padding) / stepY) * stepY,
+                }
+                : point;
+            if (fits(next) && free(next)) {
+                put(id, next);
+            }
+        }
+    }
+    // --- 为剩余图标按就近或顺次原则分配空槽 ---
+    for (const id of ordered) {
+        if (placed.has(id)) {
+            continue;
+        }
+        const desired = options.arrange ? undefined : result.get(id);
+        let point: clickgo.control.IDesktopPosition | undefined;
+        let distance = Infinity;
+        for (const cell of cells) {
+            if (!free(cell)) {
+                continue;
+            }
+            const nextDistance = desired ? Math.abs(cell.x - desired.x) + Math.abs(cell.y - desired.y) : 0;
+            if (nextDistance >= distance) {
+                continue;
+            }
+            point = cell;
+            distance = nextDistance;
+            if (!desired || !distance) {
+                break;
+            }
+        }
+        if (point) {
+            put(id, point);
+        }
+    }
+    return {
+        'positions': Object.fromEntries(result),
+        'visible': ids.filter((id) => placed.has(id)),
+        'overflow': ids.filter((id) => !placed.has(id)),
+        'more': more,
+    };
 }

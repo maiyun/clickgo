@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { createNativeEventDispatcher } from '../native-events.js';
+import { createNativeEventDispatcher } from '../../lib/native/events.js';
 const normalize = value => JSON.parse(JSON.stringify(value));
 const delivered = [];
 const errors = [];

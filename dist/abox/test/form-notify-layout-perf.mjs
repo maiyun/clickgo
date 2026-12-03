@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = await readFile(new URL('../form/notification.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../lib/form/notification.ts', import.meta.url), 'utf8');
 const exports = {};
 const area = { left: 0, top: 0, width: 800, height: 600 };
 const core = { config: { locale: 'en' }, getAvailArea: () => area };
@@ -16,11 +16,15 @@ const entries = Array.from({ length: 100 }, (_, i) => {
         get offsetHeight() { events.push('read'); return this.dataset.height; },
     };
 });
+const modules = {
+    '../core': core,
+    '../tool': { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' } },
+    './system': { elements: { notify: { children: entries } } },
+};
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-    exports, window: { innerWidth: 800, innerHeight: 600 },
+    exports, require: name => modules[name], window: { innerWidth: 800, innerHeight: 600 },
 });
-const api = exports.createNotificationRuntime({ getElements: () => ({ notify: { children: entries } }), lCore: core,
-    lTool: { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' } } });
+const api = exports;
 function original() {
     const rtl = core.config.locale === 'ar';
     let y = area.top + area.height - 600 - 10;

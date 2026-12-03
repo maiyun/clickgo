@@ -52,14 +52,14 @@ const compilerSource = await readFile(new URL('../../compiler/compiler.ts', impo
 const compilerCode = ts.transpileModule(compilerSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText;
-const threadsSource = await readFile(new URL('../../compiler/abox/threads.ts', import.meta.url), 'utf8');
+const threadsSource = await readFile(new URL('../../compiler/lib/threads.ts', import.meta.url), 'utf8');
 const threadsExports = {};
 vm.runInNewContext(ts.transpileModule(threadsSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: threadsExports, require });
 const compilerExports = {};
 const tool = await import('../../lib/tool.js');
-vm.runInNewContext(compilerCode, { exports: compilerExports, require: name => name === '../lib/tool.js' ? tool : name === './abox/threads.js' ? threadsExports : require(name),
+vm.runInNewContext(compilerCode, { exports: compilerExports, require: name => name === '../lib/tool.js' ? tool : name === './lib/threads.js' ? threadsExports : require(name),
     process, Buffer, TextEncoder, Uint8Array, crypto: globalThis.crypto, console });
 const directory = await mkdtemp(join(tmpdir(), 'clickgo-thread-'));
 try {

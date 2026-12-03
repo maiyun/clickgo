@@ -1,7 +1,7 @@
 /// <reference types="google.maps" />
 import * as clickgo from 'clickgo';
-import { MapLibreAdapter } from './abox/maplibre';
 import { createMarkerContent } from './lib/marker';
+import { MapLibreAdapter } from './lib/maplibre';
 /** --- 两种地图引擎共用的默认描边色 --- */
 const defaultStrokeColor = '#3388ff';
 /** --- MapLibre 主模块、样式和 Worker 共用的版本 --- */

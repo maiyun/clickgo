@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import JSZip from 'jszip';
 import ts from 'typescript';
-import { createPackage } from '../package.js';
 import { getMimeByPath } from '../../lib/tool.js';
 
 let opened = 0;
@@ -21,13 +20,13 @@ const tree = ts.createSourceFile('core.ts', source, ts.ScriptTarget.Latest, true
 const readAppSource = tree.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'readApp');
 const boundary = {};
 const boundarySource = await readFile(new URL('../../lib/core/package.ts', import.meta.url), 'utf8');
-vm.runInNewContext(ts.transpileModule(boundarySource, {
+const boundaryJs = ts.transpileModule(boundarySource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: boundary, require: name => ({
+}).outputText;
+vm.runInThisContext(`(function(exports, require) {${boundaryJs}\n})`)(boundary, name => ({
     '../zip.js': { get: io.getZip },
     '../tool.js': { blob2DataUrl: io.blob2DataUrl, getMimeByPath },
-    '../../abox/package.js': { createPackage },
-})[name] });
+})[name]);
 const api = {};
 vm.runInNewContext(ts.transpileModule(readAppSource.getText(tree), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -69,7 +68,7 @@ for (const name of ['demo', 'task']) {
     const header = new DataView(tampered.buffer);
     tampered[106 + header.getUint32(6)] ^= 0xff;
     assert.equal(await api.readApp(new Blob([tampered])), false, 'invalid authenticated manifest is rejected');
-    const failed = await createPackage(new Blob([bytes]), { ...io, getZip: async () => null });
+    const failed = await boundary.createPackage(new Blob([bytes]), { ...io, getZip: async () => null });
     assert.notEqual(failed, false);
     assert.equal(await failed.package.getContent('/config.json'), null);
 }

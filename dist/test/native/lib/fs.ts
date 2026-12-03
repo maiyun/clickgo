@@ -1,11 +1,31 @@
-import * as lAboxFs from '../abox/fs.js';
+// --- 系统 ---
+import * as fs from 'node:fs';
+// --- 库和定义 ---
+import * as lTool from './tool.js';
+
+/** --- 当前运行平台 --- */
+const platform: NodeJS.Platform = process.platform;
+
+/** --- Windows 根目录盘符缓存 --- */
+const drives: string[] = [];
 
 /**
  * --- 刷新 Windows 根目录的盘符缓存 ---
  * @returns 无返回值
  */
 export async function refreshDrives(): Promise<void> {
-    return lAboxFs.refreshDrives();
+    if (platform !== 'win32') {
+        return;
+    }
+    drives.length = 0;
+    for (let i = 0; i < 26; ++i) {
+        const char = String.fromCharCode(97 + i);
+        try {
+            await fs.promises.stat(`${char}:/`);
+            drives.push(char);
+        }
+        catch { }
+    }
 }
 
 /**
@@ -22,7 +42,49 @@ export async function getContent(
         'end'?: number;
     }
 ): Promise<string | Buffer | null> {
-    return lAboxFs.getContent(path, options);
+    path = lTool.formatPath(path);
+    const { encoding, start, end } = options;
+    if (start || end) {
+        return new Promise((resolve) => {
+            const rs = fs.createReadStream(path, {
+                'encoding': encoding,
+                'start': start,
+                'end': end,
+            });
+            const data: Buffer[] = [];
+            rs.on('data', (chunk) => {
+                if (!(chunk instanceof Buffer)) {
+                    return;
+                }
+                data.push(chunk);
+            }).on('end', () => {
+                const buf = Buffer.concat(data);
+                if (encoding) {
+                    resolve(buf.toString());
+                }
+                else {
+                    resolve(buf);
+                }
+            }).on('error', () => {
+                resolve(null);
+            });
+        });
+    }
+    else {
+        try {
+            if (encoding) {
+                return await fs.promises.readFile(path, {
+                    'encoding': encoding,
+                });
+            }
+            else {
+                return await fs.promises.readFile(path);
+            }
+        }
+        catch {
+            return null;
+        }
+    }
 }
 
 /**
@@ -37,7 +99,14 @@ export async function putContent(path: string, data: string | Buffer, options: {
     'mode'?: number;
     'flag'?: string;
 }): Promise<boolean> {
-    return lAboxFs.putContent(path, data, options);
+    path = lTool.formatPath(path);
+    try {
+        await fs.promises.writeFile(path, data, options);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -47,7 +116,15 @@ export async function putContent(path: string, data: string | Buffer, options: {
  * @returns 链接目标；读取失败为 null
  */
 export async function readLink(path: string, encoding?: BufferEncoding): Promise<string | null> {
-    return lAboxFs.readLink(path, encoding);
+    path = lTool.formatPath(path);
+    try {
+        return await fs.promises.readlink(path, {
+            'encoding': encoding,
+        });
+    }
+    catch {
+        return null;
+    }
 }
 
 /**
@@ -58,7 +135,15 @@ export async function readLink(path: string, encoding?: BufferEncoding): Promise
  * @returns 是否创建成功
  */
 export async function symlink(filePath: string, linkPath: string, type?: 'dir' | 'file' | 'junction'): Promise<boolean> {
-    return lAboxFs.symlink(filePath, linkPath, type);
+    filePath = lTool.formatPath(filePath);
+    linkPath = lTool.formatPath(linkPath);
+    try {
+        await fs.promises.symlink(filePath, linkPath, type);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -67,7 +152,23 @@ export async function symlink(filePath: string, linkPath: string, type?: 'dir' |
  * @returns 是否删除成功
  */
 export async function unlink(path: string): Promise<boolean> {
-    return lAboxFs.unlink(path);
+    path = lTool.formatPath(path);
+    for (let i = 0; i <= 2; ++i) {
+        try {
+            await fs.promises.unlink(path);
+            return true;
+        }
+        catch {
+            await lTool.sleep(250);
+        }
+    }
+    try {
+        await fs.promises.unlink(path);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -76,7 +177,28 @@ export async function unlink(path: string): Promise<boolean> {
  * @returns 元数据；读取失败为 null
  */
 export async function stats(path: string): Promise<Record<string, any> | null> {
-    return lAboxFs.stats(path);
+    path = lTool.formatPath(path);
+    try {
+        const item = await fs.promises.lstat(path);
+        return {
+            'isFile': item.isFile(),
+            'isDirectory': item.isDirectory(),
+            'isSymbolicLink': item.isSymbolicLink(),
+            'size': item.size,
+            'blksize': item.blksize,
+            'atimeMs': item.atimeMs,
+            'mtimeMs': item.mtimeMs,
+            'ctimeMs': item.ctimeMs,
+            'birthtimeMs': item.birthtimeMs,
+            'atime': item.atime,
+            'mtime': item.mtime,
+            'ctime': item.ctime,
+            'birthtime': item.birthtime,
+        };
+    }
+    catch {
+        return null;
+    }
 }
 
 /**
@@ -86,7 +208,21 @@ export async function stats(path: string): Promise<Record<string, any> | null> {
  * @returns 是否创建成功；前置元数据读取异常由调用边界处理
  */
 export async function mkdir(path: string, mode: number): Promise<boolean> {
-    return lAboxFs.mkdir(path, mode);
+    path = lTool.formatPath(path);
+    const itemStats = await fs.promises.lstat(path);
+    if (itemStats.isDirectory()) {
+        return true;
+    }
+    try {
+        await fs.promises.mkdir(path, {
+            'recursive': true,
+            'mode': mode,
+        });
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -95,7 +231,18 @@ export async function mkdir(path: string, mode: number): Promise<boolean> {
  * @returns 是否删除成功；前置元数据读取异常由调用边界处理
  */
 export async function rmdir(path: string): Promise<boolean> {
-    return lAboxFs.rmdir(path);
+    path = lTool.formatPath(path);
+    const itemStats = await fs.promises.lstat(path);
+    if (!itemStats.isDirectory()) {
+        return true;
+    }
+    try {
+        await fs.promises.rmdir(path);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -105,7 +252,14 @@ export async function rmdir(path: string): Promise<boolean> {
  * @returns 是否修改成功
  */
 export async function chmod(path: string, mod: string | number): Promise<boolean> {
-    return lAboxFs.chmod(path, mod);
+    path = lTool.formatPath(path);
+    try {
+        await fs.promises.chmod(path, mod);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -115,7 +269,15 @@ export async function chmod(path: string, mod: string | number): Promise<boolean
  * @returns 是否修改成功
  */
 export async function rename(oldPath: string, newPath: string): Promise<boolean> {
-    return lAboxFs.rename(oldPath, newPath);
+    oldPath = lTool.formatPath(oldPath);
+    newPath = lTool.formatPath(newPath);
+    try {
+        await fs.promises.rename(oldPath, newPath);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 
 /**
@@ -125,7 +287,44 @@ export async function rename(oldPath: string, newPath: string): Promise<boolean>
  * @returns 子项的类型标志和名称；读取失败为空数组
  */
 export async function readDir(path: string, encoding?: BufferEncoding): Promise<any[]> {
-    return lAboxFs.readDir(path, encoding);
+    try {
+        const list: any[] = [];
+        if (platform === 'win32') {
+            if (path === '/') {
+                for (const item of drives) {
+                    list.push({
+                        'isFile': false,
+                        'isDirectory': true,
+                        'isSymbolicLink': false,
+                        'name': item,
+                    });
+                }
+                return list;
+            }
+            else {
+                path = `${path[1]}:${path.slice(2)}`;
+            }
+        }
+        const dlist = await fs.promises.readdir(path, {
+            'encoding': encoding,
+            'withFileTypes': true,
+        });
+        for (const item of dlist) {
+            if (item.name === '.' || item.name === '..') {
+                continue;
+            }
+            list.push({
+                'isFile': item.isFile(),
+                'isDirectory': item.isDirectory(),
+                'isSymbolicLink': item.isSymbolicLink(),
+                'name': item.name,
+            });
+        }
+        return list;
+    }
+    catch {
+        return [];
+    }
 }
 
 /**
@@ -135,5 +334,13 @@ export async function readDir(path: string, encoding?: BufferEncoding): Promise<
  * @returns 是否复制成功
  */
 export async function copyFile(src: string, dest: string): Promise<boolean> {
-    return lAboxFs.copyFile(src, dest);
+    src = lTool.formatPath(src);
+    dest = lTool.formatPath(dest);
+    try {
+        await fs.promises.copyFile(src, dest);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }

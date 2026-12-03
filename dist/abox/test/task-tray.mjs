@@ -199,7 +199,7 @@ assert.equal(api.testState.list.exiting, undefined);
 console.log('Actual task termination removes registered trays and rejects in-flight registrations.');
 
 // Escape is handled once by the shared popup service, preserving IME and focus.
-const formSource = await readFile(new URL('../form/popup.ts', import.meta.url), 'utf8');
+const formSource = await readFile(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');
 const formAst = ts.createSourceFile('form.ts', formSource, ts.ScriptTarget.ES2022, true);
 let popupHandler;
 function findPopupHandler(node) {

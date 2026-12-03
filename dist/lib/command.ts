@@ -5,8 +5,10 @@ import * as lWebMcp from './command/webmcp';
 import * as lGuide from './command/guide';
 import * as lFile from './command/file';
 import * as lNative from './native';
-import * as lAboxCommand from '../abox/command.js';
-import type { TJson, TResult, IDefinition, IInfo, IAgentOptions, IAgentInfo, IBridge, IPageBridge } from './command/types';
+import type {
+    TJson, TResult, IContext, IMetadata, IDefinition, IInfo, IAgentOptions,
+    TWebMcpStatus, IAgentInfo, IBridge, IPageBridge,
+} from './command/types';
 
 export { showPalette } from './command/palette';
 export { showAgentGuide } from './command/agent-guide';
@@ -16,10 +18,34 @@ export type {
     IAgentOptions, TWebMcpStatus, TWebMcpRegistrationStatus, IAgentInfo,
 } from './command/types';
 
-/** --- 框架机制接入命令运行时；注册、执行及销毁规则共用同一实例 --- */
-const runtime = lAboxCommand.createRuntime({
-    'core': lCore, 'task': lTask, 'native': lNative, 'files': lFile,
-    'data': lData, 'webMcp': lWebMcp, 'guide': lGuide,
+/** --- 命令注册表内部条目 --- */
+interface IEntry {
+    'id': number;
+    'metadata': IMetadata;
+    'formId': string;
+    'panelId': string;
+    'exposed': boolean;
+    'concurrent': boolean;
+    'permissions': string[];
+    'enabled'?: IDefinition['enabled'];
+    'execute': IDefinition['execute'];
+    'controllers': Set<AbortController>;
+}
+
+/** --- 按 App 隔离的命令注册表 --- */
+const registries = new Map<string, Map<string, IEntry>>();
+
+/** --- 命令实例自增标识，用于区分同名重注册 --- */
+let entryId = 0;
+
+/** --- 页面级 WebMCP 接口可用状态 --- */
+let webMcpStatus: TWebMcpStatus | undefined;
+
+/** --- 浏览器 WebMCP 工具发布器 --- */
+const webPublisher = lWebMcp.create<IEntry>({
+    'getCommands': (taskId) => [...registries.get(taskId)?.values() ?? []].filter(entry => entry.exposed),
+    'isCurrent': (taskId, entry) => registries.get(taskId)?.get(entry.metadata.name) === entry,
+    'execute': (taskId, entry, args, options) => executeAgent(taskId, entry.metadata.name, args, options),
 });
 
 /**
@@ -27,7 +53,7 @@ const runtime = lAboxCommand.createRuntime({
  * @returns 无返回值
  */
 export function init(): void {
-    runtime.init();
+    getWebMcpContext();
 }
 
 /**
@@ -37,7 +63,7 @@ export function init(): void {
  * @returns 成功结果
  */
 export function success<T extends TJson>(data: T, files?: lFile.IFileInfo[]): TResult<T> {
-    return runtime.success(data, files);
+    return files === undefined ? { 'ok': true, 'data': data } : { 'ok': true, 'data': data, 'files': files };
 }
 
 /**
@@ -47,7 +73,7 @@ export function success<T extends TJson>(data: T, files?: lFile.IFileInfo[]): TR
  * @returns 失败结果
  */
 export function failure(code: string, message: string): TResult<never> {
-    return runtime.failure(code, message);
+    return { 'ok': false, 'error': { 'code': code, 'message': message } };
 }
 
 /**
@@ -57,7 +83,7 @@ export function failure(code: string, message: string): TResult<never> {
  * @returns 是否找到并释放，已释放或不属于当前范围为 false
  */
 export function releaseFile(current: lCore.TCurrent, fileId: string): boolean {
-    return runtime.releaseFile(current, fileId);
+    return lFile.release(owner(current), fileId);
 }
 
 /**
@@ -69,7 +95,10 @@ export function releaseFile(current: lCore.TCurrent, fileId: string): boolean {
 export function register<T extends Record<string, TJson>>(
     current: lCore.TCurrent, definition: IDefinition<T>
 ): boolean {
-    return runtime.register(current, definition);
+    if (definition?.name === lFile.READ_COMMAND) {
+        return false;
+    }
+    return registerDefinition(current, definition);
 }
 
 /**
@@ -79,7 +108,23 @@ export function register<T extends Record<string, TJson>>(
  * @returns 是否找到并移除命令
  */
 export function unregister(current: lCore.TCurrent, name: string): boolean {
-    return runtime.unregister(current, name);
+    const { taskId, formId, panelId } = owner(current);
+    const registry = registries.get(taskId);
+    const entry = registry?.get(name);
+    if (!entry || formId && entry.formId !== formId || panelId && entry.panelId !== panelId) {
+        return false;
+    }
+    registry!.delete(name);
+    for (const controller of entry.controllers) {
+        controller.abort();
+    }
+    if (!registry!.size) {
+        registries.delete(taskId);
+    }
+    if (entry.exposed) {
+        webPublisher.refresh(taskId);
+    }
+    return true;
 }
 
 /**
@@ -88,7 +133,8 @@ export function unregister(current: lCore.TCurrent, name: string): boolean {
  * @returns 无返回值
  */
 export function clear(current: lCore.TCurrent): void {
-    runtime.clear(current);
+    const { taskId, formId, panelId } = owner(current);
+    clearOwner(taskId, formId, panelId);
 }
 
 /**
@@ -100,7 +146,16 @@ export function clear(current: lCore.TCurrent): void {
  * @returns 无返回值
  */
 export function clearOwner(taskId: string, formId = '', panelId = ''): void {
-    runtime.clearOwner(taskId, formId, panelId);
+    lFile.clear({ 'taskId': taskId, 'formId': formId, 'panelId': panelId });
+    const registry = registries.get(taskId);
+    for (const [name, entry] of registry ?? []) {
+        if ((!formId || entry.formId === formId) && (!panelId || entry.panelId === panelId)) {
+            unregister(taskId, name);
+        }
+    }
+    if (!formId) {
+        disconnectWebMcp(taskId);
+    }
 }
 
 /**
@@ -109,7 +164,28 @@ export function clearOwner(taskId: string, formId = '', panelId = ''): void {
  * @returns 命令列表
  */
 export function list(current: lCore.TCurrent): IInfo[] {
-    return runtime.list(current);
+    const { taskId } = owner(current);
+    const infos: IInfo[] = [];
+    for (const entry of registries.get(taskId)?.values() ?? []) {
+        let reason: string;
+        try {
+            reason = disabledReason(taskId, entry);
+        }
+        catch {
+            reason = 'Availability check failed';
+        }
+        infos.push({
+            ...lData.copy(entry.metadata),
+            'taskId': taskId,
+            'formId': entry.formId,
+            'exposed': entry.exposed,
+            'panelId': entry.panelId,
+            'enabled': !reason,
+            'disabledReason': reason,
+            'running': entry.controllers.size,
+        });
+    }
+    return infos;
 }
 
 /**
@@ -117,7 +193,10 @@ export function list(current: lCore.TCurrent): IInfo[] {
  * @returns 未开始退出的 App 列表
  */
 export function listTasks(): Array<{ 'id': string; 'name': string; }> {
-    return runtime.listTasks();
+    return lTask.getList().filter(info => {
+        const task = lTask.getOrigin(info.id);
+        return task && !task.ending;
+    }).map(info => ({ 'id': info.id, 'name': info.name }));
 }
 
 /**
@@ -126,9 +205,49 @@ export function listTasks(): Array<{ 'id': string; 'name': string; }> {
  * @param options 是否主动导出 HTTP 连接凭据，默认不包含
  * @returns 独立信息；目标已退出为 null，无权限导出凭据为 false
  */
-export async function getAgentInfo(current?: lCore.TCurrent,
-    options: IAgentOptions = {}): Promise<IAgentInfo | null | false> {
-    return runtime.getAgentInfo(current, options);
+export async function getAgentInfo(
+    current?: lCore.TCurrent,
+    options: IAgentOptions = {}
+): Promise<IAgentInfo | null | false> {
+    const taskId = current === undefined ? null : owner(current).taskId;
+    if (taskId !== null && !listTasks().some(app => app.id === taskId)) {
+        return null;
+    }
+    let http: lNative.IMcpInfo | null = null;
+    if (options.includeMcpCredentials) {
+        if (current === undefined) {
+            return false;
+        }
+        const info = await lNative.getMcpInfo(current);
+        if (info === false) {
+            return false;
+        }
+        http = info;
+    }
+    const native = await lNative.getCommandEntry();
+    const apps = listTasks().filter(app => taskId === null || app.id === taskId);
+    if (taskId !== null && !apps.length) {
+        return null;
+    }
+    const location = document.location;
+    const url = location?.protocol === 'http:' || location?.protocol === 'https:'
+        ? `${location.origin}${location.pathname}` : null;
+    const supported = getWebMcpContext() !== null;
+    const publication = supported ? webPublisher.describe(apps.map(app => app.id)) : null;
+    return {
+        'schemaVersion': 1,
+        'apps': apps,
+        'targetTaskId': taskId,
+        'browser': { 'url': url, 'api': 'window[\'clickgo\'][\'command\']' },
+        'webMcp': {
+            'supported': supported,
+            'status': supported ? 'ready' : 'unsupported',
+            'registrationStatus': publication?.registrationStatus ?? null,
+            'publishedTaskIds': publication?.publishedTaskIds ?? [],
+        },
+        'native': native,
+        'http': http,
+    };
 }
 
 /**
@@ -137,9 +256,15 @@ export async function getAgentInfo(current?: lCore.TCurrent,
  * @param options 是否主动导出 HTTP 连接凭据，默认不包含
  * @returns Markdown 说明；目标已退出为 null，无权限导出凭据为 false
  */
-export async function getAgentGuide(current?: lCore.TCurrent,
-    options: IAgentOptions = {}): Promise<string | null | false> {
-    return runtime.getAgentGuide(current, options);
+export async function getAgentGuide(
+    current?: lCore.TCurrent,
+    options: IAgentOptions = {}
+): Promise<string | null | false> {
+    const info = await getAgentInfo(current, options);
+    if (info === null || info === false) {
+        return info;
+    }
+    return lGuide.format(info);
 }
 
 /**
@@ -150,9 +275,13 @@ export async function getAgentGuide(current?: lCore.TCurrent,
  * @param options 取消信号
  * @returns 业务结果
  */
-export function execute(current: lCore.TCurrent, name: string, args: Record<string, TJson> = {},
-    options: { 'signal'?: AbortSignal; } = {}): Promise<TResult> {
-    return runtime.execute(current, name, args, options);
+export function execute(
+    current: lCore.TCurrent,
+    name: string,
+    args: Record<string, TJson> = {},
+    options: { 'signal'?: AbortSignal; } = {}
+): Promise<TResult> {
+    return run(owner(current).taskId, name, args, options.signal, 'user', false);
 }
 
 /**
@@ -163,9 +292,13 @@ export function execute(current: lCore.TCurrent, name: string, args: Record<stri
  * @param options 取消信号
  * @returns 结构化结果；未公开或不存在的命令返回 not-found
  */
-export function executeAgent(taskId: string, name: string, args: Record<string, TJson> = {},
-    options: { 'signal'?: AbortSignal; } = {}): Promise<TResult> {
-    return runtime.executeAgent(taskId, name, args, options);
+export function executeAgent(
+    taskId: string,
+    name: string,
+    args: Record<string, TJson> = {},
+    options: { 'signal'?: AbortSignal; } = {}
+): Promise<TResult> {
+    return run(taskId, name, args, options.signal, 'agent', true);
 }
 
 /**
@@ -174,7 +307,16 @@ export function executeAgent(taskId: string, name: string, args: Record<string, 
  * @returns 不可修改的桥接接口
  */
 export function createBridge(current: lCore.TCurrent): IBridge {
-    return runtime.createBridge(current);
+    const { taskId } = owner(current);
+    return Object.freeze({
+        'taskId': taskId,
+        'list': () => list(taskId).filter(info => info.exposed),
+        'execute': (
+            name: string,
+            args: Record<string, TJson> = {},
+            options: { 'signal'?: AbortSignal; } = {}
+        ) => executeAgent(taskId, name, args, options),
+    });
 }
 
 /**
@@ -182,7 +324,16 @@ export function createBridge(current: lCore.TCurrent): IBridge {
  * @returns 不可修改的网页命令接口
  */
 export function createPageBridge(): IPageBridge {
-    return runtime.createPageBridge();
+    return Object.freeze({
+        'getAgentInfo': (taskId?: string) => getAgentInfo(taskId),
+        'getAgentGuide': (taskId?: string) => getAgentGuide(taskId),
+        'listTasks': listTasks,
+        'list': (taskId: string) => {
+            const task = lTask.getOrigin(taskId);
+            return task && !task.ending ? list(taskId).filter(info => info.exposed) : [];
+        },
+        'execute': executeAgent,
+    });
 }
 
 /**
@@ -194,7 +345,8 @@ export function createPageBridge(): IPageBridge {
  * @returns 是否发布成功；浏览器不支持、App 已退出、发布中途撤销或注册失败时返回 false
  */
 export async function connectWebMcp(current: lCore.TCurrent): Promise<boolean> {
-    return runtime.connectWebMcp(current);
+    const publication = publishWebMcp(owner(current).taskId);
+    return publication?.pending ?? false;
 }
 
 /**
@@ -203,5 +355,287 @@ export async function connectWebMcp(current: lCore.TCurrent): Promise<boolean> {
  * @returns 无返回值
  */
 export function disconnectWebMcp(current: lCore.TCurrent): void {
-    runtime.disconnectWebMcp(current);
+    const { taskId } = owner(current);
+    webPublisher.disconnect(taskId);
+}
+
+/**
+ * --- 提取任务、Form 与 Panel 标识 ---
+ * @param current 调用者实例或任务 ID
+ * @returns 规范化的所属范围
+ */
+function owner(current: lCore.TCurrent): { 'taskId': string; 'formId': string; 'panelId': string; } {
+    if (typeof current === 'string') {
+        return { 'taskId': current, 'formId': '', 'panelId': '' };
+    }
+    return {
+        'taskId': current.taskId,
+        'formId': 'formId' in current ? current.formId : '',
+        'panelId': 'panelId' in current ? current.panelId : '',
+    };
+}
+
+/**
+ * --- 检查命令当前是否不可用并返回原因文本 ---
+ * @param taskId 所属任务
+ * @param entry 注册条目
+ * @param ignoreRunning 是否忽略并发运行检查
+ * @returns 不可用原因，可用时返回空串
+ */
+function disabledReason(taskId: string, entry: IEntry, ignoreRunning = false): string {
+    const task = lTask.getOrigin(taskId);
+    const form = task?.forms[entry.formId];
+    if (!task || task.ending || entry.formId && (!form || form.closed)) {
+        return 'Owner is no longer available';
+    }
+    if (entry.panelId && !form?.vapp._container.querySelector(`[data-panel-id="${entry.panelId}"]`)) {
+        return 'Owner is no longer available';
+    }
+    if (!ignoreRunning && !entry.concurrent && entry.controllers.size) {
+        return 'Command is running';
+    }
+    const state = entry.enabled ? entry.enabled() : true;
+    if (state === true) {
+        return '';
+    }
+    return typeof state === 'string' && state ? state : 'Command is disabled';
+}
+
+/**
+ * --- 内部注册命令实现，供公开注册及框架保留文件读取命令共用 ---
+ * @param current 所属任务/Form/Panel
+ * @param definition 命令定义
+ * @returns 是否注册成功
+ */
+function registerDefinition<T extends Record<string, TJson>>(
+    current: lCore.TCurrent,
+    definition: IDefinition<T>
+): boolean {
+    const { taskId, formId, panelId } = owner(current);
+    const task = lTask.getOrigin(taskId);
+    const form = task?.forms[formId];
+    if (!task || task.ending || formId && (!form || form.closed) ||
+        panelId && !form?.vapp._container.querySelector(`[data-panel-id="${panelId}"]`)) {
+        return false;
+    }
+    const metadata = lData.readMetadata(definition);
+    const registry = registries.get(taskId);
+    if (metadata === false || registry?.has(metadata.name)) {
+        return false;
+    }
+    const entry: IEntry = {
+        'id': ++entryId,
+        'metadata': metadata,
+        'formId': formId,
+        'panelId': panelId,
+        'exposed': definition.exposed === true,
+        'concurrent': definition.concurrent === true,
+        'permissions': [...definition.permissions ?? []],
+        'enabled': definition.enabled,
+        'execute': definition.execute as IDefinition['execute'],
+        'controllers': new Set(),
+    };
+    const target = registry ?? new Map<string, IEntry>();
+    target.set(metadata.name, entry);
+    registries.set(taskId, target);
+    if (entry.exposed) {
+        publishWebMcp(taskId);
+    }
+    return true;
+}
+
+/**
+ * --- 统一执行入口，处理参数校验、权限检查、取消信号与导出文件提交 ---
+ * @param taskId 所属 App
+ * @param name 命令名称
+ * @param args 原始参数
+ * @param signal 外部取消信号
+ * @param source 调用来源
+ * @param exposedOnly 是否仅允许执行公开命令
+ * @returns 结构化命令结果
+ */
+async function run(
+    taskId: string,
+    name: string,
+    args: Record<string, TJson>,
+    signal: AbortSignal | undefined,
+    source: IContext['source'],
+    exposedOnly: boolean
+): Promise<TResult> {
+    const entry = registries.get(taskId)?.get(name);
+    if (!entry || exposedOnly && !entry.exposed) {
+        return failure('not-found', 'Command was not found');
+    }
+    if (signal?.aborted) {
+        return failure('cancelled', 'Command was cancelled');
+    }
+    const controller = new AbortController();
+    const createdFiles: string[] = [];
+    const retainedFiles = new Set<string>();
+    const abort = (): void => {
+        controller.abort();
+    };
+    try {
+        const input = lData.readInput(args, entry.metadata.inputSchema);
+        if (!input.ok) {
+            return input;
+        }
+        const reason = disabledReason(taskId, entry);
+        if (reason) {
+            return failure('unavailable', reason);
+        }
+        entry.controllers.add(controller);
+        signal?.addEventListener('abort', abort, { 'once': true });
+        for (const permission of entry.permissions) {
+            const allowed = (await lTask.checkPermission(taskId, permission))[0];
+            if (controller.signal.aborted) {
+                return failure('cancelled', 'Command was cancelled');
+            }
+            if (!allowed) {
+                return failure('permission-denied', 'Command permission was denied');
+            }
+        }
+        if (controller.signal.aborted || registries.get(taskId)?.get(name) !== entry) {
+            return failure('cancelled', 'Command was cancelled');
+        }
+        const currentReason = disabledReason(taskId, entry, true);
+        if (currentReason) {
+            return failure('unavailable', currentReason);
+        }
+        const result: unknown = await entry.execute(input.data, {
+            'taskId': taskId,
+            'formId': entry.formId,
+            'panelId': entry.panelId,
+            'source': source,
+            'signal': controller.signal,
+            'createFile': (blob, options) => {
+                if (controller.signal.aborted || !entry.controllers.has(controller) ||
+                    registries.get(taskId)?.get(name) !== entry) {
+                    return false;
+                }
+                const file = lFile.create(
+                    { 'taskId': taskId, 'formId': entry.formId, 'panelId': entry.panelId },
+                    blob,
+                    options
+                );
+                if (file !== false) {
+                    createdFiles.push(file.fileId);
+                }
+                return file;
+            },
+        });
+        if (controller.signal.aborted) {
+            return failure('cancelled', 'Command was cancelled');
+        }
+        const output = lData.readResult(result, entry.metadata.outputSchema);
+        if (output.ok && output.files?.length) {
+            const files = lFile.commit(taskId, output.files, entry.exposed);
+            if (files === false) {
+                return failure('invalid-output', 'Command returned an unavailable file');
+            }
+            output.files = files;
+            if (entry.exposed) {
+                ensureFileReader(taskId);
+            }
+            for (const file of files) {
+                retainedFiles.add(file.fileId);
+            }
+        }
+        return output;
+    }
+    catch {
+        return failure('execution-failed', 'Command execution failed');
+    }
+    finally {
+        for (const fileId of createdFiles) {
+            if (!retainedFiles.has(fileId)) {
+                lFile.remove(taskId, fileId);
+            }
+        }
+        entry.controllers.delete(controller);
+        signal?.removeEventListener('abort', abort);
+    }
+}
+
+/**
+ * --- 按需为已交付导出文件的 App 注册保留文件读取命令 ---
+ * @param taskId 所属 App
+ * @returns 无返回值
+ */
+function ensureFileReader(taskId: string): void {
+    if (registries.get(taskId)?.has(lFile.READ_COMMAND)) {
+        return;
+    }
+    registerDefinition(taskId, {
+        'name': lFile.READ_COMMAND,
+        'title': 'Read an exported file',
+        'description': 'Read the exact file returned in a command result files list. ' +
+            'Use its fileId, start at byte offset 0 and use readChunkSize as length. ' +
+            'Decode each Base64 data segment and append bytes until nextOffset is null. ' +
+            'Files expire after 10 minutes or when their Panel, Form or App closes. ' +
+            'Keep binary content out of chat; do not regenerate a file because a browser download event was missed.',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {
+                'fileId': { 'type': 'string', 'minLength': 1, 'maxLength': 64 },
+                'offset': { 'type': 'integer', 'minimum': 0, 'default': 0 },
+                'length': {
+                    'type': 'integer',
+                    'minimum': 1,
+                    'maximum': lFile.MAX_CHUNK_BYTES,
+                    'default': lFile.DEFAULT_CHUNK_BYTES,
+                },
+            },
+            'required': ['fileId'],
+            'additionalProperties': false,
+        },
+        'exposed': true,
+        'concurrent': true,
+        'annotations': {
+            'readOnlyHint': true,
+            'idempotentHint': true,
+            'openWorldHint': false,
+            'untrustedContentHint': true,
+        },
+        'execute': async (args, context) => {
+            const chunk = await lFile.read(taskId, args['fileId'] as string, {
+                'offset': args['offset'] as number | undefined,
+                'length': args['length'] as number | undefined,
+                'signal': context.signal,
+            });
+            return chunk === false
+                ? failure('file-unavailable', 'The exported file expired or its owner closed')
+                : success({ ...chunk, 'file': { ...chunk.file } });
+        },
+    });
+}
+
+/**
+ * --- 读取浏览器 WebMCP 接口并在页面接入状态变化时触发全局事件 ---
+ * @returns 可用的 WebMCP 接口，不支持时返回 null
+ */
+function getWebMcpContext(): lWebMcp.IContext | null {
+    const context = (document as unknown as {
+        'modelContext'?: lWebMcp.IContext;
+    }).modelContext;
+    const status = typeof context?.registerTool === 'function' ? 'ready' : 'unsupported';
+    if (webMcpStatus !== status) {
+        webMcpStatus = status;
+        lCore.trigger('webMcpStatusChanged', status).catch(() => { });
+    }
+    return status === 'ready' ? context ?? null : null;
+}
+
+/**
+ * --- 在任务存活且浏览器支持 WebMCP 时发布或同步该任务的工具 ---
+ * @param taskId 所属 App
+ * @returns 发布记录，不可发布时返回 null
+ */
+function publishWebMcp(taskId: string): lWebMcp.IPublication<IEntry> | null {
+    const task = lTask.getOrigin(taskId);
+    const context = getWebMcpContext();
+    if (!task || task.ending || context === null) {
+        return null;
+    }
+    return webPublisher.publish(taskId, context);
 }

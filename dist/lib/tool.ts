@@ -1,4 +1,4 @@
-import * as lAboxTool from '../abox/tool.js';
+import * as lToolHelper from './tool/helper.js';
 export { decodeText, encodeText } from './tool/encoding.js';
 export type { TTextEncoding, ITextEncoding, IDecodedText } from './tool/encoding.js';
 
@@ -24,7 +24,7 @@ export type { TTextEncoding, ITextEncoding, IDecodedText } from './tool/encoding
  * @returns 模块对象
  */
 export function runIife(code: string): any {
-    return lAboxTool.runIife(code);
+    return lToolHelper.runIife(code);
 }
 
 /** --- 图片压缩参数，未指定大小上限时仅使用第一档质量 --- */
@@ -55,7 +55,7 @@ export interface ICompressorOptions {
  * });
  */
 export function compressor<T extends File | Blob>(file: T, options: ICompressorOptions = {}): Promise<T | false> {
-    return lAboxTool.compressor(file, options);
+    return lToolHelper.compressor(file, options);
 }
 
 /** --- 类原型信息 --- */
@@ -76,7 +76,7 @@ export interface IClassPrototype {
  * @param level 不传入此参数
  */
 export function getClassPrototype(obj: object, over: string[] = [], level: number = 0): IClassPrototype {
-    return lAboxTool.getClassPrototype(obj, over, level);
+    return lToolHelper.getClassPrototype(obj, over, level);
 }
 
 /**
@@ -84,7 +84,7 @@ export function getClassPrototype(obj: object, over: string[] = [], level: numbe
  * @param blob 对象
  */
 export function blob2ArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
-    return lAboxTool.blob2ArrayBuffer(blob);
+    return lToolHelper.blob2ArrayBuffer(blob);
 }
 
 /**
@@ -93,7 +93,7 @@ export function blob2ArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
  * @param spliter 分隔符
  */
 export function sizeFormat(size: number, spliter: string = ' '): string {
-    return lAboxTool.sizeFormat(size, spliter);
+    return lToolHelper.sizeFormat(size, spliter);
 }
 
 /**
@@ -102,7 +102,7 @@ export function sizeFormat(size: number, spliter: string = ' '): string {
  * @param spliter 分隔符
  */
 export function weightFormat(weight: number, spliter: string = ' '): string {
-    return lAboxTool.weightFormat(weight, spliter);
+    return lToolHelper.weightFormat(weight, spliter);
 }
 
 /**
@@ -111,7 +111,7 @@ export function weightFormat(weight: number, spliter: string = ' '): string {
  * @returns 克隆后的对象
  */
 export function clone<T>(obj: T): T {
-    return lAboxTool.clone(obj);
+    return lToolHelper.clone(obj);
 }
 
 /**
@@ -119,14 +119,14 @@ export function clone<T>(obj: T): T {
  * @param ms 等待的毫秒，默认 0，最大 30 秒
  */
 export function sleep(ms: number = 0): Promise<boolean> {
-    return lAboxTool.sleep(ms);
+    return lToolHelper.sleep(ms);
 }
 
 /**
  * --- 等待浏览器帧 ---
  */
 export function nextFrame(): Promise<void> {
-    return lAboxTool.nextFrame();
+    return lToolHelper.nextFrame();
 }
 
 /**
@@ -134,7 +134,7 @@ export function nextFrame(): Promise<void> {
  * @param count 等待帧数最高 10 帧
  */
 export function sleepFrame(count: number): Promise<void> {
-    return lAboxTool.sleepFrame(count);
+    return lToolHelper.sleepFrame(count);
 }
 
 /**
@@ -142,7 +142,7 @@ export function sleepFrame(count: number): Promise<void> {
  * @param text 要纯净的字符串
  */
 export function purify(text: string): string {
-    return lAboxTool.purify(text);
+    return lToolHelper.purify(text);
 }
 
 /**
@@ -151,7 +151,7 @@ export function purify(text: string): string {
  * @param regs 正则列表
  */
 export function match(str: string, regs: RegExp[]): boolean {
-    return lAboxTool.match(str, regs);
+    return lToolHelper.match(str, regs);
 }
 
 /**
@@ -165,7 +165,7 @@ export function styleUrl2DataUrl(
     style: string,
     files: Record<string, Blob | string> | ((path: string) => Promise<Blob | string | null>)
 ): Promise<string> {
-    return lAboxTool.styleUrl2DataUrl(path, style, files);
+    return lToolHelper.styleUrl2DataUrl(path, style, files);
 }
 
 /**
@@ -174,7 +174,7 @@ export function styleUrl2DataUrl(
  * @param retagname 是否更改 tagname 为 cg-tagname
  */
 export function layoutAddTagClassAndReTagName(layout: string, retagname: boolean): string {
-    return lAboxTool.layoutAddTagClassAndReTagName(layout, retagname);
+    return lToolHelper.layoutAddTagClassAndReTagName(layout, retagname);
 }
 
 /**
@@ -184,7 +184,7 @@ export function layoutAddTagClassAndReTagName(layout: string, retagname: boolean
  * @param opt 选项, ignore 忽略的标签，include 包含的标签
  */
 export function layoutInsertAttr(layout: string, insert: string, opt: { 'ignore'?: RegExp[]; 'include'?: RegExp[]; } = {}): string {
-    return lAboxTool.layoutInsertAttr(layout, insert, opt);
+    return lToolHelper.layoutInsertAttr(layout, insert, opt);
 }
 
 /**
@@ -193,7 +193,7 @@ export function layoutInsertAttr(layout: string, insert: string, opt: { 'ignore'
  * @param preps 前置标识符列表，特殊字符串 scope 会被替换为随机前缀
  */
 export function layoutClassPrepend(layout: string, preps: string[]): string {
-    return lAboxTool.layoutClassPrepend(layout, preps);
+    return lToolHelper.layoutClassPrepend(layout, preps);
 }
 
 /**
@@ -201,7 +201,7 @@ export function layoutClassPrepend(layout: string, preps: string[]): string {
  * @param layout 要包裹的 layout
  */
 export function eventsAttrWrap(layout: string): string {
-    return lAboxTool.eventsAttrWrap(layout);
+    return lToolHelper.eventsAttrWrap(layout);
 }
 
 /**
@@ -210,7 +210,7 @@ export function eventsAttrWrap(layout: string): string {
  * @param formId 要加入的 formId
  */
 export function teleportGlue(layout: string, formId: string): string {
-    return lAboxTool.teleportGlue(layout, formId);
+    return lToolHelper.teleportGlue(layout, formId);
 }
 
 /**
@@ -219,7 +219,7 @@ export function teleportGlue(layout: string, formId: string): string {
  * @param prep 给 class、font 等增加前置
  */
 export function stylePrepend(style: string, prep: string = ''): { 'style': string; 'prep': string; } {
-    return lAboxTool.stylePrepend(style, prep);
+    return lToolHelper.stylePrepend(style, prep);
 }
 
 /**
@@ -227,7 +227,7 @@ export function stylePrepend(style: string, prep: string = ''): { 'style': strin
  * @param path 后缀、文件名或路径
  */
 export function getMimeByPath(path: string): { 'mime': string; 'ext': string; } {
-    return lAboxTool.getMimeByPath(path);
+    return lToolHelper.getMimeByPath(path);
 }
 
 /**
@@ -237,7 +237,7 @@ export function getMimeByPath(path: string): { 'mime': string; 'ext': string; } 
  * @param prec 保留几位小数
  */
 export function rand(min: number, max: number, prec: number = 0): number {
-    return lAboxTool.rand(min, max, prec);
+    return lToolHelper.rand(min, max, prec);
 }
 
 export const RANDOM_N = '0123456789';
@@ -259,7 +259,7 @@ export const RANDOM_LUNS = RANDOM_LUN + '()`~!@#$%^&*-+=_|{}[]:;\'<>,.?/]"';
  * @returns 随机字符串
  */
 export function random(length: number = 8, source: string = RANDOM_LN, block: string = ''): string {
-    return lAboxTool.random(length, source, block);
+    return lToolHelper.random(length, source, block);
 }
 
 /**
@@ -267,7 +267,7 @@ export function random(length: number = 8, source: string = RANDOM_LN, block: st
  * @param param 参数
  */
 export function getBoolean(param: boolean | string | number | undefined): boolean {
-    return lAboxTool.getBoolean(param);
+    return lToolHelper.getBoolean(param);
 }
 
 /**
@@ -275,7 +275,7 @@ export function getBoolean(param: boolean | string | number | undefined): boolea
  * @param param 参数
  */
 export function getNumber(param: string | number): number {
-    return lAboxTool.getNumber(param);
+    return lToolHelper.getNumber(param);
 }
 
 /**
@@ -283,7 +283,7 @@ export function getNumber(param: string | number): number {
  * @param param 参数
  */
 export function getArray(param: string | any[]): any[] {
-    return lAboxTool.getArray(param);
+    return lToolHelper.getArray(param);
 }
 
 /**
@@ -291,7 +291,7 @@ export function getArray(param: string | any[]): any[] {
  * @param html HTML 字符
  */
 export function escapeHTML(html: string): string {
-    return lAboxTool.escapeHTML(html);
+    return lToolHelper.escapeHTML(html);
 }
 
 /**
@@ -299,7 +299,7 @@ export function escapeHTML(html: string): string {
  * @param html 已转义的 HTML 字符
  */
 export function unescapeHTML(html: string): string {
-    return lAboxTool.unescapeHTML(html);
+    return lToolHelper.unescapeHTML(html);
 }
 
 /**
@@ -307,7 +307,7 @@ export function unescapeHTML(html: string): string {
  * @param color 颜色字符串
  */
 export function formatColor(color: string): number[] {
-    return lAboxTool.formatColor(color);
+    return lToolHelper.formatColor(color);
 }
 
 /**
@@ -317,7 +317,7 @@ export function formatColor(color: string): number[] {
  * @param b 可留空，b
  */
 export function rgb2hex(r: string | number, g?: string | number, b?: string | number, a: string | number = 1): string {
-    return lAboxTool.rgb2hex(r, g, b, a);
+    return lToolHelper.rgb2hex(r, g, b, a);
 }
 
 /**
@@ -331,7 +331,7 @@ export function hex2rgb(hex: string): {
     'a': number;
     'rgb': string;
 } {
-    return lAboxTool.hex2rgb(hex);
+    return lToolHelper.hex2rgb(hex);
 }
 
 /**
@@ -351,7 +351,7 @@ export function rgb2hsl(
         'a': number;
         'hsl': string;
     } {
-    return lAboxTool.rgb2hsl(r, g, b, a, decimal);
+    return lToolHelper.rgb2hsl(r, g, b, a, decimal);
 }
 
 /**
@@ -371,7 +371,7 @@ export function hsl2rgb(
         'a': number;
         'rgb': string;
     } {
-    return lAboxTool.hsl2rgb(h, s, l, a, decimal);
+    return lToolHelper.hsl2rgb(h, s, l, a, decimal);
 }
 
 /**
@@ -380,7 +380,7 @@ export function hsl2rgb(
  * @param opt 选项
  */
 export function request(url: string, opt: IRequestOptions): Promise<null | any> {
-    return lAboxTool.request(url, opt);
+    return lToolHelper.request(url, opt);
 }
 
 /**
@@ -390,7 +390,7 @@ export function request(url: string, opt: IRequestOptions): Promise<null | any> 
  * @returns 文本或二进制数据，失败时返回 null
  */
 export function fetch(url: string, init?: RequestInit): Promise<string | Blob | null> {
-    return lAboxTool.fetch(url, init);
+    return lToolHelper.fetch(url, init);
 }
 
 /**
@@ -404,7 +404,7 @@ export function get(url: string, init?: RequestInit, opt: {
     /** --- 重试次数，默认 3 次 --- */
     'retry'?: number;
 } = {}): Promise<string | Blob | null> {
-    return lAboxTool.get(url, init, opt);
+    return lToolHelper.get(url, init, opt);
 }
 
 /**
@@ -417,7 +417,7 @@ export function get(url: string, init?: RequestInit, opt: {
 export function post(
     url: string, data: Record<string, any> | FormData, init?: RequestInit
 ): Promise<string | Blob | null> {
-    return lAboxTool.post(url, data, init);
+    return lToolHelper.post(url, data, init);
 }
 
 /**
@@ -427,7 +427,7 @@ export function post(
  * @returns JSON 数据，失败时返回 null
  */
 export function getResponseJson(url: string, init?: RequestInit): Promise<any | null> {
-    return lAboxTool.getResponseJson(url, init);
+    return lToolHelper.getResponseJson(url, init);
 }
 
 /**
@@ -455,7 +455,7 @@ export function postResponseEventStream(url: string, data: Record<string, any>, 
     /** --- 连接失败（onStart 前调用） --- */
     onTimeout?: () => void | Promise<void>;
 } = {}): AbortController {
-    return lAboxTool.postResponseEventStream(url, data, opts);
+    return lToolHelper.postResponseEventStream(url, data, opts);
 }
 
 /**
@@ -468,7 +468,7 @@ export function postResponseEventStream(url: string, data: Record<string, any>, 
 export function postResponseJson(
     url: string, data: Record<string, any> | FormData, init?: RequestInit
 ): Promise<any | null> {
-    return lAboxTool.postResponseJson(url, data, init);
+    return lToolHelper.postResponseJson(url, data, init);
 }
 
 /**
@@ -476,7 +476,7 @@ export function postResponseJson(
  * @param url url 字符串
  */
 export function parseUrl(url: string): IUrl {
-    return lAboxTool.parseUrl(url);
+    return lToolHelper.parseUrl(url);
 }
 
 /**
@@ -485,12 +485,12 @@ export function parseUrl(url: string): IUrl {
  * @param to 相对路径
  */
 export function urlResolve(from: string, to: string): string {
-    return lAboxTool.urlResolve(from, to);
+    return lToolHelper.urlResolve(from, to);
 }
 
 /** --- 处理 URL 中的 .. / . 等 --- */
 export function urlAtom(url: string): string {
-    return lAboxTool.urlAtom(url);
+    return lToolHelper.urlAtom(url);
 }
 
 /**
@@ -498,7 +498,7 @@ export function urlAtom(url: string): string {
  * @param blob 对象
  */
 export function blob2Text(blob: Blob): Promise<string> {
-    return lAboxTool.blob2Text(blob);
+    return lToolHelper.blob2Text(blob);
 }
 
 /**
@@ -507,11 +507,11 @@ export function blob2Text(blob: Blob): Promise<string> {
  * @returns base64 URL
  */
 export function blob2DataUrl(blob: Blob): Promise<string> {
-    return lAboxTool.blob2DataUrl(blob);
+    return lToolHelper.blob2DataUrl(blob);
 }
 
 export function execCommand(ac: string): void {
-    lAboxTool.execCommand(ac);
+    lToolHelper.execCommand(ac);
 }
 
 /**
@@ -527,12 +527,12 @@ export function compar(before: Array<string | number>, after: Array<string | num
         'add': number;
     };
 } {
-    return lAboxTool.compar(before, after);
+    return lToolHelper.compar(before, after);
 }
 
 /** --- 将秒数格式化为 0:0:0 的字符串 --- */
 export function formatSecond(second: number): string {
-    return lAboxTool.formatSecond(second);
+    return lToolHelper.formatSecond(second);
 }
 
 /**
@@ -545,7 +545,7 @@ export function formatTime(ts: number | Date, tz?: number): {
     'time': string;
     'zone': string;
 } {
-    return lAboxTool.formatTime(ts, tz);
+    return lToolHelper.formatTime(ts, tz);
 }
 
 /**
@@ -553,7 +553,7 @@ export function formatTime(ts: number | Date, tz?: number): {
  * @param time 要判断的时间戳
  */
 export function isMs(time: number): boolean {
-    return lAboxTool.isMs(time);
+    return lToolHelper.isMs(time);
 }
 
 /**
@@ -562,7 +562,7 @@ export function isMs(time: number): boolean {
  * @param encode 是否转义
  */
 export function queryStringify(query: Record<string, any>, encode: boolean = true): string {
-    return lAboxTool.queryStringify(query, encode);
+    return lToolHelper.queryStringify(query, encode);
 }
 
 /**
@@ -570,7 +570,7 @@ export function queryStringify(query: Record<string, any>, encode: boolean = tru
  * @param query 要转换的字符串
  */
 export function queryParse(query: string): Record<string, string | string[]> {
-    return lAboxTool.queryParse(query);
+    return lToolHelper.queryParse(query);
 }
 
 /**
@@ -581,7 +581,7 @@ export function queryParse(query: string): Record<string, string | string[]> {
  * @returns 是否被转义
  */
 export function isEscaped(str: string, pos: number): boolean {
-    return lAboxTool.isEscaped(str, pos);
+    return lToolHelper.isEscaped(str, pos);
 }
 
 /**
@@ -591,7 +591,7 @@ export function isEscaped(str: string, pos: number): boolean {
  * @returns 解析后的字符串数组
  */
 export function parseArrayString(arrayStr: string): string[] {
-    return lAboxTool.parseArrayString(arrayStr);
+    return lToolHelper.parseArrayString(arrayStr);
 }
 
 /**
@@ -601,7 +601,7 @@ export function parseArrayString(arrayStr: string): string[] {
  * @returns 是否是转义字符
  */
 export function isEscapeChar(code: string, index: number): boolean {
-    return lAboxTool.isEscapeChar(code, index);
+    return lToolHelper.isEscapeChar(code, index);
 }
 
 /** --- 状态机状态 --- */
@@ -646,7 +646,7 @@ export function stateMachine(
         }
     ) => boolean
 ): void {
-    lAboxTool.stateMachine(code, start, process, ESTATE);
+    lToolHelper.stateMachine(code, start, process, ESTATE);
 }
 
 /**
@@ -656,7 +656,7 @@ export function stateMachine(
  * @returns 加载是否成功
  */
 export function loadScript(url: string, ordered: boolean = false): Promise<boolean> {
-    return lAboxTool.loadScript(url, ordered);
+    return lToolHelper.loadScript(url, ordered);
 }
 
 /**
@@ -669,7 +669,7 @@ export function loadScripts(urls: string[], opt: {
     /** --- 并行下载并按列表顺序执行，默认 false --- */
     'ordered'?: boolean;
 } = {}): Promise<void> {
-    return lAboxTool.loadScripts(urls, opt);
+    return lToolHelper.loadScripts(urls, opt);
 }
 
 /**
@@ -678,7 +678,7 @@ export function loadScripts(urls: string[], opt: {
  * @returns 加载是否成功
  */
 export function loadLink(url: string, pos: 'before' | 'after' = 'after'): Promise<boolean> {
-    return lAboxTool.loadLink(url, pos);
+    return lToolHelper.loadLink(url, pos);
 }
 
 /**
@@ -689,7 +689,7 @@ export function loadLink(url: string, pos: 'before' | 'after' = 'after'): Promis
 export function loadLinks(urls: string[], opt: {
     loaded?: (url: string, state: number) => void;
 } = {}): Promise<void> {
-    return lAboxTool.loadLinks(urls, opt);
+    return lToolHelper.loadLinks(urls, opt);
 }
 
 /**
@@ -701,7 +701,7 @@ export function loadLinks(urls: string[], opt: {
 export function loadAssets(urls: string[], opt: {
     loaded?: (url: string, state: number) => void;
 } = {}): Promise<boolean> {
-    return lAboxTool.loadAssets(urls, opt);
+    return lToolHelper.loadAssets(urls, opt);
 }
 
 /**
@@ -709,7 +709,7 @@ export function loadAssets(urls: string[], opt: {
  * @param style css 字符串
  */
 export function loadStyle(style: string): void {
-    lAboxTool.loadStyle(style);
+    lToolHelper.loadStyle(style);
 }
 
 /**
@@ -718,7 +718,7 @@ export function loadStyle(style: string): void {
  * @returns 符合约束返回 true；循环、访问器、Symbol/非枚举属性或深度超过 64（根为 0）返回 false
  */
 export function isJson(value: unknown): value is TJson {
-    return lAboxTool.isJson(value);
+    return lToolHelper.isJson(value);
 }
 
 /**
@@ -726,7 +726,7 @@ export function isJson(value: unknown): value is TJson {
  * @param val 要判断的值
  */
 export function isFalsy(val: any): val is TFalsy {
-    return lAboxTool.isFalsy(val);
+    return lToolHelper.isFalsy(val);
 }
 
 /**
@@ -734,7 +734,7 @@ export function isFalsy(val: any): val is TFalsy {
  * @param val 要判断的值
  */
 export function isTruthy(val: any): val is Exclude<typeof val, TFalsy> {
-    return lAboxTool.isTruthy(val);
+    return lToolHelper.isTruthy(val);
 }
 
 /**
@@ -743,7 +743,7 @@ export function isTruthy(val: any): val is Exclude<typeof val, TFalsy> {
  * @param v2 比对值
  */
 export function logicalOr<T, T2>(v1: T, v2: T2): [T] extends [TFalsy] ? T2 : T {
-    return lAboxTool.logicalOr(v1, v2);
+    return lToolHelper.logicalOr(v1, v2);
 }
 
 /** --- 语言相关 --- */

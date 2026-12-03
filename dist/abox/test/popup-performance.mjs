@@ -21,16 +21,19 @@ for (const key of ['maxWidth', 'maxHeight', 'boxSizing', 'overflow', 'overscroll
 }
 let callback;
 const exports = {};
-const source = await readFile(new URL('../form/popup.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');
+const modules = {
+    '../dom': { findParentByData: () => null, watchSize(_id, _el, cb) { callback = cb; return true; }, unwatchSize() {}, watchPosition() { return false; }, unwatchPosition() {} },
+    '../tool': { sleep: () => Promise.resolve() },
+    './state': { state: { sysId: 'sys' } },
+    './system': { elements: { popList: document.body } },
+    './window': { changeFocus: async () => {} },
+};
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
-    exports, window, document, Element, HTMLElement, PointerEvent: window.MouseEvent,
+    exports, require: name => modules[name], window, document, Element, HTMLElement, PointerEvent: window.MouseEvent,
     getComputedStyle(el) { if (el === anchor) return { direction }; ++computedPop; return window.getComputedStyle(el); }, Date: class extends Date { static now() { return now; } },
 });
-const runtime = exports.createPopupRuntime({
-    getElements: () => ({ popList: document.body }), getSysId: () => 'sys',
-    lDom: { findParentByData: () => null, watchSize(_id, _el, cb) { callback = cb; return true; }, unwatchSize() {}, watchPosition() { return false; }, unwatchPosition() {} },
-    lTool: { sleep: () => Promise.resolve() }, changeFocus: async () => {},
-});
+const runtime = exports;
 runtime.showPop(anchor, pop, 'v', { autoPosition: true, size: { width: 100, height: 40 } });
 await Promise.resolve();
 assert.equal(pop.style.left, '50px');

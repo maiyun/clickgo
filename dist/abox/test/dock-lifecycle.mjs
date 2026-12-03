@@ -106,10 +106,9 @@ const clickgo = new SyntheticModule(['control', 'dom', 'modules', 'form'], funct
         }
     });
 });
-const widthAboxMod = new SourceTextModule(await readFile(new URL('../../sources/control/dock/abox/width.js', import.meta.url), 'utf8'));
 const widthMod = new SourceTextModule(await readFile(new URL('../../sources/control/dock/lib/width.js', import.meta.url), 'utf8'));
 const mod = new SourceTextModule(await readFile(new URL('../../sources/control/dock/code.js', import.meta.url), 'utf8'));
-await mod.link(specifier => specifier === 'clickgo' ? clickgo : specifier === './lib/width' ? widthMod : widthAboxMod);
+await mod.link(specifier => specifier === 'clickgo' ? clickgo : widthMod);
 await mod.evaluate();
 const Dock = mod.namespace.default;
 
@@ -167,7 +166,7 @@ resumeMount();
 await mounting;
 assert.equal(sizeWatches.length, 6, 'an unmounted Dock cannot register new size listeners');
 
-const resizeMod = new SourceTextModule(await readFile(new URL('../../sources/control/dock-group/abox/resize.js', import.meta.url), 'utf8'));
+const resizeMod = new SourceTextModule(await readFile(new URL('../../sources/control/dock-group/lib/resize.js', import.meta.url), 'utf8'));
 const groupMod = new SourceTextModule(await readFile(new URL('../../sources/control/dock-group/code.js', import.meta.url), 'utf8'));
 await groupMod.link(specifier => specifier === 'clickgo' ? clickgo : resizeMod);
 await groupMod.evaluate();

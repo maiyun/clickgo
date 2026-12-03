@@ -17,16 +17,19 @@ Object.defineProperty(window, 'innerWidth', { 'configurable': true, 'value': 102
 Object.defineProperty(window, 'innerHeight', { 'configurable': true, 'writable': true, 'value': 768 });
 
 let refreshSize;
-const source = await readFile(new URL('../form/popup.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');
 const exports = {};
+const modules = {
+    '../dom': { findParentByData: () => null, watchSize: (_id, _pop, callback) => { refreshSize = callback; return true; }, unwatchSize() {}, watchPosition() { return false; }, unwatchPosition() {} },
+    '../tool': { sleep: () => Promise.resolve() },
+    './state': { state: { sysId: 'system' } },
+    './system': { elements: { popList: document.body } },
+    './window': { changeFocus: async () => {} },
+};
 vm.runInNewContext(ts.transpileModule(source, { 'compilerOptions': { 'target': ts.ScriptTarget.ES2022, 'module': ts.ModuleKind.CommonJS } }).outputText, {
-    exports, window, document, Element, HTMLElement, PointerEvent, getComputedStyle,
+    exports, require: name => modules[name], window, document, Element, HTMLElement, PointerEvent, getComputedStyle,
 });
-const popup = exports.createPopupRuntime({
-    getElements: () => ({ popList: document.body }), getSysId: () => 'system',
-    lDom: { findParentByData: () => null, watchSize: (_id, _pop, callback) => { refreshSize = callback; return true; }, unwatchSize() {}, watchPosition() { return false; }, unwatchPosition() {} },
-    lTool: { sleep: () => Promise.resolve() }, changeFocus: async () => {},
-});
+const popup = exports;
 
 const trigger = document.querySelector('#trigger');
 const pop = document.querySelector('.pop');

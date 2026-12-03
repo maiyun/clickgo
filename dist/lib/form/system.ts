@@ -1,13 +1,48 @@
+/**
+ * Copyright 2007-2025 MAIYUN.NET
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import * as clickgo from '../../clickgo';
 import * as lCore from '../core';
+import * as lDom from '../dom';
 import * as lTask from '../task';
 import * as lTool from '../tool';
-import * as lDom from '../dom';
-import { createSystemRuntime } from '../../abox/form.js';
-import { state, info } from './state';
-import { changeFocus, changeFocusMaxZIndex } from './window';
 import { refreshNotifyPosition } from './notification';
-import type { ISystemRuntime } from './system.types';
+import { state, info } from './state';
+import type { ISystemElements } from './system.types';
+import { changeFocus, changeFocusMaxZIndex } from './window';
+
+/** --- 系统询问框当前等待中的回调 --- */
+let superConfirmHandler: ((result: boolean) => void) | undefined;
+
+/** --- 虚拟键盘关闭动画定时器 --- */
+let keyboardHideTimer: number | undefined;
+
+/** --- 虚拟键盘显隐代数，用于在快速切换时跳过过期回调 --- */
+let keyboardGeneration: number = 0;
+
+/** --- 启动器文件夹展开/收起代数，按文件夹容器隔离 --- */
+const folderGenerations = new WeakMap<HTMLElement, number>();
+
+/** --- 启动器当前是否处于显示状态（不含关闭动画） --- */
+let launcherShown: boolean = false;
+
+/** --- 启动器关闭动画定时器 --- */
+let launcherHideTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** --- 宿主是否已完成初始化，避免重复挂载 --- */
+let inited: boolean = false;
 
 /** --- 系统任务栏的 Vue 根实例 --- */
 export let simpleSystemTaskRoot: lCore.IVue;
@@ -15,15 +50,475 @@ export let simpleSystemTaskRoot: lCore.IVue;
 /** --- 启动器的 Vue 根实例 --- */
 export let launcherRoot: lCore.IVue;
 
-const system: ISystemRuntime = createSystemRuntime({
-    clickgo, lCore, lTask, lTool, lDom, state, info, changeFocus, changeFocusMaxZIndex,
-    'refreshNotifyPosition': () => { refreshNotifyPosition(); },
-    'setSimpleSystemTaskRoot': (root) => { simpleSystemTaskRoot = root; },
-    'setLauncherRoot': (root) => { launcherRoot = root; }
-});
-
 /** --- 系统宿主 DOM 节点 --- */
-export const elements = system.elements;
+export const elements: ISystemElements = {
+    'wrap': document.createElement('div'),
+    'list': document.createElement('div'),
+    'popList': document.createElement('div'),
+    'circular': document.createElement('div'),
+    'rectangle': document.createElement('div'),
+    'keyboard': document.createElement('div'),
+    'notify': document.createElement('div'),
+    'alert': document.createElement('div'),
+    'simpletask': document.createElement('div'),
+    'launcher': document.createElement('div'),
+    'confirm': document.createElement('div'),
+    init: function(): void {
+        this.wrap.id = 'cg-wrap';
+        setLocaleAttributes(this.wrap, lCore.config?.locale ?? lTool.lang.getCodeByAccept());
+        document.getElementsByTagName('body')[0].appendChild(this.wrap);
+        this.wrap.addEventListener('touchmove', (e): void => {
+            if (e.target && lDom.findParentByData(e.target as HTMLElement, 'cg-scroll')) {
+                return;
+            }
+            if (e.cancelable) {
+                e.preventDefault();
+            }
+        }, {
+            'passive': false,
+        });
+        this.wrap.addEventListener('wheel', (e): void => {
+            if (e.target && ((e.target as HTMLElement).dataset.cgScroll !== undefined || lDom.findParentByData(e.target as HTMLElement, 'cg-scroll'))) {
+                return;
+            }
+            e.preventDefault();
+        }, {
+            'passive': false,
+        });
+        this.wrap.addEventListener('contextmenu', (e): void => {
+            e.preventDefault();
+        });
+
+        this.list.id = 'cg-form-list';
+        this.wrap.appendChild(this.list);
+
+        this.popList.id = 'cg-pop-list';
+        this.wrap.appendChild(this.popList);
+
+        this.circular.id = 'cg-circular';
+        this.wrap.appendChild(this.circular);
+
+        this.rectangle.setAttribute('data-pos', '');
+        this.rectangle.id = 'cg-rectangle';
+        this.wrap.appendChild(this.rectangle);
+
+        this.notify.id = 'cg-notify';
+        this.wrap.appendChild(this.notify);
+        this.alert.id = 'cg-alert';
+        this.wrap.appendChild(this.alert);
+
+        this.simpletask.id = 'cg-simpletask';
+        this.wrap.appendChild(this.simpletask);
+        const simpletaskApp = clickgo.modules.vue.createApp({
+            'template': '<div v-for="(item, formId) of forms" class="cg-simpletask-item" @click="click(formId)"><div v-if="item.icon" class="cg-simpletask-icon" :style="{\'background-image\': \'url(\' + item.icon + \')\'}"></div><div>{{item.title}}</div></div>',
+            data: function() {
+                return {
+                    'forms': {},
+                };
+            },
+            'watch': {
+                'forms': {
+                    handler: function(this: any): void {
+                        const length = Object.keys(this.forms).length;
+                        if (length > 0) {
+                            if (elements.simpletask.style.bottom !== '0px') {
+                                elements.simpletask.style.bottom = '0px';
+                                lCore.trigger('screenResize').catch(() => {});
+                            }
+                        }
+                        else {
+                            if (elements.simpletask.style.bottom === '0px') {
+                                elements.simpletask.style.bottom = '-46px';
+                                lCore.trigger('screenResize').catch(() => {});
+                            }
+                        }
+                    },
+                    'deep': true,
+                },
+            },
+            'methods': {
+                click: async function(formId: string): Promise<void> {
+                    await changeFocus(formId);
+                },
+            },
+            mounted: function(this: any): void {
+                simpleSystemTaskRoot = this;
+            },
+        });
+        simpletaskApp.mount('#cg-simpletask');
+
+        this.launcher.id = 'cg-launcher';
+        this.wrap.appendChild(this.launcher);
+
+        const waiting = (): void => {
+            if (!lCore.config) {
+                setTimeout(() => {
+                    waiting();
+                }, 150);
+                return;
+            }
+            const launcherApp = clickgo.modules.vue.createApp({
+                'template': '<div class="cg-launcher-search" @pointerdown="listClick">' +
+                    '<input v-if="folderName === \'\'" class="cg-launcher-sinput" :placeholder="search" v-model="name">' +
+                    '<input v-else class="cg-launcher-foldername" :value="folderName" @change="folderNameChange">' +
+                '</div>' +
+                '<div class="cg-launcher-list" @pointerdown="listClick" :class="[folderName === \'\' ? \'\' : \'cg-folder-open\']">' +
+                    '<div v-for="item of list" class="cg-launcher-item">' +
+                        '<div class="cg-launcher-inner">' +
+                            '<div v-if="!item.list || item.list.length === 0" class="cg-launcher-icon" :style="{\'background-image\': \'url(\' + item.icon + \')\'}" @pointerdown="iconClick($event, item)"></div>' +
+                            '<div v-else class="cg-launcher-folder" @pointerdown="openFolder($event, item)">' +
+                                '<div>' +
+                                    '<div v-for="sub of item.list" class="cg-launcher-item">' +
+                                        '<div class="cg-launcher-inner">' +
+                                            '<div class="cg-launcher-icon" :style="{\'background-image\': \'url(\' + sub.icon + \')\'}" @pointerdown="subIconClick($event, sub)"></div>' +
+                                            '<div class="cg-launcher-name">{{sub.name}}</div>' +
+                                        '</div>' +
+                                        '<div class="cg-launcher-space"></div>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="cg-launcher-name">{{item.name}}</div>' +
+                        '</div>' +
+                        '<div class="cg-launcher-space"></div>' +
+                    '</div>' +
+                '</div>',
+                data: function() {
+                    return {
+                        'name': '',
+                        'folderName': '',
+                        'folderItem': {},
+                    };
+                },
+                'computed': {
+                    search: function() {
+                        return info.locale[lCore.config.locale]?.search ?? info.locale['en'].search;
+                    },
+                    list: function(this: any) {
+                        if (this.name === '') {
+                            return lCore.config['launcher.list'];
+                        }
+                        const list = [];
+                        const query = this.name.toLowerCase();
+                        for (const item of lCore.config['launcher.list']) {
+                            if (item.list && item.list.length > 0) {
+                                for (const sub of item.list) {
+                                    if (sub.name.toLowerCase().includes(query)) {
+                                        list.push(sub);
+                                    }
+                                }
+                            }
+                            else {
+                                if (item.name.toLowerCase().includes(query)) {
+                                    list.push(item);
+                                }
+                            }
+                        }
+                        return list;
+                    },
+                },
+                'methods': {
+                    listClick: function(this: lCore.IVue, e: PointerEvent): void {
+                        if (e.currentTarget !== e.target &&
+                            !(e.target as HTMLElement).classList.contains('cg-launcher-space')) {
+                            return;
+                        }
+                        clickgo.modules.pointer.click(e, () => {
+                            if (this.folderName === '') {
+                                hideLauncher();
+                            }
+                            else {
+                                this.closeFolder();
+                            }
+                        });
+                    },
+                    iconClick: function(
+                        this: lCore.IVue,
+                        e: PointerEvent,
+                        item: lCore.IConfigLauncherItem
+                    ): void {
+                        clickgo.modules.pointer.click(e, async () => {
+                            hideLauncher();
+                            await lTask.run(state.sysId, item.path!, {
+                                'icon': item.icon,
+                            });
+                        });
+                    },
+                    subIconClick: function(
+                        this: lCore.IVue,
+                        e: PointerEvent,
+                        item: lCore.IConfigLauncherItem
+                    ): void {
+                        if (!(e.currentTarget as HTMLElement).closest('.cg-launcher-folder > div')?.classList.contains('cg-show')) {
+                            return;
+                        }
+                        clickgo.modules.pointer.click(e, async () => {
+                            hideLauncher();
+                            await lTask.run(state.sysId, item.path!, {
+                                'icon': item.icon,
+                            });
+                        });
+                    },
+                    closeFolder: function(this: any): void {
+                        this.folderName = '';
+                        const el = this.folderEl as HTMLDivElement;
+                        const generation = (folderGenerations.get(el) ?? 0) + 1;
+                        folderGenerations.set(el, generation);
+                        const rect = (el.parentNode as HTMLDivElement).getBoundingClientRect();
+                        el.classList.remove('cg-show');
+                        el.style.left = `${rect.left + 30}px`;
+                        el.style.top = `${rect.top}px`;
+                        el.style.width = '';
+                        el.style.height = '';
+                        setTimeout(() => {
+                            if (folderGenerations.get(el) !== generation) {
+                                return;
+                            }
+                            el.style.position = '';
+                            el.style.left = '';
+                            el.style.top = '';
+                        }, 150);
+                    },
+                    openFolder: function(this: lCore.IVue, e: PointerEvent, item: lCore.IConfigLauncherItem): void {
+                        const el = (e.currentTarget as HTMLDivElement).firstElementChild as HTMLDivElement;
+                        if (el.classList.contains('cg-show') && el !== e.target) {
+                            return;
+                        }
+                        e.stopPropagation();
+                        clickgo.modules.pointer.click(e, () => {
+                            if (this.folderName !== '') {
+                                this.closeFolder();
+                                return;
+                            }
+                            this.folderName = item.name;
+                            this.folderItem = item;
+                            this.folderEl = el;
+                            const generation = (folderGenerations.get(el) ?? 0) + 1;
+                            folderGenerations.set(el, generation);
+                            const searchEl = document.getElementsByClassName('cg-launcher-search')[0] as HTMLDivElement;
+                            const rect = el.getBoundingClientRect();
+                            el.style.left = `${rect.left}px`;
+                            el.style.top = `${rect.top}px`;
+                            el.style.position = 'fixed';
+                            requestAnimationFrame(() => {
+                                if (folderGenerations.get(el) !== generation) {
+                                    return;
+                                }
+                                el.classList.add('cg-show');
+                                el.style.left = '50px';
+                                el.style.top = `${searchEl.offsetHeight}px`;
+                                el.style.width = 'calc(100% - 100px)';
+                                el.style.height = `calc(100% - 50px - ${searchEl.offsetHeight}px)`;
+                            });
+                        });
+                    },
+                    folderNameChange: function(this: any, e: InputEvent): void {
+                        const input = e.target as HTMLInputElement;
+                        const val = input.value.trim();
+                        if (val === '') {
+                            input.value = this.folderName;
+                            return;
+                        }
+                        this.folderName = val;
+                        lCore.trigger('launcherFolderNameChanged', this.folderItem.id ?? '', val).catch(() => {});
+                    },
+                },
+                mounted: function(this: any): void {
+                    launcherRoot = this;
+                },
+            });
+            launcherApp.mount('#cg-launcher');
+        };
+        waiting();
+
+        this.confirm.id = 'cg-confirm';
+        this.wrap.appendChild(this.confirm);
+
+        this.confirm.innerHTML = '<div class="cg-confirm-box">' +
+            '<div id="cg-confirm-content"></div>' +
+            '<div class="cg-confirm-controls">' +
+                '<div id="cg-confirm-cancel"></div>' +
+                '<div id="cg-confirm-ok"></div>' +
+            '</div>' +
+        '</div>';
+        this.confirm.style.display = 'none';
+        for (const choice of ['cancel', 'ok']) {
+            const btn = document.getElementById(`cg-confirm-${choice}`);
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    superConfirmHandler?.(choice === 'ok');
+                    superConfirmHandler = undefined;
+                    this.confirm.style.display = 'none';
+                    changeFocusMaxZIndex().catch(() => {});
+                });
+            }
+        }
+
+        this.keyboard.id = 'cg-keyboard';
+        this.keyboard.dir = 'ltr';
+        this.keyboard.lang = 'en';
+        this.wrap.appendChild(this.keyboard);
+        this.keyboard.innerHTML = '<div v-for="line of list">' +
+            '<div v-for="row of line" :style="{\'width\': row[2] ? (row[2] * 50 + \'px\') : \'50px\'}" :class="[!row[0]&&\'cg-keyboard-null\',row[0]===\'Caps\'&&caps&&\'cg-keyboard-checked\',row[0]===\'Shift\'&&shift&&\'cg-keyboard-checked\']" @click="click(row)">' +
+                '<div v-if="row[1]">{{row[1]}}</div>' +
+                '<svg v-if="row[0] === \'[x]\'" width="24" height="24" viewBox="0 0 24 24" stroke="none"><path d="m7.53033 6.46967c-.29289-.29289-.76777-.29289-1.06066 0s-.29289.76777 0 1.06066l4.46963 4.46967-4.46963 4.4697c-.29289.2929-.29289.7677 0 1.0606s.76777.2929 1.06066 0l4.46967-4.4696 4.4697 4.4696c.2929.2929.7677.2929 1.0606 0s.2929-.7677 0-1.0606l-4.4696-4.4697 4.4696-4.46967c.2929-.29289.2929-.76777 0-1.06066s-.7677-.29289-1.0606 0l-4.4697 4.46963z" /></svg>' +
+                '<div v-else>{{row[0]}}</div>' +
+            '</div>' +
+        '</div>';
+        const keyboardApp = clickgo.modules.vue.createApp({
+            data: function() {
+                return {
+                    'caps': false,
+                    'shift': false,
+                    'list': [
+                        [
+                            ['`', '~'],
+                            ['1', '!'],
+                            ['2', '@'],
+                            ['3', '#'],
+                            ['4', '$'],
+                            ['5', '%'],
+                            ['6', '^'],
+                            ['7', '&'],
+                            ['8', '*'],
+                            ['9', '('],
+                            ['0', ')'],
+                            ['-', '_'],
+                            ['=', '+'],
+                            ['Back', '', 1.2],
+                        ],
+                        [
+                            ['Tab', '', 1.2],
+                            ['q', 'Q'],
+                            ['w', 'W'],
+                            ['e', 'E'],
+                            ['r', 'R'],
+                            ['t', 'T'],
+                            ['y', 'Y'],
+                            ['u', 'U'],
+                            ['i', 'I'],
+                            ['o', 'O'],
+                            ['p', 'P'],
+                            ['[', '{'],
+                            [']', '}'],
+                            ['\\', '|'],
+                        ],
+                        [
+                            ['Caps', '', 1.6],
+                            ['a', 'A'],
+                            ['s', 'S'],
+                            ['d', 'D'],
+                            ['f', 'F'],
+                            ['g', 'G'],
+                            ['h', 'H'],
+                            ['j', 'J'],
+                            ['k', 'K'],
+                            ['l', 'L'],
+                            [';', ':'],
+                            ['\'', '"'],
+                            ['Enter', '', 1.6],
+                        ],
+                        [
+                            ['Shift', '', 2],
+                            ['z', 'Z'],
+                            ['x', 'X'],
+                            ['c', 'C'],
+                            ['v', 'V'],
+                            ['b', 'B'],
+                            ['n', 'N'],
+                            ['m', 'M'],
+                            [',', '<'],
+                            ['.', '>'],
+                            ['/', '?'],
+                            ['', '', 2.2],
+                        ],
+                        [
+                            ['', '', 4.2],
+                            [' ', ' ', 5.8],
+                            ['[x]', '', 4.2],
+                        ],
+                    ],
+                };
+            },
+            'methods': {
+                /* eslint-disable @typescript-eslint/no-deprecated */
+                click: function(this: any, row: string[]): void {
+                    if (!row[0]) {
+                        return;
+                    }
+                    switch (row[0]) {
+                        case 'Tab': {
+                            document.execCommand('insertText', false, '\t');
+                            break;
+                        }
+                        case 'Back': {
+                            document.execCommand('delete');
+                            break;
+                        }
+                        case 'Caps': {
+                            this.caps = !this.caps;
+                            break;
+                        }
+                        case 'Enter': {
+                            document.execCommand('insertText', false, '\n');
+                            break;
+                        }
+                        case 'Shift': {
+                            this.shift = !this.shift;
+                            break;
+                        }
+                        case '[x]': {
+                            hideKeyboard();
+                            break;
+                        }
+                        case '`':
+                        case '1':
+                        case '2':
+                        case '3':
+                        case '4':
+                        case '5':
+                        case '6':
+                        case '7':
+                        case '8':
+                        case '9':
+                        case '0':
+                        case '-':
+                        case '=': {
+                            document.execCommand('insertText', false, row[this.shift ? 1 : 0]);
+                            if (this.shift) {
+                                this.shift = false;
+                            }
+                            break;
+                        }
+                        default: {
+                            let useUpper = Boolean(this.caps);
+                            if (this.shift) {
+                                useUpper = !useUpper;
+                            }
+                            document.execCommand('insertText', false, row[useUpper ? 1 : 0]);
+                            if (this.shift) {
+                                this.shift = false;
+                            }
+                        }
+                    }
+                },
+                /* eslint-enable @typescript-eslint/no-deprecated */
+            },
+        });
+        keyboardApp.mount('#cg-keyboard');
+        const down = (e: PointerEvent): void => {
+            e.preventDefault();
+            e.stopPropagation();
+            clickgo.modules.pointer.move(e, {
+                'object': e.currentTarget as HTMLElement,
+                move: (_ev, offset): void => {
+                    this.keyboard.style.left = `${parseFloat(this.keyboard.style.left) + offset.ox}px`;
+                    this.keyboard.style.top = `${parseFloat(this.keyboard.style.top) + offset.oy}px`;
+                },
+            });
+        };
+        this.keyboard.addEventListener('pointerdown', down);
+    },
+};
 
 /**
  * --- 刷新系统根节点及任务窗体的语言方向 ---
@@ -31,7 +526,20 @@ export const elements = system.elements;
  * @returns 无返回值
  */
 export function refreshLocaleDirection(taskId?: string): void {
-    system.refreshLocaleDirection(taskId);
+    const systemLocale = lCore.config?.locale ?? lTool.lang.getCodeByAccept();
+    setLocaleAttributes(elements.wrap, systemLocale);
+    refreshNotifyPosition();
+    const selector = taskId ? `[data-task-id="${taskId}"]` : '[data-task-id]';
+    const wraps = [
+        ...elements.list.querySelectorAll<HTMLElement>(`.cg-form-wrap${selector}`),
+        ...elements.popList.querySelectorAll<HTMLElement>(selector),
+    ];
+    for (const wrap of wraps) {
+        const currentTaskId = wrap.dataset.taskId;
+        const task = currentTaskId ? lTask.getOrigin(currentTaskId) : null;
+        const locale = lTool.logicalOr(task?.locale.lang ?? '', systemLocale);
+        setLocaleAttributes(wrap, locale);
+    }
 }
 
 /**
@@ -41,7 +549,21 @@ export function refreshLocaleDirection(taskId?: string): void {
  * @returns 用户选择；ID 不匹配或已有询问框时返回 false
  */
 export function superConfirm(current: string, html: string): Promise<boolean> {
-    return system.superConfirm(current, html);
+    return new Promise((resolve) => {
+        if (current !== state.sysId) {
+            resolve(false);
+            return;
+        }
+        if (superConfirmHandler !== undefined) {
+            resolve(false);
+            return;
+        }
+        elements.confirm.style.display = 'flex';
+        document.getElementById('cg-confirm-content')!.innerHTML = html;
+        document.getElementById('cg-confirm-cancel')!.innerHTML = info.locale[lCore.config.locale]?.cancel ?? info.locale['en'].cancel;
+        document.getElementById('cg-confirm-ok')!.innerHTML = info.locale[lCore.config.locale]?.ok ?? info.locale['en'].ok;
+        superConfirmHandler = resolve;
+    });
 }
 
 /**
@@ -49,7 +571,28 @@ export function superConfirm(current: string, html: string): Promise<boolean> {
  * @returns 无返回值
  */
 export function showKeyboard(): void {
-    system.showKeyboard();
+    if (lDom.is.keyboard && keyboardHideTimer === undefined) {
+        return;
+    }
+    clearTimeout(keyboardHideTimer);
+    keyboardHideTimer = undefined;
+    const generation = ++keyboardGeneration;
+    lDom.is.keyboard = true;
+    elements.keyboard.style.display = 'flex';
+    requestAnimationFrame(() => {
+        if (generation !== keyboardGeneration) {
+            return;
+        }
+        elements.keyboard.style.left = `${(window.innerWidth - elements.keyboard.offsetWidth) / 2}px`;
+        elements.keyboard.style.top = `${window.innerHeight - elements.keyboard.offsetHeight - 50}px`;
+        requestAnimationFrame(() => {
+            if (generation !== keyboardGeneration) {
+                return;
+            }
+            elements.keyboard.style.opacity = '1';
+            elements.keyboard.style.transform = 'translateY(0)';
+        });
+    });
 }
 
 /**
@@ -57,7 +600,18 @@ export function showKeyboard(): void {
  * @returns 无返回值
  */
 export function hideKeyboard(): void {
-    system.hideKeyboard();
+    const generation = ++keyboardGeneration;
+    clearTimeout(keyboardHideTimer);
+    elements.keyboard.style.opacity = '0';
+    elements.keyboard.style.transform = 'translateY(-10px)';
+    keyboardHideTimer = window.setTimeout(() => {
+        if (generation !== keyboardGeneration) {
+            return;
+        }
+        keyboardHideTimer = undefined;
+        elements.keyboard.style.display = 'none';
+        lDom.is.keyboard = false;
+    }, 300);
 }
 
 /**
@@ -65,7 +619,7 @@ export function hideKeyboard(): void {
  * @returns 是否显示
  */
 export function getLauncherShow(): boolean {
-    return system.getLauncherShow();
+    return launcherShown;
 }
 
 /**
@@ -73,7 +627,19 @@ export function getLauncherShow(): boolean {
  * @returns 无返回值
  */
 export function showLauncher(): void {
-    system.showLauncher();
+    if (launcherShown) {
+        return;
+    }
+    launcherShown = true;
+    clearTimeout(launcherHideTimer);
+    launcherHideTimer = undefined;
+    elements.launcher.style.display = 'flex';
+    requestAnimationFrame(() => {
+        if (launcherShown) {
+            elements.launcher.classList.add('cg-show');
+        }
+    });
+    lCore.trigger('launcherShowChanged', true).catch(() => {});
 }
 
 /**
@@ -81,7 +647,20 @@ export function showLauncher(): void {
  * @returns 无返回值
  */
 export function hideLauncher(): void {
-    system.hideLauncher();
+    if (!launcherShown) {
+        return;
+    }
+    launcherShown = false;
+    elements.launcher.classList.remove('cg-show');
+    launcherHideTimer = setTimeout(() => {
+        launcherHideTimer = undefined;
+        if (launcherRoot.folderName !== '') {
+            launcherRoot.closeFolder();
+        }
+        launcherRoot.name = '';
+        elements.launcher.style.display = 'none';
+    }, 300);
+    lCore.trigger('launcherShowChanged', false).catch(() => {});
 }
 
 /**
@@ -89,5 +668,20 @@ export function hideLauncher(): void {
  * @returns 无返回值
  */
 export function init(): void {
-    system.init();
+    if (inited) {
+        return;
+    }
+    inited = true;
+    elements.init();
+}
+
+/**
+ * --- 为宿主或窗体节点写入 lang 与 dir 语言方向属性 ---
+ * @param el 目标节点
+ * @param locale 语言码
+ * @returns 无返回值
+ */
+function setLocaleAttributes(el: HTMLElement, locale: string): void {
+    el.lang = lTool.lang.getTag(locale);
+    el.dir = lTool.lang.getDirection(locale);
 }

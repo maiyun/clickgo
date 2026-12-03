@@ -55,20 +55,36 @@ const tool = new SyntheticModule(['lang', 'logicalOr'], function() {
 });
 const empty = new SyntheticModule([], function() {});
 
-const systemSource = await readFile(new URL('../form/system.ts', import.meta.url), 'utf8');
+const systemClickgo = new SyntheticModule(['modules'], function() {
+    this.setExport('modules', { pointer: { move() {} }, vue: { createApp: () => ({ mount() {} }) } });
+});
+const systemState = new SyntheticModule(['state', 'info'], function() {
+    this.setExport('state', { sysId: 'system' });
+    this.setExport('info', { locale: { en: { search: 'Search' } } });
+});
+const systemWindow = new SyntheticModule(['changeFocus', 'changeFocusMaxZIndex'], function() {
+    this.setExport('changeFocus', async () => {});
+    this.setExport('changeFocusMaxZIndex', async () => {});
+});
+const systemNotification = new SyntheticModule(['refreshNotifyPosition'], function() {
+    this.setExport('refreshNotifyPosition', () => {});
+});
+const systemSource = await readFile(new URL('../../lib/form/system.ts', import.meta.url), 'utf8');
 const systemModule = new SourceTextModule(ts.transpileModule(systemSource, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText);
-await systemModule.link(() => empty);
-await systemModule.evaluate();
-const system = systemModule.namespace.createSystemRuntime({
-    clickgo: { modules: { pointer: { move() {} }, vue: { createApp: () => ({ mount() {} }) } } },
-    lCore: { config }, lTask: { getOrigin: id => tasks.get(id) ?? null },
-    lTool: { lang: toolModule.namespace.lang, logicalOr: toolModule.namespace.logicalOr },
-    lDom: {}, info: { locale: { en: { search: 'Search' } } }, state: { sysId: 'system' },
-    changeFocus: async () => {}, changeFocusMaxZIndex: async () => {},
-    refreshNotifyPosition() {}, setSimpleSystemTaskRoot() {}, setLauncherRoot() {},
+await systemModule.link((specifier) => {
+    if (specifier === '../../clickgo') return systemClickgo;
+    if (specifier === '../core') return core;
+    if (specifier === '../task') return task;
+    if (specifier === '../tool') return tool;
+    if (specifier === './state') return systemState;
+    if (specifier === './window') return systemWindow;
+    if (specifier === './notification') return systemNotification;
+    return empty;
 });
+await systemModule.evaluate();
+const system = systemModule.namespace;
 const formModule = new SyntheticModule([], function() {});
 
 const domSource = await readFile(new URL('../../lib/dom.ts', import.meta.url), 'utf8');

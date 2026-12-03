@@ -13,19 +13,12 @@ const errors = [];
 window.addEventListener('error', e => errors.push(e.error));
 const vue = await import('vue');
 const pointer = await import('../../../node_modules/@litert/pointer/dist/index.esm.js');
-const source = await readFile(process.argv[2] ?? new URL('../form/system.ts', import.meta.url), 'utf8');
+const source = await readFile(process.argv[2] ?? new URL('../../lib/form/system.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const hiddenEvents = [];
 const runs = [];
-let root;
-const scope = {
-    exports: {}, document, window,
-    requestAnimationFrame(callback) { callback(); },
-    setTimeout() { return 0; }, clearTimeout() {},
-};
-vm.runInNewContext(compiled, scope);
 const confirmEvents = [];
 const dependencies = {
     clickgo: { modules: { pointer, vue } },
@@ -38,11 +31,30 @@ const dependencies = {
     lTool: { lang: { getTag: x => x, getDirection: () => 'ltr' } },
     lDom: { is: {} }, state: { sysId: 'system' },
     changeFocus: async () => {}, changeFocusMaxZIndex: async () => { confirmEvents.push('restore'); },
-    refreshNotifyPosition() {}, setSimpleSystemTaskRoot() {}, setLauncherRoot(value) { root = value; },
+    refreshNotifyPosition() {},
 };
-const system = scope.exports.createSystemRuntime(dependencies);
+function loadSystem(deps, scopeExtra) {
+    const modules = {
+        '../../clickgo': deps.clickgo,
+        '../core': deps.lCore,
+        '../dom': deps.lDom,
+        '../task': deps.lTask,
+        '../tool': deps.lTool,
+        './notification': { refreshNotifyPosition: deps.refreshNotifyPosition },
+        './state': { state: deps.state, info: deps.info },
+        './window': { changeFocus: deps.changeFocus, changeFocusMaxZIndex: deps.changeFocusMaxZIndex },
+    };
+    const scope = { exports: {}, require: name => modules[name], document, window, ...scopeExtra };
+    vm.runInNewContext(compiled, scope);
+    return scope.exports;
+}
+const system = loadSystem(dependencies, {
+    requestAnimationFrame(callback) { callback(); },
+    setTimeout() { return 0; }, clearTimeout() {},
+});
 document.querySelector('#cg-launcher').remove();
 system.init();
+const root = system.launcherRoot;
 for (const choice of ['ok', 'cancel']) {
     const result = system.superConfirm('system', 'Continue?').then(value => {
         confirmEvents.push('caller');
@@ -134,22 +146,20 @@ const notifications = [];
 const frames = [];
 const timers = new Map();
 let timerId = 0;
-const delayedScope = {
-    exports: {}, document, window: { innerWidth: 800, innerHeight: 600,
+const display = loadSystem({
+    ...dependencies,
+    lCore: { ...dependencies.lCore, trigger: async (...args) => notifications.push(args) },
+    lDom: { is: { keyboard: false } },
+}, {
+    window: { innerWidth: 800, innerHeight: 600,
         setTimeout: callback => { timers.set(++timerId, callback); return timerId; } },
     requestAnimationFrame: callback => frames.push(callback),
     setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
     clearTimeout: id => timers.delete(id),
-};
-vm.runInNewContext(compiled, delayedScope);
-let launcher;
-const display = delayedScope.exports.createSystemRuntime({ ...dependencies,
-    lCore: { ...dependencies.lCore, trigger: async (...args) => notifications.push(args) },
-    lDom: { is: { keyboard: false } },
-    setLauncherRoot(value) { launcher = value; },
 });
 // The running Vue launcher is shared only as a dependency for close cleanup.
 display.init();
+const launcher = display.launcherRoot;
 launcher.folderName = 'Folder';
 launcher.name = 'search';
 launcher.closeFolder = function() { this.folderName = ''; };
@@ -207,13 +217,14 @@ assert.equal(display.elements.keyboard.style.opacity, '0', 'stale second frame c
 const folderFrames = [];
 const folderTimers = [];
 const configs = [];
-const folderScope = { exports: {}, document, window,
-    requestAnimationFrame: callback => folderFrames.push(callback),
-    setTimeout: callback => { folderTimers.push(callback); return folderTimers.length; }, clearTimeout() {} };
-vm.runInNewContext(compiled, folderScope);
-const folderSystem = folderScope.exports.createSystemRuntime({ ...dependencies,
+const folderSystem = loadSystem({
+    ...dependencies,
     clickgo: { modules: { pointer: { click: (e, callback) => callback(), move() {} },
         vue: { createApp(config) { configs.push(config); return { mount() {} }; } } } },
+}, {
+    requestAnimationFrame: callback => folderFrames.push(callback),
+    setTimeout: callback => { folderTimers.push(callback); return folderTimers.length; },
+    clearTimeout() {},
 });
 folderSystem.init();
 const methods = configs[1].methods;

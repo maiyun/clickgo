@@ -1,7 +1,10 @@
-import * as lAboxCli from '../abox/cli.js';
+// --- 系统 ---
+import { open } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+// --- 第三方 ---
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { JSONObject } from '@modelcontextprotocol/server';
+// --- 库和定义 ---
 import * as lClient from './client.js';
 import * as lInstance from './instance.js';
 import * as lMcp from './mcp.js';
@@ -17,33 +20,14 @@ export interface IRunOptions {
     'startup'?: IStartupEntry;
 }
 
-/**
- * --- 读取 JSON 参数，不把参数内容插入 shell 或执行为脚本 ---
- * @param text 命令行直接传入的 JSON
- * @param path 参数文件路径，- 表示 stdin
- * @returns 参数对象，格式或文件无效时为 false
- */
-async function readArguments(text: string | undefined, path: string | undefined): Promise<JSONObject | false> {
-    return lAboxCli.readArguments(text, path);
-}
-
-/**
- * --- 普通命令输出与 MCP stdout 分开；只显示结果，不显示发现记录中的 token ---
- * @param result 操作结果
- * @returns 无；失败结果设置非零退出状态
- */
-function output(result: JSONObject): void {
-    process.stdout.write(`${JSON.stringify(result)}\n`);
-    if (result['ok'] !== true) {
-        process.exitCode = 1;
-    }
-}
+/** --- CLI 参数与 stdin 读取的字节上限，1 MiB --- */
+const MAX_ARGS_BYTES = 1024 * 1024;
 
 /**
  * --- 运行当前软件的 CLI 或 stdio 适配器，业务逻辑仍在目标 App 的共享执行器中 ---
  * @param args 进程参数
  * @param options 软件归属、帮助中的可执行文件名称及宿主退出信号
- * @returns 无；stdio 模式持续服务直到客户端关闭 stdin 或进程收到退出信号
+ * @returns 无返回值；stdio 模式持续服务直到客户端关闭 stdin 或进程收到退出信号
  */
 export async function run(args: string[], options: IRunOptions): Promise<void> {
     /** --- CLI 结果固定为 JSON；stdio 模式 stdout 专用于 MCP，帮助文本不得混入 --- */
@@ -187,5 +171,62 @@ Multiple matching instances require an explicit instance ID from instances.
         process.removeListener('SIGINT', cancel);
         process.removeListener('SIGTERM', cancel);
         options.signal?.removeEventListener('abort', cancel);
+    }
+}
+
+/**
+ * --- 读取 JSON 参数，不把参数内容插入 shell 或执行为脚本 ---
+ * @param text 命令行直接传入的 JSON
+ * @param path 参数文件路径，- 表示 stdin
+ * @returns 参数对象，格式、大小或文件无效时为 false
+ */
+async function readArguments(text: string | undefined, path: string | undefined): Promise<JSONObject | false> {
+    try {
+        if (path === '-') {
+            const chunks: Buffer[] = [];
+            let size = 0;
+            for await (const chunk of process.stdin) {
+                const buffer = Buffer.from(chunk as Uint8Array);
+                size += buffer.length;
+                if (size > MAX_ARGS_BYTES) {
+                    return false;
+                }
+                chunks.push(buffer);
+            }
+            text = Buffer.concat(chunks).toString('utf8');
+        }
+        else if (path) {
+            const file = await open(path, 'r');
+            try {
+                const stat = await file.stat();
+                if (!stat.isFile() || stat.size > MAX_ARGS_BYTES) {
+                    return false;
+                }
+                text = await file.readFile('utf8');
+            }
+            finally {
+                await file.close();
+            }
+        }
+        if (text && Buffer.byteLength(text) > MAX_ARGS_BYTES) {
+            return false;
+        }
+        const value: unknown = JSON.parse(text ?? '{}');
+        return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as JSONObject : false;
+    }
+    catch {
+        return false;
+    }
+}
+
+/**
+ * --- 普通命令输出与 MCP stdout 分开；只显示结果，不显示发现记录中的 token ---
+ * @param result 操作结果
+ * @returns 无返回值；失败结果设置非零退出状态
+ */
+function output(result: JSONObject): void {
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    if (result['ok'] !== true) {
+        process.exitCode = 1;
     }
 }

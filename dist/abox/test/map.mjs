@@ -7,9 +7,9 @@ import { JSDOM } from 'jsdom';
 import ts from 'typescript';
 import JSZip from 'jszip';
 import { nextTick, reactive, watch } from 'vue';
-import { clone, urlResolve } from '../tool.js';
+import { clone, urlResolve } from '../../lib/tool/helper.js';
 
-const source = await readFile(new URL('../../sources/control/map/abox/maplibre.ts', import.meta.url), 'utf8');
+const source = await readFile(new URL('../../sources/control/map/lib/maplibre.ts', import.meta.url), 'utf8');
 const markerSource = await readFile(new URL('../../sources/control/map/lib/marker.ts', import.meta.url), 'utf8');
 const markerExports = {};
 vm.runInNewContext(ts.transpileModule(markerSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: markerExports });
@@ -595,7 +595,7 @@ test('both engines apply the default stroke, preserve explicit colors, and resto
             for (const [key, item] of Object.entries(items)) {
                 const expected = item.strokeColor || '#3388ff';
                 assert.equal(google.access[prop][key].obj.options.strokeColor, expected);
-                const { id } = tianditu.adapter.shapes.get(`${kind}:${key}`);
+                const { id } = tianditu.adapter._shapes.get(`${kind}:${key}`);
                 assert.equal(tianditu.map.getLayer(id).paint['line-color'], expected);
             }
         }
@@ -635,7 +635,7 @@ test('dragging a Google line or polygon synchronizes its path to Tianditu withou
         shape.fire('drag');
         shape.fire('dragend');
         assert.deepEqual(plain(google.props[prop].a.path), moved);
-        const [entry] = tianditu.adapter.shapes.values();
+        const [entry] = tianditu.adapter._shapes.values();
         assert.deepEqual(plain(entry.shape.path), moved);
         assert.deepEqual(events, [`update:${prop}`, `${kind}Update`, `${kind}Drag`, `${kind}Dragend`]);
         tianditu.adapter.destroy();
@@ -731,7 +731,7 @@ test('worker-bound style and GeoJSON objects belong to the SDK iframe realm', ()
     assertRealm(m.map.options.style);
     for (const kind of ['line', 'polygon']) {
         m.adapter.syncShapes(kind, { a: { path: [point(1, 2), point(3, 4), point(5, 6)], edit: true } });
-        const entry = m.adapter.shapes.get(`${kind}:a`);
+        const entry = m.adapter._shapes.get(`${kind}:a`);
         assertRealm(m.map.getSource(entry.id).data);
         assertRealm(m.map.getLayer(entry.id));
         if (kind === 'polygon') assertRealm(m.map.getLayer(`${entry.id}-fill`));
@@ -777,7 +777,7 @@ test('protocol responses use the iframe object realm', async () => {
     const protocol = [...protocols.values()].at(-1);
     const response = await protocol({ url: 'clickgo-tile://base/10/1/1' }, new AbortController());
     assert.equal(Object.getPrototypeOf(response), frame.window.Object.prototype);
-    m.adapter.vectorTiles = ['https://intl/{z}/{x}/{y}.pbf'];
+    m.adapter._vectorTiles = ['https://intl/{z}/{x}/{y}.pbf'];
     const vector = await protocol({ url: 'clickgo-tile://vector/10/1/1/11' }, new AbortController());
     assert.equal(Object.getPrototypeOf(vector), frame.window.Object.prototype);
     m.adapter.destroy(); frame.window.close();
@@ -889,7 +889,7 @@ for (const kind of ['line', 'polygon']) for (const event of ['mousedown', 'touch
         const m = create();
         const original = [point(1, 2), point(3, 4), point(5, 6)];
         m.adapter.syncShapes(kind, { a: { path: original, edit: true, drag: true } });
-        const entry = m.adapter.shapes.get(`${kind}:a`);
+        const entry = m.adapter._shapes.get(`${kind}:a`);
         const layer = kind === 'polygon' ? `${entry.id}-fill` : entry.id;
         for (const handle of entry.handles.slice(0, 2)) {
             m.map.fire(event, {
@@ -1001,14 +1001,14 @@ test('mirror host resolves default, relative and external resources without addi
         const relative = create({ center: point(40, -74), zoom: 12, hostIntl: 'mirror.example' });
         requests.length = 0; relative.map.fire('load'); await new Promise(resolve => setTimeout(resolve, 0));
         assert.deepEqual(requests.slice(0, 2), ['https://mirror.example/styles/liberty', 'https://mirror.example/tiles/metadata.json']);
-        assert.equal(relative.adapter.vectorTiles[0], 'https://mirror.example/tiles/{z}/{x}/{y}.pbf');
+        assert.equal(relative.adapter._vectorTiles[0], 'https://mirror.example/tiles/{z}/{x}/{y}.pbf');
         relative.adapter.destroy();
         styleFixture.sources.openmaptiles.url = 'https://tiles.external.example/tilejson';
         tileFixture.tiles = ['./{z}/{x}/{y}.pbf'];
         const external = create({ center: point(40, -74), zoom: 12, hostIntl: 'mirror.example' });
         requests.length = 0; external.map.fire('load'); await new Promise(resolve => setTimeout(resolve, 0));
         assert.deepEqual(requests.slice(0, 2), ['https://mirror.example/styles/liberty', 'https://tiles.external.example/tilejson']);
-        assert.equal(external.adapter.vectorTiles[0], 'https://tiles.external.example/{z}/{x}/{y}.pbf');
+        assert.equal(external.adapter._vectorTiles[0], 'https://tiles.external.example/{z}/{x}/{y}.pbf');
         external.adapter.destroy();
     }
     finally { Object.assign(styleFixture, oldStyle); Object.assign(tileFixture, oldTiles); }
@@ -1040,7 +1040,7 @@ test('vector requests respect raster region, zoom and transitions without stale 
     }
     domestic.map.center = point(40, -74); domestic.map.options.zoom = 11; domestic.map.fire('move');
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.ok(domestic.adapter.vectorLoaded);
+    assert.ok(domestic.adapter._vectorLoaded);
     assert.equal(domestic.map.getLayer('cg-international-road').layout.visibility, 'visible');
     const source = domestic.map.getSource('cg-international');
     const protocol = [...protocols.values()].at(-1);
@@ -1099,9 +1099,9 @@ test('shape styling preserves nodes and layer, and cancellation preserves dragPa
     const m = create();
     const shape = { path: [point(1, 2), point(3, 4)], edit: true, drag: true };
     m.adapter.syncShapes('line', { a: shape });
-    const entry = m.adapter.shapes.get('line:a'), handles = [...entry.handles];
+    const entry = m.adapter._shapes.get('line:a'), handles = [...entry.handles];
     m.adapter.syncShapes('line', { a: { ...shape, strokeColor: '#f00' } });
-    assert.equal(m.adapter.shapes.get('line:a'), entry);
+    assert.equal(m.adapter._shapes.get('line:a'), entry);
     assert.equal(entry.handles[0], handles[0]);
     assert.equal(m.map.getLayer(entry.id).paint['line-color'], '#f00');
     m.adapter.removeNode('line', 'a', 0);

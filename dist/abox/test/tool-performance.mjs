@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import * as current from '../tool.js';
+import * as current from '../../lib/tool/helper.js';
 
 const baseline = process.argv[2] ? await import(pathToFileURL(resolve(process.argv[2])).href) : null;
 const flat = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => [`field${index}`, index]));

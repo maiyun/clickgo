@@ -1,14 +1,5 @@
 import * as lTask from '../task';
 import * as lTool from '../tool';
-import * as lAboxCommand from '../../abox/command.js';
-
-/** --- 文件读取命令由框架保留，网页、WebMCP 和 Native 使用相同入口 --- */
-export const READ_COMMAND = 'clickgo.file.read';
-
-/** --- 默认及最大分段大小，单位为原始字节 --- */
-export const DEFAULT_CHUNK_BYTES = 49152;
-
-export const MAX_CHUNK_BYTES = 393216;
 
 /** --- 命令执行范围；文件随所属 Panel、Form 或 App 销毁 --- */
 export interface IOwner {
@@ -53,11 +44,38 @@ export interface IFileChunk {
     'data': string;
 }
 
-/** --- 文件缓存接入框架计时器和 Blob 编码机制，限制和行为由下列公开契约说明 --- */
-const store = lAboxCommand.createFileStore({
-    'task': lTask, 'tool': lTool, 'readCommand': READ_COMMAND,
-    'defaultChunkBytes': DEFAULT_CHUNK_BYTES, 'maxChunkBytes': MAX_CHUNK_BYTES,
-});
+/** --- 内部缓存条目，记录所属范围、到期计时器及公开状态 --- */
+interface IFile {
+    'owner': IOwner;
+    'info': IFileInfo;
+    'blob': Blob;
+    'timer': number;
+    'exposed': boolean;
+}
+
+/** --- 文件读取命令由框架保留，网页、WebMCP 和 Native 使用相同入口 --- */
+export const READ_COMMAND = 'clickgo.file.read';
+
+/** --- 默认分段大小，单位为原始字节 --- */
+export const DEFAULT_CHUNK_BYTES = 49152;
+
+/** --- 单段读取上限，单位为原始字节 --- */
+export const MAX_CHUNK_BYTES = 393216;
+
+/** --- 单份文件上限 64 MiB --- */
+const MAX_FILE_BYTES = 64 * 1024 * 1024;
+
+/** --- 单个 App 缓存文件总上限 128 MiB --- */
+const MAX_TASK_BYTES = 128 * 1024 * 1024;
+
+/** --- 单个 App 最多保留 8 份文件 --- */
+const MAX_TASK_FILES = 8;
+
+/** --- 文件缓存有效期 10 分钟（毫秒） --- */
+const FILE_LIFETIME = 10 * 60 * 1000;
+
+/** --- 按 App 隔离的临时文件缓存 --- */
+const files = new Map<string, Map<string, IFile>>();
 
 /**
  * --- 建立尚未对代理公开的文件快照，由命令成功结果决定是否交付 ---
@@ -67,7 +85,59 @@ const store = lAboxCommand.createFileStore({
  * @returns 十分钟有效的独立元数据；参数、容量或计时器不可用时返回 false
  */
 export function create(owner: IOwner, blob: Blob, options: IFileOptions): IFileInfo | false {
-    return store.create(owner, blob, options);
+    if (!(blob instanceof Blob) || blob.size > MAX_FILE_BYTES || !options ||
+        typeof options.fileName !== 'string' || !options.fileName.trim() || options.fileName.length > 255 ||
+        /[\\/:*?"<>|\x00-\x1f]/.test(options.fileName)) {
+        return false;
+    }
+    const mimeType = options.mimeType ?? (blob.type || 'application/octet-stream');
+    if (typeof mimeType !== 'string' || mimeType.length > 255 || /[\x00-\x1f\x7f]/.test(mimeType)) {
+        return false;
+    }
+    if (!/^[a-zA-Z0-9!#$&^_.+-]+\/[a-zA-Z0-9!#$&^_.+-]+$/.test(mimeType.split(';')[0].trim())) {
+        return false;
+    }
+    const current = files.get(owner.taskId) ?? new Map<string, IFile>();
+    let bytes = 0;
+    for (const file of current.values()) {
+        if (file.info.expiresAt <= Date.now()) {
+            remove(owner.taskId, file.info.fileId);
+        }
+        else {
+            bytes += file.info.byteLength;
+        }
+    }
+    if (current.size >= MAX_TASK_FILES || bytes + blob.size > MAX_TASK_BYTES) {
+        return false;
+    }
+    const fileId = crypto.randomUUID();
+    const createdAt = Date.now();
+    const info: IFileInfo = {
+        'fileId': fileId,
+        'fileName': options.fileName,
+        'mimeType': mimeType,
+        'byteLength': blob.size,
+        'createdAt': createdAt,
+        'expiresAt': createdAt + FILE_LIFETIME,
+        'uri': `clickgo-file:///task/${encodeURIComponent(owner.taskId)}/${fileId}`,
+        'readCommand': READ_COMMAND,
+        'readChunkSize': MAX_CHUNK_BYTES,
+    };
+    const timer = lTask.createTimer(owner.taskId, () => {
+        remove(owner.taskId, fileId);
+    }, FILE_LIFETIME, { 'formId': owner.formId || undefined, 'count': 1 });
+    if (!timer) {
+        return false;
+    }
+    current.set(fileId, {
+        'owner': { ...owner },
+        'info': info,
+        'blob': blob.slice(0, blob.size, mimeType),
+        'timer': timer,
+        'exposed': false,
+    });
+    files.set(owner.taskId, current);
+    return { ...info };
 }
 
 /**
@@ -78,7 +148,18 @@ export function create(owner: IOwner, blob: Blob, options: IFileOptions): IFileI
  * @returns 可信的独立元数据；任一文件已失效或不属于本 App 时返回 false
  */
 export function commit(taskId: string, requested: IFileInfo[], exposed: boolean): IFileInfo[] | false {
-    return store.commit(taskId, requested, exposed);
+    const selected: IFile[] = [];
+    for (const info of requested) {
+        const file = files.get(taskId)?.get(info.fileId);
+        if (!file || file.info.expiresAt <= Date.now() || selected.includes(file)) {
+            return false;
+        }
+        selected.push(file);
+    }
+    for (const file of selected) {
+        file.exposed ||= exposed;
+    }
+    return selected.map(file => ({ ...file.info }));
 }
 
 /**
@@ -89,9 +170,31 @@ export function commit(taskId: string, requested: IFileInfo[], exposed: boolean)
  * @returns 不可变文件的 Base64 字节段；不可用或范围错误返回 false
  */
 export async function read(
-    taskId: string, fileId: string, options: IFileReadOptions = {}
+    taskId: string,
+    fileId: string,
+    options: IFileReadOptions = {}
 ): Promise<IFileChunk | false> {
-    return store.read(taskId, fileId, options);
+    const file = files.get(taskId)?.get(fileId);
+    const offset = options.offset ?? 0;
+    const length = options.length ?? DEFAULT_CHUNK_BYTES;
+    if (!file?.exposed || file.info.expiresAt <= Date.now() || options.signal?.aborted ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > file.blob.size ||
+        !Number.isSafeInteger(length) || length < 1 || length > MAX_CHUNK_BYTES) {
+        return false;
+    }
+    const end = Math.min(file.blob.size, offset + length);
+    const encoded = await lTool.blob2DataUrl(file.blob.slice(offset, end)).catch((): false => false);
+    if (encoded === false || options.signal?.aborted || file.info.expiresAt <= Date.now() ||
+        files.get(taskId)?.get(fileId) !== file) {
+        return false;
+    }
+    return {
+        'file': { ...file.info },
+        'offset': offset,
+        'nextOffset': end < file.blob.size ? end : null,
+        'encoding': 'base64',
+        'data': encoded.slice(encoded.indexOf(',') + 1),
+    };
 }
 
 /**
@@ -101,7 +204,16 @@ export async function read(
  * @returns 无返回值
  */
 export function remove(taskId: string, fileId: string): void {
-    store.remove(taskId, fileId);
+    const current = files.get(taskId);
+    const file = current?.get(fileId);
+    if (!file) {
+        return;
+    }
+    lTask.removeTimer(taskId, file.timer);
+    current!.delete(fileId);
+    if (!current!.size) {
+        files.delete(taskId);
+    }
 }
 
 /**
@@ -111,7 +223,13 @@ export function remove(taskId: string, fileId: string): void {
  * @returns 是否找到并释放文件，已释放或范围不符为 false
  */
 export function release(owner: IOwner, fileId: string): boolean {
-    return store.release(owner, fileId);
+    const file = files.get(owner.taskId)?.get(fileId);
+    if (!file || owner.formId && file.owner.formId !== owner.formId ||
+        owner.panelId && file.owner.panelId !== owner.panelId) {
+        return false;
+    }
+    remove(owner.taskId, fileId);
+    return true;
 }
 
 /**
@@ -120,5 +238,10 @@ export function release(owner: IOwner, fileId: string): boolean {
  * @returns 无返回值
  */
 export function clear(owner: IOwner): void {
-    store.clear(owner);
+    for (const file of files.get(owner.taskId)?.values() ?? []) {
+        if ((!owner.formId || file.owner.formId === owner.formId) &&
+            (!owner.panelId || file.owner.panelId === owner.panelId)) {
+            remove(owner.taskId, file.info.fileId);
+        }
+    }
 }

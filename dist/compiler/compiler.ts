@@ -6,7 +6,7 @@ import * as terser from 'terser';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import zip from 'jszip';
 import * as lTool from '../lib/tool.js';
-import { protectThreads } from './abox/threads.js';
+import { protectThreads } from './lib/threads.js';
 
 const cs = new cleancss.default();
 /** --- 以 / 结尾的当前路径 --- */
@@ -227,7 +227,8 @@ export async function control(paths: string[], save?: string): Promise<number> {
             'level': 9,
         },
     });
-    await fs.promises.writeFile(save + '.cgc', buf);
+    const output = save.toLowerCase().endsWith('.cgc') ? save : save + '.cgc';
+    await fs.promises.writeFile(output, buf);
     return num;
 }
 
@@ -280,7 +281,9 @@ export async function theme(path: string, save?: string): Promise<boolean> {
             'level': 9,
         },
     });
-    await fs.promises.writeFile(save + '.cgt', buf);
+    const target = String(save);
+    const output = target.toLowerCase().endsWith('.cgt') ? target : target + '.cgt';
+    await fs.promises.writeFile(output, buf);
     return true;
 }
 
@@ -368,7 +371,8 @@ export async function application(path: string, icon?: string, save?: string): P
     }
     // --- 生成新 CGA 加密容器 ---
     const buf = await buildCga(files, config, iconBuf);
-    await fs.promises.writeFile(save + '.cga', buf);
+    const output = save.toLowerCase().endsWith('.cga') ? save : save + '.cga';
+    await fs.promises.writeFile(output, buf);
     return true;
 }
 
@@ -422,6 +426,9 @@ async function collectAppFiles(files: IAppFile[], base: string, path: string = '
         try {
             const stat = await fs.promises.lstat(`${base}/${item}`);
             if (stat.isDirectory()) {
+                if (item.toLowerCase() === 'abox') {
+                    continue;
+                }
                 await collectAppFiles(files, `${base}/${item}`, `${path}/${item}`);
                 continue;
             }
@@ -739,6 +746,9 @@ async function addFile(zipo: zip, base: string = '', path: string = ''): Promise
         try {
             const stat = await fs.promises.lstat(base + '/' + item);
             if (stat.isDirectory()) {
+                if (item.toLowerCase() === 'abox') {
+                    continue;
+                }
                 await addFile(zipo, base + '/' + item, path + (path ? '/' : '') + item);
                 continue;
             }

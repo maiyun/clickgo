@@ -21,12 +21,10 @@ async function create() {
     sdk.quitAndInstall = (silent, restart) => { ++installs; assert.equal(silent, false); assert.equal(restart, true); install(); };
     const vendor = synthetic({ default: { autoUpdater: sdk } });
     await vendor.link(() => {}); await vendor.evaluate();
-    const adapter = new SourceTextModule(await readFile(resolve(libraries, '../abox/update.js'), 'utf8'), {
+    const controller = new SourceTextModule(await readFile(resolve(libraries, 'update.js'), 'utf8'), {
         importModuleDynamically: name => { assert.equal(name, 'electron-updater'); ++imports; return vendor; },
     });
-    await adapter.link(() => {});
-    const controller = new SourceTextModule(await readFile(resolve(libraries, 'update.js'), 'utf8'));
-    await controller.link(name => name === 'electron' ? synthetic({ app }) : adapter);
+    await controller.link(name => { assert.equal(name, 'electron'); return synthetic({ app }); });
     await controller.evaluate();
     return { api: controller.namespace, app, sdk, counts: () => ({ imports, checks, downloads, installs }),
         check: value => { check = value; }, download: value => { download = value; }, install: value => { install = value; } };

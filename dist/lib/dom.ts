@@ -17,7 +17,7 @@ import * as clickgo from '../clickgo';
 import * as lForm from './form';
 import * as lCore from './core';
 import * as lTask from './task';
-import * as activeRuntime from '../abox/active';
+import * as activeRuntime from './dom/active';
 
 /** --- 系统级 ID --- */
 let sysId = '';

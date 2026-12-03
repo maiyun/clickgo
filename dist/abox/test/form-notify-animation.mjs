@@ -31,7 +31,7 @@ else {
         });
         let exitCode = 0;
         try {
-            const source = await readFile(new URL('../form/notification.ts', import.meta.url), 'utf8');
+            const source = await readFile(new URL('../../lib/form/notification.ts', import.meta.url), 'utf8');
             const script = ts.transpileModule(source, {
                 'compilerOptions': { 'module': ts.ModuleKind.CommonJS, 'target': ts.ScriptTarget.ES2022 },
             }).outputText;
@@ -42,12 +42,14 @@ else {
                     config: { locale: 'en' },
                     getAvailArea: () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight - 48 }),
                 };
+                const modules = {
+                    '../core': window.notifyCore,
+                    '../tool': { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' }, escapeHTML: value => value },
+                    './system': { elements: { notify: document.getElementById('cg-notify') } },
+                };
                 const exports = {};
-                new Function('exports', ${JSON.stringify(script)})(exports);
-                window.notifyApi = exports.createNotificationRuntime({
-                    getElements: () => ({ notify: document.getElementById('cg-notify') }), lCore: window.notifyCore,
-                    lTool: { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' }, escapeHTML: value => value },
-                });
+                new Function('exports', 'require', ${JSON.stringify(script)})(exports, name => modules[name]);
+                window.notifyApi = exports;
             `);
             const traces = await win.webContents.executeJavaScript(`(${recordEntries.toString()})()`);
             for (const trace of traces) {

@@ -1,4 +1,5 @@
-import * as lAboxTool from '../abox/tool.js';
+/** --- 当前运行平台 --- */
+const platform: NodeJS.Platform = process.platform;
 
 /**
  * --- 等待指定时间 ---
@@ -6,7 +7,11 @@ import * as lAboxTool from '../abox/tool.js';
  * @returns 无返回值
  */
 export function sleep(ms: number): Promise<void> {
-    return lAboxTool.sleep(ms);
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            resolve();
+        }, ms);
+    });
 }
 
 /**
@@ -15,7 +20,14 @@ export function sleep(ms: number): Promise<void> {
  * @returns 系统文件路径
  */
 export function formatPath(path: string): string {
-    return lAboxTool.formatPath(path);
+    if (platform !== 'win32') {
+        return path;
+    }
+    if (path === '/') {
+        return path;
+    }
+    path = path.replace(/\//g, '\\');
+    return `${path[1]}:${path.slice(2)}`;
 }
 
 /**
@@ -24,5 +36,12 @@ export function formatPath(path: string): string {
  * @returns ClickGo 文件路径，Windows 盘符转为小写
  */
 export function parsePath(path: string): string {
-    return lAboxTool.parsePath(path);
+    if (platform !== 'win32') {
+        return path;
+    }
+    path = path.replace(/\\/g, '/');
+    if (path === '/') {
+        return path;
+    }
+    return `/${path[0].toLowerCase()}${path.slice(2)}`;
 }

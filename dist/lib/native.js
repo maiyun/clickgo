@@ -18,7 +18,7 @@ import * as lCore from './core';
 import * as lTool from './tool';
 import * as lTask from './task';
 import * as lNativeCommand from './command/native';
-import { createNativeEventDispatcher } from '../abox/native-events';
+import { createNativeEventDispatcher } from './native/events';
 export * as storage from './native/storage';
 export * as secret from './native/secret';
 export { checkUpdates, downloadUpdate, installUpdate, getUpdateState, onUpdateState } from './native/update';

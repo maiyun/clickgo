@@ -1,9 +1,8 @@
 /// <reference types="google.maps" />
 
 import * as clickgo from 'clickgo';
-import { MapLibreAdapter } from './abox/maplibre';
 import { createMarkerContent, type IMarker, type IMarkerRect } from './lib/marker';
-import type { IMapLibreOptions } from './lib/maplibre';
+import { MapLibreAdapter, type IMapLibreOptions } from './lib/maplibre';
 
 /** --- 两种地图引擎共用的默认描边色 --- */
 const defaultStrokeColor = '#3388ff';

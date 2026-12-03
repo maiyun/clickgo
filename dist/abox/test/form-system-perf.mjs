@@ -3,16 +3,23 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { JSDOM } from 'jsdom';
-const source = await readFile(process.argv[2] ?? new URL('../form/system.ts', import.meta.url), 'utf8');
+const source = await readFile(process.argv[2] ?? new URL('../../lib/form/system.ts', import.meta.url), 'utf8');
 const dom = new JSDOM('<body></body>');
 const options = [];
-const scope = { exports: {}, document: dom.window.document, window: dom.window };
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, scope);
 const config = { locale: 'en', 'launcher.list': [] };
-const runtime = scope.exports.createSystemRuntime({
- clickgo: { modules: { vue: { createApp(value) { options.push(value); return { mount() {} }; } } } },
- lCore: { config }, lTool: { lang: { getTag: v => v, getDirection: () => 'ltr' } }, info: {}, state: {},
-});
+const modules = {
+    '../../clickgo': { modules: { vue: { createApp(value) { options.push(value); return { mount() {} }; } } } },
+    '../core': { config },
+    '../dom': {},
+    '../task': {},
+    '../tool': { lang: { getTag: v => v, getDirection: () => 'ltr' } },
+    './notification': { refreshNotifyPosition() {} },
+    './state': { info: {}, state: {} },
+    './window': { changeFocus: async () => {}, changeFocusMaxZIndex: async () => {} },
+};
+const scope = { exports: {}, require: name => modules[name], document: dom.window.document, window: dom.window };
+vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, scope);
+const runtime = scope.exports;
 runtime.init();
 const search = options.find(value => value.computed?.list).computed.list;
 for (const size of [10, 1000, 10000]) {

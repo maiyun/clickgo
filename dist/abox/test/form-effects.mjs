@@ -7,13 +7,17 @@ import { JSDOM } from 'jsdom';
 const { window } = new JSDOM('<div id="circular"></div><div id="rectangle"></div>');
 const elements = { circular: window.document.getElementById('circular'), rectangle: window.document.getElementById('rectangle') };
 const frames = [];
-const exports = {};
-const source = await readFile(new URL('../form/effects.ts', import.meta.url), 'utf8');
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
-    exports, requestAnimationFrame: callback => frames.push(callback)
-});
 let area = { left: 10, top: 20, width: 600, height: 400 };
-const runtime = exports.createEffectsRuntime({ getElements: () => elements, getAvailArea: () => area });
+const exports = {};
+const source = await readFile(new URL('../../lib/form/effects.ts', import.meta.url), 'utf8');
+const modules = {
+    '../core': { getAvailArea: () => area },
+    './system': { elements },
+};
+vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports, require: name => modules[name], requestAnimationFrame: callback => frames.push(callback)
+});
+const runtime = exports;
 const drain = () => { while (frames.length) frames.shift()(); };
 const expected = {
     lt: [10, 20, 300, 200], t: [10, 20, 600, 400], tr: [310, 20, 300, 200], r: [310, 20, 300, 400],
