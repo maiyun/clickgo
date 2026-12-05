@@ -82,6 +82,10 @@ export default class extends clickgo.control.AbstractControl {
     }
     /** --- 修改 header 的宽度 --- */
     setHeaderWidth(index, width) {
+        const item = this.items[index];
+        if (item) {
+            item.width = width;
+        }
         this.widthMap[index] = width;
     }
     /** --- 修改 header 的最小宽度 --- */
@@ -102,24 +106,31 @@ export default class extends clickgo.control.AbstractControl {
         // --- 固定列仍使用公开的物理 left/right 语义判断阴影 ---
         this.scrollLeft = clickgo.dom.getScrollLeft(this.refs.header);
     }
+    /** --- 从行插槽更新列定义，保留相同列的手动宽度 --- */
     refreshHeader() {
-        const slots = this.slotsAll('default');
-        this.items.length = 0;
-        this.widthMap.length = 0;
-        this.minWidthMap.length = 0;
-        for (const slot of slots) {
-            // --- 用户的应该的 width ---
+        const items = [];
+        const minWidths = [];
+        for (const slot of this.slotsAll('default')) {
             const width = slot.props.width ? parseInt(slot.props.width) : 0;
-            this.items.push({
+            items.push({
+                'key': slot.key ?? null,
                 'label': slot.props.label ?? '',
                 'width': width,
                 'sort': slot.props.sort !== undefined ? clickgo.tool.getBoolean(slot.props.sort) : slot.props.sort
             });
-            // --- 再根据 split 状态确定是否设置为默认 width  ---
-            this.widthMap.push(this.propBoolean('split') ? (width ? width : 0) : width);
-            // --- min width ---
             const minWidth = slot.props.minWidth ?? slot.props['min-width'];
-            this.minWidthMap.push(minWidth ? parseInt(minWidth) : 50);
+            minWidths.push(minWidth ? parseInt(minWidth) : 50);
+        }
+        // --- 虚拟滚动挂载新行时也会刷新表头，只有列定义变化才重置宽度 ---
+        const sameColumns = items.length === this.items.length && items.every((item, index) => {
+            const previous = this.items[index];
+            return item.key === previous.key && item.width === previous.width
+                && (item.key !== null || item.label === previous.label);
+        });
+        this.items = items;
+        this.minWidthMap = minWidths;
+        if (!sameColumns) {
+            this.widthMap = items.map(item => item.width);
         }
         this.checkNowSort();
     }
@@ -201,15 +212,31 @@ export default class extends clickgo.control.AbstractControl {
             this.nowSort.index = -1;
         });
     }
-    // --- 绑定拖动改变列宽 ---
+    /** --- 拖动时按当前显示宽度固定各列，再调整拖住的列 --- */
     bindResize(e, i) {
         const el = e.currentTarget.parentNode;
+        const header = el.parentElement;
+        const widths = this.widthMap;
+        const originalWidth = el.getBoundingClientRect().width;
+        let started = false;
         clickgo.modules.pointer.resize(e, {
             'object': el,
             'border': this.localeDirection === 'rtl' ? 'l' : 'r',
             'minWidth': this.minWidthMap[i],
             'move': (left, top, width) => {
-                this.widthMap[i] = width;
+                if (this.widthMap !== widths || !el.isConnected) {
+                    return;
+                }
+                if (!started) {
+                    if (width === originalWidth) {
+                        return;
+                    }
+                    // --- 先读取全部列宽，防止弹性列在拖动时重新分配空间 ---
+                    const renderedWidths = Array.from(header.children, column => column.getBoundingClientRect().width);
+                    widths.splice(0, widths.length, ...renderedWidths);
+                    started = true;
+                }
+                widths[i] = width;
             },
         });
     }
@@ -252,33 +279,10 @@ export default class extends clickgo.control.AbstractControl {
         }, {
             'immediate': true
         });
-        this.watch('split', () => {
-            if (!this.refs.header) {
-                return;
+        this.watch(() => this.propBoolean('split'), (split) => {
+            if (!split) {
+                this.widthMap = this.items.map(item => item.width);
             }
-            if (this.props.split) {
-                // --- 不可拖动变可拖动 ---
-                /*
-                for (let i = 0; i < this.items.length; ++i) {
-                    if (this.items[i].width > 0) {
-                        continue;
-                    }
-                    this.widthMap[i] = (this.refs.header.children[i] as HTMLElement).offsetWidth;
-                }
-                    */
-            }
-            else {
-                // --- 可拖动变不可拖动 ---
-                for (let i = 0; i < this.items.length; ++i) {
-                    const item = this.items[i];
-                    if (item.width === this.widthMap[i]) {
-                        continue;
-                    }
-                    this.widthMap[i] = item.width;
-                }
-            }
-        }, {
-            'immediate': true
         });
     }
 }

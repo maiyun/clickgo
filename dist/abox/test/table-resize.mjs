@@ -1,0 +1,76 @@
+// Run after compiling and packaging the Table control: node dist/abox/test/table-resize.mjs
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import JSZip from 'jszip';
+
+const archive = await JSZip.loadAsync(await readFile(new URL('../../control/table.cgc', import.meta.url)));
+const code = await archive.file('table/code.js').async('string');
+let resize;
+class AbstractControl {
+    slots = {};
+    watchers = [];
+    localeDirection = 'ltr';
+
+    slotsAll(name) { return this.slots[name]; }
+    propBoolean(name) { return this.props[name] === true || this.props[name] === 'true'; }
+    watch(get, change) { this.watchers.push({ get, change }); }
+}
+
+const clickgo = {
+    control: { AbstractControl },
+    modules: { pointer: { resize(event, options) { resize = options; } } }
+};
+const Table = runInNewContext(`${code}\nemodule`, { clickgo: { modules: { clickgo } } });
+const table = new Table();
+table.props.split = 'true';
+table.slots.default = [
+    { key: 'device', props: { label: 'Device' } },
+    { key: 'signal', props: { label: 'Signal', minWidth: 130 } },
+    { key: 'time', props: { label: 'Time' } },
+    { key: 'action', props: { label: 'Action', width: 95 } }
+];
+table.refreshHeader();
+table.onMounted();
+
+const header = { children: [] };
+const rendered = [225.5, 231.25, 218, 95];
+header.children = rendered.map(width => ({
+    parentElement: header,
+    isConnected: true,
+    getBoundingClientRect: () => ({ width })
+}));
+const event = { currentTarget: { parentNode: header.children[1] } };
+
+table.bindResize(event, 1);
+assert.equal(resize.border, 'r');
+assert.equal(resize.minWidth, 130);
+resize.move(0, 0, rendered[1]);
+assert.deepEqual([...table.widthMap], [0, 0, 0, 95], 'No horizontal movement should keep automatic widths');
+resize.move(0, 0, 156.25);
+assert.deepEqual([...table.widthMap], [225.5, 156.25, 218, 95], 'Only the dragged column changes width');
+
+table.refreshHeader();
+assert.deepEqual([...table.widthMap], [225.5, 156.25, 218, 95], 'New rows keep manually resized columns');
+resize.move(0, 0, 176.25);
+assert.deepEqual([...table.widthMap], [225.5, 176.25, 218, 95], 'Dragging continues if rows remount during the gesture');
+
+table.setHeaderWidth(3, 110);
+table.props.split = 'false';
+const splitWatcher = table.watchers.at(-1);
+const split = splitWatcher.get();
+assert.equal(split, false);
+splitWatcher.change(split);
+resize.move(0, 0, 186.25);
+assert.deepEqual([...table.widthMap], [0, 0, 0, 110], 'Disabling split restores configured widths and invalidates the gesture');
+
+table.props.split = true;
+table.localeDirection = 'rtl';
+table.bindResize(event, 1);
+assert.equal(resize.border, 'l');
+resize.move(0, 0, 180);
+table.slots.default.reverse();
+table.refreshHeader();
+resize.move(0, 0, 190);
+assert.deepEqual([...table.widthMap], [95, 0, 0, 0], 'Reordering columns resets widths and invalidates the gesture');
+console.log('Table resize, row remounts, split reset and RTL direction checks passed.');
