@@ -10,7 +10,8 @@ export default class extends clickgo.control.AbstractControl {
     public props: {
         'type': 'default' | 'primary' | 'info' | 'warning' | 'danger' | 'cg';
         'plain': boolean | string;
-        'size': 'xs' | 's' | 'm' | 'mh' | 'l' | 'lh' | 'xl' | 'xlh';
+        'size': 'xs' | 's' | 'm' | 'l' | 'xl';
+        'sizeh': boolean | string;
         'rsize': 'm' | 'l' | 'xl';
         'close': boolean;
         'drag': boolean;
@@ -19,6 +20,7 @@ export default class extends clickgo.control.AbstractControl {
             'type': 'default',
             'plain': false,
             'size': 's',
+            'sizeh': false,
             'rsize': 'l',
             'close': false,
             'drag': false,

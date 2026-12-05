@@ -16,9 +16,15 @@
 
 #### size
 
-`'xs'` | `'s'` | `'m'` | `'mh'` | `'l'` | `'lh'` | `'xl'` | `'xlh'`
+`'xs'` | `'s'` | `'m'` | `'l'` | `'xl'`
 
 尺寸，默认 `s`。
+
+#### sizeh
+
+`boolean` | `string`
+
+使用主题的横向内边距，仅适用于 `m`、`l` 和 `xl`，默认 false。
 
 #### rsize
 
@@ -70,4 +76,5 @@
 
 ```xml
 <tag type="primary">Tag 1</tag>
+<tag type="primary" size="xl" sizeh>Horizontal tag</tag>
 ```

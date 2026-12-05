@@ -16,21 +16,21 @@
     }
     &.size-m {
         --padding:var(--g-padding);
-    }
-    &.size-mh {
-        --padding:var(--g-padding-h);
+        &.sizeh {
+            --padding:var(--g-padding-h);
+        }
     }
     &.size-l {
         --padding:var(--g-padding-l);
-    }
-    &.size-lh {
-        --padding:var(--g-padding-l-h);
+        &.sizeh {
+            --padding:var(--g-padding-l-h);
+        }
     }
     &.size-xl {
         --padding:var(--g-padding-xl);
-    }
-    &.size-xlh {
-        --padding:var(--g-padding-xl-h);
+        &.sizeh {
+            --padding:var(--g-padding-xl-h);
+        }
     }
 
     // --- border-radius ---

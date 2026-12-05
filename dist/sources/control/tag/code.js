@@ -8,6 +8,7 @@ export default class extends clickgo.control.AbstractControl {
         'type': 'default',
         'plain': false,
         'size': 's',
+        'sizeh': false,
         'rsize': 'l',
         'close': false,
         'drag': false,

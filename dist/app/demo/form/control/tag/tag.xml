@@ -26,10 +26,11 @@
             <tag :close="vclose" type="primary" plain size="s">s</tag>
             <tag :close="vclose" type="primary" plain size="xs">xs</tag>
         </layout>
+        <label>Horizontal padding:</label>
         <layout gutter="10" align-v="center">
-            <tag :close="vclose" type="primary" plain size="xlh">xlh</tag>
-            <tag :close="vclose" type="primary" plain size="lh">lh</tag>
-            <tag :close="vclose" type="primary" plain size="mh">mh<circle size="xl" sub>8</circle></tag>
+            <tag :close="vclose" type="primary" plain size="xl" sizeh>xl + sizeh</tag>
+            <tag :close="vclose" type="primary" plain size="l" sizeh>l + sizeh</tag>
+            <tag :close="vclose" type="primary" plain size="m" sizeh>m + sizeh<circle size="xl" sub>8</circle></tag>
         </layout>
         <layout gutter="10" align-v="center">
             <tag :close="vclose" type="primary" plain rsize="m">rsize m</tag>
@@ -38,7 +39,7 @@
         </layout>
         <label>close + drag event:</label>
         <layout gutter="10" align-v="center" wrap>
-            <tag :close="vclose" :drag="vdrag" v-for="item, index of list" rsize="xl" size="lh" plain @close="list.splice(index, 1)" @drop="drop">{{item}}</tag>
+            <tag :close="vclose" :drag="vdrag" v-for="item, index of list" rsize="xl" size="l" sizeh plain @close="list.splice(index, 1)" @drop="drop">{{item}}</tag>
             <button v-if="list.length < 10" @click="list.push('tag' + list.length)">Add</button>
         </layout>
         <label>Inline:</label>
