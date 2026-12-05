@@ -8,3 +8,8 @@
         background: var(--g-pure);
     }
 }
+
+// --- 允许页面根布局按 Panel 的可用宽度收缩，长选项不会撑宽整页 ---
+:where(.wrap > [data-panel-id]) > * {
+    min-width: 0;
+}
