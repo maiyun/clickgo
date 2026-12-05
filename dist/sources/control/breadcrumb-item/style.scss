@@ -2,16 +2,11 @@
     display: inline-flex;
     align-items: center;
     min-width: 0;
-    max-width: 100%;
-    flex-shrink: 1 !important;
 
     > .current, > .action {
         display: inline-flex;
         align-items: center;
         gap: var(--g-padding-s);
-        min-width: 0;
-        flex-shrink: 1 !important;
-        overflow-wrap: anywhere;
 
         cg-svg, cg-img {
             width: 16px;
@@ -21,6 +16,21 @@
     }
     > .current {
         color: var(--g-color);
+        min-width: 0;
+        flex-shrink: 1 !important;
+        overflow: clip;
+
+        > .label {
+            min-width: 0;
+            flex-shrink: 1 !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+            // --- 插槽里的 Label 默认是 inline-flex，改成行内文字才能一起显示省略号 ---
+            > [data-cg-control="label"] {
+                display: inline;
+            }
+        }
     }
     > .action {
         appearance: none;

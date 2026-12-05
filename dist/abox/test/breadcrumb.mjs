@@ -10,6 +10,17 @@ for (const name of ['window', 'document', 'Element', 'HTMLElement', 'SVGElement'
 const vue = await import('vue');
 const instances = [];
 const parentKey = Symbol('breadcrumb');
+const sizeWatchers = new Map();
+const sizeWatch = {
+    watchSizeMulti(_control, element, callback, immediate) {
+        sizeWatchers.set(element, callback);
+        if (immediate) { callback(); }
+    },
+    unwatchSizeMulti(_control, element, callback) {
+        assert.equal(sizeWatchers.get(element), callback);
+        sizeWatchers.delete(element);
+    },
+};
 
 class AbstractControl {
     propBoolean(name) { return this.props[name] === true || this.props[name] === 'true'; }
@@ -20,7 +31,7 @@ async function component(name) {
     const source = await readFile(new URL('code.ts', directory), 'utf8');
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
     const module = { exports: {} };
-    new Function('require', 'module', 'exports', compiled)(() => ({ control: { AbstractControl } }), module, module.exports);
+    new Function('require', 'module', 'exports', compiled)(() => ({ control: { AbstractControl }, dom: sizeWatch }), module, module.exports);
     const Control = module.exports.default;
     const defaults = new Control().props;
     const props = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, { default: value }]));
@@ -121,6 +132,32 @@ assert.equal(host.querySelectorAll('.separator').length, 2);
 assert.equal(host.querySelectorAll('.separator[aria-hidden="true"]').length, 2);
 assert.equal(rows()[0].querySelector('strong').textContent, 'Custom home');
 assert.equal(rows()[0].querySelector('button').getAttribute('tabindex'), '0');
+
+const list = host.querySelector('ol');
+const resize = (element, width) => {
+    element.getBoundingClientRect = () => ({ width });
+    sizeWatchers.get(element)();
+};
+resize(list, 150);
+for (const row of rows()) { resize(row, 40); }
+await flush();
+assert.equal(list.classList.contains('compact'), false);
+resize(list, 110);
+await flush();
+assert.equal(list.classList.contains('compact'), true);
+assert.deepEqual(rows().map(row => row.hasAttribute('inert')), [true, true, false]);
+assert.equal(current().textContent.trim(), 'Details');
+resize(rows()[1], 30);
+await flush();
+assert.equal(list.classList.contains('compact'), false, 'Shorter text that fits restores the full path');
+assert.equal(host.querySelector('[inert]'), null);
+resize(rows()[1], 45);
+await flush();
+assert.equal(list.classList.contains('compact'), true, 'Longer text can collapse the path without resizing its container');
+resize(list, 150);
+await flush();
+assert.equal(list.classList.contains('compact'), false);
+
 rows()[1].querySelector('button').click();
 assert.deepEqual(parentEvents.map(event => event.detail), [{ name: 'orders', index: 1 }]);
 assert.equal(itemEvents.length, 1);
@@ -191,6 +228,7 @@ assert.equal(current().textContent.trim(), 'B', 'The control must support repopu
 app.unmount();
 assert.equal(root.access.items, null);
 assert.equal(itemControls().every(item => item.breadcrumb === null), true, 'Unmounting clears all parent references');
+assert.equal(sizeWatchers.size, 0, 'Unmounting releases size observers for the path and all items');
 host.remove();
 dom.window.close();
-console.log('Breadcrumb selection, accessibility, disabled guards, slots, icons, dynamic labels, separator, reorder, removal and cleanup passed.');
+console.log('Breadcrumb selection, accessibility, single-line collapse and restoration, dynamic labels, reorder and cleanup passed.');

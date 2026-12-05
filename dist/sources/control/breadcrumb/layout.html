@@ -1,5 +1,5 @@
 <nav class="wrap" :aria-label="label || undefined">
-    <ol ref="list" class="list">
+    <ol ref="list" class="list" :class="[compact && 'compact']">
         <slot></slot>
     </ol>
 </nav>

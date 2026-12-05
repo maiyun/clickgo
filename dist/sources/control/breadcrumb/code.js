@@ -8,6 +8,8 @@ export default class extends clickgo.control.AbstractControl {
         'separator': '/',
         'disabled': false,
     };
+    /** --- 可用宽度不足时只显示当前位置 --- */
+    compact = false;
     /** --- 子项实例只在当前控件生命周期内保留，不参与响应式深克隆 --- */
     access = {
         'items': null,
@@ -33,6 +35,23 @@ export default class extends clickgo.control.AbstractControl {
         }
     }
     /**
+     * --- 路径超出当前宽度时收起历史层级 ---
+     * @returns 显示状态更新完成
+     */
+    refreshOverflow() {
+        const list = this.refs.list;
+        if (!list || !this.access.items) {
+            return;
+        }
+        // --- 收起的层级仍保留测量宽度，腾出空间时即可恢复整条路径 ---
+        let width = 0;
+        for (const element of this.access.items.keys()) {
+            width += element.getBoundingClientRect().width;
+        }
+        // --- 忽略缩放换算产生的浮点误差 ---
+        this.compact = width - list.getBoundingClientRect().width > 0.01;
+    }
+    /**
      * --- 注册已挂载的直属面包屑项 ---
      * @param item 子项实例
      * @returns 注册完成
@@ -40,6 +59,7 @@ export default class extends clickgo.control.AbstractControl {
     register(item) {
         this.access.items?.set(item.element, item);
         this.refreshItems();
+        clickgo.dom.watchSizeMulti(this, item.element, this.refreshOverflow, true);
     }
     /**
      * --- 移除即将卸载的子项并修正当前位置 ---
@@ -47,8 +67,10 @@ export default class extends clickgo.control.AbstractControl {
      * @returns 移除完成
      */
     unregister(item) {
+        clickgo.dom.unwatchSizeMulti(this, item.element, this.refreshOverflow);
         this.access.items?.delete(item.element);
         this.refreshItems();
+        this.refreshOverflow();
     }
     /**
      * --- 逐实例初始化子项表 ---
@@ -63,6 +85,7 @@ export default class extends clickgo.control.AbstractControl {
      */
     onMounted() {
         this.refreshItems();
+        clickgo.dom.watchSizeMulti(this, this.refs.list, this.refreshOverflow, true);
     }
     /**
      * --- 插槽增删或重排后同步子项顺序 ---
@@ -72,10 +95,11 @@ export default class extends clickgo.control.AbstractControl {
         this.refreshItems();
     }
     /**
-     * --- 释放当前控件持有的子项引用 ---
+     * --- 停止监听路径宽度并释放子项引用 ---
      * @returns 清理完成
      */
     onBeforeUnmount() {
+        clickgo.dom.unwatchSizeMulti(this, this.refs.list, this.refreshOverflow);
         this.access.items = null;
     }
 }
