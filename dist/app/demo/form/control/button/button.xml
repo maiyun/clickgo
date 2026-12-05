@@ -11,6 +11,14 @@
                 <button type="cg">Cg</button>
                 <button type="tool">Tool</button>
             </layout>
+            <label>Size:</label>
+            <layout gutter="10" align-v="center" wrap>
+                <button size="s" :sizeh="sizeh">Size s</button>
+                <button :sizeh="sizeh">Size m (default)</button>
+                <button size="l" :sizeh="sizeh">Size l</button>
+                <button size="xl" :sizeh="sizeh">Size xl</button>
+                <check v-model="sizeh">Horizontal padding</check>
+            </layout>
             <label>Plain:</label>
             <layout gutter="10" class="buttons">
                 <button plain>Default</button>
@@ -145,7 +153,6 @@
             </layout>
             <label>Other:</label>
             <layout gutter="10" align-v="center">
-                <button size="xl" :sizeh="sizeh">Size xl</button>
                 <button size="l" area="split" :sizeh="sizeh">
                     Size l with pop
                     <template v-slot:pop>
@@ -154,7 +161,6 @@
                         </menulist>
                     </template>
                 </button>
-                <button @click="sizeh = !sizeh">{{sizeh ? '' : '!'}}sizeh</button>
                 <button>circle<circle size="xl" sub>8</circle></button>
             </layout>
             <label>Bgroup:</label>
