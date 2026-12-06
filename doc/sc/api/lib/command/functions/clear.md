@@ -8,7 +8,7 @@
 
 > **clear**(`current`): `void`
 
-Defined in: [lib/command.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L90)
+Defined in: [lib/command.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L135)
 
 清理所属 Panel、Form 或整个任务的命令
 

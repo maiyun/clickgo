@@ -174,7 +174,8 @@ export default class extends clickgo.control.AbstractControl {
         styleEl.textContent = `
 html,body{height:100%;}
 body,html,.cg-map-overlay,.cg-map-marker{font-size:12px;line-height:1;font-family:"Lucida Sans Unicode","Helvetica Neue","Helvetica","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans CJK","Source Han Sans","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif;}
-.cg-map-marker{display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+.cg-map-overlay{z-index:0;}
+.cg-map-marker{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:1;}
 .cg-map-marker-title{color:#222;line-height:20px;white-space:nowrap;text-shadow:0 0 3px white,0 0 3px white;}
 .cg-map-marker-title:empty{display:none;}
 .cg-map-marker img{display:block;object-fit:contain;object-position:center bottom;}

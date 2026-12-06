@@ -8,7 +8,7 @@
 
 > **unregister**(`current`, `name`): `boolean`
 
-Defined in: [lib/command.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L81)
+Defined in: [lib/command.ts:110](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L110)
 
 取消尚在执行的命令并解除注册；取消是协作式，不回滚已产生的业务效果
 

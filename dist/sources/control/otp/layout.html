@@ -1,0 +1,28 @@
+<div class="wrap" :class="[size, propBoolean('plain') && 'plain', propBoolean('require') && !isComplete && 'require', dangerBorder && 'dangerBorder']" :data-cg-disabled="propBoolean('disabled') ? '' : undefined" @pointerdown="wrapDown">
+    <div class="cells">
+        <template v-for="index in lengthComp" :key="index - 1">
+            <span v-if="hasSeparator(index - 1)" class="sep" aria-hidden="true">-</span>
+            <input class="cell" :class="[activeIndex === (index - 1) && 'focus', cells[index - 1] && 'filled']" :type="propBoolean('mask') ? 'password' : 'text'" :inputmode="type === 'number' ? 'numeric' : 'text'" :autocomplete="(index === 1) ? 'one-time-code' : 'off'" :value="cells[index - 1] ?? ''" :placeholder="cellPlaceholder(index - 1)" :readonly="propBoolean('readonly')" :disabled="propBoolean('disabled')" :aria-label="`OTP ${index}`" @focus="cellFocus(index - 1, $event)" @blur="cellBlur($event)" @input="cellInput(index - 1, $event)" @keydown="cellKeydown(index - 1, $event)" @paste="cellPaste(index - 1, $event)" @pointerdown="cellDown(index - 1, $event)" @compositionstart="isComposing = true" @compositionend="cellCompositionEnd(index - 1, $event)" @change="$event.stopPropagation()">
+        </template>
+    </div>
+    <teleport to="system">
+        <div ref="pop" class="pop">
+            <slot>
+                <cg-menulist>
+                    <cg-menulist-item alt="X" alt-only @click="execCmd('cut')" :disabled="propBoolean('readonly') || propBoolean('mask') || !hasValue">
+                        <cg-icon name="cut" size="m"></cg-icon>
+                        <cg-label>{{l('cut')}}</cg-label>
+                    </cg-menulist-item>
+                    <cg-menulist-item alt="C" alt-only @click="execCmd('copy')" :disabled="propBoolean('mask') || !hasValue">
+                        <cg-icon name="copy" size="m"></cg-icon>
+                        <cg-label>{{l('copy')}}</cg-label>
+                    </cg-menulist-item>
+                    <cg-menulist-item alt="V" alt-only @click="execCmd('paste')" :disabled="propBoolean('readonly')">
+                        <cg-icon name="paste" size="m"></cg-icon>
+                        <cg-label>{{l('paste')}}</cg-label>
+                    </cg-menulist-item>
+                </cg-menulist>
+            </slot>
+        </div>
+    </teleport>
+</div>

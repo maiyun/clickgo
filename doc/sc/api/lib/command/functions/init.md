@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/command.ts:29](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L29)
+Defined in: [lib/command.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L55)
 
 初始化页面级 WebMCP 接入状态，由框架在执行 Boot.main 前自动调用
 

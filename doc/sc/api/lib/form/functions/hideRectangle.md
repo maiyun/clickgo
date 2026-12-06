@@ -8,10 +8,12 @@
 
 > **hideRectangle**(): `void`
 
-Defined in: [lib/form/effects.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/effects.ts#L62)
+Defined in: [lib/form/effects.ts:240](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/effects.ts#L240)
 
-结束时请隐藏矩形
+结束时隐藏拖动提示矩形
 
 ## Returns
 
 `void`
+
+无返回值

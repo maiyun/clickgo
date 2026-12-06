@@ -1,0 +1,43 @@
+<form title="OTP" width="540" height="620" min-width="440" min-height="520" padding="10">
+    <layout direction="v" gutter="10" style="flex: 1; min-width: 0; min-height: 0;">
+        <!-- 分段验证码实时预览与完成事件反馈 -->
+        <group title="Preview" direction="v" gutter="10">
+            <otp ref="otp" v-model="value" :length="length[0]" :type="type[0]" :separator="separator[0]" :size="size[0]" :placeholder="placeholder" :mask="mask" :disabled="disabled" :readonly="readonly" :plain="plain" :require="require" autofocus @focus="isFocus = true" @blur="isFocus = false" @complete="onComplete"></otp>
+            <label>Value: "{{value}}" ({{value.length}} / {{length[0]}}), Focus: {{isFocus}}</label>
+            <label>Last complete: "{{lastComplete}}" (count: {{completeCount}})</label>
+            <layout gutter="10">
+                <button @click="focusOtp">Focus</button>
+                <button @click="clearOtp">Clear</button>
+                <button @click="copySample">Copy sample to paste</button>
+            </layout>
+        </group>
+
+        <!-- 参数配置 -->
+        <setting>
+            <setting-item title="length" note="Number of cells">
+                <select v-model="length" :data="['4', '6', '8']"></select>
+            </setting-item>
+            <setting-item title="type" note="Allowed character set">
+                <select v-model="type" :data="['number', 'alphanumeric', 'text']"></select>
+            </setting-item>
+            <setting-item title="separator" note="Group separator interval">
+                <select v-model="separator" :data="['0', '3', '4']"></select>
+            </setting-item>
+            <setting-item title="size" note="Cell size">
+                <select v-model="size" :data="['s', 'm', 'l']"></select>
+            </setting-item>
+            <setting-item title="placeholder" note="Single char or per-cell string">
+                <text v-model="placeholder"></text>
+            </setting-item>
+        </setting>
+
+        <!-- 状态开关 -->
+        <layout gutter="10" wrap>
+            <button @click="mask = !mask" style="flex: 1;">{{mask ? '' : '!'}}mask</button>
+            <button @click="disabled = !disabled" style="flex: 1;">{{disabled ? '' : '!'}}disabled</button>
+            <button @click="readonly = !readonly" style="flex: 1;">{{readonly ? '' : '!'}}readonly</button>
+            <button @click="plain = !plain" style="flex: 1;">{{plain ? '' : '!'}}plain</button>
+            <button @click="require = !require" style="flex: 1;">{{require ? '' : '!'}}require</button>
+        </layout>
+    </layout>
+</form>

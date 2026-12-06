@@ -8,7 +8,7 @@
 
 > **listTasks**(): `object`[]
 
-Defined in: [lib/command.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L119)
+Defined in: [lib/command.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L195)
 
 获取仍可调用的 App 标识与名称，供网页及 Native 代理发现目标
 

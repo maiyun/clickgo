@@ -8,7 +8,7 @@
 
 > **notify**(`opt`): `number`
 
-Defined in: [lib/form/notification.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L42)
+Defined in: [lib/form/notification.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L129)
 
 弹出右下角信息框
 
@@ -18,7 +18,7 @@ Defined in: [lib/form/notification.ts:42](https://github.com/maiyun/clickgo/blob
 
 [`INotifyOptions`](../interfaces/INotifyOptions.md)
 
-timeout 默认 5 秒，最大 10 分钟
+通知参数，timeout 默认 5 秒，最大 10 分钟
 
 ## Returns
 

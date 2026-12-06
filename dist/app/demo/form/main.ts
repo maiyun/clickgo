@@ -37,6 +37,7 @@ import cmenuFrm from './control/menu/menu';
 import cmonacoFrm from './control/monaco/monaco';
 import cdescFrm from './control/desc/desc';
 import cnavFrm from './control/nav/nav';
+import cotpFrm from './control/otp/otp';
 import cpageFrm from './control/page/page';
 import ctagFrm from './control/tag/tag';
 import ctipFrm from './control/tip/tip';
@@ -349,6 +350,10 @@ export default class extends clickgo.form.AbstractForm {
             }
             case 'cbreadcrumb': {
                 frm = await clickgo.form.create(this, cbreadcrumbFrm);
+                break;
+            }
+            case 'cotp': {
+                frm = await clickgo.form.create(this, cotpFrm);
                 break;
             }
             case 'cpage': {

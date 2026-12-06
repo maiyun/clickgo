@@ -8,7 +8,7 @@
 
 > **superConfirm**(`current`, `html`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/system.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L43)
+Defined in: [lib/form/system.ts:551](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L551)
 
 显示系统级询问框
 

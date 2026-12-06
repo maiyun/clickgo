@@ -69,6 +69,7 @@
                         <button @click="openForm('cnav')">Nav</button>
                         <button @click="openForm('cnovnc')">Novnc</button>
                         <button @click="openForm('cobjviewer')">Objviewer + Cube</button>
+                        <button @click="openForm('cotp')">Otp</button>
                         <button @click="openForm('cpage')">Page</button>
                         <button @click="openForm('cpalette')">Palette + Colorist</button>
                         <button @click="openForm('cpanel')">Panel</button>

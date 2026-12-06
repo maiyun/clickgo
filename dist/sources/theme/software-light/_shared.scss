@@ -653,6 +653,23 @@
         }
         .text_text::placeholder { color: var(--g-color-placeholder); }
     }
+    .otp_wrap {
+        .otp_cell { border-width: 1px; }
+        &.otp_plain .otp_cell { border-width: 0; }
+        &:not(.otp_plain):not([data-cg-disabled]) .otp_cell {
+            background: var(--software-input-bg);
+            border-color: var(--software-input-border);
+            &:hover:not(.otp_focus) {
+                background: var(--software-input-bg-hover);
+                border-color: var(--software-input-border-hover);
+            }
+            &.otp_focus {
+                background: var(--software-input-bg-focus);
+                border-color: var(--software-accent-border);
+                box-shadow: var(--g-outline-shadow);
+            }
+        }
+    }
     .greatselect_wrap:not(.greatselect_plain) {
         border-width: 1px;
         border-color: var(--software-input-border);

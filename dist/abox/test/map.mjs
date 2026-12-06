@@ -549,6 +549,10 @@ test('both engines emit markerEnter with host viewport rects and close hover on 
     tianditu.emit = (...args) => tEvents.push(args);
     tianditu.access.markerImg = 'marker.svg';
     tianditu.iframeLoad({ currentTarget: { contentWindow: frame.window, getBoundingClientRect: () => ({ left: 200, top: 40, width: 400, height: 300 }) } });
+    const styleText = frame.window.document.head.querySelector('style')?.textContent ?? '';
+    const overlayZ = Number(/\.cg-map-overlay\{[^}]*z-index\s*:\s*(\d+)/.exec(styleText)?.[1]);
+    const markerZ = Number(/\.cg-map-marker\{[^}]*z-index\s*:\s*(\d+)/.exec(styleText)?.[1]);
+    assert.ok(Number.isFinite(overlayZ) && Number.isFinite(markerZ) && markerZ > overlayZ, 'markers must stack above overlays so overlay boxes at the same coordinate do not block markerEnter');
     FakeMarker.instances = [];
     stubWorkerDownload(frame.window);
     await frame.window.initMapLibre(lib);

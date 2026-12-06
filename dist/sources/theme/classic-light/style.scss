@@ -424,22 +424,22 @@ global {
 .text_wrap:not(.text_plain), .greatselect_wrap:not(.greatselect_plain),
 .date_wrap:not([data-cg-disabled]), .daterange_wrap:not([data-cg-disabled]),
 .calendar_wrap:not(.calendar_plain), .datepanel_wrap:not(.datepanel_plain),
-.number_wrap .number_text:not(.number_plain), .greatlist_wrap:not(.greatlist_plain):not(.greatlist_mode-view):not(.greatlist_mode-iview):not(.table_tag-cg-greatlist),
+.number_wrap .number_text:not(.number_plain), .otp_wrap:not(.otp_plain) .otp_cell, .greatlist_wrap:not(.greatlist_plain):not(.greatlist_mode-view):not(.greatlist_mode-iview):not(.table_tag-cg-greatlist),
 .table_wrap:not(.table_mode-view):not(.table_mode-iview), .iconview_wrap:not(.iconview_plain), .desktop_wrap:not(.desktop_plain) {
     @include sunken;
     &:not([data-cg-disabled]) {
         background-color: #ffffff;
-        &:hover, &:focus, &:active, &.text_focus, &[data-cg-pop-open], &.greatselect_active {
+        &:hover, &:focus, &:active, &.text_focus, &.otp_focus, &[data-cg-pop-open], &.greatselect_active {
             @include sunken;
         }
     }
 }
-.text_wrap.text_dangerBorder:not(.text_plain), .number_wrap .number_text.number_dangerBorder:not(.number_plain) {
+.text_wrap.text_dangerBorder:not(.text_plain), .number_wrap .number_text.number_dangerBorder:not(.number_plain), .otp_wrap.otp_dangerBorder:not(.otp_plain) .otp_cell {
     outline: solid 1px var(--danger);
     outline-offset: -2px;
 }
-.text_wrap .text_text::placeholder, .number_wrap .number_text::placeholder { color: #808080; }
-.number_wrap[data-cg-disabled] .number_text:not(.number_plain) {
+.text_wrap .text_text::placeholder, .number_wrap .number_text::placeholder, .otp_wrap .otp_cell::placeholder { color: #808080; }
+.number_wrap[data-cg-disabled] .number_text:not(.number_plain), .otp_wrap[data-cg-disabled]:not(.otp_plain) .otp_cell {
     background: var(--face);
     color: var(--g-color-disabled);
 }
@@ -577,7 +577,7 @@ global {
 .check_wrap[data-cg-disabled].check_checked:not(.check_indeterminate) .check_check .check_tag-svg { color: #808080; }
 
 // --- 命令浮层与菜单共用凸边，选中行使用深蓝底和白字。 ---
-.button_pop, .desktop_pop, .iconview_pop, .greatlist_pop, .text_pop, .number_pop,
+.button_pop, .desktop_pop, .iconview_pop, .greatlist_pop, .text_pop, .number_pop, .otp_pop,
 .menu-item_pop, .menulist-item_pop, .label_pop, .link_pop, .task_pop, .task-item_pop, .task-tray_pop,
 .property_pop, .jodit_pop, .monaco_pop, .tuieditor_pop, .map_pop {
     @include raised;

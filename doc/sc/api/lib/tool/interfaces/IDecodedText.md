@@ -6,7 +6,7 @@
 
 # Interface: IDecodedText
 
-Defined in: [lib/tool/encoding.ts:13](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L13)
+Defined in: [lib/tool/encoding.ts:19](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L19)
 
 严格解码结果，BOM 不计入正文
 
@@ -20,7 +20,7 @@ Defined in: [lib/tool/encoding.ts:13](https://github.com/maiyun/clickgo/blob/mas
 
 > **bom**: `boolean`
 
-Defined in: [lib/tool/encoding.ts:9](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L9)
+Defined in: [lib/tool/encoding.ts:15](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L15)
 
 #### Inherited from
 
@@ -32,7 +32,7 @@ Defined in: [lib/tool/encoding.ts:9](https://github.com/maiyun/clickgo/blob/mast
 
 > **encoding**: [`TTextEncoding`](../type-aliases/TTextEncoding.md)
 
-Defined in: [lib/tool/encoding.ts:8](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L8)
+Defined in: [lib/tool/encoding.ts:14](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L14)
 
 #### Inherited from
 
@@ -44,4 +44,4 @@ Defined in: [lib/tool/encoding.ts:8](https://github.com/maiyun/clickgo/blob/mast
 
 > **text**: `string`
 
-Defined in: [lib/tool/encoding.ts:14](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L14)
+Defined in: [lib/tool/encoding.ts:20](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L20)

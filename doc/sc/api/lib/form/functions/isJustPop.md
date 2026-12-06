@@ -8,7 +8,7 @@
 
 > **isJustPop**(`el`): `boolean`
 
-Defined in: [lib/form/popup.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L85)
+Defined in: [lib/form/popup.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L311)
 
 检测 pop 是不是刚刚显示的
 

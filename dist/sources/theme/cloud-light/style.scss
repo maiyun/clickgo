@@ -148,8 +148,8 @@ global {
 
 .text_wrap .text_text::placeholder { color:var(--g-color-placeholder); }
 .greatselect_wrap:not(.greatselect_plain) { border-width:1px; }
-.text_wrap { border-width:1px; }
-.text_wrap.text_plain { border-width:0; }
+.text_wrap, .otp_wrap .otp_cell { border-width:1px; }
+.text_wrap.text_plain, .otp_wrap.otp_plain .otp_cell { border-width:0; }
 
 @each $control in tag, circle {
     .#{$control}_wrap {
