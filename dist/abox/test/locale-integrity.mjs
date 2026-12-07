@@ -91,6 +91,18 @@ for (const name of ['window', 'document', 'navigator']) {
 const toolModule = await loadSourceModule();
 
 const { lang } = toolModule.namespace;
+for (const [accept, expected] of [
+    ['zh', 'sc'], ['zh-CN', 'sc'], ['zh-SG', 'sc'], ['zh-Hans', 'sc'], ['zh-Hant', 'tc'],
+    ['zh-HK', 'tc'], ['zh-MO', 'tc'], ['zh-TW', 'tc'], ['ZH-hAnT-tW', 'tc'],
+    ['zh-Hans-HK', 'sc'], ['zh-Hant-CN', 'tc'], ['zh-Hant-x-hk', 'tc'],
+    ['zh-Hant,zh-CN;q=0.8', 'tc'], ['zh-Hans,zh-TW;q=0.8', 'sc'],
+    ['zh-HK,zh-CN;q=0.8', 'tc'], ['zh,zh-TW;q=0.8', 'tc'],
+    ['en-US', 'en'], ['ja-JP', 'ja'], ['*', 'sc'],
+]) {
+    assert.equal(lang.getCodeByAccept(accept), expected, accept);
+}
+assert.equal(lang.getTag('zh'), 'zh-CN');
+assert.equal(lang.getTag('zh-Hant-MO'), 'zh-TW');
 assert.deepEqual(lang.codes, codes, 'language codes must retain all 16 supported locales');
 assert.equal(lang.names.length, codes.length, 'every locale must have a display name');
 assert.equal(new Set(lang.names).size, codes.length, 'language display names must be unique');

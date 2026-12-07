@@ -24,7 +24,7 @@ Defined in: [lib/tool.ts:750](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **getCodeByAccept**: (`accept?`) => `string`
 
-根据常用语言字符串获取语言 code
+按 map 顺序匹配浏览器语言字符串，返回首个命中的语言码
 
 #### Parameters
 

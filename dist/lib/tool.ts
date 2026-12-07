@@ -757,7 +757,7 @@ export const lang: {
     /** --- 语言代号对应的标准 HTML lang 标签 --- */
     'tags': Record<string, string>;
     /**
-     * --- 根据常用语言字符串获取语言 code ---
+     * --- 按 map 顺序匹配浏览器语言字符串，返回首个命中的语言码 ---
      * @param accept 常用字符串，如 zh-cn，或包含 zh-cn 的字符串，默认取浏览器的语言
      */
     getCodeByAccept: (accept?: string) => string;
@@ -781,8 +781,13 @@ export const lang: {
         'English', 'Español', 'Deutsch', 'Français', 'Português', 'Русский', 'Italiano', 'Türkçe',
     ],
     'map': {
+        'hant': 'tc',
+        'hans': 'sc',
+        'hk': 'tc',
+        'mo': 'tc',
+        'tw': 'tc',
         'cn': 'sc',
-        'zh': 'tc',
+        'zh': 'sc',
         'ja': 'ja',
         'ko': 'ko',
         'th': 'th',
