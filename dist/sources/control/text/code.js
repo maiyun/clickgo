@@ -25,6 +25,7 @@ export default class extends clickgo.control.AbstractControl {
         'wrap': true,
         'maxlength': 0,
         'scroll': true,
+        'autoBottom': false,
         'gesture': [],
         'type': 'text',
         'plain': false,
@@ -44,6 +45,14 @@ export default class extends clickgo.control.AbstractControl {
     };
     /** --- 当前是否正在显示密码的状态 --- */
     showPassword = false;
+    /** --- autoBottom 开启时当前是否处于自动贴底状态 --- */
+    _stickBottom = false;
+    /** --- 当前是否正在执行平滑滚底动画 --- */
+    _smoothToBottom = false;
+    /** --- 程序自动滚底写入的目标 scrollTop，用于区分用户主动滚动 --- */
+    _autoScrollTarget = null;
+    /** --- 上一次观测到的纵向滚动位置 --- */
+    _lastScrollTop = 0;
     // --- 其他 ---
     isFocus = false;
     value = '';
@@ -157,6 +166,68 @@ export default class extends clickgo.control.AbstractControl {
      */
     maxScrollTop() {
         return this.refs.text.scrollHeight - this.refs.text.clientHeight;
+    }
+    /**
+     * --- 判断多行文本框当前是否处于底部容差范围内 ---
+     * 允许 2px 误差，避免高 DPI 缩放或亚像素行高导致误判脱离底部。
+     * @returns 当前是否处于底部
+     */
+    _isAtBottom() {
+        const el = this.refs.text;
+        if (!el || this.props.type !== 'multi') {
+            return false;
+        }
+        const max = Math.max(0, el.scrollHeight - el.clientHeight);
+        return (max - el.scrollTop) <= 2;
+    }
+    /**
+     * --- 多行模式下瞬时滚动到底部并同步滚动状态 ---
+     * 用于自动贴底和瞬时 toBottom，避免高频追加时平滑动画造成卡顿。
+     * @returns 无返回值
+     */
+    _scrollToBottomInstant() {
+        const el = this.refs.text;
+        if (!el || this.props.type !== 'multi') {
+            return;
+        }
+        const max = Math.max(0, el.scrollHeight - el.clientHeight);
+        this._smoothToBottom = false;
+        if (Math.abs(el.scrollTop - max) > 0.5) {
+            this._autoScrollTarget = max;
+            el.scrollTop = max;
+            this._autoScrollTarget = el.scrollTop;
+        }
+        this._lastScrollTop = el.scrollTop;
+        const st = Math.round(el.scrollTop);
+        this.size.st = st;
+        if (this.propInt('scrollTop') !== st) {
+            this.emit('update:scrollTop', st);
+        }
+    }
+    /**
+     * --- 供外部调用，多行模式下滚动到底部 ---
+     * 开启 autoBottom 时会同时恢复自动贴底状态。
+     * @param smooth 是否平滑滚动，默认 false（瞬时滚底）
+     * @returns 无返回值
+     */
+    toBottom(smooth = false) {
+        const el = this.refs.text;
+        if (!el || this.props.type !== 'multi') {
+            return;
+        }
+        if (this.propBoolean('autoBottom')) {
+            this._stickBottom = true;
+        }
+        if (smooth && typeof el.scrollTo === 'function') {
+            this._smoothToBottom = true;
+            this._lastScrollTop = el.scrollTop;
+            el.scrollTo({
+                'top': Math.max(0, el.scrollHeight - el.clientHeight),
+                'behavior': 'smooth'
+            });
+            return;
+        }
+        this._scrollToBottomInstant();
     }
     /** --- wrap 的 down --- */
     down() {
@@ -293,7 +364,8 @@ export default class extends clickgo.control.AbstractControl {
             this.emit('update:scrollLeft', sl);
         }
         // --- scroll top ---
-        let st = Math.round(this.refs.text.scrollTop);
+        const rawTop = this.refs.text.scrollTop;
+        let st = Math.round(rawTop);
         const mst = this.maxScrollTop();
         if (st > mst) {
             st = mst;
@@ -301,6 +373,30 @@ export default class extends clickgo.control.AbstractControl {
         this.size.st = st;
         if (this.propInt('scrollTop') !== st) {
             this.emit('update:scrollTop', st);
+        }
+        if (this.props.type === 'multi') {
+            const isAutoScroll = this._autoScrollTarget !== null
+                && Math.abs(rawTop - this._autoScrollTarget) <= 1;
+            this._autoScrollTarget = null;
+            if (!isAutoScroll) {
+                if (this._smoothToBottom) {
+                    if (this._isAtBottom()) {
+                        this._smoothToBottom = false;
+                        if (this.propBoolean('autoBottom')) {
+                            this._stickBottom = true;
+                        }
+                    }
+                    else if (rawTop < this._lastScrollTop) {
+                        // --- 平滑滚底期间用户向上滚动，立即取消贴底 ---
+                        this._smoothToBottom = false;
+                        this._stickBottom = false;
+                    }
+                }
+                else if (this.propBoolean('autoBottom')) {
+                    this._stickBottom = this._isAtBottom();
+                }
+            }
+            this._lastScrollTop = rawTop;
         }
     }
     _gesture(e) {
@@ -558,6 +654,9 @@ export default class extends clickgo.control.AbstractControl {
                     }
                     else {
                         this.size.sh = parseFloat(v);
+                        if (this.propBoolean('autoBottom') && this._stickBottom) {
+                            this._scrollToBottomInstant();
+                        }
                     }
                     break;
                 }
@@ -569,6 +668,9 @@ export default class extends clickgo.control.AbstractControl {
             this.emit('clientwidth', this.refs.text.clientWidth);
             this.size.ch = this.refs.text.clientHeight;
             this.emit('clientheight', this.refs.text.clientHeight);
+            if (this.propBoolean('autoBottom') && this._stickBottom) {
+                this._scrollToBottomInstant();
+            }
         }, true);
     }
     /** --- 文本框的键盘事件 --- */
@@ -630,6 +732,9 @@ export default class extends clickgo.control.AbstractControl {
             // --- 有可能设置后控件实际值和设置的值不同，所以要重新判断一下 ---
             if (this.refs.text.value === this.value) {
                 this.check();
+                if (this.propBoolean('autoBottom') && this._stickBottom) {
+                    this._scrollToBottomInstant();
+                }
                 return;
             }
             const event = {
@@ -653,6 +758,9 @@ export default class extends clickgo.control.AbstractControl {
             // --- changed ---
             this.emit('changed');
             this.check();
+            if (this.propBoolean('autoBottom') && this._stickBottom) {
+                this._scrollToBottomInstant();
+            }
         }, {
             'immediate': true
         });
@@ -698,6 +806,22 @@ export default class extends clickgo.control.AbstractControl {
             }
             await this.nextTick();
             this.checkWatch();
+            if (this.props.type === 'multi' && this.propBoolean('autoBottom')) {
+                this._stickBottom = true;
+                this._scrollToBottomInstant();
+            }
+            else {
+                this._stickBottom = false;
+                this._smoothToBottom = false;
+            }
+        });
+        this.watch('autoBottom', () => {
+            if (!this.propBoolean('autoBottom') || this.props.type !== 'multi') {
+                this._stickBottom = false;
+                this._smoothToBottom = false;
+                return;
+            }
+            this._stickBottom = this._isAtBottom();
         });
         this.watch('max', async () => {
             await this.nextTick();
@@ -821,7 +945,12 @@ export default class extends clickgo.control.AbstractControl {
             if (prop === Math.round(this.refs.text.scrollTop)) {
                 return;
             }
+            this._smoothToBottom = false;
             this.refs.text.scrollTop = prop;
+            this._lastScrollTop = this.refs.text.scrollTop;
+            if (this.propBoolean('autoBottom') && this.props.type === 'multi') {
+                this._stickBottom = this._isAtBottom();
+            }
         });
         this.watch('selectionStart', () => {
             const prop = this.propInt('selectionStart');
@@ -857,11 +986,19 @@ export default class extends clickgo.control.AbstractControl {
             });
         }
         // --- 对 scroll 位置进行归位 ---
-        this.refs.text.scrollTop = this.propInt('scrollTop');
+        const initScrollTop = this.propInt('scrollTop');
+        this.refs.text.scrollTop = initScrollTop;
+        this._lastScrollTop = this.refs.text.scrollTop;
         clickgo.dom.setScrollInlineOffset(this.refs.text, this.propInt('scrollLeft'));
         if (this.props.type !== 'number') {
             this.refs.text.selectionStart = this.propInt('selectionStart');
             this.refs.text.selectionEnd = this.propInt('selectionEnd');
+        }
+        if (this.props.type === 'multi' && this.propBoolean('autoBottom')) {
+            this._stickBottom = (initScrollTop === 0) || this._isAtBottom();
+            if (this._stickBottom) {
+                this._scrollToBottomInstant();
+            }
         }
         this.checkWatch();
     }

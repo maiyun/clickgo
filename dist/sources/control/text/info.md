@@ -32,6 +32,12 @@
 
 是否允许滚动，默认 true。
 
+#### autoBottom
+
+`boolean` | `string`
+
+是否在内容追加或容器尺寸变化时自动保持在底部（仅 `type="multi"` 有效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
+
 #### gesture
 
 `string[]` | `string`
@@ -209,6 +215,12 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 `(): void`
 
 使输入框获得焦点。
+
+#### toBottom
+
+`(smooth?: boolean): void`
+
+滚动到底部（仅 `type="multi"` 有效）。`smooth` 为 `true` 时平滑滚动，默认 `false`（瞬时滚底）。开启 `autoBottom` 时会同时恢复自动贴底状态。
 
 ### 插槽
 

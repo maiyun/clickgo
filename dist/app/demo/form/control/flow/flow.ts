@@ -90,6 +90,12 @@ export default class extends clickgo.form.AbstractForm {
 
     public efList: number[] = Array.from({ 'length': 15 }, (_, i) => i + 1);
 
+    public efAutoBottom = false;
+
+    public efAutoList: number[] = Array.from({ 'length': 20 }, (_, i) => i + 1);
+
+    public efAutoTimer = 0;
+
     // --- 操作 ---
 
     public gesture = false;
@@ -120,6 +126,38 @@ export default class extends clickgo.form.AbstractForm {
 
     public changeEfState(newState: 'idle' | 'loading' | 'complete'): void {
         this.efState = newState;
+    }
+
+    /**
+     * --- 向 eflow 演示列表追加一行，配合 autoBottom 演示贴底跟随 ---
+     * @returns 无返回值
+     */
+    public appendEfAutoItem(): void {
+        const next = (this.efAutoList[this.efAutoList.length - 1] ?? 0) + 1;
+        this.efAutoList.push(next);
+    }
+
+    /**
+     * --- 启停定时追加列表项，用于演示滚走脱离与回底恢复 ---
+     * @returns 无返回值
+     */
+    public toggleEfAutoAppend(): void {
+        if (this.efAutoTimer) {
+            clearInterval(this.efAutoTimer);
+            this.efAutoTimer = 0;
+            return;
+        }
+        this.appendEfAutoItem();
+        this.efAutoTimer = window.setInterval(() => {
+            this.appendEfAutoItem();
+        }, 500);
+    }
+
+    public onUnmounted(): void {
+        if (this.efAutoTimer) {
+            clearInterval(this.efAutoTimer);
+            this.efAutoTimer = 0;
+        }
     }
 
     public async onGesture(dir: string): Promise<void> {

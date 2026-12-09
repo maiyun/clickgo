@@ -110,14 +110,16 @@
             <eflow :state="efState" @load="onEfLoad" class="border" style="flex: 1; min-height: 0;">
                 <label v-for="i of efList" :key="i">Line {{i}} - this is a line for state demo.</label>
             </eflow>
-            <!-- 默认（双向滚动） -->
-            <label style="font-weight: bold; margin-top: 10px;">Default (both axes):</label>
+            <!-- 默认（双向滚动 + 贴底演示） -->
+            <label style="font-weight: bold; margin-top: 10px;">Default (both axes, autoBottom demo):</label>
             <layout gutter="10" align-v="center">
-                <label style="flex: 1;"></label>
+                <button @click="efAutoBottom = !efAutoBottom" style="flex: 1;">{{efAutoBottom ? '' : '!'}}autoBottom</button>
+                <button @click="appendEfAutoItem" style="flex: 1;">Append</button>
+                <button @click="toggleEfAutoAppend" style="flex: 1;">{{efAutoTimer ? 'Stop append' : 'Auto append'}}</button>
                 <button @click="refs['eflow'].toBottom()">toBottom()</button>
             </layout>
-            <eflow ref="eflow" class="border" style="flex: 1; min-height: 0;">
-                <label v-for="i of 20">Line {{i}} - this is a very long long long long long content line.</label>
+            <eflow ref="eflow" :auto-bottom="efAutoBottom" class="border" style="flex: 1; min-height: 0;">
+                <label v-for="i of efAutoList" :key="i">Line {{i}} - this is a very long long long long long content line.</label>
             </eflow>
             <!-- direction="v"（仅垂直，宽度约束） -->
             <label>direction="v" (vertical only, width constrained):</label>

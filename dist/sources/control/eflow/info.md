@@ -20,6 +20,12 @@
 
 加载状态。`idle` 表示空闲可加载，`loading` 表示加载中会展示旋转动画，此时不触发 `load` 事件；`complete` 表示已加载完毕，显示完成图形（圆点加线条），也不再触发 `load` 事件。默认 `idle`。
 
+#### autoBottom
+
+`boolean` | `string`
+
+是否在内容增长或容器尺寸变化时自动保持在底部（`direction="h"` 时不生效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
+
 ### 事件
 
 #### load
@@ -32,9 +38,9 @@
 
 #### toBottom
 
-`(): void`
+`(smooth?: boolean): void`
 
-滚动到底部。
+滚动到底部（`direction="h"` 时不生效）。`smooth` 为 `true` 时平滑滚动，默认 `true`。开启 `autoBottom` 时会同时恢复自动贴底状态。
 
 #### checkLoad
 

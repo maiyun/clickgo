@@ -43,6 +43,12 @@ export default class extends clickgo.form.AbstractForm {
 
     public scroll = true;
 
+    public autoBottom = false;
+
+    public autoAppendTimer = 0;
+
+    private _appendCount = 0;
+
     public wrap = true;
 
     public menu = false;
@@ -135,6 +141,39 @@ long`;
             'value': 2017,
         });
         await f.show();
+    }
+
+    /**
+     * --- 追加一行示例文本，配合 autoBottom 演示贴底跟随 ---
+     * @returns 无返回值
+     */
+    public appendLogLine(): void {
+        this._appendCount += 1;
+        const line = `Log line #${this._appendCount}`;
+        this.value = this.value ? `${this.value}\n${line}` : line;
+    }
+
+    /**
+     * --- 启停定时追加文本，用于演示滚走脱离与回底恢复 ---
+     * @returns 无返回值
+     */
+    public toggleAutoAppend(): void {
+        if (this.autoAppendTimer) {
+            clearInterval(this.autoAppendTimer);
+            this.autoAppendTimer = 0;
+            return;
+        }
+        this.appendLogLine();
+        this.autoAppendTimer = window.setInterval(() => {
+            this.appendLogLine();
+        }, 500);
+    }
+
+    public onUnmounted(): void {
+        if (this.autoAppendTimer) {
+            clearInterval(this.autoAppendTimer);
+            this.autoAppendTimer = 0;
+        }
     }
 
 }

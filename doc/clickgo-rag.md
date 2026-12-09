@@ -2766,6 +2766,12 @@ ECharts 配置选项。
 
 加载状态。`idle` 表示空闲可加载，`loading` 表示加载中会展示旋转动画，此时不触发 `load` 事件；`complete` 表示已加载完毕，显示完成图形（圆点加线条），也不再触发 `load` 事件。默认 `idle`。
 
+#### autoBottom
+
+`boolean` | `string`
+
+是否在内容增长或容器尺寸变化时自动保持在底部（`direction="h"` 时不生效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
+
 ### 事件
 
 #### load
@@ -2778,9 +2784,9 @@ ECharts 配置选项。
 
 #### toBottom
 
-`(): void`
+`(smooth?: boolean): void`
 
-滚动到底部。
+滚动到底部（`direction="h"` 时不生效）。`smooth` 为 `true` 时平滑滚动，默认 `true`。开启 `autoBottom` 时会同时恢复自动贴底状态。
 
 #### checkLoad
 
@@ -8899,6 +8905,12 @@ icon 插槽替换默认图标，文字由 label 与 showLabel 控制。位置和
 
 是否允许滚动，默认 true。
 
+#### autoBottom
+
+`boolean` | `string`
+
+是否在内容追加或容器尺寸变化时自动保持在底部（仅 `type="multi"` 有效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
+
 #### gesture
 
 `string[]` | `string`
@@ -9076,6 +9088,12 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 `(): void`
 
 使输入框获得焦点。
+
+#### toBottom
+
+`(smooth?: boolean): void`
+
+滚动到底部（仅 `type="multi"` 有效）。`smooth` 为 `true` 时平滑滚动，默认 `false`（瞬时滚底）。开启 `autoBottom` 时会同时恢复自动贴底状态。
 
 ### 插槽
 
