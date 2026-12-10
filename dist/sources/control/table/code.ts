@@ -166,6 +166,9 @@ export default class extends clickgo.control.AbstractControl {
     // --- 内部 ---
 
     public updateScrollLeft(sl: number): void {
+        if (!this.refs.header) {
+            return;
+        }
         clickgo.dom.setScrollInlineOffset(this.refs.header, sl);
         // --- 固定列仍使用公开的物理 left/right 语义判断阴影 ---
         this.scrollLeft = clickgo.dom.getScrollLeft(this.refs.header);
@@ -323,6 +326,9 @@ export default class extends clickgo.control.AbstractControl {
             // --- 固定列阴影判断使用物理 left，方向切换后重新读取 header 位置 ---
             await this.nextTick();
             ++this.fixedIndexVersion;
+            if (!this.refs.header) {
+                return;
+            }
             this.scrollLeft = clickgo.dom.getScrollLeft(this.refs.header);
         });
         this.watch('sort', () => {
