@@ -42,7 +42,7 @@ lNative.initSysId(sysId);
 export const modules = {
     'clickgo': clickgo,
 };
-const version = '7.15.1';
+const version = '7.16.0';
 /** --- 获取当前版本 --- */
 export function getVersion() {
     return version;
