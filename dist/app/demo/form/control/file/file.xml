@@ -1,25 +1,67 @@
-<form width="300" height="300" title="File" padding="10">
+<form width="420" height="460" title="File" padding="10">
     <layout direction="v" gutter="10" style="flex: 1;">
-        <label>A control that reads a local files:</label>
+        <label>A control that reads local files with built-in validation:</label>
         <layout gutter="10" align-v="center">
-            <label style="width: 50px;">accept:</label>
+            <label style="width: 90px;">accept:</label>
             <radio v-model="accept" value="txt" style="flex: 1;">txt</radio>
             <radio v-model="accept" value="jpg" style="flex: 1;">jpg</radio>
+            <radio v-model="accept" value="" style="flex: 1;">any</radio>
         </layout>
         <layout gutter="10" align-v="center">
-            <label style="width: 50px;">multi:</label>
+            <label style="width: 90px;">multi:</label>
             <radio v-model="multi" value="true" style="flex: 1;">true</radio>
             <radio v-model="multi" value="false" style="flex: 1;">false</radio>
         </layout>
         <layout gutter="10" align-v="center">
-            <label style="width: 50px;">dir:</label>
+            <label style="width: 90px;">dir:</label>
             <radio v-model="dir" value="true" style="flex: 1;">true</radio>
             <radio v-model="dir" value="false" style="flex: 1;">false</radio>
         </layout>
+        <layout gutter="10" align-v="center">
+            <label style="width: 90px;">maxFileSize:</label>
+            <radio v-model="maxFileSize" value="0" style="flex: 1;">none</radio>
+            <radio v-model="maxFileSize" value="102400" style="flex: 1;">100 KB</radio>
+            <radio v-model="maxFileSize" value="2097152" style="flex: 1;">2 MB</radio>
+        </layout>
+        <layout gutter="10" align-v="center">
+            <label style="width: 90px;">maxTotalSize:</label>
+            <radio v-model="maxTotalSize" value="0" style="flex: 1;">none</radio>
+            <radio v-model="maxTotalSize" value="524288" style="flex: 1;">512 KB</radio>
+            <radio v-model="maxTotalSize" value="5242880" style="flex: 1;">5 MB</radio>
+        </layout>
+        <layout gutter="10" align-v="center">
+            <label style="width: 90px;">maxCount:</label>
+            <radio v-model="maxCount" value="0" style="flex: 1;">none</radio>
+            <radio v-model="maxCount" value="2" style="flex: 1;">2</radio>
+            <radio v-model="maxCount" value="5" style="flex: 1;">5</radio>
+        </layout>
+        <layout gutter="10" align-v="center">
+            <label style="width: 90px;">allowEmpty:</label>
+            <radio v-model="allowEmpty" value="false" style="flex: 1;">false</radio>
+            <radio v-model="allowEmpty" value="true" style="flex: 1;">true</radio>
+        </layout>
+        <layout gutter="10" align-v="center">
+            <label style="width: 90px;">alert:</label>
+            <radio v-model="alert" value="true" style="flex: 1;">true</radio>
+            <radio v-model="alert" value="false" style="flex: 1;">false</radio>
+        </layout>
         <button @click="select">
             Select
-            <file ref="file" @change="change" :accept="[accept]" :multi="multi" :dir="dir"></file>
+            <file
+                ref="file"
+                @change="change"
+                @reject="onReject"
+                :accept="acceptList"
+                :multi="multi"
+                :dir="dir"
+                :max-file-size="maxFileSize"
+                :max-total-size="maxTotalSize"
+                :max-count="maxCount"
+                :allow-empty="allowEmpty"
+                :alert="alert"
+            ></file>
         </button>
+        <label v-if="lastReject" mode="tip">Rejected: {{ lastReject }}</label>
         <list :data="list" style="flex: 1; height: 0;"></list>
     </layout>
 </form>

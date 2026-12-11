@@ -1,5 +1,15 @@
 import * as clickgo from 'clickgo';
 
+/** --- 默认完整工具栏分组；'image' 由 ClickGo 自定义插图按钮承接 --- */
+const DEFAULT_TOOLBAR: string[][] = [
+    ['heading', 'bold', 'italic', 'strike'],
+    ['hr', 'quote'],
+    ['ul', 'ol', 'task', 'indent', 'outdent'],
+    ['table', 'image', 'link'],
+    ['code', 'codeblock'],
+    ['scrollSync']
+];
+
 export default class extends clickgo.control.AbstractControl {
 
     public emits = {
@@ -17,12 +27,14 @@ export default class extends clickgo.control.AbstractControl {
         'modelValue': string;
         'visual': boolean | string;
         'theme': 'dark' | 'light';
+        'toolbar'?: string[][];
     } = {
             'disabled': false,
 
             'modelValue': '',
             'visual': false,
-            'theme': 'light'
+            'theme': 'light',
+            'toolbar': undefined
         };
 
     public notInit = false;
@@ -231,6 +243,30 @@ export default class extends clickgo.control.AbstractControl {
         if (!this.element.isConnected) {
             return;
         }
+        // --- 解析自定义工具栏分组，分离 'image' 位置由 ClickGo 自定义按钮插入 ---
+        const rawGroups = Array.isArray(this.props.toolbar) ? this.props.toolbar : DEFAULT_TOOLBAR;
+        const toolbarItems: string[][] = [];
+        const imageSlots: Array<{ 'groupIndex': number; 'itemIndex': number; }> = [];
+        for (const group of rawGroups) {
+            if (!Array.isArray(group) || group.length === 0) {
+                continue;
+            }
+            const filtered: string[] = [];
+            const groupIndex = toolbarItems.length;
+            let hasImage = false;
+            for (const item of group) {
+                if (item === 'image') {
+                    imageSlots.push({ 'groupIndex': groupIndex, 'itemIndex': filtered.length });
+                    hasImage = true;
+                }
+                else if (typeof item === 'string' && item) {
+                    filtered.push(item);
+                }
+            }
+            if (filtered.length > 0 || hasImage) {
+                toolbarItems.push(filtered);
+            }
+        }
         this.access.tuieditor = new tuieditor.Editor({
             'el': this.refs.content,
             'height': 'initial',
@@ -276,45 +312,40 @@ export default class extends clickgo.control.AbstractControl {
                     this.emit('html', this.access.tuieditor.getHTML());
                 }
             },
-            'toolbarItems': [
-                ['heading', 'bold', 'italic', 'strike'],
-                ['hr', 'quote'],
-                ['ul', 'ol', 'task', 'indent', 'outdent'],
-                ['table', 'link'],
-                ['code', 'codeblock'],
-                ['scrollSync'],
-            ]
+            'toolbarItems': toolbarItems
         });
         this._refreshDirection();
-        const cgimage = clickgo.dom.createElement('button');
-        cgimage.className = 'image toastui-editor-toolbar-icons';
-        cgimage.style.margin = '0';
-        cgimage.addEventListener('click', () => {
-            this.emit('imgselect', (url: string, opt?: {
-                'alt'?: string;
-                'width'?: number;
-                'height'?: number;
-                'align'?: string;
-            }) => {
-                if (opt && (opt.width ?? opt.height)) {
-                    if (this.access.tuieditor.isMarkdownMode()) {
-                        this.access.tuieditor.replaceSelection(`<div${opt.align ? ' align="center"' : ''}><img src="${url}"${opt.alt ? ` alt="${opt.alt}"` : ''}${opt.width ? ` width="${opt.width}"` : ''}${opt.height ? ` height="${opt.height}"` : ''}></div>`);
-                        return;
-                    }
-                }
-                this.access.tuieditor.exec('addImage', {
-                    'imageUrl': url,
-                    'altText': opt?.alt ?? ''
+        if (imageSlots.length > 0) {
+            for (const slot of imageSlots) {
+                const cgimage = clickgo.dom.createElement('button');
+                cgimage.className = 'image toastui-editor-toolbar-icons';
+                cgimage.style.margin = '0';
+                cgimage.addEventListener('click', () => {
+                    this.emit('imgselect', (url: string, opt?: {
+                        'alt'?: string;
+                        'width'?: number;
+                        'height'?: number;
+                        'align'?: string;
+                    }) => {
+                        if (opt && (opt.width ?? opt.height)) {
+                            if (this.access.tuieditor.isMarkdownMode()) {
+                                this.access.tuieditor.replaceSelection(`<div${opt.align ? ' align="center"' : ''}><img src="${url}"${opt.alt ? ` alt="${opt.alt}"` : ''}${opt.width ? ` width="${opt.width}"` : ''}${opt.height ? ` height="${opt.height}"` : ''}></div>`);
+                                return;
+                            }
+                        }
+                        this.access.tuieditor.exec('addImage', {
+                            'imageUrl': url,
+                            'altText': opt?.alt ?? ''
+                        });
+                    });
                 });
-            });
-        });
-        this.access.tuieditor.insertToolbarItem({
-            'groupIndex': 3,
-            'itemIndex': 1
-        }, {
-            'el': cgimage,
-            'tooltip': this.access.tuieditor.i18n.get('Insert image')
-        });
+                this.access.tuieditor.insertToolbarItem(slot, {
+                    'name': 'image',
+                    'el': cgimage,
+                    'tooltip': this.access.tuieditor.i18n.get('Insert image')
+                });
+            }
+        }
         // --- 绑定 paste ---
         this.element.addEventListener('paste', (e: ClipboardEvent) => {
             if (!e.clipboardData) {

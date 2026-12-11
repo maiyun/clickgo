@@ -3474,7 +3474,7 @@ public init(canvas: fabric.Canvas): void {
 
 `string[]` | `string`
 
-接受的文件类型。
+接受的文件扩展名或 MIME 类型。设置扩展名（如 `['jpg', 'png']`）时，除用于系统选择框筛选外，还会自动校验所选文件扩展名（不区分大小写）。
 
 #### multi
 
@@ -3488,25 +3488,62 @@ public init(canvas: fabric.Canvas): void {
 
 是否选择目录，默认 false。
 
+#### maxFileSize
+
+`number` | `string`
+
+单个文件最大字节数，默认 `0`（不限制）。
+
+#### maxTotalSize
+
+`number` | `string`
+
+本次选中全部文件的总大小上限（字节），默认 `0`（不限制）。
+
+#### maxCount
+
+`number` | `string`
+
+单次最多可选文件数量，默认 `0`（不限制）。
+
+#### allowEmpty
+
+`boolean` | `string`
+
+是否允许选择 0 字节空文件，默认 `false`。
+
+#### alert
+
+`boolean` | `string`
+
+校验不通过时是否自动弹出框架内置多语种 `warning` 提示，默认 `true`。
+
 ### 事件
 
 #### change
 
 `(files: File[]) => void`
 
-文件选择改变时触发。
+文件选择且全部校验通过后触发。
 
-### 样式
+#### reject
 
-使用 flex 布局，显示文件选择按钮和已选文件列表。按钮具有圆角边框。
+`(event: IFileRejectEvent) => void`
 
-已选文件显示文件名和删除按钮。支持拖拽上传文件。
+文件校验不通过时触发，携带 `code`（`'ext' | 'empty' | 'file_size' | 'total_size' | 'count'`）、`files`、`limit` 与 `message`。
 
 ### 示例
 
 ```xml
-<file v-model="files" accept="image/*" :multi="true"></file>
+<file
+    ref="file"
+    :accept="['png', 'jpg', 'jpeg', 'webp', 'svg']"
+    :max-file-size="2097152"
+    :max-count="1"
+    @change="onFileChange"
+></file>
 ```
+
 
 ## flow
 ---
@@ -9539,6 +9576,12 @@ TUI 编辑器组件（Markdown 编辑器）。
 `'dark'` | `'light'`
 
 主题，默认 `light`。
+
+#### toolbar
+
+`string[][]`
+
+可选，自定义工具栏分组及按钮顺序（仅初始化时生效）。未传时使用默认完整工具栏：`[['heading', 'bold', 'italic', 'strike'], ['hr', 'quote'], ['ul', 'ol', 'task', 'indent', 'outdent'], ['table', 'image', 'link'], ['code', 'codeblock'], ['scrollSync']]`。其中 `'image'` 由 ClickGo 自定义插图按钮承接，不含 `'image'` 时不渲染插图按钮。
 
 ### 事件
 

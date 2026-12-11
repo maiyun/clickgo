@@ -30,6 +30,12 @@ TUI 编辑器组件（Markdown 编辑器）。
 
 主题，默认 `light`。
 
+#### toolbar
+
+`string[][]`
+
+可选，自定义工具栏分组及按钮顺序（仅初始化时生效）。未传时使用默认完整工具栏：`[['heading', 'bold', 'italic', 'strike'], ['hr', 'quote'], ['ul', 'ol', 'task', 'indent', 'outdent'], ['table', 'image', 'link'], ['code', 'codeblock'], ['scrollSync']]`。其中 `'image'` 由 ClickGo 自定义插图按钮承接，不含 `'image'` 时不渲染插图按钮。
+
 ### 事件
 
 #### imgselect
