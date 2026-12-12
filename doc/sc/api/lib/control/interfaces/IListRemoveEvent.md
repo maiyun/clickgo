@@ -6,7 +6,7 @@
 
 # Interface: IListRemoveEvent
 
-Defined in: [lib/control.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1428)
+Defined in: [lib/control.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1449)
 
 Custom Event
 
@@ -20,7 +20,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1429)
+Defined in: [lib/control.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1450)
 
 #### index
 

@@ -20,6 +20,7 @@ export default class DesktopFrm extends clickgo.form.AbstractForm {
     plain = false;
     keepActive = false;
     custom = false;
+    customBadge = false;
     wallpaper = false;
     wallpaperImage = '';
     backgroundSize = ['cover'];
@@ -32,6 +33,7 @@ export default class DesktopFrm extends clickgo.form.AbstractForm {
     }
     size = [48];
     direction = ['column'];
+    badgePosition = ['bottom-start'];
     cellWidth = '96';
     cellHeight = '96';
     gap = '8';

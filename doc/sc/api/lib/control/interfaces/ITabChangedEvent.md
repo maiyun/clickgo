@@ -6,7 +6,7 @@
 
 # Interface: ITabChangedEvent
 
-Defined in: [lib/control.ts:1643](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1643)
+Defined in: [lib/control.ts:1664](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1664)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1643](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1644](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1644)
+Defined in: [lib/control.ts:1665](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1665)
 
 #### value
 

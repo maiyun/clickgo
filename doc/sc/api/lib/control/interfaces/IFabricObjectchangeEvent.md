@@ -6,7 +6,7 @@
 
 # Interface: IFabricObjectchangeEvent
 
-Defined in: [lib/control.ts:1723](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1723)
+Defined in: [lib/control.ts:1744](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1744)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1723](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1724](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1724)
+Defined in: [lib/control.ts:1745](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1745)
 
 #### angle
 

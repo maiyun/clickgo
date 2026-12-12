@@ -38,13 +38,15 @@ export default class extends clickgo.control.AbstractControl {
         'cellHeight': number | string;
         'gap': number | string;
         'padding': number | string;
+        'badgePosition': clickgo.control.TIconBadgePosition;
     } = {
             'data': [], 'modelValue': [], 'positions': {},
             'disabled': false, 'plain': false, 'keepActive': false, 'multi': true, 'ctrl': true, 'selection': true,
             'background': '', 'backgroundSize': '', 'backgroundRepeat': '', 'backgroundPosition': '',
             'textShadow': false,
             'draggable': true, 'autoArrange': false, 'snap': true, 'direction': 'column',
-            'size': 48, 'cellWidth': 96, 'cellHeight': 96, 'gap': 8, 'padding': 8
+            'size': 48, 'cellWidth': 96, 'cellHeight': 96, 'gap': 8, 'padding': 8,
+            'badgePosition': 'bottom-start'
         };
 
     /** --- 独立背景参数覆盖简写；未设置的参数不重置已有 CSS 背景规则 --- */
@@ -138,6 +140,22 @@ export default class extends clickgo.control.AbstractControl {
         const value = this.propNumber('size');
         return Math.max(1, Math.min(Number.isFinite(value) ? Math.max(1, value) : 48,
             this.metrics.cellWidth - 10, this.metrics.cellHeight - 40));
+    }
+
+    /**
+     * --- 计算单项角标的有效定位，优先取单项覆盖值，非法或缺失时回退到控件默认与 bottom-start ---
+     * @param item 当前图标数据项
+     * @returns 合法的逻辑角标定位值
+     */
+    public getBadgePosition(item?: clickgo.control.IDesktopItem): clickgo.control.TIconBadgePosition {
+        const valid: clickgo.control.TIconBadgePosition[] = ['bottom-start', 'bottom-end', 'top-start', 'top-end'];
+        if (item?.badgePosition && valid.includes(item.badgePosition)) {
+            return item.badgePosition;
+        }
+        if (valid.includes(this.props.badgePosition)) {
+            return this.props.badgePosition;
+        }
+        return 'bottom-start';
     }
 
     /** --- 当前未放入区域的图标 --- */

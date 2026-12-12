@@ -1249,6 +1249,23 @@ export interface IUploaderRemoveEvent extends ICustomEvent {
 
 // --- Iconview Control ---
 
+/** --- 图标角标定位（逻辑方向，RTL 下自动镜像） --- */
+export type TIconBadgePosition = 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+
+export interface IIconviewItem {
+    'id'?: string;
+    /** --- 0: 文件夹, 1: 文件 --- */
+    'type'?: -1 | 0 | 1;
+    'name'?: string;
+    'time'?: number;
+    'icon'?: string;
+    'path'?: string;
+    /** --- 图标角标：内置 'link'（快捷方式箭头）或图片路径/URL --- */
+    'badge'?: string;
+    /** --- 单项角标位置，缺省沿用控件 badgePosition --- */
+    'badgePosition'?: TIconBadgePosition;
+}
+
 export interface IIconviewItemclickedEvent {
     'detail': {
         'event': MouseEvent | TouchEvent;
@@ -1303,6 +1320,10 @@ export interface IDesktopItem {
     'id': string;
     'name': string;
     'icon'?: string;
+    /** --- 图标角标：内置 'link'（快捷方式箭头）或图片 URL/Data URL --- */
+    'badge'?: string;
+    /** --- 单项角标位置，缺省沿用控件 badgePosition --- */
+    'badgePosition'?: TIconBadgePosition;
     /** --- 通用文件拖拽路径，由应用解释和执行操作 --- */
     'path'?: string;
     /** --- 0: 文件夹，1: 文件 --- */

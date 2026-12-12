@@ -6,7 +6,7 @@
 
 # Interface: IStepClickedEvent
 
-Defined in: [lib/control.ts:1693](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1693)
+Defined in: [lib/control.ts:1714](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1714)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1693](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1694](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1694)
+Defined in: [lib/control.ts:1715](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1715)
 
 #### index
 

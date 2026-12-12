@@ -2,12 +2,13 @@ import * as clickgo from 'clickgo';
 
 export default class extends clickgo.form.AbstractForm {
 
-    public list = [
+    public list: clickgo.control.IIconviewItem[] = [
         {
             'id': '1',
             'type': 0,
             'name': 'Folder',
-            'time': 1676636097
+            'time': 1676636097,
+            'badge': 'link'
         },
         {
             'id': '2',
@@ -26,7 +27,8 @@ export default class extends clickgo.form.AbstractForm {
             'type': 1,
             'name': 'db.sql',
             'time': 1676600097,
-            'icon': '/package/res/sql.svg'
+            'icon': '/package/res/sql.svg',
+            'badge': 'link'
         },
         {
             'id': '5',
@@ -40,7 +42,9 @@ export default class extends clickgo.form.AbstractForm {
             'type': 1,
             'name': 'pack.zip',
             'time': 1676600099,
-            'icon': '/package/res/zip.svg'
+            'icon': '/package/res/zip.svg',
+            'badge': '/package/res/icon.svg',
+            'badgePosition': 'top-end'
         },
         {
             'id': '7',
@@ -50,7 +54,7 @@ export default class extends clickgo.form.AbstractForm {
             'icon': '/package/res/zip.svg'
         },
         {
-            'id': 7,
+            'id': '8',
             'icon': 'https://cdn.jsdelivr.net/npm/clickgo@3.7.0/dist/app/demo/res/img.jpg'
         }
     ];
@@ -60,6 +64,10 @@ export default class extends clickgo.form.AbstractForm {
     // --- 操作 ---
 
     public custom = false;
+
+    public customBadge = false;
+
+    public badgePosition: clickgo.control.TIconBadgePosition[] = ['bottom-start'];
 
     public disabled = false;
 

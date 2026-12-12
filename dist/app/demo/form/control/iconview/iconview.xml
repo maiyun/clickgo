@@ -1,9 +1,12 @@
 <form title="Iconview" width="500" height="500" padding="10" :background="picture ? pictureBackground : ''" background-size="cover">
     <layout gutter="10" direction="v" style="flex: 1; width: 0;">
         <label>select: {{select}}</label>
-        <iconview :data="list" v-model="select" :disabled="disabled" :must="must" :multi="multi" :ctrl="ctrl" :selection="selection" :gesture="gesture ? ['top', 'bottom'] : []" @gesture="onGesture" :scroll="scroll" :size="size[0] ? size[0] : undefined" :name="name" :plain="plain" style="flex: 1;" @drop="drop" @select="onSelect" @open="onOpen">
+        <iconview :data="list" v-model="select" :disabled="disabled" :must="must" :multi="multi" :ctrl="ctrl" :selection="selection" :gesture="gesture ? ['top', 'bottom'] : []" @gesture="onGesture" :scroll="scroll" :size="size[0] ? size[0] : undefined" :name="name" :plain="plain" :badge-position="badgePosition[0]" style="flex: 1;" @drop="drop" @select="onSelect" @open="onOpen">
             <template v-if="custom" v-slot="d">
                 <label>{{d.item}}</label>
+            </template>
+            <template v-if="customBadge" v-slot:badge="d">
+                <span v-if="d.item.badge" style="padding: 1px 4px; font-size: 10px; line-height: 1.2; border-radius: 999px; background: var(--cg); color: #fff;">{{d.item.badge === 'link' ? 'LINK' : 'IMG'}}</span>
             </template>
             <template v-slot:pop>
                 <menulist>
@@ -29,6 +32,10 @@
         </layout>
         <layout class="ctr" gutter="10">
             <select v-model="size" :data="[32, 64, 100, 128, 256]" style="flex: 1;"></select>
+            <select v-model="badgePosition" :data="['bottom-start', 'bottom-end', 'top-start', 'top-end']" style="flex: 1;"></select>
+            <button @click="customBadge = !customBadge" style="flex: 1;">{{customBadge ? '' : '!'}}Badge slot</button>
+        </layout>
+        <layout class="ctr" gutter="10">
             <button @click="select=[1]" style="flex: 1;">Select 2th</button>
             <button v-if="multi" @click="select=[1,2]" style="flex: 1;">Select two</button>
         </layout>

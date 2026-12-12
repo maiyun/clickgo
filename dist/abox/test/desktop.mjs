@@ -744,5 +744,24 @@ for (const reason of ['resize', 'positions', 'options', 'data', 'drag', 'arrange
 assert.equal(savedLayouts.length, 2);
 assert.ok(savedLayouts.every(args => args[2] === preferredPositions), 'persist preferred anchors rather than temporary display positions');
 
+// Badge position defaults to bottom-start, honors control/item overrides, and rejects invalid values.
+const badgeControl = await makeControl({
+    'data': [
+        { 'id': 'link', 'name': 'Shortcut', 'badge': 'link' },
+        { 'id': 'custom', 'name': 'Cloud', 'badge': 'https://example.com/sync.png', 'badgePosition': 'top-end' },
+        { 'id': 'invalid', 'name': 'Bad', 'badge': 'link', 'badgePosition': 'center' }
+    ]
+});
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.link), 'bottom-start');
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.custom), 'top-end');
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.invalid), 'bottom-start');
+badgeControl.props.badgePosition = 'bottom-end';
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.link), 'bottom-end');
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.custom), 'top-end');
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.invalid), 'bottom-end');
+badgeControl.props.badgePosition = 'invalid';
+assert.equal(badgeControl.getBadgePosition(badgeControl.itemMap.link), 'bottom-start');
+badgeControl.onBeforeUnmount();
+
 dom.window.close();
-console.log('Desktop layout, overflow, stable IDs, model echo, real pointer sessions, cancellation, slots and RTL keyboard checks passed.');
+console.log('Desktop layout, overflow, stable IDs, model echo, real pointer sessions, cancellation, slots, badges and RTL keyboard checks passed.');

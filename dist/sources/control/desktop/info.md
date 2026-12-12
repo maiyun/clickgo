@@ -4,7 +4,7 @@
 
 #### data
 
-`IDesktopItem[]`，默认 `[]`。每项必须有唯一、非空的字符串 `id` 和 `name`，可设 `icon`、`path`（通用文件拖拽载荷）、`type`（0 文件夹，1 文件）和 `locked`。缺少 ID 的项不显示，重复 ID 只使用第一项。ID 与名称、数组顺序无关；名称或顺序变化不会改变图标身份。`locked` 仅阻止用户拖动，区域调整时仍可重排。自定义业务字段可附加在原数据上，默认插槽取得该项。
+`IDesktopItem[]`，默认 `[]`。每项必须有唯一、非空的字符串 `id` 和 `name`，可设 `icon`、`badge`（角标：内置 `'link'` 快捷方式小箭头或图片 URL / Data URL）、`badgePosition`（单项角标位置，覆盖控件默认 `badgePosition`）、`path`（通用文件拖拽载荷）、`type`（0 文件夹，1 文件）和 `locked`。缺少 ID 的项不显示，重复 ID 只使用第一项。ID 与名称、数组顺序无关；名称或顺序变化不会改变图标身份。`locked` 仅阻止用户拖动，区域调整时仍可重排。自定义业务字段可附加在原数据上，默认插槽和 `badge` 插槽均可取得该项。
 
 #### modelValue
 
@@ -98,6 +98,10 @@
 
 `number | string`，默认 `8`。区域边缘留白，最小 `0`。默认网格原点为 `(8, 8)`，相邻格子间距为 `cellWidth + gap` 和 `cellHeight + gap`。
 
+#### badgePosition
+
+`'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'`，默认 `'bottom-start'`，模板属性为 `badge-position`。图标角标的默认定位（逻辑方向，RTL 下自动镜像，默认位于左下角，符合常见系统的快捷方式角标习惯）；单项可通过 `item.badgePosition` 单独覆盖。内置 `'link'` 预设直接使用主题全局 `--g-color`、`--g-pure`、`--g-border-color`、`--g-radius` 与 `--g-shadow` 变量，并随 RTL 自动镜像。
+
 ### 事件
 
 #### select
@@ -127,6 +131,8 @@ Desktop 和 Iconview 共用 `clickgo.modules.pointer.drag()`，它返回取消�
 ### 插槽
 
 **默认插槽**取得 `{ item, selected, position }`，可自定义图标和名称。内容仍在控件给定的格子内；交互子控件自行处理输入。
+
+**badge** 为图标角标插槽，取得 `{ item, selected, position }`，定位在 `.icon` 的对应角落且不阻挡点击和拖拽。提供此插槽时优先渲染插槽内容，可插入自定义 DOM、`<cg-svg>` 或 `<cg-icon>`，无需重写整个图标和名称；未提供时按 `item.badge` 渲染内置 `'link'` 预设或自定义图片。
 
 **pop** 为空白区菜单，取得 `{ position, selected, overflow }`。`position` 是右键或长按位置，`overflow` 为未放下的图标数据。
 

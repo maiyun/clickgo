@@ -10,9 +10,9 @@ export function createItems(): clickgo.control.IDesktopItem[] {
         { 'id': 'pictures', 'name': 'Pictures', 'type': 0 },
         { 'id': 'notes', 'name': 'notes.txt', 'icon': '/package/res/txt.svg' },
         { 'id': 'database', 'name': 'database.sql', 'icon': '/package/res/sql.svg' },
-        { 'id': 'archive', 'name': 'archive.zip', 'icon': '/package/res/zip.svg' },
+        { 'id': 'archive', 'name': 'archive.zip', 'icon': '/package/res/zip.svg', 'badge': '/package/res/icon.svg', 'badgePosition': 'top-end' },
         { 'id': 'guide', 'name': 'A long desktop icon name to demonstrate text wrapping.txt', 'icon': '/package/res/txt.svg' },
-        { 'id': 'clickgo', 'name': 'ClickGo', 'icon': '/package/res/icon.svg', 'locked': true }
+        { 'id': 'clickgo', 'name': 'ClickGo', 'icon': '/package/res/icon.svg', 'badge': 'link', 'locked': true }
     ];
     return items.map(item => ({ ...item, 'path': `/demo/desktop/${item.id}` }));
 }

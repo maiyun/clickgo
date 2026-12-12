@@ -22,6 +22,7 @@ export default class extends clickgo.control.AbstractControl {
         'scroll': 'auto',
         'size': 100,
         'name': true,
+        'badgePosition': 'bottom-start',
         'data': [],
         'modelValue': []
     };
@@ -119,6 +120,21 @@ export default class extends clickgo.control.AbstractControl {
             }
             return this.iconsData[path] ?? '';
         };
+    }
+    /**
+     * --- 计算单项角标的有效定位，优先取单项覆盖值，非法或缺失时回退到控件默认与 bottom-start ---
+     * @param item 当前图标数据项
+     * @returns 合法的逻辑角标定位值
+     */
+    getBadgePosition(item) {
+        const valid = ['bottom-start', 'bottom-end', 'top-start', 'top-end'];
+        if (item?.badgePosition && valid.includes(item.badgePosition)) {
+            return item.badgePosition;
+        }
+        if (valid.includes(this.props.badgePosition)) {
+            return this.props.badgePosition;
+        }
+        return 'bottom-start';
     }
     // --- 外面可调用 ---
     arrowUp() {
@@ -730,17 +746,19 @@ export default class extends clickgo.control.AbstractControl {
     async refreshIconsData() {
         const needIcon = [];
         for (const item of this.props.data) {
-            if (!item.icon) {
-                continue;
+            const paths = [item.icon, item.badge && item.badge !== 'link' ? item.badge : ''];
+            for (const src of paths) {
+                if (!src) {
+                    continue;
+                }
+                const pre = src.slice(0, 6).toLowerCase();
+                if (pre === 'file:/' || pre === 'http:/' || pre === 'https:' || pre.startsWith('data:')) {
+                    continue;
+                }
+                if (!needIcon.includes(src)) {
+                    needIcon.push(src);
+                }
             }
-            const pre = item.icon.slice(0, 6).toLowerCase();
-            if (pre === 'file:/') {
-                continue;
-            }
-            if (pre === 'http:/' || pre === 'https:' || pre.startsWith('data:')) {
-                continue;
-            }
-            needIcon.push(item.icon);
         }
         // --- 剔除不存在的 ---
         for (const path in this.iconsData) {

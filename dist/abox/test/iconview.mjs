@@ -65,6 +65,22 @@ assert.deepEqual(box(280, 200), [0, 1]);
 view.props.multi = false;
 assert.deepEqual(box(280, 20), [1]);
 assert.deepEqual(box(10, 50), [1]);
+view.props.data = [
+    { 'name': 'shortcut', 'badge': 'link' },
+    { 'name': 'synced', 'badge': 'https://example.com/ok.png', 'badgePosition': 'top-end' },
+    { 'name': 'invalid', 'badge': 'link', 'badgePosition': 'center' }
+];
+assert.equal(view.getBadgePosition(view.props.data[0]), 'bottom-start');
+assert.equal(view.getBadgePosition(view.props.data[1]), 'top-end');
+assert.equal(view.getBadgePosition(view.props.data[2]), 'bottom-start');
+view.props.badgePosition = 'bottom-end';
+assert.equal(view.getBadgePosition(view.props.data[0]), 'bottom-end');
+assert.equal(view.getBadgePosition(view.props.data[1]), 'top-end');
+view.props.badgePosition = 'invalid';
+assert.equal(view.getBadgePosition(view.props.data[0]), 'bottom-start');
+assert.equal(view.dataComp[0][0].badge, 'link');
+assert.equal(view.dataComp[0][1].badgePosition, 'top-end');
+
 view.props.data = [];
 assert.deepEqual(view.dataComp, []);
-console.log('Iconview fixed cells, column thresholds, size changes, narrow widths, LTR/RTL selection and modifiers passed.');
+console.log('Iconview fixed cells, column thresholds, size changes, narrow widths, badges, LTR/RTL selection and modifiers passed.');

@@ -54,6 +54,7 @@
 - [IGreatselectChangeEvent](interfaces/IGreatselectChangeEvent.md)
 - [IGreatselectRemoveEvent](interfaces/IGreatselectRemoveEvent.md)
 - [IIconviewDropEvent](interfaces/IIconviewDropEvent.md)
+- [IIconviewItem](interfaces/IIconviewItem.md)
 - [IIconviewItemclickedEvent](interfaces/IIconviewItemclickedEvent.md)
 - [IIconviewOpenEvent](interfaces/IIconviewOpenEvent.md)
 - [IIconviewSelectEvent](interfaces/IIconviewSelectEvent.md)
@@ -106,6 +107,7 @@
 - [TControlPackage](type-aliases/TControlPackage.md)
 - [TDesktopLayoutReason](type-aliases/TDesktopLayoutReason.md)
 - [TDesktopPositions](type-aliases/TDesktopPositions.md)
+- [TIconBadgePosition](type-aliases/TIconBadgePosition.md)
 - [TObjviewerStatus](type-aliases/TObjviewerStatus.md)
 
 ## Functions

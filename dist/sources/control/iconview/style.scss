@@ -21,12 +21,36 @@
                 box-sizing: border-box; flex: none; min-width: 0; width: calc(var(--cell-width) - min(40px, calc(var(--cell-width) / 2)));
     
                 .icon {
-                    background-repeat: no-repeat; background-position: center; background-size: contain; max-width: 100%; flex-shrink: 0;
+                    position: relative; background-repeat: no-repeat; background-position: center; background-size: contain; max-width: 100%; flex-shrink: 0;
                     &.type0 {
                         background-image: url(res/folder.svg);
                     }
                     &.type1 {
                         background-image: url(res/file.svg);
+                    }
+                    .badge {
+                        position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center; pointer-events: none;
+                        &.badge-bottom-start { inset-inline-start: 0; bottom: 0; }
+                        &.badge-bottom-end { inset-inline-end: 0; bottom: 0; }
+                        &.badge-top-start { inset-inline-start: 0; top: 0; }
+                        &.badge-top-end { inset-inline-end: 0; top: 0; }
+                        &.badge-link {
+                            box-sizing: border-box;
+                            width: clamp(14px, 34%, 24px); height: clamp(14px, 34%, 24px);
+                            padding: 2px; border-radius: min(var(--g-radius), 4px);
+                            color: var(--g-color); background: var(--g-pure);
+                            border: solid .5px var(--g-border-color); box-shadow: var(--g-shadow);
+                            .badge-svg {
+                                width: 100%; height: 100%; display: block;
+                                &:dir(rtl) { transform: scaleX(-1); }
+                            }
+                        }
+                        &.badge-image {
+                            width: clamp(14px, 34%, 28px); height: clamp(14px, 34%, 28px);
+                            .badge-img {
+                                width: 100%; height: 100%; display: block; object-fit: contain;
+                            }
+                        }
                     }
                 }
                 .name {
