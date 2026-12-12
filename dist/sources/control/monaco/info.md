@@ -91,6 +91,12 @@ Monaco 编辑器选项，默认 `{}`，支持动态更新，如 `wordWrap`、`ta
 
 编辑区失去焦点时触发。
 
+#### pasteimage
+
+`(event: { detail: { file: File } }) => void`
+
+编辑区粘贴图片文件时触发（禁用或只读时不触发）。
+
 ### 方法
 
 #### execCmd(ac)

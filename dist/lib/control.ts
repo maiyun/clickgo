@@ -1663,17 +1663,19 @@ export interface ITableSortEvent extends ICustomEvent {
     };
 }
 
-// --- Tuieditor Control ---
+// --- Mdeditor Control ---
 
-export interface ITuieditorImguploadEvent {
+export interface IMdeditorImageOptions {
+    'alt'?: string;
+    'width'?: number;
+    'height'?: number;
+    'align'?: string;
+}
+
+export interface IMdeditorImguploadEvent {
     'detail': {
         'file': Blob;
-        'callback': (url: string, opt?: {
-            'alt'?: string;
-            'width'?: number;
-            'height'?: number;
-            'align'?: string;
-        }) => void | Promise<void>;
+        'callback': (url: string, opt?: IMdeditorImageOptions) => void | Promise<void>;
     };
 }
 

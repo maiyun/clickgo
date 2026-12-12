@@ -71,8 +71,7 @@ import cechartsFrm from './control/echarts/echarts';
 import cfabricFrm from './control/fabric/fabric';
 import cemptyFrm from './control/empty/empty';
 import cjoditFrm from './control/jodit/jodit';
-import ctuieditorFrm from './control/tuieditor/tuieditor';
-import ctuiviewerFrm from './control/tuiviewer/tuiviewer';
+import cmdeditorFrm from './control/mdeditor/mdeditor';
 import ckonvaFrm from './control/konva/konva';
 import carteditorFrm from './control/arteditor/arteditor';
 import ccontentFrm from './control/content/content';
@@ -432,12 +431,8 @@ export default class extends clickgo.form.AbstractForm {
                 frm = await clickgo.form.create(this, cjoditFrm);
                 break;
             }
-            case 'ctuieditor': {
-                frm = await clickgo.form.create(this, ctuieditorFrm);
-                break;
-            }
-            case 'ctuiviewer': {
-                frm = await clickgo.form.create(this, ctuiviewerFrm);
+            case 'cmdeditor': {
+                frm = await clickgo.form.create(this, cmdeditorFrm);
                 break;
             }
             case 'ckonva': {

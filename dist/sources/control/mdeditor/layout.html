@@ -1,0 +1,127 @@
+<div class="wrap" :dir="locale === 'ar' ? 'rtl' : 'ltr'" :data-cg-disabled="propBoolean('disabled') ? '' : undefined" @dragover.prevent @drop="onDropFile">
+    <!-- 顶部原生工具栏 -->
+    <cg-toolbar class="bar">
+        <template v-for="(group, gIdx) in toolbarGroups" :key="gIdx">
+            <cg-toolbar-split v-if="gIdx > 0"></cg-toolbar-split>
+            <template v-for="tool in group" :key="tool">
+                <cg-button v-if="tool === 'heading'" type="tool" size="m" area="mark" :disabled="formatDisabled">
+                    <cg-tip :label="l('heading')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14"/><path d="M15 5v14"/><path d="M5 12h6.5"/><path d="M18.5 14v5"/><path d="M18.5 14l2-1.5"/></svg>
+                    </cg-tip>
+                    <template v-slot:pop>
+                        <cg-menulist>
+                            <cg-menulist-item @click="applyTool('heading', 1)"><cg-label>{{l('h1')}}</cg-label></cg-menulist-item>
+                            <cg-menulist-item @click="applyTool('heading', 2)"><cg-label>{{l('h2')}}</cg-label></cg-menulist-item>
+                            <cg-menulist-item @click="applyTool('heading', 3)"><cg-label>{{l('h3')}}</cg-label></cg-menulist-item>
+                            <cg-menulist-item @click="applyTool('heading', 4)"><cg-label>{{l('h4')}}</cg-label></cg-menulist-item>
+                            <cg-menulist-item @click="applyTool('heading', 5)"><cg-label>{{l('h5')}}</cg-label></cg-menulist-item>
+                            <cg-menulist-item @click="applyTool('heading', 6)"><cg-label>{{l('h6')}}</cg-label></cg-menulist-item>
+                        </cg-menulist>
+                    </template>
+                </cg-button>
+                <cg-button v-else-if="tool === 'bold'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('bold')">
+                    <cg-tip :label="l('bold')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7V5Z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H10.5"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'italic'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('italic')">
+                    <cg-tip :label="l('italic')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h8"/><path d="M6 19h5.5"/><path d="M14 5l-4 14"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'strike'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('strike')">
+                    <cg-tip :label="l('strike')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M16.5 7.5C16.5 5.8 14.6 5 12 5s-4.5 1-4.5 2.8c0 .8.4 1.4 1 1.8"/><path d="M7.5 16.5C7.5 18.2 9.4 19 12 19s4.5-1 4.5-2.8c0-.5-.1-.9-.3-1.2"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'quote'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('quote')">
+                    <cg-tip :label="l('quote')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h5v5H6.5A1.5 1.5 0 0 1 5 10.5V7Z"/><path d="M10 12c0 2.5-1.5 4.2-4 5"/><path d="M14 7h5v3.5"/><path d="M19 12c0 2.5-1.5 4.2-4 5"/><path d="M14 7v3.5A1.5 1.5 0 0 0 15.5 12H19"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'hr'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('hr')">
+                    <cg-tip :label="l('hr')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h11.5"/><path d="M18.5 12H20"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'ul'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('ul')">
+                    <cg-tip :label="l('ul')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h8.5"/><path d="M9 18h11"/><circle cx="5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'ol'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('ol')">
+                    <cg-tip :label="l('ol')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10"/><path d="M10 12h7.5"/><path d="M10 18h10"/><path d="M4 5.5L5.5 4.5V9"/><path d="M4 13.5c0-1 .8-1.5 1.6-1.5s1.4.5 1.4 1.2c0 .6-.4 1-1.2 1.6L4 16.5h3"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'task'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('task')">
+                    <cg-tip :label="l('task')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h8"/><path d="M9 18h11"/><path d="M3.5 6l1.2 1.2L7 4.8"/><rect x="3.5" y="10.5" width="3" height="3" rx=".8"/><rect x="3.5" y="16.5" width="3" height="3" rx=".8"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'code'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('code')">
+                    <cg-tip :label="l('code')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8L4 12l4.5 4"/><path d="M15.5 8L20 12l-4.5 4"/><path d="M13 6l-2 9"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'codeblock'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('codeblock')">
+                    <cg-tip :label="l('codeblock')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M9.5 10L7 12.5 9.5 15"/><path d="M14.5 10l2.5 2.5-2.5 2.5"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'link'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('link')">
+                    <cg-tip :label="l('link')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a3.5 3.5 0 0 0 5 0l3.5-3.5a3.5 3.5 0 0 0-5-5L12 7"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3.5 3.5a3.5 3.5 0 0 0 5 5l1.2-1.2"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'image'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('image')">
+                    <cg-tip :label="l('image')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><circle cx="9" cy="9.5" r="1.5"/><path d="M4.5 17l4.5-4.5 3 3 2.5-2.5L19.5 18"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button v-else-if="tool === 'table'" type="tool" size="m" :disabled="formatDisabled" @click="applyTool('table')">
+                    <cg-tip :label="l('table')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M4 10h16"/><path d="M4 15h16"/><path d="M10 10v10"/><path d="M15 10v10"/></svg>
+                    </cg-tip>
+                </cg-button>
+            </template>
+        </template>
+
+        <!-- 右侧固定：同步滚动开关 + 三态模式切换 -->
+        <template v-slot:right>
+            <cg-button v-if="currentMode === 'split'" type="tool" size="m" :checked="scrollSyncEnabled" :disabled="propBoolean('disabled')" @click="toggleScrollSync">
+                <cg-tip :label="l('scrollSync')">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14"/><path d="M5.5 7.5L8 5l2.5 2.5"/><path d="M16 19V8"/><path d="M13.5 16.5L16 19l2.5-2.5"/></svg>
+                </cg-tip>
+            </cg-button>
+            <cg-bgroup size="m" type="tool" :disabled="propBoolean('disabled')">
+                <cg-button :checked="currentMode === 'edit'" @click="setMode('edit')">
+                    <cg-tip :label="l('edit')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M8 9h5"/><path d="M8 13h8"/><path d="M8 17h4"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button :checked="currentMode === 'split'" @click="setMode('split')">
+                    <cg-tip :label="l('split')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M12 4v16"/></svg>
+                    </cg-tip>
+                </cg-button>
+                <cg-button :checked="currentMode === 'preview'" @click="setMode('preview')">
+                    <cg-tip :label="l('preview')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6c3.2 0 5.8 1.7 7.5 3.6"/><path d="M21.5 12s-3.5 6-9.5 6c-3.2 0-5.8-1.7-7.5-3.6"/><circle cx="12" cy="12" r="2.8"/></svg>
+                    </cg-tip>
+                </cg-button>
+            </cg-bgroup>
+        </template>
+    </cg-toolbar>
+
+    <!-- 编辑与预览主体区 -->
+    <div class="body">
+        <div v-show="currentMode !== 'preview'" class="editor-pane">
+            <cg-monaco ref="editor" class="editor" :modelValue="modelValue" @update:modelValue="onEditorValue" language="markdown" :theme="monacoTheme" :disabled="disabled" :readonly="readonly" :options="monacoOptions" @init="onEditorInit" @pasteimage="onEditorPasteImage"></cg-monaco>
+        </div>
+        <div v-show="currentMode === 'split'" class="splitter"></div>
+        <div v-show="currentMode !== 'edit'" ref="previewPane" class="preview-pane" data-cg-scroll @scroll="onPreviewScroll">
+            <cg-marked class="preview" :modelValue="modelValue" :css="css" @html="onPreviewHtml"></cg-marked>
+        </div>
+    </div>
+</div>

@@ -481,7 +481,7 @@ global {
 
 .button_pop, .greatlist_pop, .iconview_pop, .jodit_pop, .label_pop, .link_pop,
 .map_pop, .menu-item_pop, .menulist-item_pop, .monaco_pop, .number_pop, .otp_pop,
-.property_pop, .task-item_pop, .text_pop, .tuieditor_pop {
+.property_pop, .task-item_pop, .text_pop {
     &:has(> .menulist_wrap) {
         border-radius: var(--g-radius-l);
         box-shadow: var(--g-shadow-d);

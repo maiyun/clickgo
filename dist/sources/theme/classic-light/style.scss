@@ -579,7 +579,7 @@ global {
 // --- 命令浮层与菜单共用凸边，选中行使用深蓝底和白字。 ---
 .button_pop, .desktop_pop, .iconview_pop, .greatlist_pop, .text_pop, .number_pop, .otp_pop,
 .menu-item_pop, .menulist-item_pop, .label_pop, .link_pop, .task_pop, .task-item_pop, .task-tray_pop,
-.property_pop, .jodit_pop, .monaco_pop, .tuieditor_pop, .map_pop {
+.property_pop, .jodit_pop, .monaco_pop, .map_pop {
     @include raised;
     // --- 为内侧亮暗线留出空间，避免菜单背景盖住内阴影。 ---
     padding: 1px;

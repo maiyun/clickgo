@@ -1,1 +1,4 @@
-<cg-html :html="html" :css="css"></cg-html>
+<div class="wrap" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
+    <div v-if="notInit" class="notInit">Marked module not found.</div>
+    <cg-html v-else class="content" :html="html" :css="mergedCss"></cg-html>
+</div>

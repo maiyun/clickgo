@@ -7,6 +7,7 @@ export default class extends clickgo.control.AbstractControl {
         'change': null,
         'focus': null,
         'blur': null,
+        'pasteimage': null,
         'update:files': null,
         'update:modelValue': null
     };
@@ -486,7 +487,29 @@ export default class extends clickgo.control.AbstractControl {
                                 clickgo.form.hidePop();
                             };
                             monacoEl.addEventListener('pointerdown', down);
-                            this.access.removePointer = () => { monacoEl.removeEventListener('pointerdown', down); };
+                            const onPaste = (e) => {
+                                if (this.isUnmounting || this.propBoolean('disabled') || this.propBoolean('readonly')) {
+                                    return;
+                                }
+                                const items = e.clipboardData?.items;
+                                if (!items) {
+                                    return;
+                                }
+                                for (const item of items) {
+                                    if (item.kind === 'file' && item.type.startsWith('image/')) {
+                                        const file = item.getAsFile();
+                                        if (file) {
+                                            e.preventDefault();
+                                            this.emit('pasteimage', { 'detail': { 'file': file } });
+                                        }
+                                    }
+                                }
+                            };
+                            idoc.addEventListener('paste', onPaste, true);
+                            this.access.removePointer = () => {
+                                monacoEl.removeEventListener('pointerdown', down);
+                                idoc.removeEventListener('paste', onPaste, true);
+                            };
                             this.refreshModels();
                             clickgo.dom.watchStyle(this.element, ['font-size', 'font-family'], (name, value) => {
                                 if (!this.access.instance || this.isUnmounting) {

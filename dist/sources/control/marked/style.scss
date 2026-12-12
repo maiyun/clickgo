@@ -1,0 +1,11 @@
+.wrap {
+    display: block; color: var(--g-color); line-height: 1.65; word-break: break-word;
+
+    .notInit {
+        border: dotted 1px var(--g-color); padding: var(--g-padding-l); text-align: center;
+    }
+
+    .content {
+        display: block;
+    }
+}

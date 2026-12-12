@@ -14,7 +14,7 @@ const codes = [
 /** --- 包含 localeData 的全部内置控件 --- */
 const localeControls = [
     'arteditor', 'calendar', 'captcha', 'date', 'datepanel', 'daterange', 'empty', 'jodit', 'label',
-    'levelselect', 'map', 'monaco', 'number', 'objviewer', 'objviewer-item', 'otp', 'page', 'palette', 'property', 'select', 'sidebar-toggle', 'text', 'toolbox', 'tuieditor',
+    'levelselect', 'map', 'mdeditor', 'monaco', 'number', 'objviewer', 'objviewer-item', 'otp', 'page', 'palette', 'property', 'select', 'sidebar-toggle', 'text', 'toolbox',
 ];
 /** --- 合并到 common.cgc 的多语言控件 --- */
 const commonControls = new Set([
@@ -374,7 +374,7 @@ const rtlCodeChecks = [
     ['dist/control/iconview.cgc', 'iconview', ['isRtl']],
     ['dist/control/swiper.cgc', 'swiper', ['isRtl', 'directionVersion']],
     ['dist/control/jodit.cgc', 'jodit', ['_refreshDirection', 'direction', 'rtl']],
-    ['dist/control/tuieditor.cgc', 'tuieditor', ['_refreshDirection', 'ProseMirror', 'rtl']],
+    ['dist/control/mdeditor.cgc', 'mdeditor', ['monacoTheme', 'onPreviewScroll']],
     ['dist/control/monaco.cgc', 'monaco', ['documentElement.dir', 'ltr']],
 ];
 for (const [archive, control, tokens] of rtlCodeChecks) {

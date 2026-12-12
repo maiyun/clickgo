@@ -313,6 +313,10 @@ for (const item of list) {
         else if (item.name === 'objviewer') {
             paths.push(base + 'objviewer-item');
         }
+        else if (item.name === 'mdeditor') {
+            paths.push(base + 'monaco');
+            paths.push(base + 'marked');
+        }
 
         /** --- 控件个数 --- */
         const number = await lCompiler.control(paths, 'dist/control/' + name);

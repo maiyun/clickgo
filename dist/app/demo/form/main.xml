@@ -63,6 +63,7 @@
                         <button @click="openForm('cmap')">Map</button>
                         <button @click="openForm('cmarked')">Marked</button>
                         <button @click="openForm('cmarquee')">Marquee</button>
+                        <button @click="openForm('cmdeditor')">Mdeditor</button>
                         <button @click="openForm('cmenu')">Menu</button>
                         <button @click="openForm('cmonaco')">Monaco</button>
                         <button @click="openForm('cmpegts')">Mpegts</button>
@@ -99,8 +100,6 @@
                         <button @click="openForm('ctip')">Tip</button>
                         <button @click="openForm('ctoolbar')">Toolbar</button>
                         <button @click="openForm('ctoolbox')">Toolbox</button>
-                        <button @click="openForm('ctuieditor')">Tuieditor</button>
-                        <button @click="openForm('ctuiviewer')">Tuiviewer</button>
                         <button @click="openForm('ctums')">Tums</button>
                         <button @click="openForm('cuploader')">Uploader</button>
                         <button @click="openForm('cvflow')">Vflow</button>
