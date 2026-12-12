@@ -982,22 +982,21 @@ const modules: Record<string, {
     'resolve': Array<(loaded: boolean) => void>;
 }> = {
     'monaco-editor': {
-        func: async function(): Promise<IMonacoLoader | null> {
-            /** --- loader、编辑器和 Worker 使用同一资源根路径 --- */
-            const baseUrl = `${clickgo.getCdn()}/npm/monaco-editor@0.56.0/min/`;
-            try {
-                const response = await fetch(baseUrl + 'vs/loader.js');
-                if (!response.ok) {
-                    return null;
-                }
-                return {
-                    'loader': await lTool.blob2DataUrl(await response.blob()),
-                    'baseUrl': baseUrl,
-                };
-            }
-            catch {
-                return null;
-            }
+        func: function(): IMonacoLoader {
+            /** --- loader、编辑器和各语言单文件 Worker 共用同一包版本和 CDN --- */
+            const baseUrl = `${clickgo.getCdn()}/npm/monaco-editor@0.58.0`;
+            const vsUrl = `${baseUrl}/min/vs`;
+            return {
+                'loader': `${vsUrl}/loader.js`,
+                'vs': vsUrl,
+                'workers': {
+                    'editor': `${baseUrl}/editor/editor.worker.js/+esm`,
+                    'json': `${baseUrl}/language/json/json.worker.js/+esm`,
+                    'css': `${baseUrl}/language/css/css.worker.js/+esm`,
+                    'html': `${baseUrl}/language/html/html.worker.js/+esm`,
+                    'typescript': `${baseUrl}/language/typescript/ts.worker.js/+esm`,
+                },
+            };
         },
         'loading': false,
         'resolve': [],
@@ -1651,10 +1650,18 @@ export interface ITumsPlayer {
     'stopTalk': () => void;
 }
 
-/** --- Monaco 模块的加载资源，编辑器实例由控件在独立 iframe 内创建 --- */
+/** --- Monaco 模块的加载资源，编辑器实例由控件在独立 srcdoc iframe 内加载 --- */
 export interface IMonacoLoader {
-    /** --- AMD loader 的 data URL --- */
+    /** --- AMD loader 脚本地址 --- */
     'loader': string;
-    /** --- 编辑器和 Worker 的资源根路径，以 / 结尾 --- */
-    'baseUrl': string;
+    /** --- Monaco vs 资源根路径 --- */
+    'vs': string;
+    /** --- 各语言单文件 Worker 地址 --- */
+    'workers': {
+        'editor': string;
+        'json': string;
+        'css': string;
+        'html': string;
+        'typescript': string;
+    };
 }

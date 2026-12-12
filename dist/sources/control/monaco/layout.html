@@ -1,6 +1,7 @@
 <div class="wrap" dir="ltr" :data-cg-disabled="propBoolean('disabled') ? '' : undefined">
     <div v-if="notInit" class="notInit">Monaco module not found.</div>
-    <iframe v-else class="iframe" ref="iframe"></iframe>
+    <!-- srcdoc 让 iframe 的模块、样式表和 Worker 请求使用宿主页面的 Referer -->
+    <iframe v-else class="iframe" ref="iframe" srcdoc="&lt;!doctype html&gt;" @load="iframeLoad"></iframe>
     <div class="mask" :class="[isLoading && 'loading']" v-show="showMask">
         <cg-loading v-if="isLoading"></cg-loading>
     </div>

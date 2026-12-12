@@ -764,22 +764,21 @@ window.addEventListener('hashchange', function () {
 /** --- 注册的模块列表 --- */
 const modules = {
     'monaco-editor': {
-        func: async function () {
-            /** --- loader、编辑器和 Worker 使用同一资源根路径 --- */
-            const baseUrl = `${clickgo.getCdn()}/npm/monaco-editor@0.56.0/min/`;
-            try {
-                const response = await fetch(baseUrl + 'vs/loader.js');
-                if (!response.ok) {
-                    return null;
-                }
-                return {
-                    'loader': await lTool.blob2DataUrl(await response.blob()),
-                    'baseUrl': baseUrl,
-                };
-            }
-            catch {
-                return null;
-            }
+        func: function () {
+            /** --- loader、编辑器和各语言单文件 Worker 共用同一包版本和 CDN --- */
+            const baseUrl = `${clickgo.getCdn()}/npm/monaco-editor@0.58.0`;
+            const vsUrl = `${baseUrl}/min/vs`;
+            return {
+                'loader': `${vsUrl}/loader.js`,
+                'vs': vsUrl,
+                'workers': {
+                    'editor': `${baseUrl}/editor/editor.worker.js/+esm`,
+                    'json': `${baseUrl}/language/json/json.worker.js/+esm`,
+                    'css': `${baseUrl}/language/css/css.worker.js/+esm`,
+                    'html': `${baseUrl}/language/html/html.worker.js/+esm`,
+                    'typescript': `${baseUrl}/language/typescript/ts.worker.js/+esm`,
+                },
+            };
         },
         'loading': false,
         'resolve': [],

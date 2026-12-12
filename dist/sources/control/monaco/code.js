@@ -23,9 +23,11 @@ export default class extends clickgo.control.AbstractControl {
     access = {
         'instance': undefined,
         'monaco': undefined,
+        'iwindow': null,
         'models': new Map(),
         'disposables': [],
-        'workerUrl': '',
+        'workerUrls': new Map(),
+        'revokers': [],
         'loader': null,
         'timer': undefined,
         'removePointer': null
@@ -338,6 +340,9 @@ export default class extends clickgo.control.AbstractControl {
     disposeEditor() {
         clearTimeout(this.access.timer);
         this.access.timer = undefined;
+        if (this.access.iwindow) {
+            this.access.iwindow = null;
+        }
         this.access.loader?.remove();
         this.access.loader = null;
         this.access.removePointer?.();
@@ -355,9 +360,9 @@ export default class extends clickgo.control.AbstractControl {
             entry.model.dispose();
         }
         this.access.models.clear();
-        if (this.access.workerUrl) {
-            URL.revokeObjectURL(this.access.workerUrl);
-            this.access.workerUrl = '';
+        this.access.workerUrls.clear();
+        for (const revoke of this.access.revokers.splice(0)) {
+            revoke();
         }
         this.access.monaco = undefined;
     }
@@ -375,29 +380,27 @@ export default class extends clickgo.control.AbstractControl {
         this.disposeEditor();
         this.emit('error', { 'stage': stage, 'error': error });
     }
-    async onMounted() {
-        // --- mounted 包装等待 nextTick 时，控件可能已经被移除 ---
-        if (this.isUnmounting) {
+    /**
+     * --- 在 srcdoc iframe 加载完成后引入 Monaco loader、编辑器和 Worker ---
+     * @param e iframe load 事件
+     */
+    async iframeLoad(e) {
+        if (this.isUnmounting || this.notInit) {
             return;
         }
-        this.watch('readonly', () => { this.updateOptions(); });
-        this.watch('disabled', () => { this.updateOptions(); });
-        this.watch('options', () => { this.updateOptions(); }, { 'deep': true });
-        this.watch('files', () => { this.refreshModels(); }, { 'deep': true });
-        this.watch('modelValue', () => { this.refreshModels(); });
-        this.watch('language', () => { this.refreshModels(); });
-        this.watch('theme', () => {
-            this.access.monaco?.editor.setTheme(this.props.theme || 'vs');
-        });
-        const iframe = this.refs.iframe;
-        const iwindow = iframe.contentWindow;
+        const iframe = e.currentTarget
+            ?? this.refs.iframe;
+        const iwindow = iframe?.contentWindow;
         if (!iwindow) {
             this.failInit('iframe', new Error('Monaco iframe unavailable.'));
             return;
         }
-        // --- AMD 运行时由第三方 loader 注入 iframe，无法使用静态 Window 类型 ---
+        this.disposeEditor();
+        this.access.iwindow = iwindow;
+        // --- AMD loader 与 MonacoEnvironment 挂在 iframe window 上，无法使用静态 Window 类型 ---
         const runtime = iwindow;
         const idoc = iwindow.document;
+        const isCurrentFrame = () => !this.isUnmounting && !this.notInit && this.access.iwindow === iwindow && iwindow.document === idoc;
         // --- 源码编辑器的语法、光标和行号按 LTR 处理，即使外围 ClickGo 任务是 RTL ---
         idoc.documentElement.dir = 'ltr';
         idoc.documentElement.lang = 'en';
@@ -412,35 +415,77 @@ export default class extends clickgo.control.AbstractControl {
         }, 30000);
         try {
             const resources = await clickgo.core.getModule('monaco-editor');
-            if (this.isUnmounting || this.notInit) {
+            if (!isCurrentFrame()) {
                 return;
             }
             if (!resources) {
                 this.failInit('loader', new Error('Monaco module not found.'));
                 return;
             }
-            // --- 资源路径由注册模块提供，控件不重复定义版本和 CDN ---
-            const baseUrl = resources.baseUrl;
+            const workerSources = {
+                'json': resources.workers.json,
+                'css': resources.workers.css,
+                'scss': resources.workers.css,
+                'less': resources.workers.css,
+                'html': resources.workers.html,
+                'handlebars': resources.workers.html,
+                'razor': resources.workers.html,
+                'typescript': resources.workers.typescript,
+                'javascript': resources.workers.typescript
+            };
+            const getWorkerBlobUrl = (src) => {
+                let pending = this.access.workerUrls.get(src);
+                if (!pending) {
+                    // --- 由宿主文档 fetch 下载单文件 Worker，保证带上宿主页面的 Referer ---
+                    pending = fetch(src).then(async (response) => {
+                        if (!response.ok) {
+                            throw new Error(`Monaco worker request failed: HTTP ${response.status}`);
+                        }
+                        const source = await response.text();
+                        if (!isCurrentFrame()) {
+                            return '';
+                        }
+                        // --- Monaco 的 Worker 宿主会等待 vscode-worker-ready 握手信号 ---
+                        const blobUrl = runtime.URL.createObjectURL(new runtime.Blob([
+                            source,
+                            '\nglobalThis.postMessage({ type: "vscode-worker-ready" });'
+                        ], { 'type': 'application/javascript' }));
+                        this.access.revokers.push(() => { runtime.URL.revokeObjectURL(blobUrl); });
+                        return blobUrl;
+                    }).catch((error) => {
+                        this.access.workerUrls.delete(src);
+                        throw error;
+                    });
+                    this.access.workerUrls.set(src, pending);
+                }
+                return pending;
+            };
             const loaderEl = idoc.createElement('script');
             this.access.loader = loaderEl;
             loaderEl.addEventListener('error', (error) => { this.failInit('loader', error); }, { 'once': true });
             loaderEl.addEventListener('load', () => {
-                if (this.isUnmounting || this.notInit) {
+                if (!isCurrentFrame()) {
                     return;
                 }
                 try {
-                    runtime.require.config({ 'paths': { 'vs': baseUrl + 'vs' } });
-                    this.access.workerUrl = URL.createObjectURL(new Blob([
-                        'self.MonacoEnvironment = { baseUrl: ' + JSON.stringify(baseUrl) + ' };\n' +
-                            'importScripts(' + JSON.stringify(baseUrl + 'vs/base/worker/workerMain.js') + ');'
-                    ], { 'type': 'text/javascript' }));
-                    runtime.MonacoEnvironment = { 'getWorkerUrl': () => this.access.workerUrl };
+                    runtime.require.config({ 'paths': { 'vs': resources.vs } });
                     // --- Monaco 由 AMD 动态导入，没有本地类型依赖 ---
                     runtime.require(['vs/editor/editor.main'], (monaco) => {
-                        if (this.isUnmounting || this.notInit) {
+                        if (!isCurrentFrame()) {
                             return;
                         }
                         try {
+                            // --- editor.main 会覆盖 self.MonacoEnvironment，必须在模块加载后再接管 getWorker ---
+                            runtime.MonacoEnvironment = {
+                                getWorker: async (_workerId, label) => {
+                                    const src = workerSources[label] ?? resources.workers.editor;
+                                    const blobUrl = await getWorkerBlobUrl(src);
+                                    if (!blobUrl || !isCurrentFrame()) {
+                                        throw new Error('Monaco iframe disposed.');
+                                    }
+                                    return new runtime.Worker(blobUrl, { 'name': label, 'type': 'module' });
+                                }
+                            };
                             this.access.monaco = monaco;
                             this.access.instance = monaco.editor.create(monacoEl, {
                                 ...this.props.options,
@@ -457,7 +502,7 @@ export default class extends clickgo.control.AbstractControl {
                             typescript?.javascriptDefaults?.setEagerModelSync(true);
                             this.access.disposables.push(monaco.editor.registerEditorOpener({
                                 // --- 保留 jump 的 resource/options 事件结构，使用公开 API ---
-                                'openCodeEditor': (source, resource, selection) => {
+                                openCodeEditor: (source, resource, selection) => {
                                     if (source !== this.access.instance || this.isUnmounting) {
                                         return false;
                                     }
@@ -467,19 +512,19 @@ export default class extends clickgo.control.AbstractControl {
                             }));
                             this.access.disposables.push(this.access.instance.onDidFocusEditorText(() => { this.emit('focus'); }), this.access.instance.onDidBlurEditorText(() => { this.emit('blur'); }));
                             monaco.editor.setTheme(this.props.theme || 'vs');
-                            const down = (e) => {
+                            const down = (ev) => {
                                 if (this.propBoolean('disabled')) {
                                     return;
                                 }
                                 if (navigator.clipboard) {
-                                    clickgo.modules.pointer.menu(e, () => {
+                                    clickgo.modules.pointer.menu(ev, () => {
                                         if (this.isUnmounting || this.propBoolean('disabled')) {
                                             return;
                                         }
                                         const rect = iframe.getBoundingClientRect();
                                         clickgo.form.showPop(this.element, this.refs.pop, {
-                                            'x': rect.left + e.clientX,
-                                            'y': rect.top + e.clientY
+                                            'x': rect.left + ev.clientX,
+                                            'y': rect.top + ev.clientY
                                         });
                                     });
                                 }
@@ -487,11 +532,11 @@ export default class extends clickgo.control.AbstractControl {
                                 clickgo.form.hidePop();
                             };
                             monacoEl.addEventListener('pointerdown', down);
-                            const onPaste = (e) => {
+                            const onPaste = (ev) => {
                                 if (this.isUnmounting || this.propBoolean('disabled') || this.propBoolean('readonly')) {
                                     return;
                                 }
-                                const items = e.clipboardData?.items;
+                                const items = ev.clipboardData?.items;
                                 if (!items) {
                                     return;
                                 }
@@ -499,7 +544,7 @@ export default class extends clickgo.control.AbstractControl {
                                     if (item.kind === 'file' && item.type.startsWith('image/')) {
                                         const file = item.getAsFile();
                                         if (file) {
-                                            e.preventDefault();
+                                            ev.preventDefault();
                                             this.emit('pasteimage', { 'detail': { 'file': file } });
                                         }
                                     }
@@ -549,6 +594,21 @@ export default class extends clickgo.control.AbstractControl {
         catch (error) {
             this.failInit('loader', error);
         }
+    }
+    onMounted() {
+        // --- mounted 包装等待 nextTick 时，控件可能已经被移除 ---
+        if (this.isUnmounting) {
+            return;
+        }
+        this.watch('readonly', () => { this.updateOptions(); });
+        this.watch('disabled', () => { this.updateOptions(); });
+        this.watch('options', () => { this.updateOptions(); }, { 'deep': true });
+        this.watch('files', () => { this.refreshModels(); }, { 'deep': true });
+        this.watch('modelValue', () => { this.refreshModels(); });
+        this.watch('language', () => { this.refreshModels(); });
+        this.watch('theme', () => {
+            this.access.monaco?.editor.setTheme(this.props.theme || 'vs');
+        });
     }
     onBeforeUnmount() {
         this.isUnmounting = true;
