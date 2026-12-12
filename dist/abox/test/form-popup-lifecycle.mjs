@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { JSDOM } from 'jsdom';
 
-const dom = new JSDOM('<!doctype html><div id="form"><button id="a"></button><button id="b"></button><div data-cg-pop id="pop"></div></div>');
+const dom = new JSDOM('<!doctype html><div id="form" class="cg-form-wrap" data-form-id="form"><button id="a"></button><button id="b"></button><div data-cg-pop id="pop"><button id="child-trigger"></button></div><div data-cg-pop id="child-pop"></div></div>');
 const { window } = dom, { document, Element, HTMLElement } = window;
 const pending = [];
 const size = new Map(), positions = new Map();
@@ -12,8 +12,16 @@ const source = await readFile(new URL('../../lib/form/popup.ts', import.meta.url
 const exports = {};
 const FakeDate = class extends Date { static now() { return now; } };
 let now = 1000;
+let onChangeFocus = null;
 const lDom = {
-    findParentByData: () => null,
+    findParentByData: (el, name) => {
+        let parent = el.parentNode;
+        while (parent && parent.getAttribute) {
+            if (parent.getAttribute(`data-${name}`) !== null) return parent;
+            parent = parent.parentNode;
+        }
+        return null;
+    },
     watchSize(_id, el, cb) { if (size.has(el)) return false; size.set(el, cb); return true; },
     unwatchSize(el) { size.delete(el); },
     watchPosition(el, cb) { if (positions.has(el)) return false; positions.set(el, cb); return true; },
@@ -24,7 +32,7 @@ const modules = {
     '../tool': { sleep: delay => new Promise(resolve => pending.push({ delay, resolve })) },
     './state': { state: { sysId: 'sys' } },
     './system': { elements: { popList: document.body } },
-    './window': { changeFocus: async () => {} },
+    './window': { changeFocus: async (...args) => { await onChangeFocus?.(...args); } },
 };
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText, {
     exports, require: name => modules[name], window, document, Element, HTMLElement, PointerEvent: window.MouseEvent,
@@ -108,5 +116,37 @@ assert.equal(pressReload(), true, 'ordinary form shortcuts can still work with a
 assert.equal(clicks, 2);
 item.onBeforeUnmount();
 assert.equal(pressReload(), false, 'unmount removes the shortcut listener');
+
+// --- 嵌套弹层：父级 watchSize / watchPosition 刷新位置不得把父级 zIndex 抬高盖住子级 ---
+const childTrigger = document.querySelector('#child-trigger');
+const childPop = document.querySelector('#child-pop');
+childTrigger.getBoundingClientRect = () => ({ left: 20, top: 80, right: 60, bottom: 100, width: 40, height: 20 });
+now += 10;
+popup.showPop(a, pop, 'v', { autoPosition: true, autoScroll: true });
+await drain(34);
+now += 10;
+popup.showPop(childTrigger, childPop, 'v', { autoPosition: true, autoScroll: true, way: 'click' });
+await drain(34);
+const parentZ = Number(pop.style.zIndex);
+const childZ = Number(childPop.style.zIndex);
+assert.ok(childZ > parentZ, 'child popup opens above parent popup');
+size.get(pop)?.();
+positions.get(a)?.();
+assert.equal(Number(pop.style.zIndex), parentZ, 'parent reposition keeps its zIndex');
+assert.ok(Number(childPop.style.zIndex) > Number(pop.style.zIndex), 'parent reposition never covers child popup');
+popup.hidePop();
+
+// --- 表单内打开浮层时，即使 await changeFocus 耗时超过 100ms，也不应误关同次按下刚打开的浮层 ---
+now += 10;
+popup.showPop(a, pop, 'v', { way: 'click' });
+onChangeFocus = async () => { now += 150; };
+await popup.doFocusAndPopEvent({ target: a, composedPath: () => [a, form, document.body] });
+onChangeFocus = null;
+await drain(34);
+assert.equal(pop.hasAttribute('data-cg-open'), true, 'slow changeFocus does not close just-opened popup');
+now += 150;
+await popup.doFocusAndPopEvent({ target: a, composedPath: () => [a, form, document.body] });
+assert.equal(pop.hasAttribute('data-cg-open'), false, 'subsequent pointerdown still closes opened popup');
+
 dom.window.close();
-console.log('Popup stale opening, listener ownership, form cleanup and shortcut scope passed.');
+console.log('Popup stale opening, listener ownership, form cleanup, nested zIndex, slow focus and shortcut scope passed.');

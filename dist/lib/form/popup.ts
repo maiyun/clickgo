@@ -345,13 +345,10 @@ export async function doFocusAndPopEvent(e: PointerEvent): Promise<void> {
         }
         if (item.classList.contains('cg-form-wrap')) {
             const formId = item.getAttribute('data-form-id') ?? '';
+            // --- 在切换焦点前先判定是否同一次按下刚打开的浮层，避免异步耗时超过 100ms 后把刚打开的浮层关掉 ---
+            const justPop = isCgPopOpen !== null && isJustPop(isCgPopOpen);
             await changeFocus(formId);
-            if (isCgPopOpen) {
-                if (!isJustPop(isCgPopOpen)) {
-                    hidePop();
-                }
-            }
-            else {
+            if (!justPop) {
                 hidePop();
             }
             return;
@@ -606,7 +603,9 @@ function refreshPopPosition(
     if (pop.style.top !== topStyle) {
         pop.style.top = topStyle;
     }
-    pop.style.zIndex = (++popInfo.lastZIndex).toString();
+    if (opening) {
+        pop.style.zIndex = (++popInfo.lastZIndex).toString();
+    }
 }
 
 /**
