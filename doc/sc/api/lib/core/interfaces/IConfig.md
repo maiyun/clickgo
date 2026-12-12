@@ -6,7 +6,7 @@
 
 # Interface: IConfig
 
-Defined in: [lib/core.ts:1488](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1488)
+Defined in: [lib/core.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1433)
 
 Config 对象
 
@@ -16,7 +16,7 @@ Config 对象
 
 > **desktop.icon.recycler**: `boolean`
 
-Defined in: [lib/core.ts:1495](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1495)
+Defined in: [lib/core.ts:1440](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1440)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/core.ts:1495](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.icon.storage**: `boolean`
 
-Defined in: [lib/core.ts:1494](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1494)
+Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1439)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/core.ts:1494](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.path**: `string` \| `null`
 
-Defined in: [lib/core.ts:1497](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1497)
+Defined in: [lib/core.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1442)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/core.ts:1497](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.wallpaper**: `string` \| `null`
 
-Defined in: [lib/core.ts:1496](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1496)
+Defined in: [lib/core.ts:1441](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1441)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [lib/core.ts:1496](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **launcher.list**: [`IConfigLauncherItem`](IConfigLauncherItem.md)[]
 
-Defined in: [lib/core.ts:1498](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1498)
+Defined in: [lib/core.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1443)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [lib/core.ts:1498](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `string`
 
-Defined in: [lib/core.ts:1489](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1489)
+Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1434)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/core.ts:1489](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.margin**: `number`
 
-Defined in: [lib/core.ts:1492](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1492)
+Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1437)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [lib/core.ts:1492](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.mode**: `"bar"` \| `"dock"`
 
-Defined in: [lib/core.ts:1491](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1491)
+Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1436)
 
 ***
 
@@ -80,7 +80,7 @@ Defined in: [lib/core.ts:1491](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.pin**: `Record`\<`string`, \{ `icon`: `string`; `name`: `string`; \}\>
 
-Defined in: [lib/core.ts:1493](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1493)
+Defined in: [lib/core.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1438)
 
 ***
 
@@ -88,4 +88,4 @@ Defined in: [lib/core.ts:1493](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.position**: `"left"` \| `"right"` \| `"top"` \| `"bottom"`
 
-Defined in: [lib/core.ts:1490](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1490)
+Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1435)

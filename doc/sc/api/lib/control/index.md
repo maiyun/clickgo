@@ -64,6 +64,8 @@
 - [IListItemclickedEvent](interfaces/IListItemclickedEvent.md)
 - [IListItemdblclickedEvent](interfaces/IListItemdblclickedEvent.md)
 - [IListRemoveEvent](interfaces/IListRemoveEvent.md)
+- [IMdeditorImageOptions](interfaces/IMdeditorImageOptions.md)
+- [IMdeditorImguploadEvent](interfaces/IMdeditorImguploadEvent.md)
 - [IMenulistItemCheckEvent](interfaces/IMenulistItemCheckEvent.md)
 - [INavItemSelectEvent](interfaces/INavItemSelectEvent.md)
 - [INumberBeforeChangeEvent](interfaces/INumberBeforeChangeEvent.md)
@@ -97,7 +99,6 @@
 - [ITagDropEvent](interfaces/ITagDropEvent.md)
 - [ITextBeforeChangeEvent](interfaces/ITextBeforeChangeEvent.md)
 - [ITextMinMaxChangeEvent](interfaces/ITextMinMaxChangeEvent.md)
-- [ITuieditorImguploadEvent](interfaces/ITuieditorImguploadEvent.md)
 - [IUploaderRemoveEvent](interfaces/IUploaderRemoveEvent.md)
 
 ## Type Aliases

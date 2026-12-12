@@ -6,7 +6,7 @@
 
 # Interface: IObjviewerSelectEvent
 
-Defined in: [lib/control.ts:1758](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1758)
+Defined in: [lib/control.ts:1760](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1760)
 
 节点选择事件，仅通知选择，不在控件内执行业务跳转
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1758](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1759](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1759)
+Defined in: [lib/control.ts:1761](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1761)
 
 #### label
 
