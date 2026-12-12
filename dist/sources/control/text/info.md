@@ -38,6 +38,12 @@
 
 是否在内容追加或容器尺寸变化时自动保持在底部（仅 `type="multi"` 有效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
 
+#### autoHeight
+
+`boolean` | `string`
+
+模板属性为 `auto-height`。是否随多行文本内容自适应高度（仅 `type="multi"` 有效），默认 `false`。
+
 #### gesture
 
 `string[]` | `string`
@@ -215,6 +221,18 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 `(): void`
 
 使输入框获得焦点。
+
+#### getSelection
+
+`(): { start: number; end: number; text: string }`
+
+同步读取当前选区的起止下标与选中文本；`type="number"` 时返回 `{ start: 0, end: 0, text: '' }`。
+
+#### setSelection
+
+`(start: number, end?: number, focus?: boolean): void`
+
+设置选区范围并自动钳制越界值；`end` 缺省时与 `start` 相同，`focus` 为 `true` 时同时聚焦输入框。`type="number"` 时忽略。
 
 #### toBottom
 

@@ -22,6 +22,7 @@ export default class extends clickgo.form.AbstractForm {
     readonly = false;
     scroll = true;
     autoBottom = false;
+    autoHeight = false;
     autoAppendTimer = 0;
     _appendCount = 0;
     wrap = true;

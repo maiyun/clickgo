@@ -738,7 +738,7 @@ cell 之间的间距，默认 0。
 ## arteditor
 ---
 
-文章编辑器组件。
+文章编辑器组件，用于快速编写和预览排版规范的图文文章。
 
 ### 参数
 
@@ -746,31 +746,42 @@ cell 之间的间距，默认 0。
 
 `boolean` | `string`
 
-是否禁用，默认 false。
+是否禁用，默认 `false`。
 
 #### readonly
 
 `boolean` | `string`
 
-是否只读，默认 false。
+是否只读，默认 `false`。只读模式下可切换撰写/预览查看，禁止增删、排序、选图与样式修改。
 
 #### preview
 
 `boolean` | `string`
 
-双向绑定，是否预览模式，默认 false。
+双向绑定，是否处于预览模式，默认 `false`。
 
 #### pre
 
 `string`
 
-图片前缀地址。
+图片前缀地址；设置后相对图片路径按此地址解析。
 
 #### modelValue
 
-`any[]`
+`IArteditorItem[]` | `string`
 
-双向绑定，内容数据。
+双向绑定，内容数据数组（也接受 JSON 字符串输入，挂载时自动规范化并回写数组）。每项为以下两种结构之一：
+
+- 段落：`{ type: 'p', value: string, b?: boolean, i?: boolean }`
+  - `b` / `i` 控制**整段**加粗或倾斜。
+  - `value` 同时支持**行内简单 Markdown**：
+    - `**文字**`：行内加粗
+    - `*文字*`：行内倾斜
+    - `***文字***`：行内加粗并倾斜
+    - `[文字](url)`：当前页面打开的链接
+    - `[文字](url "_blank")`：新页面打开的链接（预览时自动附加 `target="_blank" rel="noopener noreferrer"`）
+  - 链接地址仅允许 `http://`、`https://`、`mailto:`、`tel:` 及相对路径（`/`、`./`、`../`、`#`），不安全协议在预览时退化为纯文本。
+- 图片：`{ type: 'img', value: string, desc?: string }`
 
 ### 事件
 
@@ -778,19 +789,18 @@ cell 之间的间距，默认 0。
 
 `(callback: (url: string) => void) => void`
 
-选择图片时触发，参数为回调函数，调用时传入图片 URL。
+点击图片区选择图片时触发；只读或禁用时不触发。调用 `callback(url)` 回填图片地址。
 
 ### 样式
 
-使用 flex 布局，垂直排列工具栏和内容区域。编辑器填满容器空间。支持段落和图片混排编辑。
-
-支持加粗、斜体等文本样式。可切换编辑/预览模式。
+顶部使用 ClickGo 原生 `toolbar` 控件，左侧提供行内加粗/倾斜/链接、整段加粗/倾斜及插入段落/图像命令，右侧提供撰写/预览切换。编辑与预览区域均消费主题全局 `--g-*` / `--face*` / `--cg` 变量，自动适配浅/深色及各套内置主题；预览模式采用居中限宽文章排版。
 
 ### 示例
 
 ```xml
-<arteditor v-model="content" @imgselect="onSelect"></arteditor>
+<arteditor v-model="content" v-model:preview="preview" @imgselect="onSelect"></arteditor>
 ```
+
 
 ## bgroup
 ---
@@ -1038,6 +1048,14 @@ cell 之间的间距，默认 0。
 `number` | `string`
 
 间距，默认 0。
+
+### 方法
+
+#### hidePop
+
+`(): void`
+
+关闭当前按钮展开的浮层（兼容 `all`、`split`、`mark` 三种 `area` 模式）。
 
 ### 插槽
 
@@ -9075,6 +9093,12 @@ icon 插槽替换默认图标，文字由 label 与 showLabel 控制。位置和
 
 是否在内容追加或容器尺寸变化时自动保持在底部（仅 `type="multi"` 有效），默认 false。用户向上滚动脱离底部后停止自动贴底，滚动回底部或调用 `toBottom()` 后恢复贴底。
 
+#### autoHeight
+
+`boolean` | `string`
+
+模板属性为 `auto-height`。是否随多行文本内容自适应高度（仅 `type="multi"` 有效），默认 `false`。
+
 #### gesture
 
 `string[]` | `string`
@@ -9252,6 +9276,18 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 `(): void`
 
 使输入框获得焦点。
+
+#### getSelection
+
+`(): { start: number; end: number; text: string }`
+
+同步读取当前选区的起止下标与选中文本；`type="number"` 时返回 `{ start: 0, end: 0, text: '' }`。
+
+#### setSelection
+
+`(start: number, end?: number, focus?: boolean): void`
+
+设置选区范围并自动钳制越界值；`end` 缺省时与 `start` 相同，`focus` 为 `true` 时同时聚焦输入框。`type="number"` 时忽略。
 
 #### toBottom
 
@@ -14626,6 +14662,8 @@ lib/control/index.md
 
 - [IAccordionBeforeChangeEvent](interfaces/IAccordionBeforeChangeEvent.md)
 - [IAccordionChangedEvent](interfaces/IAccordionChangedEvent.md)
+- [IArteditorImageItem](interfaces/IArteditorImageItem.md)
+- [IArteditorParagraphItem](interfaces/IArteditorParagraphItem.md)
 - [IBreadcrumbSelectEvent](interfaces/IBreadcrumbSelectEvent.md)
 - [ICalendarSelectedEvent](interfaces/ICalendarSelectedEvent.md)
 - [ICaptchaResultEvent](interfaces/ICaptchaResultEvent.md)
@@ -14716,6 +14754,7 @@ lib/control/index.md
 
 ## Type Aliases
 
+- [IArteditorItem](type-aliases/IArteditorItem.md)
 - [TControlPackage](type-aliases/TControlPackage.md)
 - [TDesktopLayoutReason](type-aliases/TDesktopLayoutReason.md)
 - [TDesktopPositions](type-aliases/TDesktopPositions.md)
@@ -14843,6 +14882,96 @@ Defined in: [lib/control.ts:1804](https://github.com/maiyun/clickgo/blob/master/
 > **value**: `string`[]
 
 切换后的展开项
+
+lib/control/interfaces/IArteditorImageItem.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IArteditorImageItem
+
+# Interface: IArteditorImageItem
+
+Defined in: [lib/control.ts:1827](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1827)
+
+文章编辑器图片项
+
+## Properties
+
+### desc?
+
+> `optional` **desc?**: `string`
+
+Defined in: [lib/control.ts:1830](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1830)
+
+***
+
+### type
+
+> **type**: `"img"`
+
+Defined in: [lib/control.ts:1828](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1828)
+
+***
+
+### value
+
+> **value**: `string`
+
+Defined in: [lib/control.ts:1829](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1829)
+
+lib/control/interfaces/IArteditorParagraphItem.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IArteditorParagraphItem
+
+# Interface: IArteditorParagraphItem
+
+Defined in: [lib/control.ts:1817](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1817)
+
+文章编辑器段落项；正文支持简单行内 Markdown（加粗、倾斜、链接）
+
+## Properties
+
+### b?
+
+> `optional` **b?**: `boolean`
+
+Defined in: [lib/control.ts:1821](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1821)
+
+整段加粗
+
+***
+
+### i?
+
+> `optional` **i?**: `boolean`
+
+Defined in: [lib/control.ts:1823](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1823)
+
+整段倾斜
+
+***
+
+### type
+
+> **type**: `"p"`
+
+Defined in: [lib/control.ts:1818](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1818)
+
+***
+
+### value
+
+> **value**: `string`
+
+Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1819)
 
 lib/control/interfaces/IBreadcrumbSelectEvent.md
 ---
@@ -19095,6 +19224,23 @@ Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/d
 #### Inherited from
 
 [`ICustomEvent`](ICustomEvent.md).[`preventDefault`](ICustomEvent.md#preventdefault)
+
+lib/control/type-aliases/IArteditorItem.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IArteditorItem
+
+# Type Alias: IArteditorItem
+
+> **IArteditorItem** = [`IArteditorParagraphItem`](../interfaces/IArteditorParagraphItem.md) \| [`IArteditorImageItem`](../interfaces/IArteditorImageItem.md)
+
+Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
+
+文章编辑器内容项
 
 lib/control/type-aliases/TControlPackage.md
 ---

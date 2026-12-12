@@ -14,6 +14,8 @@
 
 - [IAccordionBeforeChangeEvent](interfaces/IAccordionBeforeChangeEvent.md)
 - [IAccordionChangedEvent](interfaces/IAccordionChangedEvent.md)
+- [IArteditorImageItem](interfaces/IArteditorImageItem.md)
+- [IArteditorParagraphItem](interfaces/IArteditorParagraphItem.md)
 - [IBreadcrumbSelectEvent](interfaces/IBreadcrumbSelectEvent.md)
 - [ICalendarSelectedEvent](interfaces/ICalendarSelectedEvent.md)
 - [ICaptchaResultEvent](interfaces/ICaptchaResultEvent.md)
@@ -104,6 +106,7 @@
 
 ## Type Aliases
 
+- [IArteditorItem](type-aliases/IArteditorItem.md)
 - [TControlPackage](type-aliases/TControlPackage.md)
 - [TDesktopLayoutReason](type-aliases/TDesktopLayoutReason.md)
 - [TDesktopPositions](type-aliases/TDesktopPositions.md)

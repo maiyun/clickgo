@@ -234,6 +234,18 @@ export default class extends clickgo.control.AbstractControl {
             }
         }
     }
+    /**
+     * --- 关闭当前按钮展开的浮层（兼容 all、split、mark 三种触发区域） ---
+     * @returns 无返回值
+     */
+    hidePop() {
+        if (this.element?.dataset?.cgPopOpen !== undefined) {
+            clickgo.form.hidePop(this.element);
+        }
+        if (this.refs?.arrow?.dataset?.cgPopOpen !== undefined) {
+            clickgo.form.hidePop(this.refs.arrow);
+        }
+    }
     /** --- 是否在按钮贴贴内部 --- */
     inBgroup = false;
     onCreated() {

@@ -7,17 +7,39 @@ export default class extends clickgo.form.AbstractForm {
 
     public disabled = false;
 
-    public size = ['12px'];
+    public preview = false;
+
+    public size = ['14px'];
 
     public family = false;
 
-    public value = [
+    public value: clickgo.control.IArteditorItem[] = [
         {
             'type': 'p',
-            'value': 'This is a paragraph. You can say whatever you want to say, I won\'t stop you. Just like a bird can fly in the sky as long as it likes.'
+            'value': 'Article Heading (Whole Paragraph Bold)',
+            'b': true
+        },
+        {
+            'type': 'p',
+            'value': 'This paragraph demonstrates **inline bold**, *inline italic*, ***bold italic***, a [same-tab link](/docs/guide), and a [new-tab link](https://example.com "_blank").'
+        },
+        {
+            'type': 'img',
+            'value': 'res/img.jpg',
+            'desc': 'Sample figure caption'
+        },
+        {
+            'type': 'p',
+            'value': 'Whole paragraph italic style can be used for a quote or summary note.',
+            'i': true
         }
     ];
 
+    /**
+     * --- 打开示例选图窗体并回填图片地址 ---
+     * @param cb 图片地址回调
+     * @returns 窗体关闭后结束
+     */
     public async imgselect(cb: (url: string) => void): Promise<void> {
         const frm = await clickgo.form.create(this, imgFrm);
         const path = await frm.showDialog();
@@ -26,4 +48,5 @@ export default class extends clickgo.form.AbstractForm {
         }
         cb(path);
     }
+
 }

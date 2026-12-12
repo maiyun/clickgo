@@ -1810,3 +1810,25 @@ export interface IAccordionChangedEvent {
         'expanded': boolean;
     };
 }
+
+// --- Arteditor Control ---
+
+/** --- 文章编辑器段落项；正文支持简单行内 Markdown（加粗、倾斜、链接） --- */
+export interface IArteditorParagraphItem {
+    'type': 'p';
+    'value': string;
+    /** --- 整段加粗 --- */
+    'b'?: boolean;
+    /** --- 整段倾斜 --- */
+    'i'?: boolean;
+}
+
+/** --- 文章编辑器图片项 --- */
+export interface IArteditorImageItem {
+    'type': 'img';
+    'value': string;
+    'desc'?: string;
+}
+
+/** --- 文章编辑器内容项 --- */
+export type IArteditorItem = IArteditorParagraphItem | IArteditorImageItem;

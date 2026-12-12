@@ -7,6 +7,14 @@
         content: ''; width: var(--g-padding-s); height: var(--g-padding-s); position: absolute; inset-inline-end: calc(0px - var(--g-padding-s) / 2); bottom: calc(0px - var(--g-padding-s) / 2); background-color: var(--danger); background-image: radial-gradient(circle at 35% 30%, oklch(1 0 0 / .5), oklch(0 0 0 / 0)); border-radius: 50%; pointer-events: none; box-shadow: var(--g-shadow);
     }
 
+    &.auto-height {
+        .multi-t {
+            textarea {
+                field-sizing: content;
+            }
+        }
+    }
+
     .multi-t {
         flex: 1; display: flex;
         textarea {

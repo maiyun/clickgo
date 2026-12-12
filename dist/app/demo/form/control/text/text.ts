@@ -45,6 +45,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public autoBottom = false;
 
+    public autoHeight = false;
+
     public autoAppendTimer = 0;
 
     private _appendCount = 0;

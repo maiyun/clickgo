@@ -30,6 +30,7 @@ export default class extends clickgo.control.AbstractControl {
         'maxlength': number | string;
         'scroll': boolean | string;
         'autoBottom': boolean | string;
+        'autoHeight': boolean | string;
         'gesture': string[] | string;
         'type': 'text' | 'multi' | 'password' | 'number';
         'plain': boolean | string;
@@ -56,6 +57,7 @@ export default class extends clickgo.control.AbstractControl {
             'maxlength': 0,
             'scroll': true,
             'autoBottom': false,
+            'autoHeight': false,
             'gesture': [],
             'type': 'text',
             'plain': false,
@@ -202,6 +204,51 @@ export default class extends clickgo.control.AbstractControl {
         this.refs.text.focus();
     }
 
+    /**
+     * --- 同步读取当前输入框的选区范围与选中文本（number 类型返回空选区） ---
+     * @returns 包含起止下标与选中文本的选区快照
+     */
+    public getSelection(): { 'start': number; 'end': number; 'text': string; } {
+        const el = this.refs?.text;
+        if (!el || this.props.type === 'number') {
+            return { 'start': 0, 'end': 0, 'text': '' };
+        }
+        const text = typeof el.value === 'string' ? el.value : this.value;
+        const rawStart = typeof el.selectionStart === 'number' ? el.selectionStart : 0;
+        const rawEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : rawStart;
+        const start = Math.max(0, Math.min(rawStart, text.length));
+        const end = Math.max(start, Math.min(rawEnd, text.length));
+        return {
+            'start': start,
+            'end': end,
+            'text': text.slice(start, end)
+        };
+    }
+
+    /**
+     * --- 设置当前输入框的选区范围并可选聚焦，自动钳制越界值 ---
+     * @param start 选区起始下标
+     * @param end 选区结束下标，缺省时与 start 相同
+     * @param focus 是否同时聚焦输入框，默认 false
+     * @returns 无返回值
+     */
+    public setSelection(start: number, end?: number, focus: boolean = false): void {
+        const el = this.refs?.text;
+        if (!el || this.props.type === 'number') {
+            return;
+        }
+        const len = (typeof el.value === 'string' ? el.value : this.value).length;
+        const safeStart = Number.isFinite(start) ? Math.max(0, Math.min(Math.trunc(start), len)) : 0;
+        const rawEnd = end ?? safeStart;
+        const safeEnd = Number.isFinite(rawEnd) ? Math.max(safeStart, Math.min(Math.trunc(rawEnd), len)) : safeStart;
+        if (focus) {
+            el.focus();
+        }
+        this._applySelectionRange(safeStart, safeEnd);
+        this.emit('update:selectionStart', safeStart);
+        this.emit('update:selectionEnd', safeEnd);
+    }
+
     // --- 最大可拖动的 scroll 左侧位置 ---
     public maxScrollLeft(): number {
         return this.refs.text.scrollWidth - this.refs.text.clientWidth;
@@ -212,6 +259,25 @@ export default class extends clickgo.control.AbstractControl {
      */
     public maxScrollTop(): number {
         return this.refs.text.scrollHeight - this.refs.text.clientHeight;
+    }
+
+    /**
+     * --- 向原生输入框安全写入选区范围，优先使用 setSelectionRange ---
+     * @param start 合法起始下标
+     * @param end 合法结束下标
+     * @returns 无返回值
+     */
+    private _applySelectionRange(start: number, end: number): void {
+        const el = this.refs?.text;
+        if (!el) {
+            return;
+        }
+        if (typeof el.setSelectionRange === 'function') {
+            el.setSelectionRange(start, end);
+            return;
+        }
+        el.selectionStart = start;
+        el.selectionEnd = end;
     }
 
     /**
@@ -662,9 +728,10 @@ export default class extends clickgo.control.AbstractControl {
                 return;
             }
             const str = await navigator.clipboard.readText();
-            const value = this.value.slice(0, this.refs.text.selectionStart)
+            const start = this.getSelection().start;
+            const value = this.value.slice(0, start)
             + str
-            + this.value.slice(this.refs.text.selectionEnd);
+            + this.value.slice(this.getSelection().end);
             const event: clickgo.control.ITextBeforeChangeEvent = {
                 'go': true,
                 preventDefault: function() {
@@ -684,8 +751,9 @@ export default class extends clickgo.control.AbstractControl {
             // --- changed ---
             this.emit('changed');
             this.emit('input');
-            this.refs.text.selectionStart = this.refs.text.selectionStart + str.length;
-            this.refs.text.selectionEnd = this.refs.text.selectionStart;
+            const caret = start + str.length;
+            await this.nextTick();
+            this.setSelection(caret, caret);
         }
         else {
             // --- 复制、剪切 ---
@@ -1027,24 +1095,30 @@ export default class extends clickgo.control.AbstractControl {
             }
         });
         this.watch('selectionStart', (): void => {
-            const prop = this.propInt('selectionStart');
-            if (prop === this.refs.text.selectionStart) {
+            if (this.props.type === 'number' || !this.refs?.text) {
                 return;
             }
-            if (this.props.type === 'number') {
+            const len = (typeof this.refs.text.value === 'string' ? this.refs.text.value : this.value).length;
+            const raw = this.propInt('selectionStart');
+            const nextStart = Number.isFinite(raw) ? Math.max(0, Math.min(raw, len)) : 0;
+            const cur = this.getSelection();
+            if (nextStart === cur.start) {
                 return;
             }
-            this.refs.text.selectionStart = prop;
+            this._applySelectionRange(nextStart, Math.max(nextStart, cur.end));
         });
         this.watch('selectionEnd', (): void => {
-            const prop = this.propInt('selectionEnd');
-            if (prop === this.refs.text.selectionEnd) {
+            if (this.props.type === 'number' || !this.refs?.text) {
                 return;
             }
-            if (this.props.type === 'number') {
+            const len = (typeof this.refs.text.value === 'string' ? this.refs.text.value : this.value).length;
+            const raw = this.propInt('selectionEnd');
+            const nextEnd = Number.isFinite(raw) ? Math.max(0, Math.min(raw, len)) : 0;
+            const cur = this.getSelection();
+            if (nextEnd === cur.end) {
                 return;
             }
-            this.refs.text.selectionEnd = prop;
+            this._applySelectionRange(Math.min(cur.start, nextEnd), nextEnd);
         });
         const content = this.parentByName('content');
         if (content) {
@@ -1066,8 +1140,12 @@ export default class extends clickgo.control.AbstractControl {
         this._lastScrollTop = this.refs.text.scrollTop;
         clickgo.dom.setScrollInlineOffset(this.refs.text, this.propInt('scrollLeft'));
         if (this.props.type !== 'number') {
-            this.refs.text.selectionStart = this.propInt('selectionStart');
-            this.refs.text.selectionEnd = this.propInt('selectionEnd');
+            const len = (typeof this.refs.text.value === 'string' ? this.refs.text.value : this.value).length;
+            const rawStart = this.propInt('selectionStart');
+            const rawEnd = this.propInt('selectionEnd');
+            const initStart = Number.isFinite(rawStart) ? Math.max(0, Math.min(rawStart, len)) : 0;
+            const initEnd = Number.isFinite(rawEnd) ? Math.max(initStart, Math.min(rawEnd, len)) : initStart;
+            this._applySelectionRange(initStart, initEnd);
         }
         if (this.props.type === 'multi' && this.propBoolean('autoBottom')) {
             this._stickBottom = (initScrollTop === 0) || this._isAtBottom();

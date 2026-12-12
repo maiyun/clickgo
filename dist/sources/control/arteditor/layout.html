@@ -1,67 +1,162 @@
 <div class="wrap" :data-cg-disabled="propBoolean('disabled') ? '' : undefined">
-    <div class="controls">
-        <div class="left">
-            <cg-button class="button" :disabled="!value[focusIndex]||(value[focusIndex].type!=='p')" :checked="value[focusIndex]&&value[focusIndex].b" type="tool" @click="updateBool('b')">
-                <svg viewBox="0 0 1920 1920">
-                    <path d="M480.286 822.857h548.571c151.269 0 274.286-123.017 274.286-274.286 0-151.268-123.017-274.285-274.286-274.285H480.286v548.571Zm0 822.857H1166c151.269 0 274.286-123.017 274.286-274.285 0-151.269-123.017-274.286-274.286-274.286H480.286v548.571ZM1166 1920H206V0h822.857c302.537 0 548.572 246.034 548.572 548.571 0 134.263-48.549 257.418-128.778 352.732 159.223 96.137 265.92 270.994 265.92 470.126 0 302.537-246.034 548.571-548.571 548.571Z" />
+    <!-- 原生工具栏：行内格式、整段样式、插入块与右侧撰写/预览切换。 -->
+    <cg-toolbar class="toolbar">
+        <!-- 行内格式组（作用于当前段落选区） -->
+        <cg-tip :label="l('bold')">
+            <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown.prevent @click="applyInline('**')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 4h8a4 4 0 0 1 0 8H6z" />
+                    <path d="M6 12h9a4 4 0 0 1 0 8H6z" />
                 </svg>
             </cg-button>
-            <cg-button class="button" :disabled="!value[focusIndex]||(value[focusIndex].type!=='p')" :checked="value[focusIndex]&&value[focusIndex].i" type="tool" @click="updateBool('i')">
-                <svg viewBox="0 0 1920 1920">
-                    <path d="M754.429 0v274.423h235.885L647.457 1645.85H343V1920h822.994v-274.149H930.11l342.857-1371.428h304.32V0z" />
+        </cg-tip>
+        <cg-tip :label="l('italic')">
+            <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown.prevent @click="applyInline('*')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="4" x2="10" y2="4" />
+                    <line x1="14" y1="20" x2="5" y2="20" />
+                    <line x1="15" y1="4" x2="9" y2="20" />
                 </svg>
             </cg-button>
-        </div>
-        <div class="right">
-            <div class="write" :class="[!previewData&&'selected']" @click="changePreview('write')">{{l('write')}}</div>
-            <div class="preview" :class="[previewData&&'selected']" @click="changePreview('preview')">{{l('preview')}}</div>
-        </div>
-    </div>
-    <cg-flow direction="v" :class="[previewData&&'preview']">
-        <div v-if="previewData">
-            <!-- 预览模式 -->
-            <template v-for="item, index of value">
-                <div v-if="item.type==='p'" class="pp" :style="{'font-weight':item.b?'bold':undefined,'font-style':item.i?'italic':undefined}">{{item.value}}</div>
-                <div v-else-if="item.type==='img'" class="pimg">
-                    <img :src="item.value?getImgUrl(item.value):''" class="ptagimg" ondragstart="event.preventDefault()">
-                    <div v-if="item.desc" class="pdesc">{{item.desc}}</div>
-                </div>
-            </template>
-        </div>
-        <template v-else>
-            <!-- 编辑模式 -->
-            <cg-button class="add" @click="controlIndex = -1" :disabled="propBoolean('readonly')" type="tool">
-                <svg viewBox="0 0 24 24" stroke="none"><path d="m12.75 5c0-.41421-.3358-.75-.75-.75s-.75.33579-.75.75v6.25h-6.25c-.41421 0-.75.3358-.75.75s.33579.75.75.75h6.25v6.25c0 .4142.3358.75.75.75s.75-.3358.75-.75v-6.25h6.25c.4142 0 .75-.3358.75-.75s-.3358-.75-.75-.75h-6.25z" /></svg>
+        </cg-tip>
+        <cg-tip :label="l('link')">
+            <cg-button ref="linkBtn" class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown="prepareLink">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
                 <template v-slot:pop>
-                    <cg-menulist>
-                        <cg-menulist-item alt="P" alt-popup @click="add('passage')">{{l('passage')}}</cg-menulist-item>
-                        <cg-menulist-item alt="I" alt-popup @click="add('image')">{{l('image')}}</cg-menulist-item>
-                    </cg-menulist>
+                    <div class="linkpop">
+                        <div class="linkfield">
+                            <cg-label class="linklabel">{{l('linkText')}}</cg-label>
+                            <cg-text :modelValue="linkText" @update:modelValue="linkText = $event" :placeholder="l('linkText')"></cg-text>
+                        </div>
+                        <div class="linkfield">
+                            <cg-label class="linklabel">{{l('linkUrl')}}</cg-label>
+                            <cg-text :modelValue="linkUrl" @update:modelValue="linkUrl = $event; linkError = false" :require="linkError" placeholder="https://example.com" @enter="confirmLink"></cg-text>
+                        </div>
+                        <cg-check :modelValue="linkNewTab" @update:modelValue="linkNewTab = $event">{{l('linkNewTab')}}</cg-check>
+                        <div class="linkactions">
+                            <cg-button size="s" @click="closeLinkPop">{{l('cancel')}}</cg-button>
+                            <cg-button size="s" type="cg" @click="confirmLink">{{l('insert')}}</cg-button>
+                        </div>
+                    </div>
                 </template>
             </cg-button>
-            <template v-for="item, index of value">
-                <div class="item">
-                    <cg-text v-if="item.type==='p'" class="p" :class="[(focusIndex===index)&&'focus']" :modelValue="item.value" @update:modelValue="update('value', $event, index)" scroll="false" multi adaption :readonly="propBoolean('readonly')" @focus="focusIndex=index" :style="{'font-weight':item.b?'bold':undefined,'font-style':item.i?'italic':undefined}" />
-                    <div v-else-if="item.type==='img'" class="imgitem">
-                        <div class="img" @click="imgSelect(index)" :style="{'background-image':item.value?('url('+getImgUrl(item.value)+')'):''}">
-                            <div v-if="!item.value">{{l('select')}}</div>
-                        </div>
-                        <cg-text class="desc" :class="[(focusIndex===index)&&'focus']" :modelValue="item.desc" @update:modelValue="update('desc', $event, index)" :readonly="propBoolean('readonly')" @focus="focusIndex=index" />
-                    </div>
-                    <cg-button class="remove" @click="remove(index)" :disabled="propBoolean('readonly')" type="tool">
-                        <svg viewBox="0 0 24 24" stroke="none"><path d="m4.25 12c0-.4142.33579-.75.75-.75h14c.4142 0 .75.3358.75.75s-.3358.75-.75.75h-14c-.41421 0-.75-.3358-.75-.75z" /></svg>
-                    </cg-button>
-                </div>
-                <cg-button class="add" @click="controlIndex = index" :disabled="propBoolean('readonly')" type="tool">
-                    <svg viewBox="0 0 24 24" stroke="none"><path d="m12.75 5c0-.41421-.3358-.75-.75-.75s-.75.33579-.75.75v6.25h-6.25c-.41421 0-.75.3358-.75.75s.33579.75.75.75h6.25v6.25c0 .4142.3358.75.75.75s.75-.3358.75-.75v-6.25h6.25c.4142 0 .75-.3358.75-.75s-.3358-.75-.75-.75h-6.25z" /></svg>
-                    <template v-slot:pop>
-                        <cg-menulist>
-                            <cg-menulist-item alt="P" alt-popup @click="add('passage')">{{l('passage')}}</cg-menulist-item>
-                            <cg-menulist-item alt="I" alt-popup @click="add('image')">{{l('image')}}</cg-menulist-item>
-                        </cg-menulist>
-                    </template>
-                </cg-button>
-            </template>
+        </cg-tip>
+        <cg-toolbar-split></cg-toolbar-split>
+        <!-- 整段样式组（作用于当前焦点段落整体） -->
+        <cg-tip :label="l('paragraphBold')">
+            <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" :checked="Boolean(activeParagraph && activeParagraph.b)" @pointerdown.prevent @click="toggleParagraphStyle('b')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="10" y2="6" />
+                    <line x1="3" y1="12" x2="9" y2="12" />
+                    <line x1="3" y1="18" x2="10" y2="18" />
+                    <path d="M14 5h4a2.8 2.8 0 0 1 0 5.6h-4z" stroke-width="2" />
+                    <path d="M14 10.6h4.5a3 3 0 0 1 0 6H14z" stroke-width="2" />
+                </svg>
+            </cg-button>
+        </cg-tip>
+        <cg-tip :label="l('paragraphItalic')">
+            <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" :checked="Boolean(activeParagraph && activeParagraph.i)" @pointerdown.prevent @click="toggleParagraphStyle('i')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="10" y2="6" />
+                    <line x1="3" y1="12" x2="9" y2="12" />
+                    <line x1="3" y1="18" x2="10" y2="18" />
+                    <line x1="15" y1="5" x2="21" y2="5" />
+                    <line x1="13" y1="19" x2="19" y2="19" />
+                    <line x1="18" y1="5" x2="16" y2="19" />
+                </svg>
+            </cg-button>
+        </cg-tip>
+        <cg-toolbar-split></cg-toolbar-split>
+        <!-- 插入内容块组 -->
+        <cg-button type="tool" :disabled="!canEdit" @click="add('passage')">+ {{l('passage')}}</cg-button>
+        <cg-button type="tool" :disabled="!canEdit" @click="add('image')">+ {{l('image')}}</cg-button>
+        <template v-slot:right>
+            <cg-bgroup type="tool">
+                <cg-button :checked="!previewData" @click="changePreview('write')">{{l('write')}}</cg-button>
+                <cg-button :checked="previewData" @click="changePreview('preview')">{{l('preview')}}</cg-button>
+            </cg-bgroup>
         </template>
+    </cg-toolbar>
+    <!-- 主内容区域：预览模式或编辑模式 -->
+    <cg-flow direction="v" class="body" :class="[previewData && 'preview']">
+        <div v-if="previewData" class="article">
+            <div v-if="value.length === 0" class="empty">{{l('empty')}}</div>
+            <template v-for="(item, index) of value" :key="index">
+                <p v-if="item.type === 'p'" class="pp" :class="[item.b && 'pbold', item.i && 'pitalic']">
+                    <template v-for="(token, tIndex) of parseTokens(item.value)" :key="tIndex">
+                        <a v-if="token.type === 'link'" class="plink" :class="[token.bold && 'pbold', token.italic && 'pitalic']" :href="token.href" :target="token.target === '_blank' ? '_blank' : undefined" :rel="token.target === '_blank' ? 'noopener noreferrer' : undefined">{{token.text}}</a>
+                        <strong v-else-if="token.bold && token.italic"><em>{{token.text}}</em></strong>
+                        <strong v-else-if="token.bold">{{token.text}}</strong>
+                        <em v-else-if="token.italic">{{token.text}}</em>
+                        <template v-else>{{token.text}}</template>
+                    </template>
+                </p>
+                <figure v-else-if="item.type === 'img'" class="pimg">
+                    <img v-if="item.value" :src="getImgUrl(item.value)" :alt="item.desc || ''" class="ptagimg" draggable="false" />
+                    <figcaption v-if="item.desc" class="pdesc">{{item.desc}}</figcaption>
+                </figure>
+            </template>
+        </div>
+        <div v-else class="editor">
+            <div v-if="value.length === 0" class="empty-edit">
+                <div class="empty-text">{{l('empty')}}</div>
+                <div class="empty-actions">
+                    <cg-button :disabled="!canEdit" @click="add('passage', -1)">+ {{l('passage')}}</cg-button>
+                    <cg-button :disabled="!canEdit" @click="add('image', -1)">+ {{l('image')}}</cg-button>
+                </div>
+            </div>
+            <template v-for="(item, index) of value" :key="index">
+                <div class="item" :class="[(focusIndex === index) && 'focused']">
+                    <div class="item-main">
+                        <cg-text v-if="item.type === 'p'" class="p" :class="[item.b && 'pbold', item.i && 'pitalic']" :ref="(el) => setParagraphRef(index, el)" type="multi" plain auto-height :scroll="false" :modelValue="item.value" :placeholder="l('passagePlaceholder')" :readonly="propBoolean('readonly')" :disabled="propBoolean('disabled')" @update:modelValue="updateField('value', $event, index)" @focus="onParagraphFocus(index)" @update:selection-start="onSelectionChange(index, $event, undefined)" @update:selection-end="onSelectionChange(index, undefined, $event)"></cg-text>
+                        <div v-else-if="item.type === 'img'" class="imgitem">
+                            <div class="img" :class="[!canEdit && 'img-readonly']" @click="imgSelect(index)">
+                                <cg-img v-if="item.value" :src="getImgUrl(item.value)" mode="contain" class="img-preview"></cg-img>
+                                <span v-else class="img-hint">{{l('select')}}</span>
+                            </div>
+                            <cg-text class="desc" plain :modelValue="item.desc || ''" :placeholder="l('descPlaceholder')" :readonly="propBoolean('readonly')" :disabled="propBoolean('disabled')" @update:modelValue="updateField('desc', $event, index)" @focus="focusIndex = index"></cg-text>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <cg-tip :label="l('moveUp')">
+                            <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit || index === 0" @click="move(index, -1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 15l-6-6-6 6" />
+                                </svg>
+                            </cg-button>
+                        </cg-tip>
+                        <cg-tip :label="l('moveDown')">
+                            <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit || index === value.length - 1" @click="move(index, 1)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
+                            </cg-button>
+                        </cg-tip>
+                        <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit" @click="insertIndex = index">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19" />
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                            <template v-slot:pop>
+                                <cg-menulist>
+                                    <cg-menulist-item @click="add('passage', insertIndex)">{{l('passage')}}</cg-menulist-item>
+                                    <cg-menulist-item @click="add('image', insertIndex)">{{l('image')}}</cg-menulist-item>
+                                </cg-menulist>
+                            </template>
+                        </cg-button>
+                        <cg-tip :label="l('remove')">
+                            <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit" @click="remove(index)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                            </cg-button>
+                        </cg-tip>
+                    </div>
+                </div>
+            </template>
+        </div>
     </cg-flow>
 </div>
