@@ -897,64 +897,6 @@ const modules = {
         'loading': false,
         'resolve': [],
     },
-    'tums-player': {
-        func: async function () {
-            await lTool.loadScripts([
-                `${clickgo.getDirname()}/ext/tums-player/tums-player.umd.min.js`,
-            ]);
-            if (!window['tums-player']) {
-                throw Error('Tums load failed.');
-            }
-            const div = document.createElement('div');
-            div.style.position = 'absolute';
-            div.style.left = '-9999px';
-            div.style.top = '-9999px';
-            div.style.width = '200px';
-            div.style.height = '100px';
-            document.body.appendChild(div);
-            /** --- tums-player 原生对象 --- */
-            const tp = window['tums-player'].default;
-            /** --- 对讲对象，一个页面只能有一个 --- */
-            let client = null;
-            return {
-                'default': tp,
-                startTalk: (opt) => {
-                    return new Promise(resolve => {
-                        if (client) {
-                            client.stopVoiceIntercom();
-                            client.destroy();
-                            client = null;
-                        }
-                        client = new tp(div, {
-                            'type': 'relay',
-                            'url': 'none',
-                            'pluginPath': clickgo.getDirname() + '/ext',
-                            'talkEnable': true,
-                            'appKey': opt.sid,
-                            'appSecret': opt.skey,
-                        });
-                        client.on('ready', () => {
-                            client.startVoiceIntercom({
-                                'url': opt.url,
-                                'mode': opt.mode,
-                            });
-                            resolve();
-                        });
-                    });
-                },
-                stopTalk: () => {
-                    if (!client) {
-                        return;
-                    }
-                    client.stopVoiceIntercom();
-                    client.destroy();
-                    client = null;
-                },
-            };
-        },
-        'loading': false,
-        'resolve': [],
-    },
     // --- 腾讯云验证码 ---
     'tjcaptcha': {
         func: async function () {

@@ -54,12 +54,6 @@ Monaco 模块的加载资源
 
 原生 pointer
 
-### tums-player
-
-> **tums-player**: [`ITumsPlayer`](../../lib/core/interfaces/ITumsPlayer.md)
-
-原生 tums-player 对象（在 default 里）
-
 ### vue
 
 > **vue**: `__module`

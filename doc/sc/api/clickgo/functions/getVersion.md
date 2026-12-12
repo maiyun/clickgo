@@ -8,7 +8,7 @@
 
 > **getVersion**(): `string`
 
-Defined in: [clickgo.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L72)
+Defined in: [clickgo.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L70)
 
 获取当前版本
 

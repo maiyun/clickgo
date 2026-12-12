@@ -22,7 +22,6 @@
 - [IConfigLauncherItem](interfaces/IConfigLauncherItem.md)
 - [ICoreFetchAppOptions](interfaces/ICoreFetchAppOptions.md)
 - [IMonacoLoader](interfaces/IMonacoLoader.md)
-- [ITumsPlayer](interfaces/ITumsPlayer.md)
 - [IVApp](interfaces/IVApp.md)
 - [IVNode](interfaces/IVNode.md)
 - [IVue](interfaces/IVue.md)

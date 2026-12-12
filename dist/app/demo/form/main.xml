@@ -100,7 +100,6 @@
                         <button @click="openForm('ctip')">Tip</button>
                         <button @click="openForm('ctoolbar')">Toolbar</button>
                         <button @click="openForm('ctoolbox')">Toolbox</button>
-                        <button @click="openForm('ctums')">Tums</button>
                         <button @click="openForm('cuploader')">Uploader</button>
                         <button @click="openForm('cvflow')">Vflow</button>
                         <button @click="openForm('cvideo')">Video</button>

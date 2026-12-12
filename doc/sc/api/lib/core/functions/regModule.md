@@ -8,7 +8,7 @@
 
 > **regModule**(`current`, `name`, `opt`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:1245](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1245)
+Defined in: [lib/core.ts:1188](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1188)
 
 注册模块
 

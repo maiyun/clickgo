@@ -1115,64 +1115,6 @@ const modules: Record<string, {
         'loading': false,
         'resolve': [],
     },
-    'tums-player': {
-        func: async function(): Promise<ITumsPlayer> {
-            await lTool.loadScripts([
-                `${clickgo.getDirname()}/ext/tums-player/tums-player.umd.min.js`,
-            ]);
-            if (!(window as any)['tums-player']) {
-                throw Error('Tums load failed.');
-            }
-            const div = document.createElement('div');
-            div.style.position = 'absolute';
-            div.style.left = '-9999px';
-            div.style.top = '-9999px';
-            div.style.width = '200px';
-            div.style.height = '100px';
-            document.body.appendChild(div);
-            /** --- tums-player 原生对象 --- */
-            const tp = (window as any)['tums-player'].default;
-            /** --- 对讲对象，一个页面只能有一个 --- */
-            let client: null | any = null;
-            return {
-                'default': tp,
-                startTalk: (opt): Promise<void> => {
-                    return new Promise(resolve => {
-                        if (client) {
-                            client.stopVoiceIntercom();
-                            client.destroy();
-                            client = null;
-                        }
-                        client = new tp(div, {
-                            'type': 'relay',
-                            'url': 'none',
-                            'pluginPath': clickgo.getDirname() + '/ext',
-                            'talkEnable': true,
-                            'appKey': opt.sid,
-                            'appSecret': opt.skey,
-                        });
-                        client.on('ready', () => {
-                            client.startVoiceIntercom({
-                                'url': opt.url,
-                                'mode': opt.mode,
-                            });
-                            resolve();
-                        });
-                    });
-                },
-                stopTalk: () => {
-                    if (!client) {
-                        return;
-                    }
-                    client.stopVoiceIntercom();
-                    client.destroy();
-                    client = null;
-                },
-            };
-        },
-        'loading': false,
-        'resolve': [],
-    },
     // --- 腾讯云验证码 ---
     'tjcaptcha': {
         func: async function() {
@@ -1277,7 +1219,6 @@ export function checkModule(name: string): boolean {
 }
 
 export async function getModule(name: 'monaco-editor'): Promise<IMonacoLoader | null>;
-export async function getModule(name: 'tums-player'): Promise<ITumsPlayer | null>;
 export async function getModule(name: 'mpegts'): Promise<typeof mpegts.default | null>;
 export async function getModule(name: 'fabric'): Promise<typeof fabric | null>;
 export async function getModule(name: string): Promise<any | null>;
@@ -1634,21 +1575,6 @@ export interface IVApp {
 export type TCurrent = string | lForm.AbstractForm | lForm.AbstractPanel | lControl.AbstractControl | lCore.AbstractApp;
 
 // --- 模块 ---
-
-/** --- tums-player 模块对象 --- */
-export interface ITumsPlayer {
-    'default': any;
-    /** --- 开始对讲 --- */
-    'startTalk': (opt: {
-        'sid': string;
-        'skey': string;
-        'url': string;
-        /** --- half_duplex-半双工模式,vad-VAD 人声检测模式,aec-AEC 全双工模式，默认 vad --- */
-        'mode'?: 'half_duplex' | 'vad' | 'aec';
-    }) => Promise<void>;
-    /** --- 停止对讲 --- */
-    'stopTalk': () => void;
-}
 
 /** --- Monaco 模块的加载资源，编辑器实例由控件在独立 srcdoc iframe 内加载 --- */
 export interface IMonacoLoader {

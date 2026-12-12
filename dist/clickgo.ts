@@ -53,8 +53,6 @@ export const modules: {
     'pointer': typeof import('@litert/pointer');
     /** --- Monaco 模块的加载资源 --- */
     'monaco-editor': lCore.IMonacoLoader;
-    /** --- 原生 tums-player 对象（在 default 里） --- */
-    'tums-player': lCore.ITumsPlayer;
     /** --- 原生 mpegts 对象 --- */
     'mpegts': typeof import('mpegts.js');
     /** --- 原生 fabric --- */
