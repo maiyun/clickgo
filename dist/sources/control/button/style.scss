@@ -359,8 +359,22 @@
         box-shadow: var(--shadow);
     }
     &.area-split {
-        .inner::before {
-            border-inline-end: var(--border);
+        .inner {
+            border-radius: var(--g-radius) 0 0 var(--g-radius);
+            &::before {
+                border-inline-end: var(--border);
+            }
+        }
+        .arrow {
+            border-radius: 0 var(--g-radius) var(--g-radius) 0;
+        }
+    }
+    &.area-mark {
+        .arrow {
+            position: absolute; right: 3px; bottom: 3px; width: initial;
+            &::before {
+                transform: initial;
+            }
         }
     }
     &:not([data-cg-disabled]) {
@@ -431,12 +445,6 @@
 
         // --- 放在后面用来覆盖前面的样式 ---
         &.area-split {
-            .inner {
-                border-radius: var(--g-radius) 0 0 var(--g-radius);
-            }
-            .arrow {
-                border-radius: 0 var(--g-radius) var(--g-radius) 0;
-            }
             .inner, .arrow {
                 &:focus {                       // --- 焦点 ---
                     color: var(--color-focus);
@@ -450,14 +458,6 @@
                 &:active, &.active, &[data-cg-pop-open] {
                     color: var(--color-active);
                     background: var(--background-active);
-                }
-            }
-        }
-        &.area-mark {
-            .arrow {
-                position: absolute; right: 3px; bottom: 3px; width: initial;
-                &::before {
-                    transform: initial; 
                 }
             }
         }
