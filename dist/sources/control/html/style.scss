@@ -1,6 +1,22 @@
 .wrap {
     overflow: hidden; outline: none;
 
+    .content {
+        &::-webkit-scrollbar, ::-webkit-scrollbar {
+            width: 6px; height: 6px; cursor: default;
+        }
+        &::-webkit-scrollbar-track, ::-webkit-scrollbar-track,
+        &::-webkit-scrollbar-corner, ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+        &::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb {
+            background: color-mix(in srgb, var(--g-color) 22%, transparent); border-radius: var(--g-radius);
+            &:hover {
+                background: color-mix(in srgb, var(--g-color) 38%, transparent);
+            }
+        }
+    }
+
     &.selectable {
         .content {
             -webkit-user-select: text; user-select: text; cursor: text;

@@ -29,12 +29,15 @@
         flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: var(--g-padding-l); box-sizing: border-box; background: var(--g-plain-background);
 
         &::-webkit-scrollbar {
-            width: 6px; cursor: default;
+            width: 6px; height: 6px; cursor: default;
+        }
+        &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner {
+            background: transparent;
         }
         &::-webkit-scrollbar-thumb {
-            background: var(--g-block-background); border-radius: var(--g-radius);
+            background: color-mix(in srgb, var(--g-color) 22%, transparent); border-radius: var(--g-radius);
             &:hover {
-                background: var(--g-block-background-hover);
+                background: color-mix(in srgb, var(--g-color) 38%, transparent);
             }
         }
     }
