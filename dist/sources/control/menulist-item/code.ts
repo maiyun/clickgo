@@ -36,9 +36,17 @@ export default class MenulistItem extends clickgo.control.AbstractControl {
 
     public down(oe: PointerEvent): void {
         this.enter(oe);
-        clickgo.modules.pointer.click(oe, () => {
-            this._select();
-        });
+    }
+
+    /**
+     * --- 响应同一次点击流，避免外部点击回调切焦到 iframe 触发 blur 后取消收起 ---
+     * @param e 点击事件
+     */
+    public tap(e: CustomEvent): void {
+        if (e?.detail?.originalEvent?.type === 'keydown') {
+            return;
+        }
+        this._select();
     }
 
     /**

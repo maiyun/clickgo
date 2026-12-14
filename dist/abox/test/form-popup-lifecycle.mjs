@@ -117,6 +117,16 @@ assert.equal(clicks, 2);
 item.onBeforeUnmount();
 assert.equal(pressReload(), false, 'unmount removes the shortcut listener');
 
+// --- 菜单项通过 tap 收起浮层，避免外部点击把焦点切进 iframe 触发 window.blur 后取消收起；快捷键派发的 tap 不重复触发 _select ---
+now += 10;
+popup.showPop(a, pop, 'v', { way: 'click' });
+await drain(34);
+assert.equal(pop.hasAttribute('data-cg-open'), true);
+item.tap(new window.CustomEvent('tap', { detail: { originalEvent: { type: 'keydown' } } }));
+assert.equal(pop.hasAttribute('data-cg-open'), true, 'keydown tap leaves selection to _keydown');
+item.tap(new window.CustomEvent('tap', { detail: { originalEvent: { type: 'pointerdown' } } }));
+assert.equal(pop.hasAttribute('data-cg-open'), false, 'pointer tap closes opened popup');
+
 // --- 嵌套弹层：父级 watchSize / watchPosition 刷新位置不得把父级 zIndex 抬高盖住子级 ---
 const childTrigger = document.querySelector('#child-trigger');
 const childPop = document.querySelector('#child-pop');
