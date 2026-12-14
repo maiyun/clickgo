@@ -1,9 +1,14 @@
 import * as clickgo from 'clickgo';
 export default class extends clickgo.form.AbstractForm {
     fullscreen = false;
-    layout = ['tree'];
     status = ['All states'];
+    toolbarTrigger = ['selected'];
+    grouped = true;
+    fiveRegions = false;
+    focusDim = true;
     selected = '';
+    hovered = '';
+    contextNotice = '';
     pulse = true;
     animation = ['dots'];
     direction = ['forward'];
@@ -12,55 +17,221 @@ export default class extends clickgo.form.AbstractForm {
     narrow = false;
     deviceAdded = false;
     outage = false;
+    collapsedGroups = {};
     nodes = [
-        { 'id': 'gateway', 'label': 'Gateway', 'description': 'Main connection', 'icon': 'cpu', 'status': 'online', 'variant': 'hub' },
-        { 'id': 'compute', 'label': 'Compute cluster', 'description': 'Asia Pacific · 3 services', 'icon': '', 'status': 'online', 'variant': 'card' },
-        { 'id': 'storage', 'label': 'Object storage', 'description': 'Europe · 82% capacity', 'icon': '', 'status': 'warning', 'variant': 'card' },
-        { 'id': 'worker', 'label': 'Background worker', 'description': 'Last seen 2h ago', 'icon': '', 'status': 'offline', 'variant': 'card' }
+        { 'id': 'gateway', 'group': '', 'label': 'Global Gateway', 'description': 'Control plane', 'icon': 'cpu', 'status': 'online', 'variant': 'hub', 'tags': [] },
+        { 'id': 'ap-api', 'group': 'region:ap', 'label': 'AP API 01', 'description': '10.10.1.12 · Tokyo', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['edge', 'api'] },
+        { 'id': 'ap-db', 'group': 'region:ap', 'label': 'AP Primary DB', 'description': '10.10.1.24 · PostgreSQL', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['pgsql'] },
+        { 'id': 'ap-cache', 'group': 'region:ap', 'label': 'AP Redis', 'description': '10.10.1.31 · Cluster', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['redis'] },
+        { 'id': 'eu-storage', 'group': 'region:eu', 'label': 'EU Storage', 'description': '10.20.4.18 · 82% capacity', 'icon': '', 'status': 'warning', 'variant': 'card', 'tags': ['s3', 'warn'] },
+        { 'id': 'eu-worker', 'group': 'region:eu', 'label': 'EU Worker', 'description': '10.20.4.29 · Queue runner', 'icon': '', 'status': 'offline', 'variant': 'card', 'tags': ['worker'] },
+        { 'id': 'us-edge', 'group': 'region:us', 'label': 'US Edge', 'description': '10.30.2.10 · Oregon', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['edge'] },
+        { 'id': 'us-replica', 'group': 'region:us', 'label': 'US Replica DB', 'description': '10.30.2.21 · Read replica', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['pgsql'] }
     ];
-    /** --- 根据筛选生成真实挂载节点，连接按 ID 自动匹配 --- */
+    extraNodes = [
+        { 'id': 'sg-proxy', 'group': 'region:sg', 'label': 'SG Proxy 01', 'description': '10.40.1.10 · Singapore', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['proxy'] },
+        { 'id': 'sg-db', 'group': 'region:sg', 'label': 'SG Analytics', 'description': '10.40.1.18 · ClickHouse', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['olap'] },
+        { 'id': 'hk-gateway', 'group': 'region:hk', 'label': 'HK Relay', 'description': '10.50.3.14 · Hong Kong', 'icon': '', 'status': 'online', 'variant': 'card', 'tags': ['relay'] }
+    ];
+    /** --- 根据筛选生成真实挂载节点，连接和分区按 ID 自动匹配 --- */
     get visibleNodes() {
-        const nodes = [...this.nodes];
+        const nodes = this.fiveRegions ? [...this.nodes, ...this.extraNodes] : [...this.nodes];
         if (this.deviceAdded) {
-            nodes.push({ 'id': 'device', 'label': 'Branch device', 'description': 'Newly connected', 'icon': 'surveillance', 'status': 'online', 'variant': 'card' });
+            nodes.push({
+                'id': 'device', 'group': 'region:us', 'label': 'US Branch Node',
+                'description': '10.30.2.45 · Newly connected', 'icon': 'surveillance',
+                'status': 'online', 'variant': 'card', 'tags': ['new']
+            });
         }
-        const visible = nodes.filter(node => node.id === 'gateway' || this.status[0] === 'All states' || node.status === this.status[0].toLowerCase());
-        if (!this.deviceAdded && visible.some(node => node.id === 'compute')) {
-            visible.push({ 'id': 'device', 'label': 'Add device', 'description': '', 'icon': 'plus', 'status': 'default', 'variant': 'hub' });
+        const visible = nodes.filter((node) => node.id === 'gateway' || this.status[0] === 'All states' || node.status === this.status[0].toLowerCase());
+        if (!this.deviceAdded && visible.some((node) => node.id === 'us-edge')) {
+            visible.push({
+                'id': 'device', 'group': this.grouped ? 'region:us' : '', 'label': 'Add node',
+                'description': '', 'icon': 'plus', 'status': 'default', 'variant': 'hub', 'tags': []
+            });
         }
         return visible;
     }
-    /** --- 连接只描述业务关系与连接状态 --- */
+    /** --- 分区定义：启用分组时按区域自动统计健康状态并支持折叠 --- */
+    get groups() {
+        if (!this.grouped) {
+            return [];
+        }
+        const defs = [
+            { 'id': 'region:ap', 'label': 'Asia Pacific', 'columns': 2 },
+            { 'id': 'region:eu', 'label': 'Europe', 'columns': 2 },
+            { 'id': 'region:us', 'label': 'US West', 'columns': 2 },
+            { 'id': 'region:sg', 'label': 'Singapore', 'columns': 2 },
+            { 'id': 'region:hk', 'label': 'Hong Kong', 'columns': 1 }
+        ];
+        const result = [];
+        for (const def of defs) {
+            const members = this.visibleNodes.filter((node) => node.group === def.id);
+            if (!members.length) {
+                continue;
+            }
+            const warnings = members.filter((node) => node.status === 'warning').length;
+            const offline = members.filter((node) => node.status === 'offline').length;
+            let status = 'online';
+            let statusLabel = 'All healthy';
+            if (warnings > 0) {
+                status = 'warning';
+                statusLabel = `${warnings} warning`;
+            }
+            else if (offline === members.length) {
+                status = 'offline';
+                statusLabel = 'Offline';
+            }
+            else if (offline > 0) {
+                status = 'warning';
+                statusLabel = `${offline} offline`;
+            }
+            result.push({
+                'id': def.id,
+                'label': def.label,
+                'description': `${members.length} nodes`,
+                'status': status,
+                'statusLabel': statusLabel,
+                'columns': def.columns,
+                'collapsed': Boolean(this.collapsedGroups[def.id])
+            });
+        }
+        return result;
+    }
+    /** --- 连接描述网关到分区（或节点）的关系及跨区同步链路 --- */
     get edges() {
+        const anim = this.animation[0];
+        const dir = this.direction[0];
+        const duration = Number(this.duration) || 3;
+        const dotCount = Number(this.dotCount) || 3;
+        const result = [];
+        if (this.grouped) {
+            for (const group of this.groups) {
+                result.push({
+                    'source': 'gateway',
+                    'target': group.id,
+                    'status': group.status,
+                    'animation': group.status === 'online' ? anim : 'none',
+                    'direction': dir,
+                    'duration': duration,
+                    'dotCount': dotCount
+                });
+            }
+            if (this.visibleNodes.some((n) => n.id === 'ap-db') && this.visibleNodes.some((n) => n.id === 'eu-storage')) {
+                result.push({
+                    'source': 'ap-db',
+                    'target': 'eu-storage',
+                    'label': 'Replication',
+                    'status': 'online',
+                    'animation': anim,
+                    'direction': dir,
+                    'duration': duration,
+                    'dotCount': dotCount
+                });
+            }
+            return result;
+        }
         const nodes = this.visibleNodes;
-        return nodes.filter(node => node.id !== 'gateway' && (node.id !== 'device' || nodes.some(parent => parent.id === 'compute'))).map(node => ({
-            'source': node.id === 'device' ? 'compute' : 'gateway', 'target': node.id, 'status': node.status,
-            'animation': node.status === 'online' ? this.animation[0] : 'none',
-            'direction': this.direction[0],
-            'duration': Number(this.duration) || 3, 'dotCount': Number(this.dotCount) || 3
-        }));
+        for (const node of nodes) {
+            if (node.id === 'gateway') {
+                continue;
+            }
+            const source = node.id === 'device' ? 'us-edge' : 'gateway';
+            if (!nodes.some((item) => item.id === source)) {
+                continue;
+            }
+            result.push({
+                'source': source,
+                'target': node.id,
+                'status': node.status,
+                'animation': node.status === 'online' ? anim : 'none',
+                'direction': dir,
+                'duration': duration,
+                'dotCount': dotCount
+            });
+        }
+        return result;
+    }
+    /** --- 当前选中对象说明，兼容节点与分区 --- */
+    get selectionText() {
+        const group = this.groups.find((item) => item.id === this.selected);
+        if (group) {
+            const label = group.label ?? group.id;
+            const desc = group.description ? ` · ${group.description}` : '';
+            const status = group.statusLabel ?? group.status ?? '';
+            return `Group: ${label}${desc}${status ? ` (${status})` : ''}`;
+        }
+        const node = this.visibleNodes.find((item) => item.id === this.selected);
+        if (!node) {
+            return 'Select a region group or node to inspect and open its floating toolbar.';
+        }
+        return `Node: ${node.label}${node.description ? ` · ${node.description}` : ''}`;
     }
     /**
-     * --- 将加号节点原位转为设备，保留节点 ID 与上游连接 ---
-     * @param event 用户激活的节点
-     * @returns 添加处理完成
+     * --- 处理节点或分区选中；激活加号节点时原位转为正式节点 ---
+     * @param event 用户激活的节点或分区
+     * @returns 处理完成
      */
-    addDevice(event) {
-        if (event.detail.nodeId !== 'device' || this.deviceAdded) {
+    onSelect(event) {
+        if (event.detail.kind === 'node' && event.detail.nodeId === 'device' && !this.deviceAdded) {
+            this.deviceAdded = true;
+        }
+    }
+    /**
+     * --- 监听指针移入/移出事件展示实时悬停目标 ---
+     * @param event 悬停事件
+     * @returns 更新完成
+     */
+    onHover(event) {
+        if (!event.detail.nodeId) {
+            this.hovered = '';
             return;
         }
-        this.deviceAdded = true;
-    }
-    /** --- 紧凑空间保留名称和状态，完整说明在选择后展示 --- */
-    get selectionText() {
-        const node = this.visibleNodes.find(node => node.id === this.selected);
-        if (!node) {
-            return 'Select a node to view details.';
-        }
-        return `${node.label} · ${node.description}`;
+        this.hovered = `Hovering ${event.detail.kind}: ${event.detail.label}`;
     }
     /**
-     * --- 演示状态更新，节点 ID 和当前视图保持稳定 ---
+     * --- 监听右键菜单事件，演示自定义上下文反馈 ---
+     * @param event 右键事件
+     * @returns 处理完成
+     */
+    onContextMenu(event) {
+        event.detail.event.preventDefault();
+        this.contextNotice = `Context menu on ${event.detail.kind}: ${event.detail.label}`;
+    }
+    /**
+     * --- 切换指定分区的折叠/展开状态 ---
+     * @param id 分区 ID
+     * @returns 切换完成
+     */
+    toggleCollapse(id) {
+        this.collapsedGroups = {
+            ...this.collapsedGroups,
+            [id]: !this.collapsedGroups[id]
+        };
+    }
+    /**
+     * --- 通过公开 focusNode() 方法将画布居中定位到指定节点或分区 ---
+     * @param id 目标 ID
+     * @returns 定位完成
+     */
+    focusTarget(id) {
+        this.selected = id;
+        this.refs.viewer?.focusNode(id);
+    }
+    /**
+     * --- 切换单个节点在线/警告状态，用于演示浮层快捷操作 ---
+     * @param id 节点 ID
+     * @returns 状态切换完成
+     */
+    cycleNodeStatus(id) {
+        const node = this.nodes.find((item) => item.id === id) ?? this.extraNodes.find((item) => item.id === id);
+        if (!node) {
+            return;
+        }
+        node.status = node.status === 'online' ? 'warning' : (node.status === 'warning' ? 'offline' : 'online');
+    }
+    /**
+     * --- 演示全局状态更新，节点 ID 和当前视图保持稳定 ---
      * @returns 更新完成
      */
     changeStatus() {

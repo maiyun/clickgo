@@ -6690,34 +6690,44 @@ noVNC 远程桌面组件。
 ## objviewer
 ---
 
-节点关系空间。以稳定 ID 声明节点与连接，自动布局和尺寸测量在控件内部完成；平移、滚轮、双指缩放和视口适应复用 Panzoom。不是 3D 场景或流程编辑器。
+节点关系空间。以稳定 ID 声明节点、分区与连接，自动排版、分区网格、圆角直角折线与尺寸测量全部在控件内部完成；平移、滚轮、双指缩放和视口适应复用 Panzoom。不是 3D 场景或流程编辑器。
+
+### 自动排版与走线
+
+控件根据容器宽度和拓扑规模自动选择排版，无需外部手动指定布局模式或节点坐标：
+
+- **宽容器**：采用子树宽度对齐的分层布局，父节点居中于自身子树上方并拉开不同分支的簇间距；同父下挂载大量分区或叶子导致单行过宽时，自动折成多行网格并沿外侧走廊无穿框走线。
+- **窄容器（`< 600px`）**：自动切换紧凑纵排（分区内部单列）与左侧直角关系线。
+- **连线**：统一采用带柔和圆角的直角正交折线（自动避开中心节点说明框），支持静态、流动虚线与移动圆点动画。
 
 ### 参数
 
+#### groups
+
+`clickgo.control.IObjviewerGroup[]`，默认 `[]`。以纯数据声明分区容器，每项含必填 `id` 及可选 `label`、`description`、`status`（`default / online / warning / offline`）、`statusLabel`、`columns`（`1–8`，缺省按节点数自动选列）、`collapsed`、`disabled`。
+
+节点通过 `<objviewer-item group="分区ID">` 归属分区；控件底层绘制分区底板、中层绘制 SVG 连线、顶层绘制节点卡片，三层独立不遮挡。折叠分区隐藏内部节点并将指向其内部节点的连接自动汇聚到分区外缘。分区 ID 与节点 ID 共享选择、悬停、右键、聚焦与连线引用空间。
+
 #### edges
 
-`clickgo.control.IObjviewerEdge[]`，默认 `[]`。每条连接含 `source`、`target` 节点 ID，可选 `label`、`status`（`default / online / warning / offline`）。端点不存在时暂不绘制，恢复节点后自动出现。状态与是否启用动画均由应用提供，不从端点猜测。
+`clickgo.control.IObjviewerEdge[]`，默认 `[]`。每条连接含 `source`、`target`（节点 ID 或分区 ID），可选 `label`、`status`（`default / online / warning / offline`）。端点不存在时暂不绘制，恢复节点后自动出现。状态与是否启用动画均由应用提供，不从端点猜测。
 
 每条连接可独立设置动画：
 
-- `animation`：`none / dash / dots`，默认 `none`；分别为静止连接、流动虚线、静止底线上的多个移动圆点。颜色跟随连接状态，选中关联节点时使用主题色。
+- `animation`：`none / dash / dots`，默认 `none`；分别为静止连接、流动虚线、静止底线上的多个移动圆点。颜色跟随连接状态，选中关联节点或分区时使用主题色。
 - `direction`：`forward / reverse / both`，默认 `forward`；分别沿 source → target、target → source、同时双向流动。仅改变动画，不交换节点关系或改变布局。
 - `duration`：周期秒数，默认 `3`，限制为 `0.25–60`；dots 为圆点走完整条路径的时间，dash 为虚线纹理的一个动画周期。
 - `dotCount`：dots 模式每个方向的圆点数，默认 `3`，取整并限制为 `1–8`。圆点均匀错开，双向时两组错开半个间隔。
 
-路径随节点、容器与布局变化更新；减少动态效果时隐藏移动圆点并停止虚线动画，保留静止连接。
-
-#### layout
-
-`'auto' | 'radial' | 'tree' | 'manual'`，默认 `auto`。自动模式在 600px 以下容器改为紧凑纵排与侧边关系线，宽容器使用环形。显式 radial 固定环形，以节点的可视标识中心定位；tree 分层适合设备树和依赖概览；manual 使用各节点的 x/y。支持环、孤立节点与多个连通分量，不持续运行力模拟。非紧凑布局使用直线；中心节点的标识与说明共同决定端点，连线遇到说明时止于说明外缘，不穿字或局部绕行。不提供通用避障路由或端口编辑。
+路径随节点、分区、容器与尺寸变化更新；减少动态效果时隐藏移动圆点并停止虚线动画，保留静止连接。
 
 #### root
 
-`string`，默认空。优先根节点 ID；未提供时优先无入边节点，再选择连接较多的节点。
+`string`，默认空。优先根节点或分区 ID；未提供时优先无入边实体，再选择连接较多的实体。
 
 #### gap
 
-`number | string`，默认 `48`，环形和分层布局的最小间隔，单位 CSS 像素，限制为 `24–400`。紧凑模式的纵向间隔固定为 24px。
+`number | string`，默认 `48`，自动布局的最小间隔，单位 CSS 像素，限制为 `24–400`。紧凑模式的纵向间隔固定为 24px。
 
 #### bg
 
@@ -6725,11 +6735,19 @@ noVNC 远程桌面组件。
 
 #### modelValue
 
-`string`，当前选中节点 ID，默认空，可用 v-model。移除选中节点时清空绑定，不触发 select。
+`string`，当前选中节点或分区 ID，默认空，可用 v-model。轻点画布空白处（非拖拽平移）或按 `Escape` 可取消选中；移除选中目标时也会清空绑定，不触发 select。
+
+#### toolbarTrigger
+
+`'selected' | 'hover' | 'none'`，默认 `selected`。控制 `toolbar` 具名插槽何时浮出：`selected` 在选中目标上方/下方显示；`hover` 在指针移入节点或分区时延迟显示，移入工具条保持打开并在移出后延迟关闭（点击选中同样可触发）；`none` 关闭悬浮工具条。
+
+#### focusDim
+
+`boolean | string`，默认 `true`。存在选中节点或分区时，自动弱化非直接关联的节点、分区与连线，突出归属和链路。
 
 #### disabled
 
-`boolean | string`，默认 false，禁用视图手势、工具栏和节点选择。
+`boolean | string`，默认 `false`，禁用视图手势、工具栏、悬浮工具条与选择交互。
 
 #### label
 
@@ -6739,25 +6757,47 @@ noVNC 远程桌面组件。
 
 #### select
 
-`clickgo.control.IObjviewerSelectEvent`：`detail: {nodeId, label}`。点击、Enter 或空格激活不同的可操作节点时触发；重复选择不触发。控件不执行业务跳转。
+`clickgo.control.IObjviewerSelectEvent`：`detail: {nodeId, label, kind}`（`kind` 为 `'node' | 'group'`）。点击、Enter 或空格激活不同的可操作节点或分区时触发；重复选择不触发。控件不执行业务跳转。
+
+#### hover
+
+`clickgo.control.IObjviewerHoverEvent`：`detail: {nodeId, label, kind}`。指针进入节点或分区时触发，离开目标时 `nodeId` 与 `kind` 为空串。
+
+#### contextmenu
+
+`clickgo.control.IObjviewerContextMenuEvent`：`detail: {nodeId, label, kind, clientX, clientY, event}`。右键节点或分区标题栏时触发，便于应用挂载自定义菜单。
 
 ### 方法
 
 - `fit()`：恢复完整显示，之后随视口缩放继续适应。
 - `zoom(factor)`：围绕视口中心按相对比例缩放，如 `1.2`。用户缩放/平移后调整窗口保持当前比例和中心；内容边界变化重新适应。
+- `focusNode(id, zoom?)`：将指定节点或分区居中定位到视口中心（折叠分区内的节点自动回退定位所属分区）；未传 `zoom` 时按目标尺寸自动选择清晰可读的比例。返回是否定位成功。
+- `clearSelection()`：清空当前选中节点或分区并收起悬浮工具条。
 
 ### 插槽与尺寸
 
-默认插槽仅放直属 objviewer-item，可用 v-for/v-if。节点 ID 必须非空且唯一；无效项隐藏，重复 ID 只使用第一项。`empty` 插槽自定义空态。
+- 默认插槽仅放直属 `objviewer-item`，可用 `v-for`/`v-if`。节点 ID 必须非空且唯一；无效项隐藏，重复 ID 只使用第一项。
+- `toolbar`：视口级作用域插槽，提供 `{id, kind, label, status, group}`。挂载于缩放视口之外，按钮始终保持 1:1 尺寸且自动跟随画布平移、缩放和边界避让。
+- `empty`：无节点且无分区时自定义空态。
 
-给容器明确高度或 flex 剩余空间；场景按真实节点尺寸及 48px 留白计算，不用屏幕坐标反推，也无需 addLine、动画回调或延时 refresh。首次完整显示，大图可通过工具栏/手势放大查看文字。0 大小或隐藏视口恢复后自动适应；减少动态效果时连接静止。
+给容器明确高度或 flex 剩余空间；场景按真实节点尺寸、分区网格及 48px 留白计算，不用屏幕坐标反推，也无需 addLine、动画回调或延时 refresh。首次完整显示，大图可通过工具栏/手势放大或 `focusNode()` 定位查看。0 大小或隐藏视口恢复后自动适应；减少动态效果时连接与浮层静止。
 
 ### 示例
 
 ```xml
-<objviewer :edges="[{source: 'gateway', target: 'device', status: 'online', animation: 'dots', direction: 'both', duration: 3, dotCount: 3}]" root="gateway" v-model="selected" style="height:420px;">
+<objviewer
+    :groups="[{id: 'region:ap', label: 'Asia Pacific', description: '2 nodes', status: 'online'}]"
+    :edges="[{source: 'gateway', target: 'region:ap', status: 'online', animation: 'dots'}]"
+    root="gateway"
+    v-model="selected"
+    style="height:420px;"
+>
     <objviewer-item node-id="gateway" variant="hub" label="Gateway" status="online" icon="cpu"></objviewer-item>
-    <objviewer-item node-id="device" label="Device" description="Branch office" status="online"></objviewer-item>
+    <objviewer-item node-id="api-1" group="region:ap" label="API Node 1" description="10.0.1.12" status="online"></objviewer-item>
+    <objviewer-item node-id="db-1" group="region:ap" label="Primary DB" description="10.0.1.24" status="warning"></objviewer-item>
+    <template v-slot:toolbar="{id, kind}">
+        <button plain @click="refs.viewer.focusNode(id)">Focus {{kind}}</button>
+    </template>
 </objviewer>
 ```
 
@@ -6765,13 +6805,17 @@ noVNC 远程桌面组件。
 ## objviewer-item
 ---
 
-Objviewer 的直属节点。节点自己显示内容和状态，父空间负责位置与连接；不再承担通用 Layout 的职责。
+Objviewer 的直属节点。节点自己显示内容和状态，父空间负责自动排版、分区包裹与连接；不再承担通用 Layout 的职责。
 
 ### 参数
 
 #### nodeId
 
 `string`，默认空，必填的稳定唯一 ID，用于连接和选择。不使用 ref 或 DOM 引用作为端点。
+
+#### group
+
+`string`，默认空，所属分区 ID（对应父 `objviewer` 的 `groups[].id`）。空值或未匹配任何已声明分区时作为顶层独立节点排布。
 
 #### label
 
@@ -6805,22 +6849,14 @@ Objviewer 的直属节点。节点自己显示内容和状态，父空间负责�
 
 `boolean | string`，默认 false，禁止鼠标和键盘选择，状态与内容仍可见。
 
-#### x
-
-`number | string`，默认 `0`，manual 布局下的内容水平坐标。
-
-#### y
-
-`number | string`，默认 `0`，manual 布局下的内容垂直坐标。坐标可为负数，空间统一归一化并留白。
-
 ### 插槽
 
-`icon` 自定义标识，可放 Icon、Cube 或图片；默认插槽在说明下增加内容。节点内独立按钮/输入不触发节点选择。选择事件由 Objviewer 统一发出。
+`icon` 自定义标识，可放 Icon、Cube 或图片；默认插槽在说明下增加内容。节点内独立按钮/输入不触发节点选择。选择、悬停与右键事件由 Objviewer 统一发出。
 
 ### 示例
 
 ```xml
-<objviewer-item node-id="worker" label="Background worker" status="warning" description="Queue waiting">
+<objviewer-item node-id="worker" group="region:eu" label="Background worker" status="warning" description="Queue waiting">
     <tag type="warning" plain size="xs">12 jobs</tag>
 </objviewer-item>
 ```
@@ -14721,7 +14757,10 @@ lib/control/index.md
 - [INavItemSelectEvent](interfaces/INavItemSelectEvent.md)
 - [INumberBeforeChangeEvent](interfaces/INumberBeforeChangeEvent.md)
 - [INumberMinMaxChangeEvent](interfaces/INumberMinMaxChangeEvent.md)
+- [IObjviewerContextMenuEvent](interfaces/IObjviewerContextMenuEvent.md)
 - [IObjviewerEdge](interfaces/IObjviewerEdge.md)
+- [IObjviewerGroup](interfaces/IObjviewerGroup.md)
+- [IObjviewerHoverEvent](interfaces/IObjviewerHoverEvent.md)
 - [IObjviewerSelectEvent](interfaces/IObjviewerSelectEvent.md)
 - [IPaletteChangedEvent](interfaces/IPaletteChangedEvent.md)
 - [IPanelGoEvent](interfaces/IPanelGoEvent.md)
@@ -14780,7 +14819,7 @@ lib/control/interfaces/IAccordionBeforeChangeEvent.md
 
 # Interface: IAccordionBeforeChangeEvent
 
-Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1791)
+Defined in: [lib/control.ts:1833](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1833)
 
 用户切换折叠面板前的可取消事件
 
@@ -14794,7 +14833,7 @@ Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1792](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1792)
+Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
 
 #### expanded
 
@@ -14853,7 +14892,7 @@ lib/control/interfaces/IAccordionChangedEvent.md
 
 # Interface: IAccordionChangedEvent
 
-Defined in: [lib/control.ts:1803](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1803)
+Defined in: [lib/control.ts:1845](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1845)
 
 用户切换折叠面板后的通知
 
@@ -14863,7 +14902,7 @@ Defined in: [lib/control.ts:1803](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1804](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1804)
+Defined in: [lib/control.ts:1846](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1846)
 
 #### expanded
 
@@ -14894,7 +14933,7 @@ lib/control/interfaces/IArteditorImageItem.md
 
 # Interface: IArteditorImageItem
 
-Defined in: [lib/control.ts:1827](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1827)
+Defined in: [lib/control.ts:1869](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1869)
 
 文章编辑器图片项
 
@@ -14904,7 +14943,7 @@ Defined in: [lib/control.ts:1827](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **desc?**: `string`
 
-Defined in: [lib/control.ts:1830](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1830)
+Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1872)
 
 ***
 
@@ -14912,7 +14951,7 @@ Defined in: [lib/control.ts:1830](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"img"`
 
-Defined in: [lib/control.ts:1828](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1828)
+Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1870)
 
 ***
 
@@ -14920,7 +14959,7 @@ Defined in: [lib/control.ts:1828](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:1829](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1829)
+Defined in: [lib/control.ts:1871](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1871)
 
 lib/control/interfaces/IArteditorParagraphItem.md
 ---
@@ -14933,7 +14972,7 @@ lib/control/interfaces/IArteditorParagraphItem.md
 
 # Interface: IArteditorParagraphItem
 
-Defined in: [lib/control.ts:1817](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1817)
+Defined in: [lib/control.ts:1859](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1859)
 
 文章编辑器段落项；正文支持简单行内 Markdown（加粗、倾斜、链接）
 
@@ -14943,7 +14982,7 @@ Defined in: [lib/control.ts:1817](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **b?**: `boolean`
 
-Defined in: [lib/control.ts:1821](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1821)
+Defined in: [lib/control.ts:1863](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1863)
 
 整段加粗
 
@@ -14953,7 +14992,7 @@ Defined in: [lib/control.ts:1821](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **i?**: `boolean`
 
-Defined in: [lib/control.ts:1823](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1823)
+Defined in: [lib/control.ts:1865](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1865)
 
 整段倾斜
 
@@ -14963,7 +15002,7 @@ Defined in: [lib/control.ts:1823](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"p"`
 
-Defined in: [lib/control.ts:1818](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1818)
+Defined in: [lib/control.ts:1860](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1860)
 
 ***
 
@@ -14971,7 +15010,7 @@ Defined in: [lib/control.ts:1818](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1819)
+Defined in: [lib/control.ts:1861](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1861)
 
 lib/control/interfaces/IBreadcrumbSelectEvent.md
 ---
@@ -17709,6 +17748,53 @@ Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/d
 
 [`ICustomEvent`](ICustomEvent.md).[`preventDefault`](ICustomEvent.md#preventdefault)
 
+lib/control/interfaces/IObjviewerContextMenuEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IObjviewerContextMenuEvent
+
+# Interface: IObjviewerContextMenuEvent
+
+Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1819)
+
+节点或分区右键菜单事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:1820](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1820)
+
+#### clientX
+
+> **clientX**: `number`
+
+#### clientY
+
+> **clientY**: `number`
+
+#### event
+
+> **event**: `MouseEvent`
+
+#### kind
+
+> **kind**: `"node"` \| `"group"`
+
+#### label
+
+> **label**: `string`
+
+#### nodeId
+
+> **nodeId**: `string`
+
 lib/control/interfaces/IObjviewerEdge.md
 ---
 
@@ -17720,9 +17806,9 @@ lib/control/interfaces/IObjviewerEdge.md
 
 # Interface: IObjviewerEdge
 
-Defined in: [lib/control.ts:1764](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1764)
+Defined in: [lib/control.ts:1784](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1784)
 
-按稳定节点 ID 声明的连接，节点暂不存在时不绘制，不保存 DOM 引用
+按稳定节点或分区 ID 声明的连接，端点暂不存在时不绘制，不保存 DOM 引用
 
 ## Properties
 
@@ -17730,7 +17816,7 @@ Defined in: [lib/control.ts:1764](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **animation?**: `"none"` \| `"dash"` \| `"dots"`
 
-Defined in: [lib/control.ts:1771](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1771)
+Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1791)
 
 默认 none，dash 为流动虚线，dots 为静止底线上的移动圆点
 
@@ -17740,7 +17826,7 @@ Defined in: [lib/control.ts:1771](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **direction?**: `"reverse"` \| `"forward"` \| `"both"`
 
-Defined in: [lib/control.ts:1773](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1773)
+Defined in: [lib/control.ts:1793](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1793)
 
 默认 forward，沿 source 到 target；reverse 反向，both 双向
 
@@ -17750,7 +17836,7 @@ Defined in: [lib/control.ts:1773](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **dotCount?**: `number`
 
-Defined in: [lib/control.ts:1777](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1777)
+Defined in: [lib/control.ts:1797](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1797)
 
 dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
@@ -17760,7 +17846,7 @@ dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
 > `optional` **duration?**: `number`
 
-Defined in: [lib/control.ts:1775](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1775)
+Defined in: [lib/control.ts:1795](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1795)
 
 动画周期，单位秒，默认 3，限制为 0.25–60；dots 为走完整条路径的时间
 
@@ -17770,7 +17856,7 @@ Defined in: [lib/control.ts:1775](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/control.ts:1767](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1767)
+Defined in: [lib/control.ts:1787](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1787)
 
 ***
 
@@ -17778,7 +17864,7 @@ Defined in: [lib/control.ts:1767](https://github.com/maiyun/clickgo/blob/master/
 
 > **source**: `string`
 
-Defined in: [lib/control.ts:1765](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1765)
+Defined in: [lib/control.ts:1785](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1785)
 
 ***
 
@@ -17786,7 +17872,7 @@ Defined in: [lib/control.ts:1765](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: [`TObjviewerStatus`](../type-aliases/TObjviewerStatus.md)
 
-Defined in: [lib/control.ts:1769](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1769)
+Defined in: [lib/control.ts:1789](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1789)
 
 默认 default，连接状态由应用明确提供
 
@@ -17796,7 +17882,137 @@ Defined in: [lib/control.ts:1769](https://github.com/maiyun/clickgo/blob/master/
 
 > **target**: `string`
 
+Defined in: [lib/control.ts:1786](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1786)
+
+lib/control/interfaces/IObjviewerGroup.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IObjviewerGroup
+
+# Interface: IObjviewerGroup
+
+Defined in: [lib/control.ts:1764](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1764)
+
+分区容器声明，由 objviewer 统一按所属节点计算边界并绘制底板
+
+## Properties
+
+### collapsed?
+
+> `optional` **collapsed?**: `boolean`
+
+Defined in: [lib/control.ts:1778](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1778)
+
+是否折叠，折叠时仅显示分区头摘要并隐藏内部节点
+
+***
+
+### columns?
+
+> `optional` **columns?**: `number`
+
+Defined in: [lib/control.ts:1776](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1776)
+
+分区内部自动网格的最大列数，缺省时按子节点数自动计算，限制为 1–8
+
+***
+
+### description?
+
+> `optional` **description?**: `string`
+
+Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1770)
+
+分区标题旁的简短说明，如节点数或地域
+
+***
+
+### disabled?
+
+> `optional` **disabled?**: `boolean`
+
+Defined in: [lib/control.ts:1780](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1780)
+
+是否禁止选择该分区，默认 false
+
+***
+
+### id
+
+> **id**: `string`
+
 Defined in: [lib/control.ts:1766](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1766)
+
+稳定唯一的分区 ID，与节点 ID 共享选择、聚焦与连线引用空间
+
+***
+
+### label?
+
+> `optional` **label?**: `string`
+
+Defined in: [lib/control.ts:1768](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1768)
+
+分区标题，空时显示 id
+
+***
+
+### status?
+
+> `optional` **status?**: [`TObjviewerStatus`](../type-aliases/TObjviewerStatus.md)
+
+Defined in: [lib/control.ts:1772](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1772)
+
+分区语义状态，默认 default
+
+***
+
+### statusLabel?
+
+> `optional` **statusLabel?**: `string`
+
+Defined in: [lib/control.ts:1774](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1774)
+
+覆盖默认状态文案
+
+lib/control/interfaces/IObjviewerHoverEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IObjviewerHoverEvent
+
+# Interface: IObjviewerHoverEvent
+
+Defined in: [lib/control.ts:1810](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1810)
+
+节点或分区悬停事件，离开目标时 nodeId 与 kind 为空串
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:1811](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1811)
+
+#### kind
+
+> **kind**: `""` \| `"node"` \| `"group"`
+
+#### label
+
+> **label**: `string`
+
+#### nodeId
+
+> **nodeId**: `string`
 
 lib/control/interfaces/IObjviewerSelectEvent.md
 ---
@@ -17809,9 +18025,9 @@ lib/control/interfaces/IObjviewerSelectEvent.md
 
 # Interface: IObjviewerSelectEvent
 
-Defined in: [lib/control.ts:1781](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1781)
+Defined in: [lib/control.ts:1801](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1801)
 
-节点选择事件，仅通知选择，不在控件内执行业务跳转
+节点或分区选择事件，仅通知选择，不在控件内执行业务跳转
 
 ## Properties
 
@@ -17819,7 +18035,11 @@ Defined in: [lib/control.ts:1781](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1782](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1782)
+Defined in: [lib/control.ts:1802](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1802)
+
+#### kind
+
+> **kind**: `"node"` \| `"group"`
 
 #### label
 
@@ -19238,7 +19458,7 @@ lib/control/type-aliases/IArteditorItem.md
 
 > **IArteditorItem** = [`IArteditorParagraphItem`](../interfaces/IArteditorParagraphItem.md) \| [`IArteditorImageItem`](../interfaces/IArteditorImageItem.md)
 
-Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
+Defined in: [lib/control.ts:1876](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1876)
 
 文章编辑器内容项
 
@@ -19325,7 +19545,7 @@ lib/control/type-aliases/TObjviewerStatus.md
 
 Defined in: [lib/control.ts:1761](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1761)
 
-节点和连接的语义状态，不依赖主题的具体颜色
+节点、分区和连接的语义状态，不依赖主题的具体颜色
 
 lib/core/classes/AbstractApp.md
 ---

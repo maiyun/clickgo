@@ -1,10 +1,14 @@
-Objviewer 的直属节点。节点自己显示内容和状态，父空间负责位置与连接；不再承担通用 Layout 的职责。
+Objviewer 的直属节点。节点自己显示内容和状态，父空间负责自动排版、分区包裹与连接；不再承担通用 Layout 的职责。
 
 ### 参数
 
 #### nodeId
 
 `string`，默认空，必填的稳定唯一 ID，用于连接和选择。不使用 ref 或 DOM 引用作为端点。
+
+#### group
+
+`string`，默认空，所属分区 ID（对应父 `objviewer` 的 `groups[].id`）。空值或未匹配任何已声明分区时作为顶层独立节点排布。
 
 #### label
 
@@ -38,22 +42,14 @@ Objviewer 的直属节点。节点自己显示内容和状态，父空间负责�
 
 `boolean | string`，默认 false，禁止鼠标和键盘选择，状态与内容仍可见。
 
-#### x
-
-`number | string`，默认 `0`，manual 布局下的内容水平坐标。
-
-#### y
-
-`number | string`，默认 `0`，manual 布局下的内容垂直坐标。坐标可为负数，空间统一归一化并留白。
-
 ### 插槽
 
-`icon` 自定义标识，可放 Icon、Cube 或图片；默认插槽在说明下增加内容。节点内独立按钮/输入不触发节点选择。选择事件由 Objviewer 统一发出。
+`icon` 自定义标识，可放 Icon、Cube 或图片；默认插槽在说明下增加内容。节点内独立按钮/输入不触发节点选择。选择、悬停与右键事件由 Objviewer 统一发出。
 
 ### 示例
 
 ```xml
-<objviewer-item node-id="worker" label="Background worker" status="warning" description="Queue waiting">
+<objviewer-item node-id="worker" group="region:eu" label="Background worker" status="warning" description="Queue waiting">
     <tag type="warning" plain size="xs">12 jobs</tag>
 </objviewer-item>
 ```

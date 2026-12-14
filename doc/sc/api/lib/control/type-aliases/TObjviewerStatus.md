@@ -10,4 +10,4 @@
 
 Defined in: [lib/control.ts:1761](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1761)
 
-节点和连接的语义状态，不依赖主题的具体颜色
+节点、分区和连接的语义状态，不依赖主题的具体颜色

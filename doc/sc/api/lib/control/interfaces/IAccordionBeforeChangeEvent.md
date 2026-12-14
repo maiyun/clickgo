@@ -6,7 +6,7 @@
 
 # Interface: IAccordionBeforeChangeEvent
 
-Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1791)
+Defined in: [lib/control.ts:1833](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1833)
 
 用户切换折叠面板前的可取消事件
 
@@ -20,7 +20,7 @@ Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1792](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1792)
+Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
 
 #### expanded
 

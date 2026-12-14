@@ -1,8 +1,20 @@
-<div class="wrap" :class="['bg-' + bg, {compact: compact}]" role="group" :aria-label="label || undefined">
-    <cg-panzoom ref="view" class="view" :content-width="scene.width" :content-height="scene.height" zoom-min="0.05" zoom-max="2" :disabled="disabled">
+<div class="wrap" :class="['bg-' + bg, {compact: compact}]" role="group" :aria-label="label || undefined" @keydown="onKeydown">
+    <cg-panzoom ref="view" class="view" :content-width="scene.width" :content-height="scene.height" zoom-min="0.05" zoom-max="2" :disabled="disabled" @change="onViewChange" @pointerdown.capture="onCanvasDown" @pointerup.capture="onCanvasUp" @pointercancel.capture="onCanvasCancel">
         <div class="scene" :style="{width: scene.width + 'px', height: scene.height + 'px'}">
+            <div v-if="scene.groups.length" class="groups">
+                <div v-for="group in scene.groups" :key="group.id" class="group-box" :class="['status-' + group.status, {selected: selected === group.id, collapsed: group.collapsed, disabled: group.disabled || propBoolean('disabled'), dimmed: isDimmed(group.id)}]" :style="{left: group.x + 'px', top: group.y + 'px', width: group.width + 'px', height: group.height + 'px'}">
+                    <div class="group-header" data-cg-target="group" role="button" :tabindex="(group.disabled || propBoolean('disabled')) ? -1 : 0" :aria-pressed="selected === group.id" :aria-disabled="group.disabled || propBoolean('disabled')" :aria-label="group.label + (groupStatusText(group) ? ', ' + groupStatusText(group) : '')" @pointerdown="groupDown" @click="selectGroup(group)" @mouseenter="enterTarget(group.id, group.label, 'group')" @mouseleave="leaveTarget(group.id)" @contextmenu="openContextMenu(group.id, group.label, 'group', $event)" @keydown="groupKeydown(group, $event)" @keyup="groupKeyup(group, $event)" @blur="groupBlur">
+                        <div class="group-heading">
+                            <cg-circle :type="groupStatusType(group.status)" size="s"></cg-circle>
+                            <span class="group-title">{{group.label}}</span>
+                            <span v-if="groupStatusText(group)" class="group-status">{{groupStatusText(group)}}</span>
+                        </div>
+                        <div v-if="group.description" class="group-desc">{{group.description}}</div>
+                    </div>
+                </div>
+            </div>
             <svg class="links" :width="scene.width" :height="scene.height" aria-hidden="true">
-                <g v-for="(edge, index) in scene.edges" :key="index + ':' + edge.path + ':' + edge.animation + ':' + edge.direction + ':' + edge.duration + ':' + edge.dotCount" :class="['status-' + (edge.status || 'default'), {flow: edge.animation === 'dash', duplex: edge.direction === 'both', emphasis: selected === edge.source || selected === edge.target}]" :style="{'--flow-duration': edge.duration + 's'}">
+                <g v-for="(edge, index) in scene.edges" :key="index + ':' + edge.path + ':' + edge.animation + ':' + edge.direction + ':' + edge.duration + ':' + edge.dotCount" :class="['status-' + (edge.status || 'default'), {flow: edge.animation === 'dash', duplex: edge.direction === 'both', emphasis: isEdgeEmphasis(edge), dimmed: isEdgeDimmed(edge)}]" :style="{'--flow-duration': edge.duration + 's'}">
                     <path class="line" :class="{reverse: edge.direction === 'reverse'}" :d="edge.path" fill="none" vector-effect="non-scaling-stroke"></path>
                     <path v-if="edge.animation === 'dash' &amp;&amp; edge.direction === 'both'" class="line reverse counterpart" :d="edge.path" fill="none" vector-effect="non-scaling-stroke"></path>
                     <g v-if="edge.animation === 'dots'" class="packets">
@@ -18,8 +30,9 @@
             <div ref="nodes" class="nodes"><slot></slot></div>
         </div>
     </cg-panzoom>
-    <div v-if="!scene.nodes.length" class="empty"><slot name="empty">{{l('empty')}}</slot></div>
-    <div class="tools" @pointerdown.stop @wheel.stop>
+    <div v-if="slots['toolbar'] &amp;&amp; toolbarState" ref="toolbar" data-cg-target="toolbar" class="toolbar-pop" :class="'place-' + toolbarState.placement" :style="{left: toolbarState.x + 'px', top: toolbarState.y + 'px'}" role="toolbar" @pointerdown.stop @wheel.stop @mouseenter="enterToolbar" @mouseleave="leaveToolbar"><slot name="toolbar" :id="toolbarState.id" :kind="toolbarState.kind" :label="toolbarState.label" :status="toolbarState.status" :group="toolbarState.group"></slot></div>
+    <div v-if="!scene.nodes.length &amp;&amp; !scene.groups.length" class="empty"><slot name="empty">{{l('empty')}}</slot></div>
+    <div class="tools" data-cg-target="tools" @pointerdown.stop @wheel.stop>
         <cg-button type="tool" :tip="l('out')" :disabled="disabled" @click="zoom(1 / 1.2)">−</cg-button>
         <cg-button type="tool" :tip="l('in')" :disabled="disabled" @click="zoom(1.2)">+</cg-button>
         <cg-button type="tool" :disabled="disabled" @click="fit">{{l('fit')}}</cg-button>

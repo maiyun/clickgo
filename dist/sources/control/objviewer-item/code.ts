@@ -5,6 +5,7 @@ export default class extends clickgo.control.AbstractControl {
 
     public props: {
         'nodeId': string;
+        'group': string;
         'label': string;
         'description': string;
         'icon': string;
@@ -13,11 +14,9 @@ export default class extends clickgo.control.AbstractControl {
         'variant': 'card' | 'hub';
         'pulse': boolean | string;
         'disabled': boolean | string;
-        'x': number | string;
-        'y': number | string;
     } = {
-            'nodeId': '', 'label': '', 'description': '', 'icon': '', 'status': 'default',
-            'statusLabel': '', 'variant': 'card', 'pulse': true, 'disabled': false, 'x': 0, 'y': 0
+            'nodeId': '', 'group': '', 'label': '', 'description': '', 'icon': '', 'status': 'default',
+            'statusLabel': '', 'variant': 'card', 'pulse': true, 'disabled': false
         };
 
     public viewer: Viewer | null = null;
@@ -46,7 +45,7 @@ export default class extends clickgo.control.AbstractControl {
         'es': { 'default': 'Desconocido', 'online': 'En línea', 'warning': 'Advertencia', 'offline': 'Desconectado' },
         'de': { 'default': 'Unbekannt', 'online': 'Online', 'warning': 'Warnung', 'offline': 'Offline' },
         'fr': { 'default': 'Inconnu', 'online': 'En ligne', 'warning': 'Avertissement', 'offline': 'Hors ligne' },
-        'pt': { 'default': 'Desconhecido', 'online': 'Online', 'warning': 'Aviso', 'offline': 'Offline' },
+        'pt': { 'default': 'Desconocido', 'online': 'Online', 'warning': 'Aviso', 'offline': 'Offline' },
         'ru': { 'default': 'Неизвестно', 'online': 'В сети', 'warning': 'Предупреждение', 'offline': 'Не в сети' },
         'it': { 'default': 'Sconosciuto', 'online': 'Online', 'warning': 'Avviso', 'offline': 'Offline' },
         'tr': { 'default': 'Bilinmiyor', 'online': 'Çevrimiçi', 'warning': 'Uyarı', 'offline': 'Çevrimdışı' }
@@ -71,6 +70,12 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 选择状态由容器统一维护 --- */
     public get isSelected(): boolean {
         return this.viewer?.selected === this.props.nodeId.trim();
+    }
+
+    /** --- 选中聚焦模式下非关联节点适度弱化 --- */
+    public get isDimmed(): boolean {
+        const id = this.props.nodeId.trim();
+        return id ? (this.viewer?.isDimmed(id) ?? false) : false;
     }
 
     /** --- 自动窄视图优先展示名称和状态，说明仍可由选中 ID 查询 --- */
@@ -103,6 +108,43 @@ export default class extends clickgo.control.AbstractControl {
             return;
         }
         this.viewer?.select(this);
+    }
+
+    /**
+     * --- 指针进入节点时通知空间更新悬停状态与浮层工具条 ---
+     * @returns 通知完成
+     */
+    public enter(): void {
+        const id = this.props.nodeId.trim();
+        if (!id || !this.placed || this.isDisabled) {
+            return;
+        }
+        this.viewer?.enterTarget(id, this.props.label || id, 'node');
+    }
+
+    /**
+     * --- 指针离开节点时通知空间清理悬停状态 ---
+     * @returns 通知完成
+     */
+    public leave(): void {
+        const id = this.props.nodeId.trim();
+        if (!id) {
+            return;
+        }
+        this.viewer?.leaveTarget(id);
+    }
+
+    /**
+     * --- 右键节点时转发给空间发出统一 contextmenu 事件 ---
+     * @param event 鼠标右键事件
+     * @returns 转发完成
+     */
+    public contextmenu(event: MouseEvent): void {
+        const id = this.props.nodeId.trim();
+        if (!id || !this.placed || this.isDisabled) {
+            return;
+        }
+        this.viewer?.openContextMenu(id, this.props.label || id, 'node', event);
     }
 
     /**
@@ -146,10 +188,7 @@ export default class extends clickgo.control.AbstractControl {
         this.access.resize = () => { this.viewer?.schedule(); };
         this.viewer?.register(this);
         clickgo.dom.watchSizeMulti(this, this.element, this.access.resize);
-        if (this.refs.body) {
-            clickgo.dom.watchSizeMulti(this, this.refs.body, this.access.resize);
-        }
-        this.watch(() => [this.props.nodeId, this.props.x, this.props.y, this.props.variant], () => {
+        this.watch(() => [this.props.nodeId, this.props.group, this.props.variant], () => {
             this.viewer?.schedule();
         });
         this.watch(() => this.isDisabled, () => { this.spaceDown = false; });
@@ -159,9 +198,10 @@ export default class extends clickgo.control.AbstractControl {
     public onBeforeUnmount(): void {
         if (this.access.resize) {
             clickgo.dom.unwatchSizeMulti(this, this.element, this.access.resize);
-            if (this.refs.body) {
-                clickgo.dom.unwatchSizeMulti(this, this.refs.body, this.access.resize);
-            }
+        }
+        const id = this.props.nodeId.trim();
+        if (id) {
+            this.viewer?.leaveTarget(id, true);
         }
         this.viewer?.unregister(this);
         this.viewer = null;

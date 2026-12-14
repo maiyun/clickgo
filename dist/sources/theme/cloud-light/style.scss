@@ -201,6 +201,10 @@ global {
         --packet-color:var(--cloud-warning-fill);
     }
 }
+.objviewer_wrap .objviewer_group-box {
+    &.objviewer_status-online { --group-accent:var(--cloud-success-fill); }
+    &.objviewer_status-warning { --group-accent:var(--cloud-warning-fill); }
+}
 .tag_wrap {
     font-size:12px;
     font-weight:500;

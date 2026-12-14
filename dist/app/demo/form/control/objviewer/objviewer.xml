@@ -1,50 +1,98 @@
-<form width="1000" height="780" title="Node space / Objviewer" :viewport="fullscreen" :state-max="fullscreen" :border="fullscreen ? 'none' : undefined" padding="0">
+<form width="1080" height="820" title="Node space / Objviewer" :viewport="fullscreen" :state-max="fullscreen" :border="fullscreen ? 'none' : undefined" padding="0">
     <flow direction="v" style="flex:1; padding:24px; scroll-padding:24px;">
         <layout direction="v" gutter="20">
-            <!-- 页面只编排控件，不覆盖空间与节点的内部外观 -->
+            <!-- 页面只编排控件，排版与直角折线由控件全自动处理 -->
             <layout direction="v" gutter="6">
-                <label size="m">Workspace connections</label>
-                <label mode="tip">{{deviceAdded ? 'Gateway → Compute cluster → Branch device. Connections can continue through any node.' : 'Click the + node below Compute cluster to add a connected device.'}}</label>
+                <label size="m">Regional infrastructure topology</label>
+                <label mode="tip">{{deviceAdded ? 'Automatic layout aligns subtrees, wraps large region grids into multiple rows, and routes rounded orthogonal edges.' : 'Click a region header or node to focus and open the floating toolbar, or toggle 5 regions to test automatic multi-row wrapping.'}}</label>
             </layout>
             <layout gutter="12" align-v="center" style="flex-wrap:wrap;">
-                <select v-model="layout" :data="['auto', 'radial', 'tree', 'manual']" style="width:130px;"></select>
-                <select v-model="status" :data="['All states', 'Online', 'Warning', 'Offline']" style="width:150px;"></select>
+                <layout gutter="6" align-v="center">
+                    <label>Toolbar</label>
+                    <select v-model="toolbarTrigger" :data="['selected', 'hover', 'none']" style="width:115px;"></select>
+                </layout>
+                <select v-model="status" :data="['All states', 'Online', 'Warning', 'Offline']" style="width:130px;"></select>
+                <check v-model="grouped">Region groups</check>
+                <check v-model="fiveRegions">5 regions (auto wrap)</check>
+                <check v-model="focusDim">Focus dim</check>
                 <check v-model="pulse">Node pulse</check>
                 <check v-model="narrow">Narrow view</check>
-                <button @click="changeStatus">{{outage ? 'Restore compute' : 'Disconnect compute'}}</button>
+                <button @click="changeStatus">{{outage ? 'Restore AP API' : 'Disconnect AP API'}}</button>
             </layout>
             <layout gutter="12" align-v="center" style="flex-wrap:wrap;">
                 <layout gutter="8" align-v="center">
                     <label>Animation</label>
-                    <select v-model="animation" :data="[{value:'none',label:'None'},{value:'dash',label:'Moving dashes'},{value:'dots',label:'Moving dots'}]" style="width:150px;"></select>
+                    <select v-model="animation" :data="[{value:'none',label:'None'},{value:'dash',label:'Moving dashes'},{value:'dots',label:'Moving dots'}]" style="width:140px;"></select>
                 </layout>
                 <layout gutter="8" align-v="center">
                     <label>Direction</label>
-                    <select v-model="direction" :data="[{value:'forward',label:'Source → target'},{value:'reverse',label:'Target → source'},{value:'both',label:'Both directions'}]" style="width:180px;"></select>
+                    <select v-model="direction" :data="[{value:'forward',label:'Source → target'},{value:'reverse',label:'Target → source'},{value:'both',label:'Both directions'}]" style="width:165px;"></select>
                 </layout>
                 <layout gutter="8" align-v="center">
                     <label>Duration (s)</label>
-                    <number v-model="duration" min="0.25" max="60" step="0.25" style="width:90px;"></number>
+                    <number v-model="duration" min="0.25" max="60" step="0.25" style="width:85px;"></number>
                 </layout>
                 <layout gutter="8" align-v="center">
                     <label>Dots / direction</label>
-                    <number v-model="dotCount" min="1" max="8" step="1" :disabled="animation[0] !== 'dots'" style="width:80px;"></number>
+                    <number v-model="dotCount" min="1" max="8" step="1" :disabled="animation[0] !== 'dots'" style="width:75px;"></number>
                 </layout>
+                <button plain @click="focusTarget('eu-storage')">Focus EU Storage</button>
+                <button plain @click="refs.viewer?.fit()">Reset fit</button>
             </layout>
-            <!-- 加号是 Compute 的子节点；激活后保持 ID 和连接，转换为正式设备 -->
-            <objviewer ref="viewer" v-model="selected" :edges="edges" :layout="layout[0]" root="gateway" label="Workspace connections" @select="addDevice" :style="{width: narrow ? 'min(100%, 380px)' : '100%', height:'480px', 'align-self':'center'}">
-                <objviewer-item v-for="(node, index) of visibleNodes" :key="node.id" :node-id="node.id" :label="node.label" :description="node.description" :icon="node.icon" :status="node.status" :status-label="node.id === 'device' &amp;&amp; !deviceAdded ? 'Click to add' : ''" :variant="node.variant" :pulse="pulse" :x="node.id === 'device' ? 0 : index === 0 ? 240 : (index - 1) * 250" :y="node.id === 'device' ? 520 : index === 0 ? 0 : 260">
+            <!-- 分区通过 groups 数据声明，节点保持平铺插槽并支持视口级悬浮工具条 -->
+            <objviewer
+                ref="viewer"
+                v-model="selected"
+                :groups="groups"
+                :edges="edges"
+                :toolbar-trigger="toolbarTrigger[0]"
+                :focus-dim="focusDim"
+                bg="dot"
+                root="gateway"
+                label="Regional infrastructure topology"
+                @select="onSelect"
+                @hover="onHover"
+                @contextmenu="onContextMenu"
+                :style="{width: narrow ? 'min(100%, 380px)' : '100%', height:'520px', 'align-self':'center'}"
+            >
+                <objviewer-item
+                    v-for="node of visibleNodes"
+                    :key="node.id"
+                    :node-id="node.id"
+                    :group="grouped ? node.group : ''"
+                    :label="node.label"
+                    :description="node.description"
+                    :icon="node.icon"
+                    :status="node.status"
+                    :status-label="node.id === 'device' &amp;&amp; !deviceAdded ? 'Click to add' : ''"
+                    :variant="node.variant"
+                    :pulse="pulse"
+                >
                     <template v-if="node.id === 'gateway'" v-slot:icon><cube type="cg" size="m"><icon name="cpu" size="s"></icon></cube></template>
                     <template v-else-if="node.id === 'device' &amp;&amp; !deviceAdded" v-slot:icon><icon name="plus" size="xxl"></icon></template>
+                    <layout v-if="node.tags.length" gutter="4" wrap>
+                        <tag v-for="t of node.tags" :key="t" plain :type="t === 'warn' ? 'warning' : 'primary'" size="xs">{{t}}</tag>
+                    </layout>
                 </objviewer-item>
+                <template v-slot:toolbar="target">
+                    <layout gutter="6" align-v="center">
+                        <label mode="tip">{{target.label}}</label>
+                        <button v-if="target.kind === 'group'" plain @click="toggleCollapse(target.id)">{{collapsedGroups[target.id] ? 'Expand' : 'Collapse'}}</button>
+                        <button v-else-if="target.id !== 'gateway' &amp;&amp; target.id !== 'device'" plain @click="cycleNodeStatus(target.id)">Cycle status</button>
+                        <button plain @click="focusTarget(target.id)">Focus</button>
+                    </layout>
+                </template>
             </objviewer>
             <layout gutter="12" align-v="center" style="flex-wrap:wrap;">
+                <tag type="cg" plain size="xs">{{groups.length}} groups</tag>
                 <tag type="cg" plain size="xs">{{visibleNodes.length}} nodes</tag>
                 <label mode="tip">{{selectionText}}</label>
+                <label v-if="hovered" mode="tip">· {{hovered}}</label>
+                <label v-if="contextNotice" mode="tip">· {{contextNotice}}</label>
             </layout>
-            <group title="Connection configuration · edges" direction="v" gutter="12">
-                <label mode="tip">source and target reference node-id. Layout determines positions; online connections use the animation settings above.</label>
-                <text :model-value="JSON.stringify(edges, null, 4)" type="multi" readonly :wrap="false" placeholder="Edges JSON" style="height:220px;"></text>
+            <group title="Topology configuration · groups &amp; edges" direction="v" gutter="12">
+                <label mode="tip">groups declares container regions; edges connects node or group IDs. Layout and orthogonal routing update automatically.</label>
+                <text :model-value="JSON.stringify({groups, edges}, null, 4)" type="multi" readonly :wrap="false" placeholder="Topology JSON" style="height:220px;"></text>
             </group>
             <!-- Cube 独立于空间使用，固定尺寸不依赖内容测量或动画回调 -->
             <group title="Cube · independent device marker" direction="v" gutter="16">

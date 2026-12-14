@@ -1757,10 +1757,30 @@ export interface IFabricObjectchangeEvent {
 
 // --- Objviewer Control ---
 
-/** --- 节点和连接的语义状态，不依赖主题的具体颜色 --- */
+/** --- 节点、分区和连接的语义状态，不依赖主题的具体颜色 --- */
 export type TObjviewerStatus = 'default' | 'online' | 'warning' | 'offline';
 
-/** --- 按稳定节点 ID 声明的连接，节点暂不存在时不绘制，不保存 DOM 引用 --- */
+/** --- 分区容器声明，由 objviewer 统一按所属节点计算边界并绘制底板 --- */
+export interface IObjviewerGroup {
+    /** --- 稳定唯一的分区 ID，与节点 ID 共享选择、聚焦与连线引用空间 --- */
+    'id': string;
+    /** --- 分区标题，空时显示 id --- */
+    'label'?: string;
+    /** --- 分区标题旁的简短说明，如节点数或地域 --- */
+    'description'?: string;
+    /** --- 分区语义状态，默认 default --- */
+    'status'?: TObjviewerStatus;
+    /** --- 覆盖默认状态文案 --- */
+    'statusLabel'?: string;
+    /** --- 分区内部自动网格的最大列数，缺省时按子节点数自动计算，限制为 1–8 --- */
+    'columns'?: number;
+    /** --- 是否折叠，折叠时仅显示分区头摘要并隐藏内部节点 --- */
+    'collapsed'?: boolean;
+    /** --- 是否禁止选择该分区，默认 false --- */
+    'disabled'?: boolean;
+}
+
+/** --- 按稳定节点或分区 ID 声明的连接，端点暂不存在时不绘制，不保存 DOM 引用 --- */
 export interface IObjviewerEdge {
     'source': string;
     'target': string;
@@ -1777,11 +1797,33 @@ export interface IObjviewerEdge {
     'dotCount'?: number;
 }
 
-/** --- 节点选择事件，仅通知选择，不在控件内执行业务跳转 --- */
+/** --- 节点或分区选择事件，仅通知选择，不在控件内执行业务跳转 --- */
 export interface IObjviewerSelectEvent {
     'detail': {
         'nodeId': string;
         'label': string;
+        'kind': 'node' | 'group';
+    };
+}
+
+/** --- 节点或分区悬停事件，离开目标时 nodeId 与 kind 为空串 --- */
+export interface IObjviewerHoverEvent {
+    'detail': {
+        'nodeId': string;
+        'label': string;
+        'kind': 'node' | 'group' | '';
+    };
+}
+
+/** --- 节点或分区右键菜单事件 --- */
+export interface IObjviewerContextMenuEvent {
+    'detail': {
+        'nodeId': string;
+        'label': string;
+        'kind': 'node' | 'group';
+        'clientX': number;
+        'clientY': number;
+        'event': MouseEvent;
     };
 }
 
