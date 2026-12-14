@@ -3,6 +3,7 @@
 $loading: radial-gradient(circle, oklch(1 0 0 / .9) 10%, oklch(1 0 0 / .4) 80%);
 
 global {
+    color-scheme: light;
     @include shared.metrics;
 
     // --- 基础颜色 ---
@@ -20,8 +21,12 @@ global {
     --g-pop-background:oklch(.995 .004 255 / .94);
     --g-pop-backdrop:blur(18px) saturate(1.25);
     --g-pop-border:solid .5px oklch(.875 .012 255);
+    --g-menu-hover:oklch(.945 .009 255);
+    --g-menu-selected:oklch(.915 .012 255);
     --g-shadow:0 1px 2px oklch(.24 .02 255 / .05);
     --g-shadow-d:0 18px 48px -20px oklch(.2 .025 255 / .32), 0 4px 14px -6px oklch(.2 .025 255 / .16);
+    --g-pop-shadow:0 10px 24px -6px oklch(.2 .025 255 / .14), 0 4px 10px -4px oklch(.2 .025 255 / .08);
+    --g-form-shadow:0 10px 28px -12px oklch(.2 .025 255 / .18), 0 2px 8px -4px oklch(.2 .025 255 / .08);
     --g-outline-shadow:0 0 0 3px color-mix(in oklch, var(--cg), transparent 80%);
 
     // --- 组件默认颜色（如按钮） ---
@@ -31,7 +36,8 @@ global {
     --g-color-active:oklch(.2 .018 255);
     --g-color-focus:oklch(.27 .018 255);
     --g-color-disabled:oklch(.65 .008 255);
-    --g-color-tip:oklch(.55 .01 255);
+    --g-color-tip:oklch(.52 .012 255);
+    --g-color-placeholder:oklch(.58 .01 255);
 
     --g-background:oklch(.997 .002 255);
     --g-background-hover:oklch(.98 .006 255);
