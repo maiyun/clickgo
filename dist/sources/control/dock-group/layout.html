@@ -7,10 +7,10 @@
             </cg-tip>
         </div>
         <div v-if="canCollapse" class="collapse-btn" role="button" :aria-expanded="!isCollapsed" :aria-label="items.find(item => item.name === selectedData)?.label" :tabindex="formFocus ? '0' : undefined" @click.stop="toggleCollapsed" @keydown="activateKeydown($event)">
-            <svg :class="[isCollapsed && 'collapsed']" viewBox="0 0 24 24" stroke="none"><path d="m8.46967 3.46967c.29289-.29289.76777-.29289 1.06066 0l8.00007 8.00003c.2929.2929.2929.7677 0 1.0606l-8.00007 8.0001c-.29289.2929-.76777.2929-1.06066 0-.29289-.2929-.29289-.7678 0-1.0607l7.46963-7.4697-7.46963-7.46967c-.29289-.29289-.29289-.76777 0-1.06066z" /></svg>
+            <svg :class="[isCollapsed && 'collapsed']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
         </div>
         <div v-if="slots['menu']" class="menu-btn" role="button" aria-haspopup="menu" :aria-label="items.find(item => item.name === selectedData)?.label" :tabindex="formFocus ? '0' : undefined" @click.stop="menuClick" @keydown="menuKeydown">
-            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="18" cy="12" r="1.75"/></svg>
         </div>
     </div>
     <!-- 收起模式图标栏 -->
@@ -32,7 +32,7 @@
                 </cg-tip>
             </div>
             <div v-if="slots['menu']" class="menu-btn" role="button" aria-haspopup="menu" :aria-label="items.find(item => item.name === selectedData)?.label" :tabindex="formFocus ? '0' : undefined" @click.stop="menuClick" @keydown="menuKeydown">
-                <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="18" cy="12" r="1.75"/></svg>
             </div>
         </div>
         <cg-flow class="panel" direction="v">

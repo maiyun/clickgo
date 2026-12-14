@@ -65,10 +65,10 @@
             .mbutton {
                 width: var(--g-boxsize); min-height: var(--g-boxsize); height: 100%; display: flex; align-items: center; justify-content: center; border-radius: var(--g-radius); border: solid .5px transparent; transition: var(--g-transition);
                 &:hover {
-                    background: var(--g-background-hover); fill: var(--g-color-hover); stroke: var(--g-color-hover); border: solid .5px var(--g-border-color-hover);
+                    background: var(--g-background-hover); color: var(--g-color-hover); fill: var(--g-color-hover); stroke: var(--g-color-hover); border: solid .5px var(--g-border-color-hover);
                 }
                 &:active {
-                    background: var(--g-background-active); fill: var(--g-color-active); stroke: var(--g-color-active); border: solid .5px var(--g-border-color-active); box-shadow: var(--g-outline-shadow);
+                    background: var(--g-background-active); color: var(--g-color-active); fill: var(--g-color-active); stroke: var(--g-color-active); border: solid .5px var(--g-border-color-active); box-shadow: var(--g-outline-shadow);
                 }
 
                 svg {

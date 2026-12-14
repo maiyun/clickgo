@@ -13,11 +13,14 @@
             }
             .close {
                 padding: var(--g-padding); margin-inline-end: var(--g-bpadding); display: flex; align-items: center; transition: var(--g-transition); border-radius: var(--g-radius); border: solid .5px transparent;
+                svg {
+                    width: 16px; height: 16px;
+                }
                 &:hover {
-                    background: var(--g-background-hover); fill: var(--g-color-hover); stroke: var(--g-color-hover); border: solid .5px var(--g-border-color-hover);
+                    background: var(--g-background-hover); color: var(--g-color-hover); fill: var(--g-color-hover); stroke: var(--g-color-hover); border: solid .5px var(--g-border-color-hover);
                 }
                 &:active {
-                    background: var(--g-background-active); fill: var(--g-color-active); stroke: var(--g-color-active); box-shadow: var(--g-outline-shadow); border: solid .5px var(--g-border-color-active);
+                    background: var(--g-background-active); color: var(--g-color-active); fill: var(--g-color-active); stroke: var(--g-color-active); box-shadow: var(--g-outline-shadow); border: solid .5px var(--g-border-color-active);
                 }
             }
         }

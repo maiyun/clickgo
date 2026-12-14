@@ -4,26 +4,26 @@
         <!-- 行内格式组（作用于当前段落选区） -->
         <cg-tip :label="l('bold')">
             <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown.prevent @click="applyInline('**')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 4h8a4 4 0 0 1 0 8H6z" />
-                    <path d="M6 12h9a4 4 0 0 1 0 8H6z" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7V5Z"/>
+                    <path d="M7 12h7a3.5 3.5 0 0 1 0 7H10.5"/>
                 </svg>
             </cg-button>
         </cg-tip>
         <cg-tip :label="l('italic')">
             <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown.prevent @click="applyInline('*')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="19" y1="4" x2="10" y2="4" />
-                    <line x1="14" y1="20" x2="5" y2="20" />
-                    <line x1="15" y1="4" x2="9" y2="20" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 5h8"/>
+                    <path d="M6 19h5.5"/>
+                    <path d="M14 5l-4 14"/>
                 </svg>
             </cg-button>
         </cg-tip>
         <cg-tip :label="l('link')">
             <cg-button ref="linkBtn" class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" @pointerdown="prepareLink">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 14a3.5 3.5 0 0 0 5 0l3.5-3.5a3.5 3.5 0 0 0-5-5L12 7"/>
+                    <path d="M14 10a3.5 3.5 0 0 0-5 0l-3.5 3.5a3.5 3.5 0 0 0 5 5l1.2-1.2"/>
                 </svg>
                 <template v-slot:pop>
                     <div class="linkpop">
@@ -48,24 +48,18 @@
         <!-- 整段样式组（作用于当前焦点段落整体） -->
         <cg-tip :label="l('paragraphBold')">
             <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" :checked="Boolean(activeParagraph && activeParagraph.b)" @pointerdown.prevent @click="toggleParagraphStyle('b')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="3" y1="6" x2="10" y2="6" />
-                    <line x1="3" y1="12" x2="9" y2="12" />
-                    <line x1="3" y1="18" x2="10" y2="18" />
-                    <path d="M14 5h4a2.8 2.8 0 0 1 0 5.6h-4z" stroke-width="2" />
-                    <path d="M14 10.6h4.5a3 3 0 0 1 0 6H14z" stroke-width="2" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 6.5h6.5M3.5 12h5.5M3.5 17.5h6.5"/>
+                    <path d="M13.5 6h4a2.8 2.8 0 0 1 0 5.6h-4V6Z"/>
+                    <path d="M13.5 11.6h4.5a3 3 0 0 1 0 6h-2.5"/>
                 </svg>
             </cg-button>
         </cg-tip>
         <cg-tip :label="l('paragraphItalic')">
             <cg-button class="tbtn" type="tool" :disabled="!canEdit || !activeParagraph" :checked="Boolean(activeParagraph && activeParagraph.i)" @pointerdown.prevent @click="toggleParagraphStyle('i')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="3" y1="6" x2="10" y2="6" />
-                    <line x1="3" y1="12" x2="9" y2="12" />
-                    <line x1="3" y1="18" x2="10" y2="18" />
-                    <line x1="15" y1="5" x2="21" y2="5" />
-                    <line x1="13" y1="19" x2="19" y2="19" />
-                    <line x1="18" y1="5" x2="16" y2="19" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 6.5h6.5M3.5 12h5.5M3.5 17.5h6.5"/>
+                    <path d="M15 6h5.5M13 18h4M17.8 6l-2.6 12"/>
                 </svg>
             </cg-button>
         </cg-tip>
@@ -123,22 +117,22 @@
                     <div class="item-actions">
                         <cg-tip :label="l('moveUp')">
                             <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit || index === 0" @click="move(index, -1)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M18 15l-6-6-6 6" />
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 15l-6-6-6 6"/>
                                 </svg>
                             </cg-button>
                         </cg-tip>
                         <cg-tip :label="l('moveDown')">
                             <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit || index === value.length - 1" @click="move(index, 1)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M6 9l6 6 6-6" />
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6"/>
                                 </svg>
                             </cg-button>
                         </cg-tip>
                         <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit" @click="insertIndex = index">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="12" y1="5" x2="12" y2="19" />
-                                <line x1="5" y1="12" x2="19" y2="12" />
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 5v14"/>
+                                <path d="M5 12h14"/>
                             </svg>
                             <template v-slot:pop>
                                 <cg-menulist>
@@ -149,8 +143,8 @@
                         </cg-button>
                         <cg-tip :label="l('remove')">
                             <cg-button class="abtn" type="tool" size="s" :disabled="!canEdit" @click="remove(index)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"/>
                                 </svg>
                             </cg-button>
                         </cg-tip>

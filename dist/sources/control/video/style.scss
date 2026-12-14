@@ -16,21 +16,24 @@
             }
         }
         .bottom {
-            display: flex; padding: var(--g-padding); background: linear-gradient(to bottom, oklch(0 0 0 / .2), oklch(0 0 0 / .6)); color: oklch(1 0 0); fill: oklch(1 0 0 / .7);
+            display: flex; padding: var(--g-padding); background: linear-gradient(to bottom, oklch(0 0 0 / .2), oklch(0 0 0 / .6)); color: oklch(1 0 0);
             .left {
                 flex: 1; display: flex; align-items: center;
             }
 
             .left, .right {
                 .button {
-                    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; transition: var(--g-transition);
+                    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: oklch(1 0 0 / .75); transition: var(--g-transition);
+                    svg {
+                        width: 20px; height: 20px;
+                    }
                     &:hover {
-                        fill: oklch(1 0 0);
+                        color: oklch(1 0 0);
                     }
                 }
             }
             .left {
-                svg {
+                .button {
                     margin-inline-end: var(--g-padding);
                 }
             }

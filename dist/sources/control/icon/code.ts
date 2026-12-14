@@ -10,68 +10,28 @@ export default class extends clickgo.control.AbstractControl {
             'size': 's'
         };
 
-    public opt = {
-        'question': {},
-        'info': {
-            'stroke': 'none',
-        },
-        'cut': {
-            'stroke': 'none',
-        },
-        'copy': {
-            'stroke': 'none',
-        },
-        'paste': {
-            'viewBox': '2 2 19 19',
-            'fill': 'none',
-        },
-        'sun': {
-            'fill': 'none',
-        },
-        'moon': {
-            'stroke': 'none',
-        },
-        'drag': {
-            'viewBox': '0 0 25 25',
-            'stroke': 'none',
-        },
-        'close': {
-            'stroke': 'none',
-        },
-        'keyboard': {
-            'fill': 'none',
-        },
-        'eye': {
-            'fill': 'none',
-        },
-        'eye-slash': {
-            'fill': 'none',
-        },
-        'refresh': {
-            'fill': 'none',
-        },
-        'trash': {
-            'fill': 'none',
-        },
-        'plus': {
-            'stroke': 'none',
-        },
-        'speaker': {
-            'fill': 'none',
-        },
-        'cpu': {
-            'fill': 'none',
-        },
-        'key': {
-            'fill': 'none',
-        },
-        'surveillance': {
-            'viewBox': '0 0 32 32',
-            'stroke': 'none',
-        },
-        'record': {
-            'fill': 'none',
-        }
+    /** --- 内置 SVG 图标注册表，统一使用 24×24 圆润断线描边规范 --- */
+    public opt: Record<string, boolean> = {
+        'question': true,
+        'info': true,
+        'cut': true,
+        'copy': true,
+        'paste': true,
+        'sun': true,
+        'moon': true,
+        'drag': true,
+        'close': true,
+        'keyboard': true,
+        'eye': true,
+        'eye-slash': true,
+        'refresh': true,
+        'trash': true,
+        'plus': true,
+        'speaker': true,
+        'cpu': true,
+        'key': true,
+        'surveillance': true,
+        'record': true
     };
 
 }

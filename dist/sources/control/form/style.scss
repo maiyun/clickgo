@@ -167,6 +167,9 @@
                 display: flex;
                 .min, .max, .close {
                     padding: 0 15px; display: flex; align-items: center; transition: var(--g-transition);
+                    svg {
+                        width: 16px; height: 16px;
+                    }
                 }
                 .min, .max {
                     &:hover {
