@@ -61,4 +61,4 @@ To verify persistence across restart and App relocation, run these two launches 
 
 The test writes sample settings and secrets, then removes them after reading. For a packaged executable, run `node dist/abox/test/native-executable.mjs <absolute-path-to-packaged-binary> [electron-options]` to check CLI/stdio without system Node or a display. Automated checks supplement real GUI acceptance.
 
-After validation, synchronize the Native sources with clickgo-native as required by [Native synchronization](../../abox/doc/native.md#源码同步). See the [command guide](../../../doc/sc/commands.md) (Simplified Chinese) and [ClickGo Native documentation](https://github.com/maiyun/clickgo-native#local-mcp) for application integration and protocol details.
+After validation, synchronize the Native sources with clickgo-native. See the [command guide](../../../doc/sc/commands.md) (Simplified Chinese) and [ClickGo Native documentation](https://github.com/maiyun/clickgo-native#local-mcp) for application integration and protocol details.

@@ -61,4 +61,4 @@ npm run native
 
 测试写入示例配置和密文，读取验证后删除。打包后执行 `node dist/abox/test/native-executable.mjs <absolute-path-to-packaged-binary> [electron-options]`，检查无系统 Node.js、无显示环境下的 CLI/stdio。自动测试仍需配合真实 GUI 验收。
 
-验证完成后，按 [Native 联动](../../abox/doc/native.md#源码同步) 将 Native 源码同步到 clickgo-native。业务接入和协议细节见 [命令指南](../../../doc/sc/commands.md) 与 [ClickGo Native 文档](https://github.com/maiyun/clickgo-native/blob/master/doc/README.sc.md)。
+验证完成后，将 Native 源码同步到 clickgo-native。业务接入和协议细节见 [命令指南](../../../doc/sc/commands.md) 与 [ClickGo Native 文档](https://github.com/maiyun/clickgo-native/blob/master/doc/README.sc.md)。
