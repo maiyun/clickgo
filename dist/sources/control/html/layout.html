@@ -1,4 +1,4 @@
-<div class="wrap" :class="[propBoolean('selectable') && 'selectable']" :tabindex="propBoolean('selectable') ? -1 : undefined" @pointerdown="down" @keydown="keydown">
+<div class="wrap" :class="[propBoolean('selectable') && 'selectable']" :tabindex="propBoolean('selectable') ? -1 : undefined" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined" @pointerdown="down" @keydown="keydown">
     <div ref="content" class="content" v-html="layout"></div>
     <div class="style" v-html="'<style>' + style + '</style>'"></div>
     <teleport v-if="propBoolean('selectable')" to="system">

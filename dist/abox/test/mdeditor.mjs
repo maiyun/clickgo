@@ -288,6 +288,9 @@ const fakeNavigator = {
 };
 
 const htmlSource = await readFile(new URL('../../sources/control/html/code.ts', import.meta.url), 'utf8');
+const htmlLayout = await readFile(new URL('../../sources/control/html/layout.html', import.meta.url), 'utf8');
+assert.ok(htmlLayout.includes(':data-cg-efno="propBoolean(\'selectable\') ? \'\' : undefined"'), 'html disables parent eflow drag when selectable');
+assert.ok(htmlLayout.includes(':data-cg-flow-down-cancel="propBoolean(\'selectable\') ? \'\' : undefined"'), 'html disables parent flow selection drag when selectable');
 const HtmlControl = loadControlClass(htmlSource, htmlClickgoMock, {
     window,
     document,
