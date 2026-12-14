@@ -52,9 +52,11 @@ export default class extends clickgo.control.AbstractControl {
     public props: {
         'modelValue': string;
         'css': string;
+        'selectable': boolean | string;
     } = {
             'modelValue': '',
             'css': '',
+            'selectable': false,
         };
 
     public notInit = false;

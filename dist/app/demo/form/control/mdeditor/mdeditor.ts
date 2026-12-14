@@ -15,6 +15,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public scrollSync = true;
 
+    public selectable = true;
+
     public simpleToolbar = false;
 
     public get toolbarConfig(): string[][] | undefined {

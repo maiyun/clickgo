@@ -60,7 +60,8 @@ export default class extends clickgo.control.AbstractControl {
         'theme': 'auto',
         'toolbar': undefined,
         'scrollSync': true,
-        'css': ''
+        'css': '',
+        'selectable': false
     };
     currentMode = 'split';
     scrollSyncEnabled = true;

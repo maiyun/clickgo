@@ -14,6 +14,18 @@ Markdown 内容字符串。
 
 自定义 CSS 样式字符串，会叠加在默认 Markdown 排版样式之后。
 
+#### selectable
+
+`boolean` | `string`
+
+是否启用文本可选中模式，默认 false，透传给底层 `html` 控件。启用后允许划选内容、按 `Ctrl+A` / `⌘+A` 在当前控件内全选，并在支持剪贴板的安全上下文中提供桌面右键菜单（复制、复制纯文本、全选）。
+
+### 插槽
+
+#### default
+
+可选，在 `selectable` 开启时透传给底层 `html` 控件，用于自定义右键菜单内容。
+
 ### 事件
 
 #### init
@@ -37,5 +49,5 @@ Markdown 解析为 HTML 后触发。
 ### 示例
 
 ```xml
-<marked :modelValue="markdownText" @init="onInit"></marked>
+<marked :modelValue="markdownText" selectable @init="onInit"></marked>
 ```

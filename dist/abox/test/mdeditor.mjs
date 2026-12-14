@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
 import ts from 'typescript';
 
-function loadControlClass(sourceText, clickgoMock) {
+function loadControlClass(sourceText, clickgoMock, extraGlobals = {}) {
     const transpiled = ts.transpileModule(sourceText, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: false },
     }).outputText;
@@ -19,6 +20,7 @@ function loadControlClass(sourceText, clickgoMock) {
         },
         setTimeout,
         clearTimeout,
+        ...extraGlobals,
     });
     return mod.exports.default;
 }
@@ -216,10 +218,16 @@ assert.equal(previewPane.scrollTop, 1200, 'disabled scroll sync leaves preview u
 editorCtrl.onBeforeUnmount();
 assert.equal(disposed, true);
 
-// --- 2. Test Marked sanitization & CSS merging ---
+// --- 2. Test Marked sanitization, CSS merging & selectable passthrough ---
 const markedSource = await readFile(new URL('../../sources/control/marked/code.ts', import.meta.url), 'utf8');
+const markedLayout = await readFile(new URL('../../sources/control/marked/layout.html', import.meta.url), 'utf8');
+const mdeditorLayout = await readFile(new URL('../../sources/control/mdeditor/layout.html', import.meta.url), 'utf8');
 const MarkedControl = loadControlClass(markedSource, clickgoMock);
 const markedCtrl = new MarkedControl();
+assert.equal(markedCtrl.props.selectable, false, 'marked selectable defaults to false');
+assert.equal(editorCtrl.props.selectable, false, 'mdeditor selectable defaults to false');
+assert.ok(markedLayout.includes(':selectable="selectable"'), 'marked forwards selectable to cg-html');
+assert.ok(mdeditorLayout.includes(':selectable="selectable"'), 'mdeditor forwards selectable to cg-marked');
 markedCtrl.props.modelValue = 'hello';
 markedCtrl.props.css = 'p{color:red}';
 await markedCtrl.onMounted();
@@ -227,4 +235,176 @@ assert.ok(markedCtrl.html.includes('target="_blank" rel="noopener noreferrer"'))
 assert.ok(!markedCtrl.html.includes('javascript:alert'), 'unsafe javascript: links are stripped');
 assert.ok(markedCtrl.mergedCss.includes('var(--g-main-color)') && markedCtrl.mergedCss.includes('p{color:red}'));
 
-console.log('Mdeditor and Marked tests passed.');
+// --- 3. Test cg-html selectable, scoped Ctrl+A, and context menu ---
+const dom = new JSDOM('<!doctype html><html><body><div id="outside">outside text</div><div id="host" tabindex="-1"><div id="content"><p>Hello <strong>World</strong></p><input id="txt" type="text"><input id="chk" type="checkbox"></div><div id="pop"></div></div></body></html>');
+const { window } = dom;
+const { document } = window;
+const outsideEl = document.getElementById('outside');
+const hostEl = document.getElementById('host');
+const contentEl = document.getElementById('content');
+const popEl = document.getElementById('pop');
+const txtInput = document.getElementById('txt');
+const chkInput = document.getElementById('chk');
+
+let deviceOs = 'linux';
+const execCommands = [];
+const clipboardWrites = [];
+let showPopCalls = [];
+let hidePopCount = 0;
+let menuCallback = null;
+
+const htmlClickgoMock = {
+    control: { AbstractControl: MockAbstractControl },
+    getDevice: () => ({ os: deviceOs, type: 'desktop' }),
+    tool: {
+        layoutAddTagClassAndReTagName: (s) => s,
+        layoutClassPrepend: (s) => s,
+        stylePrepend: (style, prep) => ({ style: `${prep}${style}`, prep }),
+        execCommand: (ac) => { execCommands.push(ac); },
+    },
+    form: {
+        showPop: (el, pop, ev) => {
+            showPopCalls.push({ el, pop, ev });
+            el.dataset.cgPopOpen = '';
+        },
+        hidePop: () => {
+            ++hidePopCount;
+            delete hostEl.dataset.cgPopOpen;
+        },
+    },
+    modules: {
+        pointer: {
+            menu: (_e, cb) => {
+                menuCallback = cb;
+            },
+        },
+    },
+};
+
+const fakeNavigator = {
+    clipboard: {
+        writeText: async (text) => { clipboardWrites.push(text); },
+    },
+};
+
+const htmlSource = await readFile(new URL('../../sources/control/html/code.ts', import.meta.url), 'utf8');
+const HtmlControl = loadControlClass(htmlSource, htmlClickgoMock, {
+    window,
+    document,
+    navigator: fakeNavigator,
+});
+const htmlCtrl = new HtmlControl();
+htmlCtrl.element = hostEl;
+htmlCtrl.refs = { content: contentEl, pop: popEl };
+htmlCtrl.props.html = '<p>Hello <strong>World</strong></p>';
+htmlCtrl.onMounted();
+
+// Default non-selectable: style omits cursor overrides, down & keydown do nothing
+assert.equal(htmlCtrl.props.selectable, false);
+assert.ok(!htmlCtrl.style.includes('a{cursor:pointer}'));
+htmlCtrl.down({ pointerType: 'mouse', button: 2 });
+assert.equal(menuCallback, null, 'non-selectable ignores right-click menu');
+
+// Enable selectable: cursor rules added
+htmlCtrl.props.selectable = true;
+assert.ok(htmlCtrl.style.includes('a{cursor:pointer}'));
+assert.ok(htmlCtrl.style.includes('img,hr,input[type=checkbox]'));
+
+// Touch pointerdown does not hijack mobile long-press menu
+htmlCtrl.down({ pointerType: 'touch', button: 0 });
+assert.equal(menuCallback, null, 'touch pointerdown skips custom pointer.menu');
+
+// Right-click with selection OUTSIDE cg-html marks hasSelection=false and does not copy outside text
+const outRange = document.createRange();
+outRange.selectNodeContents(outsideEl);
+window.getSelection().removeAllRanges();
+window.getSelection().addRange(outRange);
+htmlCtrl.down({ pointerType: 'mouse', button: 2 });
+assert.ok(typeof menuCallback === 'function');
+menuCallback({ clientX: 10, clientY: 20 });
+assert.equal(showPopCalls.length, 1);
+assert.equal(htmlCtrl.hasSelection, false, 'selection outside control is ignored');
+assert.equal(htmlCtrl.hasContent, true);
+await htmlCtrl.execCmd('copy');
+await htmlCtrl.execCmd('copyPlain');
+assert.equal(execCommands.length, 0, 'copy does not copy outside selection');
+assert.equal(clipboardWrites.length, 0, 'copyPlain does not copy outside selection');
+
+// Select inside content, right-click opens menu, re-right-click hides old pop first
+const inRange = document.createRange();
+inRange.selectNodeContents(contentEl.querySelector('strong'));
+window.getSelection().removeAllRanges();
+window.getSelection().addRange(inRange);
+const prevHideCount = hidePopCount;
+htmlCtrl.down({ pointerType: 'mouse', button: 2 });
+assert.ok(hidePopCount > prevHideCount, 'new right-click hides previous open pop');
+menuCallback({ clientX: 30, clientY: 40 });
+assert.equal(htmlCtrl.hasSelection, true);
+
+// Copy (rich+plain via execCommand) works even if selection collapsed before click by restoring snapshot
+window.getSelection().removeAllRanges();
+await htmlCtrl.execCmd('copy');
+assert.deepEqual(execCommands, ['copy']);
+assert.equal(window.getSelection().toString(), 'World');
+
+// Copy as plain text uses navigator.clipboard.writeText
+await htmlCtrl.execCmd('copyPlain');
+assert.deepEqual(clipboardWrites, ['World']);
+
+// Select all scopes strictly to contentEl and focuses hostEl
+await htmlCtrl.execCmd('selectAll');
+assert.equal(window.getSelection().toString(), 'Hello World');
+assert.equal(document.activeElement, hostEl);
+
+// Ctrl+A on non-editable target inside hostEl intercepts and selects only contentEl
+window.getSelection().removeAllRanges();
+let prevented = false;
+let stopped = false;
+htmlCtrl.keydown({
+    key: 'a',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    isComposing: false,
+    target: chkInput,
+    preventDefault: () => { prevented = true; },
+    stopPropagation: () => { stopped = true; },
+});
+assert.equal(prevented, true);
+assert.equal(stopped, true);
+assert.equal(window.getSelection().toString(), 'Hello World');
+
+// Ctrl+A on nested text input is NOT hijacked
+prevented = false;
+stopped = false;
+htmlCtrl.keydown({
+    key: 'a',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    isComposing: false,
+    target: txtInput,
+    preventDefault: () => { prevented = true; },
+    stopPropagation: () => { stopped = true; },
+});
+assert.equal(prevented, false, 'Ctrl+A inside nested text input passes through');
+
+// Toggling selectable back to false clears scoped selection and closes pop
+hostEl.dataset.cgPopOpen = '';
+const hideBeforeDisable = hidePopCount;
+htmlCtrl.props.selectable = false;
+htmlCtrl._watchers.get('selectable')(false);
+assert.equal(window.getSelection().rangeCount, 0, 'scoped selection cleared when selectable turns false');
+assert.ok(hidePopCount > hideBeforeDisable, 'open pop closed when selectable turns false');
+
+// Non-HTTPS (no navigator.clipboard) skips custom context menu
+fakeNavigator.clipboard = undefined;
+menuCallback = null;
+htmlCtrl.props.selectable = true;
+htmlCtrl.down({ pointerType: 'mouse', button: 2 });
+assert.equal(menuCallback, null, 'missing navigator.clipboard skips context menu');
+
+dom.window.close();
+console.log('Mdeditor, Marked, and Html selectable tests passed.');

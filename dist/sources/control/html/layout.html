@@ -1,1 +1,25 @@
-<div class="wrap" v-html="layout + '<style>' + style + '</style>'"></div>
+<div class="wrap" :class="[propBoolean('selectable') && 'selectable']" :tabindex="propBoolean('selectable') ? -1 : undefined" @pointerdown="down" @keydown="keydown">
+    <div ref="content" class="content" v-html="layout"></div>
+    <div class="style" v-html="'<style>' + style + '</style>'"></div>
+    <teleport v-if="propBoolean('selectable')" to="system">
+        <div ref="pop" class="pop" @mousedown.prevent>
+            <slot>
+                <cg-menulist>
+                    <cg-menulist-item alt="C" alt-only :disabled="!hasSelection" @click="execCmd('copy')">
+                        <cg-icon name="copy" size="m"></cg-icon>
+                        <cg-label>{{l('copy')}}</cg-label>
+                    </cg-menulist-item>
+                    <cg-menulist-item :disabled="!hasSelection" @click="execCmd('copyPlain')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M8 9h6"/><path d="M8 13h8"/><path d="M8 17h4"/></svg>
+                        <cg-label>{{l('copyPlain')}}</cg-label>
+                    </cg-menulist-item>
+                    <cg-menulist-split></cg-menulist-split>
+                    <cg-menulist-item alt="A" alt-only :disabled="!hasContent" @click="execCmd('selectAll')">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H6a2 2 0 0 0-2 2v1"/><path d="M17 4h1a2 2 0 0 1 2 2v1"/><path d="M4 17v1a2 2 0 0 0 2 2h1"/><path d="M20 17v1a2 2 0 0 1-2 2h-1"/><path d="M8 9.5h8"/><path d="M8 14.5h5.5"/></svg>
+                        <cg-label>{{l('selectAll')}}</cg-label>
+                    </cg-menulist-item>
+                </cg-menulist>
+            </slot>
+        </div>
+    </teleport>
+</div>

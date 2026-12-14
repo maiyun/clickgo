@@ -7,10 +7,12 @@ export default class extends clickgo.control.AbstractControl {
     viewer = null;
     left = 0;
     top = 0;
+    /** --- 分区网格内由容器下发的同行等高目标高度，0 表示使用自然内容高度 --- */
+    rowHeight = 0;
     placed = false;
     spaceDown = false;
-    /** --- 保留尺寸回调身份，卸载时准确移除 --- */
-    access = { 'resize': null };
+    /** --- 保留尺寸回调身份与外框纵向开销（padding + border），卸载时准确移除 --- */
+    access = { 'resize': null, 'frameHeight': -1 };
     localeData = {
         'en': { 'default': 'Unknown', 'online': 'Online', 'warning': 'Warning', 'offline': 'Offline' },
         'sc': { 'default': '未知', 'online': '在线', 'warning': '警告', 'offline': '离线' },
@@ -148,13 +150,41 @@ export default class extends clickgo.control.AbstractControl {
             this.activate(event);
         }
     }
-    /** --- 注册节点及尺寸监听，位置变动无需重复测量屏幕坐标 --- */
+    /**
+     * --- 测量节点的真实自然高度，避免网格等高拉伸后引发回缩失效或尺寸观察循环 ---
+     * @returns 自然高度，单位 CSS 像素
+     */
+    getNaturalHeight() {
+        const inner = this.refs.inner;
+        const innerHeight = inner?.offsetHeight ?? 0;
+        if (innerHeight <= 0) {
+            return this.element.offsetHeight;
+        }
+        if (this.rowHeight <= 0) {
+            const diff = this.element.offsetHeight - innerHeight;
+            if (diff >= 0) {
+                this.access.frameHeight = diff;
+            }
+            return this.element.offsetHeight;
+        }
+        if (this.access.frameHeight >= 0) {
+            return innerHeight + this.access.frameHeight;
+        }
+        const style = window.getComputedStyle(this.element);
+        const frame = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0) +
+            (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+        this.access.frameHeight = Math.round(frame);
+        return innerHeight + this.access.frameHeight;
+    }
+    /** --- 注册节点及尺寸监听，监听内层内容容器避免外框等高拉伸触发循环 --- */
     onMounted() {
         this.viewer = this.parentByName('objviewer');
         this.access.resize = () => { this.viewer?.schedule(); };
         this.viewer?.register(this);
-        clickgo.dom.watchSizeMulti(this, this.element, this.access.resize);
+        const target = this.refs.inner ?? this.element;
+        clickgo.dom.watchSizeMulti(this, target, this.access.resize);
         this.watch(() => [this.props.nodeId, this.props.group, this.props.variant], () => {
+            this.access.frameHeight = -1;
             this.viewer?.schedule();
         });
         this.watch(() => this.isDisabled, () => { this.spaceDown = false; });
@@ -162,7 +192,8 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 解除自身监听与父级引用 --- */
     onBeforeUnmount() {
         if (this.access.resize) {
-            clickgo.dom.unwatchSizeMulti(this, this.element, this.access.resize);
+            const target = this.refs.inner ?? this.element;
+            clickgo.dom.unwatchSizeMulti(this, target, this.access.resize);
         }
         const id = this.props.nodeId.trim();
         if (id) {

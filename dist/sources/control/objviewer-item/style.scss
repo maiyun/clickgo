@@ -1,5 +1,5 @@
 .wrap {
-    position: absolute; width: 184px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--g-pure); color: var(--g-color); cursor: pointer; outline: none; text-align: start; pointer-events: auto;
+    position: absolute; width: 184px; box-sizing: border-box; display: flex; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--g-pure); color: var(--g-color); cursor: pointer; outline: none; text-align: start; pointer-events: auto;
     box-shadow: 0 2px 6px rgba(0, 0, 0, .04);
     transition: border-color .18s, box-shadow .18s, opacity .18s;
     &:hover { border-color: var(--g-border-color-hover); }
@@ -7,6 +7,7 @@
     &.dimmed { opacity: .32; }
     &.dimmed:hover { opacity: .78; }
     &.disabled { cursor: default; color: var(--g-color-disabled); }
+    .inner { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-width: 0; }
     .body { flex: 1; min-width: 0; }
     .heading { display: flex; align-items: center; gap: 9px; }
     .heading > :first-child { flex-shrink: 0; }
@@ -19,7 +20,8 @@
     &.compact .description { display: none; }
     &.compact:not(.variant-hub) .emblem { display: none; }
     &.variant-hub {
-        width: 144px; padding: 0; flex-direction: column; gap: 12px; background: transparent; border: none; box-shadow: none; text-align: center;
+        width: 144px; padding: 0; background: transparent; border: none; box-shadow: none; text-align: center;
+        .inner { flex-direction: column; align-items: center; gap: 12px; }
         .emblem { width: 72px; height: 72px; border-radius: 50%; background: color-mix(in srgb, var(--cg), var(--g-pure) 90%); border: 1px solid color-mix(in srgb, var(--cg), transparent 65%); box-sizing: border-box; box-shadow: 0 0 40px color-mix(in srgb, var(--cg), transparent 92%); }
         .heading { justify-content: center; }
         .name { flex: 0 1 auto; }

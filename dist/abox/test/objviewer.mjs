@@ -197,6 +197,41 @@ assert.equal(crossEdge.resolvedTarget, 'dc:hk', 'cross-group edge into collapsed
 assert.equal(collapsedScene.edges.some(e => e.source === 'hk1' && e.target === 'hk2'), false,
     'internal edges inside a collapsed group must be omitted');
 
+// --- 同行卡片等高对齐、分区四边等距 18px 内边距与单分区 3 节点单行排布 ---
+const singleGroupNodes = [
+    node('n1', { group: 'dc:sh', height: 84 }),
+    node('n2', { group: 'dc:sh', height: 116 }),
+    node('n3', { group: 'dc:sh', height: 96 })
+];
+const singleGroupScene = arrange(singleGroupNodes, [], false, '', 48, [
+    { id: 'dc:sh', label: 'Shanghai', description: '3 online', status: 'warning' }
+]);
+validScene(singleGroupScene);
+const shGroup = singleGroupScene.groups[0];
+assert.ok(singleGroupScene.nodes.every(n => n.y === singleGroupScene.nodes[0].y),
+    'single group with 3 cards must lay out in 1 balanced row of 3 columns');
+assert.ok(singleGroupScene.nodes.every(n => n.rowHeight === 116 && n.height === 116),
+    'cards in the same grid row must stretch to equal row height');
+const firstCard = singleGroupScene.nodes[0];
+const lastCard = singleGroupScene.nodes[2];
+assert.equal(firstCard.x - (shGroup.x + 1), 18, 'left inner padding must be 18px');
+assert.equal((shGroup.x + shGroup.width - 1) - (lastCard.x + lastCard.width), 18, 'right inner padding must be 18px');
+assert.equal(firstCard.y - (shGroup.y + 59), 18, 'top inner padding below header must be 18px');
+assert.equal((shGroup.y + shGroup.height - 1) - (firstCard.y + firstCard.height), 18, 'bottom inner padding must be 18px');
+
+const multiGroup3Nodes = [
+    node('a1', { group: 'g1', height: 84 }), node('a2', { group: 'g1', height: 116 }), node('a3', { group: 'g1', height: 96 }),
+    node('b1', { group: 'g2', height: 84 })
+];
+const multiGroupScene = arrange(multiGroup3Nodes, [], false, '', 48, [
+    { id: 'g1', label: 'G1' }, { id: 'g2', label: 'G2' }
+]);
+validScene(multiGroupScene);
+assert.equal(multiGroupScene.nodes[0].rowHeight, 116);
+assert.equal(multiGroupScene.nodes[1].rowHeight, 116);
+assert.equal(multiGroupScene.nodes[2].rowHeight, 96, 'second row card in multi-group 2-column layout keeps its own row height');
+assert.ok(multiGroupScene.nodes[2].y > multiGroupScene.nodes[0].y, 'multi-group 3 cards stay in 2 compact columns');
+
 // --- Vue 组件交互、分区、聚焦降噪、Pop Toolbar、事件与 focusNode() 回归 ---
 async function component(name) {
     const Control = load(new URL(name + '/code.ts', directory)).default;

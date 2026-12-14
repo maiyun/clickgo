@@ -3,11 +3,12 @@
         <layout gutter="10" align-v="center">
             <label>Mode: {{mode}} | Length: {{text.length}}</label>
         </layout>
-        <mdeditor v-model="text" v-model:mode="mode" :theme="theme[0]" :toolbar="toolbarConfig" :disabled="disabled" :readonly="readonly" :scroll-sync="scrollSync" @html="html = $event" @imgselect="imgselect" @imgupload="imgupload" style="flex: 1;"></mdeditor>
+        <mdeditor v-model="text" v-model:mode="mode" :theme="theme[0]" :toolbar="toolbarConfig" :disabled="disabled" :readonly="readonly" :scroll-sync="scrollSync" :selectable="selectable" @html="html = $event" @imgselect="imgselect" @imgupload="imgupload" style="flex: 1;"></mdeditor>
         <layout gutter="10">
             <button @click="disabled = !disabled" style="flex: 1;">{{disabled ? '' : '!'}}disabled</button>
             <button @click="readonly = !readonly" style="flex: 1;">{{readonly ? '' : '!'}}readonly</button>
             <button @click="scrollSync = !scrollSync" style="flex: 1;">{{scrollSync ? '' : '!'}}scrollSync</button>
+            <button @click="selectable = !selectable" style="flex: 1;">{{selectable ? '' : '!'}}selectable</button>
             <button @click="simpleToolbar = !simpleToolbar" style="flex: 1;">{{simpleToolbar ? 'Full toolbar' : 'Simple toolbar'}}</button>
             <button @click="fillLongText" style="flex: 1;">Long text</button>
             <select v-model="theme" :data="themes" style="flex: 1;"></select>

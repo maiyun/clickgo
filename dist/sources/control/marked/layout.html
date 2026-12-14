@@ -1,4 +1,8 @@
 <div class="wrap" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
     <div v-if="notInit" class="notInit">Marked module not found.</div>
-    <cg-html v-else class="content" :html="html" :css="mergedCss"></cg-html>
+    <cg-html v-else class="content" :html="html" :css="mergedCss" :selectable="selectable">
+        <template v-if="slots['default']" v-slot:default>
+            <slot></slot>
+        </template>
+    </cg-html>
 </div>

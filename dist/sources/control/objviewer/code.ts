@@ -245,7 +245,7 @@ export default class extends clickgo.control.AbstractControl {
             ids.add(id);
             items.push(item);
             nodes.push({
-                'id': id, 'width': item.element.offsetWidth, 'height': item.element.offsetHeight,
+                'id': id, 'width': item.element.offsetWidth, 'height': item.getNaturalHeight(),
                 'x': 0, 'y': 0, 'hub': item.props.variant === 'hub',
                 'group': typeof item.props.group === 'string' ? item.props.group.trim() : ''
             });
@@ -260,11 +260,13 @@ export default class extends clickgo.control.AbstractControl {
         for (const [index, node] of scene.nodes.entries()) {
             const item = items[index];
             if (node.hidden) {
+                item.rowHeight = 0;
                 item.placed = false;
                 continue;
             }
             item.left = node.x;
             item.top = node.y;
+            item.rowHeight = node.rowHeight ?? 0;
             item.placed = true;
             validIds.add(node.id);
         }

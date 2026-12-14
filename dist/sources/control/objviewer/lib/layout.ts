@@ -14,6 +14,8 @@ export interface INode {
     'hub': boolean;
     /** --- 归属的分区 ID，空或未命中已声明分区时作为顶层独立节点 --- */
     'group'?: string;
+    /** --- 分区网格中用于同行普通卡片等高对齐的目标高度，单位 CSS 像素 --- */
+    'rowHeight'?: number;
     /** --- 所属分区折叠时为 true，控件隐藏该节点 DOM --- */
     'hidden'?: boolean;
 }
@@ -122,7 +124,8 @@ const scenePadding = 48;
 /** --- 分区容器内边距、最小宽度与标题区间距，单位 CSS 像素 --- */
 const groupPadding = 18;
 const groupMinWidth = 224;
-const groupBodyGap = 12;
+const groupBodyGap = 18;
+const groupBorder = 1;
 
 /** --- 单行子分支超过该宽度时自动折行，保持画布健康比例 --- */
 const wrapRowMaxWidth = 1160;
@@ -197,9 +200,10 @@ export function arrange(
     // --- 计算每个分区容器的内部网格排布与尺寸 ---
     const groups: IGroup[] = [];
     const groupOffsets = new Map<string, IGroupMemberOffset[]>();
+    const groupCount = groupDefs.length;
     for (const def of groupDefs) {
         const members = membersByGroup.get(def.id) ?? [];
-        const headerHeight = def.description ? 56 : 44;
+        const headerHeight = (def.description ? 58 : 44) + groupBorder;
         if (def.collapsed) {
             for (const member of members) {
                 member.hidden = true;
@@ -217,7 +221,7 @@ export function arrange(
                 'x': 0,
                 'y': 0,
                 'width': groupMinWidth,
-                'height': def.description ? 76 : 62,
+                'height': def.description ? 60 : 46,
             });
             groupOffsets.set(def.id, []);
             continue;
@@ -236,12 +240,12 @@ export function arrange(
                 'x': 0,
                 'y': 0,
                 'width': groupMinWidth,
-                'height': def.description ? 76 : 62,
+                'height': def.description ? 60 : 46,
             });
             groupOffsets.set(def.id, []);
             continue;
         }
-        const layouted = layoutGroupGrid(members, compact, def.columns, gap, headerHeight);
+        const layouted = layoutGroupGrid(members, compact, def.columns, gap, headerHeight, groupCount);
         groups.push({
             'id': def.id,
             'label': def.label,
@@ -446,12 +450,13 @@ function normalizeGroups(
 }
 
 /**
- * --- 在分区内部按对齐网格排布子节点，返回容器总尺寸及各节点相对偏移 ---
+ * --- 在分区内部按对齐网格排布子节点，同行普通卡片拉伸等高，返回容器总尺寸及各节点相对偏移 ---
  * @param members 归属本分区的节点列表
  * @param compact 是否为窄视口紧凑模式
  * @param requestedCols 显式列数上限
  * @param gap 外层间距参考
- * @param headerHeight 分区头部高度
+ * @param headerHeight 分区头部高度（含上边框）
+ * @param groupCount 场景总分区数，用于决定 3 节点单分区是否单行展示
  * @returns 分区尺寸及相对偏移列表
  */
 function layoutGroupGrid(
@@ -459,7 +464,8 @@ function layoutGroupGrid(
     compact: boolean,
     requestedCols: number | undefined,
     gap: number,
-    headerHeight: number
+    headerHeight: number,
+    groupCount: number
 ): { 'width': number; 'height': number; 'offsets': IGroupMemberOffset[]; } {
     const count = members.length;
     let cols = 1;
@@ -470,7 +476,13 @@ function layoutGroupGrid(
         else if (count <= 1) {
             cols = 1;
         }
-        else if (count <= 4) {
+        else if (count === 2) {
+            cols = 2;
+        }
+        else if (count === 3) {
+            cols = groupCount <= 1 ? 3 : 2;
+        }
+        else if (count === 4) {
             cols = 2;
         }
         else if (count <= 9) {
@@ -484,22 +496,26 @@ function layoutGroupGrid(
     const innerGap = compact ? 14 : Math.min(24, Math.max(16, Math.round(gap * 0.42)));
     const colWidths = new Array<number>(cols).fill(0);
     const rowHeights = new Array<number>(rows).fill(0);
+    const rowCardHeights = new Array<number>(rows).fill(0);
     for (const [index, node] of members.entries()) {
         const col = index % cols;
         const row = Math.floor(index / cols);
         colWidths[col] = Math.max(colWidths[col], node.width);
         rowHeights[row] = Math.max(rowHeights[row], node.height);
+        if (!node.hub) {
+            rowCardHeights[row] = Math.max(rowCardHeights[row], node.height);
+        }
     }
 
     const colX: number[] = [];
-    let cursorX = groupPadding;
+    let cursorX = groupPadding + groupBorder;
     for (let c = 0; c < cols; ++c) {
         colX.push(cursorX);
         cursorX += colWidths[c] + (c < cols - 1 ? innerGap : 0);
     }
-    const gridWidth = cursorX - groupPadding;
-    const width = Math.max(groupMinWidth, gridWidth + groupPadding * 2);
-    const extraX = Math.max(0, (width - groupPadding * 2 - gridWidth) / 2);
+    const gridWidth = cursorX - (groupPadding + groupBorder);
+    const width = Math.max(groupMinWidth, gridWidth + (groupPadding + groupBorder) * 2);
+    const extraX = Math.max(0, (width - (groupPadding + groupBorder) * 2 - gridWidth) / 2);
 
     const rowY: number[] = [];
     let cursorY = headerHeight + groupBodyGap;
@@ -507,11 +523,15 @@ function layoutGroupGrid(
         rowY.push(cursorY);
         cursorY += rowHeights[r] + (r < rows - 1 ? innerGap : 0);
     }
-    const height = cursorY + groupPadding;
+    const height = cursorY + groupPadding + groupBorder;
 
     const offsets: IGroupMemberOffset[] = members.map((node, index) => {
         const col = index % cols;
         const row = Math.floor(index / cols);
+        if (!node.hub && rowCardHeights[row] > 0) {
+            node.rowHeight = rowCardHeights[row];
+            node.height = rowCardHeights[row];
+        }
         return {
             'node': node,
             'relX': colX[col] + extraX + (colWidths[col] - node.width) / 2,

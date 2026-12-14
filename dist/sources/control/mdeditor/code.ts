@@ -72,6 +72,7 @@ export default class extends clickgo.control.AbstractControl {
         'toolbar'?: string[][];
         'scrollSync': boolean | string;
         'css': string;
+        'selectable': boolean | string;
     } = {
             'disabled': false,
             'readonly': false,
@@ -80,7 +81,8 @@ export default class extends clickgo.control.AbstractControl {
             'theme': 'auto',
             'toolbar': undefined,
             'scrollSync': true,
-            'css': ''
+            'css': '',
+            'selectable': false
         };
 
     public currentMode: TEditorMode = 'split';

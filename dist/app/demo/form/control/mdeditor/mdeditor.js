@@ -7,6 +7,7 @@ export default class extends clickgo.form.AbstractForm {
     disabled = false;
     readonly = false;
     scrollSync = true;
+    selectable = true;
     simpleToolbar = false;
     get toolbarConfig() {
         if (!this.simpleToolbar) {

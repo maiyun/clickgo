@@ -47,6 +47,7 @@ export default class extends clickgo.control.AbstractControl {
     props = {
         'modelValue': '',
         'css': '',
+        'selectable': false,
     };
     notInit = false;
     isLoading = true;

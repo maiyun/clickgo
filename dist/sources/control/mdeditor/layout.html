@@ -121,7 +121,7 @@
         </div>
         <div v-show="currentMode === 'split'" class="splitter"></div>
         <div v-show="currentMode !== 'edit'" ref="previewPane" class="preview-pane" data-cg-scroll @scroll="onPreviewScroll">
-            <cg-marked class="preview" :modelValue="modelValue" :css="css" @html="onPreviewHtml"></cg-marked>
+            <cg-marked class="preview" :modelValue="modelValue" :css="css" :selectable="selectable" @html="onPreviewHtml"></cg-marked>
         </div>
     </div>
 </div>

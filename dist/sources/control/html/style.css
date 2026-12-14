@@ -1,1 +1,1 @@
-.wrap{overflow:hidden}
+.wrap{overflow:hidden;outline:none}.wrap.selectable .content{-webkit-user-select:text;user-select:text;cursor:text}.wrap .style{display:none}.pop{color:var(--g-color);border-radius:var(--g-radius);background:var(--g-pop-background);-webkit-backdrop-filter:var(--g-pop-backdrop);backdrop-filter:var(--g-pop-backdrop);border:var(--g-pop-border)}.pop .ico{width:var(--g-size-m);height:var(--g-size-m);flex-shrink:0}

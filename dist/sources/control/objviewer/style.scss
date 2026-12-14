@@ -25,11 +25,12 @@
         &.collapsed .group-header { height: 100%; border-bottom: none; border-radius: calc(var(--g-radius-l) - 1px); }
     }
     .group-header {
-        pointer-events: auto; box-sizing: border-box; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+        pointer-events: auto; box-sizing: border-box; height: 44px; padding: 0 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
         border-bottom: 1px solid color-mix(in srgb, var(--group-accent), var(--g-plain-border-color-plain) 75%);
         border-radius: calc(var(--g-radius-l) - 1px) calc(var(--g-radius-l) - 1px) 0 0;
         background: color-mix(in srgb, var(--group-accent), var(--g-pure) 92%);
         cursor: pointer; outline: none; text-align: start;
+        &.has-desc { height: 58px; }
         &:hover { background: color-mix(in srgb, var(--group-accent), var(--g-pure) 86%); }
         &:focus-visible { box-shadow: inset var(--g-outline-shadow); }
     }

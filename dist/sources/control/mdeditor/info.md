@@ -52,6 +52,12 @@ Markdown 编辑器组件，基于 ClickGo 原生工具栏、Monaco 源码编辑�
 
 可选，透传给预览区 `marked` 的自定义 CSS 样式。
 
+#### selectable
+
+`boolean` | `string`
+
+可选，透传给预览区 `marked`，控制预览内容是否支持选中与右键复制菜单，默认 false。
+
 ### 事件
 
 #### imgselect
