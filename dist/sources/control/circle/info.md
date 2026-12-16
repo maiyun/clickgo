@@ -24,6 +24,14 @@
 
 光圈向组件外侧绘制，放在 Flow 等滚动容器内时需在滚动区域内部留出空间，避免被 overflow 裁切。
 
+#### lit
+
+`boolean` | `string`
+
+是否处于亮灯状态，默认 true。设为 `false` 时进入熄灯态（降低不透明度并保留原色色相，确保熄灯时仍可清晰辨认颜色，同时暂停 `pulse` 扩散光圈）；适合通过切换该参数实现指示灯的常亮、熄灭、闪烁、长闪烁等效果。
+
+这是布尔开关；可用 `lit="false"` 静态熄灯，或用 `:lit="isLit"` 动态绑定布尔状态。
+
 #### sub
 
 `boolean` | `string`
@@ -51,4 +59,6 @@
 <circle type="cg" size="xl" plain>A</circle>
 <circle type="primary" pulse></circle>
 <circle type="cg" :pulse="online"></circle>
+<circle type="primary" :lit="false"></circle>
+<circle type="warning" :lit="blinking"></circle>
 ```

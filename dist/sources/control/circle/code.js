@@ -4,6 +4,7 @@ export default class extends clickgo.control.AbstractControl {
         'type': 'default',
         'plain': false,
         'pulse': false,
+        'lit': true,
         'sub': false,
         'size': 's',
     };

@@ -3,6 +3,7 @@
 .wrap {
     border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; width: var(--cg-width); height: var(--cg-height);
     --circle-pulse-color:var(--g-plain-border-color);
+    transition: opacity .15s ease;
 
     @each $type, $color in (primary:success, info:info, warning:warning, danger:danger, cg:cg) {
         &.#{$type} { --circle-pulse-color:var(--#{$color}); }
@@ -10,10 +11,15 @@
 
     &.pulse {
         position: relative;
-        &::before {
+        &:not(.off)::before {
             content: ''; position: absolute; inset: -1px; border: 1px solid var(--circle-pulse-color); border-radius: inherit; pointer-events: none;
             opacity: 0; animation: pulse 3s ease-out infinite;
         }
+    }
+
+    // --- 熄灯态：降低不透明度但不去色，确保熄灯后仍能清楚辨认颜色且跨明暗主题生效 ---
+    &.off {
+        opacity: .34;
     }
 
     &.size-s {
@@ -79,5 +85,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .wrap.pulse::before { animation: none; transform: scale(1.6); opacity: .2; }
+    .wrap { transition: none; }
+    .wrap.pulse:not(.off)::before { animation: none; transform: scale(1.6); opacity: .2; }
 }
