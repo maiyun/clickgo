@@ -120,4 +120,14 @@ export abstract class AbstractPanel extends AbstractCommon {
         return;
     }
 
+    /**
+     * --- 宿主活跃状态改变时触发，仅通知当前正在显示的 panel；初始化及 panel 间切换不触发 ---
+     * @param active 页面可见且拥有焦点时为 true；切换页签、窗口或焦点移出页面时为 false
+     * @returns 无
+     */
+    public onActiveChanged(active: boolean): void | Promise<void>;
+    public onActiveChanged(): void {
+        return;
+    }
+
 }

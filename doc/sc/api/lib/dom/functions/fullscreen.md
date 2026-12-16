@@ -8,7 +8,7 @@
 
 > **fullscreen**(): `Promise`\<`boolean`\>
 
-Defined in: [lib/dom.ts:1851](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1851)
+Defined in: [lib/dom.ts:1853](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1853)
 
 全屏
 

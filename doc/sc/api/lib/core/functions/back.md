@@ -8,7 +8,7 @@
 
 > **back**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:950](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L950)
+Defined in: [lib/core.ts:964](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L964)
 
 对浏览器做返回操作
 

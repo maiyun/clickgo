@@ -8,7 +8,7 @@
 
 > **open**(`url`): `void`
 
-Defined in: [lib/core.ts:966](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L966)
+Defined in: [lib/core.ts:980](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L980)
 
 打开新的标签页
 

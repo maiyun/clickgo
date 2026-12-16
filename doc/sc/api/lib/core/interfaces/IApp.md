@@ -6,7 +6,7 @@
 
 # Interface: IApp
 
-Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1430)
+Defined in: [lib/core.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1444)
 
 应用包解包后对象
 
@@ -16,7 +16,7 @@ Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **config**: [`IAppConfig`](IAppConfig.md)
 
-Defined in: [lib/core.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1433)
+Defined in: [lib/core.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1447)
 
 控件对象配置文件
 
@@ -26,7 +26,7 @@ Defined in: [lib/core.ts:1433](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **icon**: `string`
 
-Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1435)
+Defined in: [lib/core.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1449)
 
 应用图标
 
@@ -36,7 +36,7 @@ Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **package**: [`IAppPackage`](IAppPackage.md)
 
-Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1437)
+Defined in: [lib/core.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1451)
 
 新 CGA 的按需解密包读取器
 
@@ -46,4 +46,4 @@ Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **type**: `"app"`
 
-Defined in: [lib/core.ts:1431](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1431)
+Defined in: [lib/core.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1445)

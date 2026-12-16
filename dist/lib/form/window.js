@@ -212,6 +212,59 @@ export function getFocus() {
  * --- 当前活跃中的 panelId 列表 ---
  */
 export const activePanels = {};
+/** --- 按窗体索引的已挂载 panel 根实例，用于只向当前显示的 panel 派发宿主事件 --- */
+const panelRoots = {};
+/**
+ * --- 登记已挂载的 panel 根实例 ---
+ * @param formId 所属窗体 id
+ * @param panelId panel id
+ * @param vroot panel 根实例
+ * @returns 无
+ */
+export function registerPanelRoot(formId, panelId, vroot) {
+    if (!panelRoots[formId]) {
+        panelRoots[formId] = {};
+    }
+    panelRoots[formId][panelId] = vroot;
+}
+/**
+ * --- 注销单个或整个窗体的 panel 根实例 ---
+ * @param formId 所属窗体 id
+ * @param panelId panel id，省略时清理整个窗体
+ * @returns 无
+ */
+export function unregisterPanelRoot(formId, panelId) {
+    if (!panelRoots[formId]) {
+        return;
+    }
+    if (!panelId) {
+        delete panelRoots[formId];
+        return;
+    }
+    delete panelRoots[formId][panelId];
+    if (!Object.keys(panelRoots[formId]).length) {
+        delete panelRoots[formId];
+    }
+}
+/**
+ * --- 获取窗体当前正在显示的 panel 根实例列表 ---
+ * @param formId 所属窗体 id
+ * @returns 当前活跃中的 panel 根实例数组
+ */
+export function getActivePanelRoots(formId) {
+    const ids = activePanels[formId];
+    const roots = panelRoots[formId];
+    if (!ids?.length || !roots) {
+        return [];
+    }
+    const result = [];
+    for (const id of ids) {
+        if (roots[id]) {
+            result.push(roots[id]);
+        }
+    }
+    return result;
+}
 /**
  * --- 获取窗体当前活跃中的 panelId 列表 ---
  * @param formId 要获取的窗体 id

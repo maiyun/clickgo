@@ -26,7 +26,7 @@ import { AbstractForm, setTopMostLayer } from './abstract-form';
 import { AbstractPanel } from './abstract-panel';
 import { state, info } from './state';
 import { elements, refreshLocaleDirection } from './system';
-import { changeFocus } from './window';
+import { changeFocus, registerPanelRoot } from './window';
 import { notify } from './notification';
 import { confirm } from './dialog';
 import { prepareView, buildLocalComponents } from './view';
@@ -380,6 +380,7 @@ export async function createPanel(rootPanel, cls, opt = {}) {
             || !formWrap.contains(rootPanel.element)) {
             throw new Error('form.createPanel: host removed');
         }
+        registerPanelRoot(formId, panelId, rtn.vroot);
         return {
             'id': panelId,
             'vapp': rtn.vapp,

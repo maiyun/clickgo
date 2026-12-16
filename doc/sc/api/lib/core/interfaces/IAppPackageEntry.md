@@ -6,7 +6,7 @@
 
 # Interface: IAppPackageEntry
 
-Defined in: [lib/core.ts:1441](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1441)
+Defined in: [lib/core.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1455)
 
 CGA 包内项目
 
@@ -16,7 +16,7 @@ CGA 包内项目
 
 > **isDirectory**: `boolean`
 
-Defined in: [lib/core.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1442)
+Defined in: [lib/core.ts:1456](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1456)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/core.ts:1442](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **isFile**: `boolean`
 
-Defined in: [lib/core.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1443)
+Defined in: [lib/core.ts:1457](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1457)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/core.ts:1443](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/core.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1444)
+Defined in: [lib/core.ts:1458](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1458)

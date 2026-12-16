@@ -8,7 +8,7 @@
 
 > **createElement**\<`T`\>(`tagName`): `HTMLElementTagNameMap`\[`T`\]
 
-Defined in: [lib/dom.ts:1888](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1888)
+Defined in: [lib/dom.ts:1890](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1890)
 
 创建 element
 

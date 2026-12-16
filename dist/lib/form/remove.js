@@ -21,7 +21,7 @@ import * as lControl from '../control';
 import * as lNative from '../native';
 import { state } from './state';
 import { elements } from './system';
-import { getTaskId, restoreFocusAfterHide, activePanels } from './window';
+import { getTaskId, restoreFocusAfterHide, activePanels, unregisterPanelRoot } from './window';
 import { cleanupPop } from './popup';
 /**
  * --- 隐藏窗体并撤下其浮层与模态遮罩，关闭中的窗体在卸载后返回结果 ---
@@ -117,6 +117,7 @@ export function remove(formId) {
             lDom.clearWatchPosition(formId);
             lNative.clear(taskId, formId);
             delete activePanels[formId];
+            unregisterPanelRoot(formId);
             // --- 检测是否已经没有窗体了，如果没有了的话就要结束任务了 ---
             if (Object.keys(task.forms).length === 0) {
                 await lTask.end(taskId);
@@ -157,6 +158,7 @@ export function removePanel(id, vapp, el) {
     lDom.clearWatchStyle(formId, id);
     lDom.clearWatchProperty(formId, id);
     lDom.clearWatchPosition(formId, id);
+    unregisterPanelRoot(formId, id);
     if (activePanels[formId]) {
         const io = activePanels[formId].indexOf(id);
         if (io >= 0) {
@@ -164,6 +166,7 @@ export function removePanel(id, vapp, el) {
         }
         if (!activePanels[formId].length) {
             delete activePanels[formId];
+            unregisterPanelRoot(formId);
         }
     }
     return true;

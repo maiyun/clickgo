@@ -8,7 +8,7 @@
 
 > **findParentByData**(`el`, `name`, `value?`): `HTMLElement` \| `null`
 
-Defined in: [lib/dom.ts:1723](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1723)
+Defined in: [lib/dom.ts:1725](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1725)
 
 通过 data 名查找上层所有标签是否存在
 

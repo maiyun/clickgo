@@ -604,7 +604,7 @@ const taskList = { task };
 task.threads = {}; task.timers = {}; task.app = { package: { clear: noop } };
 const endingScope = { exports: {}, list: taskList, runtime: { task: runtime }, sysId: 'sys',
     lCommand: { clear: noop }, clickgo: { isNative: () => false },
-    restoreFocusAfterTaskEnd, lForm: { elements, activePanels: {}, notify: noop },
+    restoreFocusAfterTaskEnd, unregisterPanelRoot: noop, lForm: { elements, activePanels: {}, notify: noop },
     lCore: coreApi, lDom: { removeFromStyleList: noop, clearWatchStyle: noop, clearWatchProperty: noop,
         clearWatchPosition: noop, clearWatchSize: noop, clearWatch: noop },
     lNative: { clear: noop }, lControl: { clearComponents: noop }, cleanupPop: noop,

@@ -14,6 +14,12 @@ Defined in: [lib/dom.ts:1702](https://github.com/maiyun/clickgo/blob/master/dist
 
 ## Type Declaration
 
+### active
+
+> **active**: `boolean`
+
+宿主页面当前是否可见且拥有焦点
+
 ### ctrl
 
 > **ctrl**: `boolean`

@@ -8,7 +8,7 @@
 
 > **getLocation**(): `string`
 
-Defined in: [lib/core.ts:942](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L942)
+Defined in: [lib/core.ts:956](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L956)
 
 获取当前的浏览器的 url
 

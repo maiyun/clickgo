@@ -18,6 +18,7 @@ import * as mpegts from 'mpegts.js';
 import * as clickgo from '../clickgo';
 import * as lFs from './fs';
 import * as lForm from './form';
+import { getActivePanelRoots } from './form/window';
 import * as lTask from './task';
 import * as lTool from './tool';
 import * as lControl from './control';
@@ -697,7 +698,20 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
             }
             break;
         }
-        case 'activeChanged':
+        case 'activeChanged': {
+            (boot as any)?.[eventName](taskId);
+            for (const tid in taskList) {
+                const t = taskList[tid];
+                (t.class as any)?.[eventName](taskId);
+                for (const fid in t.forms) {
+                    t.forms[fid].vroot[eventName]?.(taskId);
+                    for (const panel of getActivePanelRoots?.(fid) ?? []) {
+                        Promise.resolve(panel.onActiveChanged(taskId as boolean)).catch(() => {});
+                    }
+                }
+            }
+            break;
+        }
         case 'hashChanged': {
             (boot as any)?.[eventName](taskId);
             for (const tid in taskList) {

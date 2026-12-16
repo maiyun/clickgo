@@ -6,7 +6,7 @@
 
 # Interface: IWatchSizeItem
 
-Defined in: [lib/dom.ts:2338](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2338)
+Defined in: [lib/dom.ts:2342](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2342)
 
 监视大小中的元素
 
@@ -16,7 +16,7 @@ Defined in: [lib/dom.ts:2338](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2339](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2339)
+Defined in: [lib/dom.ts:2343](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2343)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/dom.ts:2339](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **handler?**: `object`
 
-Defined in: [lib/dom.ts:2340](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2340)
+Defined in: [lib/dom.ts:2344](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2344)
 
 #### handler
 
@@ -44,7 +44,7 @@ Defined in: [lib/dom.ts:2340](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **handlers**: `object`[]
 
-Defined in: [lib/dom.ts:2344](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2344)
+Defined in: [lib/dom.ts:2348](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2348)
 
 #### handler
 

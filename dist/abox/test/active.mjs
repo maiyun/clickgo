@@ -25,7 +25,11 @@ class Target {
     }
 }
 
-const { watchActive } = await load('../../lib/dom/active.ts');
+const { isHostActive, watchActive } = await load('../../lib/dom/active.ts');
+assert.equal(isHostActive({ visibilityState: 'visible', hasFocus: () => true }), true);
+assert.equal(isHostActive({ visibilityState: 'visible', hasFocus: () => false }), false);
+assert.equal(isHostActive({ visibilityState: 'hidden', hasFocus: () => true }), false);
+assert.equal(isHostActive({ visibilityState: 'hidden', hasFocus: () => false }), false);
 function fixture(visibilityState, focused) {
     const win = new Target();
     const doc = new Target();
@@ -85,18 +89,59 @@ const tasks = {
     } },
     second: { class: receiver('app2'), forms: { three: { vroot: receiver('form3') } } },
 };
+const formWindow = await load('../../lib/form/window.ts', {
+    '../task': { getOrigin: id => tasks[id] },
+});
+const panel1 = receiver('panel1');
+const panel2 = receiver('panel2');
+const panel3 = receiver('panel3');
+formWindow.registerPanelRoot('one', 'p1', panel1);
+formWindow.registerPanelRoot('one', 'p2', panel2);
+formWindow.registerPanelRoot('three', 'p3', panel3);
+assert.equal(formWindow.setActivePanel('first', 'one', 'p1'), true);
+assert.equal(formWindow.setActivePanel('second', 'three', 'p3'), true);
+
 const core = await load('../../lib/core.ts', {
     './task': { getOriginList: async () => tasks, getRuntime: () => ({ permissions: [] }) },
+    './form/window': formWindow,
 });
 core.initSysId('system');
 core.setBoot(boot);
 await core.trigger('activeChanged', false);
 assert.deepEqual(calls, [
+    ['boot', false], ['app1', false], ['form1', false], ['panel1', false], ['form2', false],
+    ['app2', false], ['form3', false], ['panel3', false],
+], 'only active panels should receive onActiveChanged');
+
+// --- 切换 panel 本身不触发 onActiveChanged，且切换后仅新活跃 panel 接收宿主变化 ---
+calls.length = 0;
+assert.equal(formWindow.removeActivePanel('first', 'one', 'p1'), true);
+assert.equal(formWindow.setActivePanel('first', 'one', 'p2'), true);
+assert.deepEqual(calls, [], 'switching panels must not trigger onActiveChanged');
+
+await core.trigger('activeChanged', true);
+assert.deepEqual(calls, [
+    ['boot', true], ['app1', true], ['form1', true], ['panel2', true], ['form2', true],
+    ['app2', true], ['form3', true], ['panel3', true],
+]);
+
+// --- 卸载 panel 或销毁窗体后不再接收事件 ---
+calls.length = 0;
+formWindow.unregisterPanelRoot('one', 'p2');
+formWindow.unregisterPanelRoot('three');
+await core.trigger('activeChanged', false);
+assert.deepEqual(calls, [
     ['boot', false], ['app1', false], ['form1', false], ['form2', false],
     ['app2', false], ['form3', false],
 ]);
-calls.length = 0;
-await core.trigger('activeChanged', true);
-assert.equal(calls.length, 6);
-assert.ok(calls.every(([, active]) => active === true));
+
+// --- 核实 panel 控件隐藏旧面板时按 (this, this.formId, this.activeId) 调用 removeActivePanel ---
+const panelCode = await readFile(new URL('../../sources/control/panel/code.ts', import.meta.url), 'utf8');
+assert.ok(panelCode.includes('removeActivePanel(this, this.formId, this.activeId)'), 'panel control must pass formId before activeId');
+
+// --- 核实 dom.is.active 随宿主状态初始化与同步 ---
+const domSource = await readFile(new URL('../../lib/dom.ts', import.meta.url), 'utf8');
+assert.ok(domSource.includes("'active': activeRuntime.isHostActive(document)"), 'dom.is.active must initialize from isHostActive(document)');
+assert.ok(domSource.includes('is.active = active;'), 'dom.is.active must update when active state changes');
+
 console.log('active state and broadcast regression passed');

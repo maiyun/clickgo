@@ -20,7 +20,7 @@ import * as lDom from './dom';
 import * as lTool from './tool';
 import * as lForm from './form';
 import { cleanupPop } from './form/popup';
-import { restoreFocusAfterTaskEnd } from './form/window';
+import { restoreFocusAfterTaskEnd, unregisterPanelRoot } from './form/window';
 import * as lControl from './control';
 import * as lFs from './fs';
 import * as lTheme from './theme';
@@ -1285,6 +1285,7 @@ export async function end(taskId) {
         lDom.clearWatchProperty(fid);
         lDom.clearWatchPosition(fid);
         delete lForm.activePanels[fid];
+        unregisterPanelRoot(fid);
     }
     // --- 移除可能残留的 form wrap ---
     const flist = lForm.elements.list.querySelectorAll('.cg-form-wrap[data-task-id="' + taskId.toString() + '"]');

@@ -1712,6 +1712,8 @@ export let is: {
     'keyboard': boolean;
     /** --- 动画开启状态 --- */
     'transition': boolean;
+    /** --- 宿主页面当前是否可见且拥有焦点 --- */
+    'active': boolean;
 };
 
 /**
@@ -2217,9 +2219,11 @@ export function init(): void {
         'dark': window.matchMedia('(prefers-color-scheme: dark)').matches,
         'keyboard': false,
         'transition': true,
+        'active': activeRuntime.isHostActive(document),
     });
-    // --- 统一页签和窗口切换，只广播活跃状态的变化 ---
+    // --- 统一页签和窗口切换，更新响应式状态并广播活跃状态的变化 ---
     activeRuntime.watchActive(window, document, (active) => {
+        is.active = active;
         lCore.trigger('activeChanged', active).catch(() => {});
     });
     // --- 处理 timer 类，窗体消失时不进行监听 ---

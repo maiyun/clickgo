@@ -1,6 +1,7 @@
 import * as clickgo from '../clickgo';
 import * as lFs from './fs';
 import * as lForm from './form';
+import { getActivePanelRoots } from './form/window';
 import * as lTask from './task';
 import * as lTool from './tool';
 import { createPackage } from './core/package.js';
@@ -507,7 +508,20 @@ export async function trigger(name, taskId = '', formId = '', param1 = '', param
             }
             break;
         }
-        case 'activeChanged':
+        case 'activeChanged': {
+            boot?.[eventName](taskId);
+            for (const tid in taskList) {
+                const t = taskList[tid];
+                t.class?.[eventName](taskId);
+                for (const fid in t.forms) {
+                    t.forms[fid].vroot[eventName]?.(taskId);
+                    for (const panel of getActivePanelRoots?.(fid) ?? []) {
+                        Promise.resolve(panel.onActiveChanged(taskId)).catch(() => { });
+                    }
+                }
+            }
+            break;
+        }
         case 'hashChanged': {
             boot?.[eventName](taskId);
             for (const tid in taskList) {

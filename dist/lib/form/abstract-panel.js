@@ -78,4 +78,7 @@ export class AbstractPanel extends AbstractCommon {
     onQsChangeShow() {
         return;
     }
+    onActiveChanged() {
+        return;
+    }
 }

@@ -25,7 +25,7 @@ export default class extends clickgo.control.AbstractControl {
         if (!this.activeId) {
             return;
         }
-        clickgo.form.removeActivePanel(this, this.activeId, this.formId);
+        clickgo.form.removeActivePanel(this, this.formId, this.activeId);
         // --- 防止 onBeforeUnmount 在 await 挂起期间清空 loaded ---
         if (!this.loaded[this.activeId]) {
             return;

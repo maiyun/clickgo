@@ -2,6 +2,14 @@
  * --- 宿主页面活跃状态监听 ---
  */
 /**
+ * --- 判断宿主页面当前是否可见且拥有焦点 ---
+ * @param page 宿主文档
+ * @returns 页面可见且拥有焦点返回 true
+ */
+export function isHostActive(page) {
+    return page.visibilityState === 'visible' && page.hasFocus();
+}
+/**
  * --- 监听宿主活跃状态，监听器随宿主页面存活；调用方负责只初始化一次 ---
  * @param host 宿主窗口
  * @param page 宿主文档
@@ -9,9 +17,9 @@
  * @returns void
  */
 export function watchActive(host, page, callback) {
-    let active = page.visibilityState === 'visible' && page.hasFocus();
+    let active = isHostActive(page);
     const update = () => {
-        const next = page.visibilityState === 'visible' && page.hasFocus();
+        const next = isHostActive(page);
         if (next === active) {
             return;
         }

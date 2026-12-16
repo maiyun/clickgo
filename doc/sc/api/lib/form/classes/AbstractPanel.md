@@ -572,6 +572,30 @@ Defined in: [lib/form/abstract-panel.ts:47](https://github.com/maiyun/clickgo/bl
 
 ***
 
+### onActiveChanged()
+
+> **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
+
+Defined in: [lib/form/abstract-panel.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-panel.ts#L128)
+
+宿主活跃状态改变时触发，仅通知当前正在显示的 panel；初始化及 panel 间切换不触发
+
+#### Parameters
+
+##### active
+
+`boolean`
+
+页面可见且拥有焦点时为 true；切换页签、窗口或焦点移出页面时为 false
+
+#### Returns
+
+`void` \| `Promise`\<`void`\>
+
+无
+
+***
+
 ### onBeforeCreate()
 
 > **onBeforeCreate**(): `void` \| `Promise`\<`void`\>

@@ -22,7 +22,7 @@ import * as lNative from '../native';
 import { state } from './state';
 import { elements } from './system';
 import type { IForm } from './types';
-import { getTaskId, restoreFocusAfterHide, activePanels } from './window';
+import { getTaskId, restoreFocusAfterHide, activePanels, unregisterPanelRoot } from './window';
 import { cleanupPop } from './popup';
 
 /**
@@ -121,6 +121,7 @@ export function remove(formId: string): boolean {
             lDom.clearWatchPosition(formId);
             lNative.clear(taskId, formId);
             delete activePanels[formId];
+            unregisterPanelRoot(formId);
             // --- 检测是否已经没有窗体了，如果没有了的话就要结束任务了 ---
             if (Object.keys(task.forms).length === 0) {
                 await lTask.end(taskId);
@@ -162,6 +163,7 @@ export function removePanel(id: string, vapp: lCore.IVApp, el: HTMLElement): boo
     lDom.clearWatchStyle(formId, id);
     lDom.clearWatchProperty(formId, id);
     lDom.clearWatchPosition(formId, id);
+    unregisterPanelRoot(formId, id);
     if (activePanels[formId]) {
         const io = activePanels[formId].indexOf(id);
         if (io >= 0) {
@@ -169,6 +171,7 @@ export function removePanel(id: string, vapp: lCore.IVApp, el: HTMLElement): boo
         }
         if (!activePanels[formId].length) {
             delete activePanels[formId];
+            unregisterPanelRoot(formId);
         }
     }
     return true;
