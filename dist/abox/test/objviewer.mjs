@@ -327,7 +327,7 @@ const View = {
 };
 const state = vue.reactive({
     ids: ['hub', 'a', 'b'], groups: [], edges: links, selected: '', disabled: false,
-    toolbarTrigger: 'selected', focusDim: true, description: '', invalid: false, showToolbar: false, groupMap: {}
+    toolbarTrigger: 'selected', focusDim: true, controls: true, description: '', invalid: false, showToolbar: false, groupMap: {}
 });
 const selections = [];
 const hovers = [];
@@ -347,7 +347,7 @@ const app = vue.createApp({
         }
         return vue.h(Viewer, {
             groups: state.groups, edges: state.edges, root: 'hub',
-            toolbarTrigger: state.toolbarTrigger, focusDim: state.focusDim,
+            toolbarTrigger: state.toolbarTrigger, focusDim: state.focusDim, controls: state.controls,
             disabled: state.disabled, modelValue: state.selected,
             'onUpdate:modelValue': value => { state.selected = value; },
             onSelect: e => selections.push(e.detail),
@@ -466,6 +466,13 @@ await flush();
 assert.equal(item('b').placed, false, 'node inside collapsed group must be hidden');
 assert.equal(viewer.focusNode('b'), true, 'focusNode on node inside collapsed group must fall back to its group');
 
+// --- 右下角悬浮控制条显隐切换（默认显示） ---
+assert.ok(host.querySelector('[data-cg-target="tools"]'), 'zoom controls must be visible by default');
+state.controls = false; await flush();
+assert.equal(host.querySelector('[data-cg-target="tools"]'), null, 'controls=false must hide floating zoom controls');
+state.controls = true; await flush();
+assert.ok(host.querySelector('[data-cg-target="tools"]'), 'controls=true must restore floating zoom controls');
+
 // --- 禁用、节点增删、动态高度、窄屏自动紧凑及销毁清理 ---
 state.groups = []; state.groupMap = {}; state.showToolbar = false; state.edges = links; await flush();
 state.selected = 'b'; await flush();
@@ -484,10 +491,12 @@ assert.equal(viewer.compact, true); assert.ok(viewer.scene.height > viewer.scene
 state.ids = []; await flush(); assert.equal(viewer.scene.nodes.length, 0); assert.equal(observers.size, 1);
 app.unmount(); await flush(); assert.equal(viewer.access.items, null); assert.equal(observers.size, 0);
 
-// --- 样式层叠回归：.nodes 必须透传指针事件给底层分区头，节点卡片自身恢复响应 ---
+// --- 样式层叠回归：.nodes 必须透传指针事件给底层分区头，节点卡片自身恢复响应，画布全铺且控制条悬浮 ---
 const viewerCss = readFileSync(new URL('objviewer/style.scss', directory), 'utf8');
 const itemCss = readFileSync(new URL('objviewer-item/style.scss', directory), 'utf8');
 assert.ok(/\.nodes\s*\{[^}]*pointer-events:\s*none/.test(viewerCss), '.nodes layer must not block group headers');
 assert.ok(/pointer-events:\s*auto/.test(itemCss), 'objviewer-item must keep pointer events enabled');
+assert.ok(/\.view\s*\{[^}]*inset:\s*0\s*;/.test(viewerCss), '.view must fill the full wrap height without a bottom strip');
+assert.ok(/\.tools\s*\{[^}]*z-index:\s*3/.test(viewerCss), '.tools must float above canvas below toolbar-pop');
 
 console.log('Objviewer: unified auto layout, multi-row region wrapping with corridor orthogonal routing, grouped grids & collapsed retargeting, focus dimming, viewport-anchored floating toolbar, hover/contextmenu events, focusNode() targeting, motion, keyboard selection, disabled/removal/resize and lifecycle cleanup passed.');

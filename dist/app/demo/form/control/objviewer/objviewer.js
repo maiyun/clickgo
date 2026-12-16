@@ -6,6 +6,7 @@ export default class extends clickgo.form.AbstractForm {
     grouped = true;
     fiveRegions = false;
     focusDim = true;
+    controls = true;
     selected = '';
     hovered = '';
     contextNotice = '';

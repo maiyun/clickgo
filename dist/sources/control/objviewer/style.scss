@@ -2,7 +2,7 @@
     position: relative; overflow: hidden; min-width: 0; min-height: 120px; background: var(--face); border: 1px solid var(--g-plain-border-color-plain); border-radius: var(--g-radius);
     &.bg-dot { background-image: radial-gradient(var(--g-plain-border-color-plain) 1px, transparent 1px); background-size: 20px 20px; }
     &.bg-grid { background-image: linear-gradient(var(--g-plain-border-color-plain) 1px, transparent 1px), linear-gradient(90deg, var(--g-plain-border-color-plain) 1px, transparent 1px); background-size: 24px 24px; }
-    .view { position: absolute; inset: 0 0 58px; }
+    .view { position: absolute; inset: 0; }
     .scene { position: relative; width: 100%; height: 100%; }
     .nodes { position: relative; width: 100%; height: 100%; pointer-events: none; }
     .groups { position: absolute; inset: 0; pointer-events: none; }
@@ -67,7 +67,12 @@
         &.place-bottom { transform: translate(-50%, 0); animation: pop-in-bottom .2s cubic-bezier(.39, .575, .565, 1); }
     }
     .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; color: var(--g-color-tip); }
-    .tools { position: absolute; inset-inline-end: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px; background: var(--g-pure); border: 1px solid var(--g-plain-border-color-plain); border-radius: var(--g-radius); }
+    .tools {
+        position: absolute; z-index: 3; inset-inline-end: 16px; bottom: 16px; display: flex; align-items: center; gap: 4px; padding: 4px;
+        background: var(--g-pop-background, var(--g-pure)); -webkit-backdrop-filter: var(--g-pop-backdrop, none); backdrop-filter: var(--g-pop-backdrop, none);
+        border: var(--g-pop-border, 1px solid var(--g-plain-border-color-plain)); border-radius: var(--g-radius);
+        box-shadow: var(--g-pop-shadow, var(--g-shadow-d, var(--g-shadow)));
+    }
 }
 @keyframes flow { to { stroke-dashoffset: -24; } }
 @keyframes pop-in-top { from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)); } to { opacity: 1; transform: translate(-50%, -100%); } }

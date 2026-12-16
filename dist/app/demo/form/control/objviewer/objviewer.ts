@@ -25,6 +25,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public focusDim = true;
 
+    public controls = true;
+
     public selected = '';
 
     public hovered = '';

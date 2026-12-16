@@ -32,7 +32,7 @@
     </cg-panzoom>
     <div v-if="slots['toolbar'] &amp;&amp; toolbarState" ref="toolbar" data-cg-target="toolbar" class="toolbar-pop" :class="'place-' + toolbarState.placement" :style="{left: toolbarState.x + 'px', top: toolbarState.y + 'px'}" role="toolbar" @pointerdown.stop @wheel.stop @mouseenter="enterToolbar" @mouseleave="leaveToolbar"><slot name="toolbar" :id="toolbarState.id" :kind="toolbarState.kind" :label="toolbarState.label" :status="toolbarState.status" :group="toolbarState.group"></slot></div>
     <div v-if="!scene.nodes.length &amp;&amp; !scene.groups.length" class="empty"><slot name="empty">{{l('empty')}}</slot></div>
-    <div class="tools" data-cg-target="tools" @pointerdown.stop @wheel.stop>
+    <div v-if="propBoolean('controls')" class="tools" data-cg-target="tools" @pointerdown.stop @wheel.stop>
         <cg-button type="tool" :tip="l('out')" :disabled="disabled" @click="zoom(1 / 1.2)">−</cg-button>
         <cg-button type="tool" :tip="l('in')" :disabled="disabled" @click="zoom(1.2)">+</cg-button>
         <cg-button type="tool" :disabled="disabled" @click="fit">{{l('fit')}}</cg-button>

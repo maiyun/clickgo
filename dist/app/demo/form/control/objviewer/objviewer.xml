@@ -15,6 +15,7 @@
                 <check v-model="grouped">Region groups</check>
                 <check v-model="fiveRegions">5 regions (auto wrap)</check>
                 <check v-model="focusDim">Focus dim</check>
+                <check v-model="controls">Zoom controls</check>
                 <check v-model="pulse">Node pulse</check>
                 <check v-model="narrow">Narrow view</check>
                 <button @click="changeStatus">{{outage ? 'Restore AP API' : 'Disconnect AP API'}}</button>
@@ -47,6 +48,7 @@
                 :edges="edges"
                 :toolbar-trigger="toolbarTrigger[0]"
                 :focus-dim="focusDim"
+                :controls="controls"
                 bg="dot"
                 root="gateway"
                 label="Regional infrastructure topology"

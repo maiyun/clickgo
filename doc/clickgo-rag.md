@@ -6776,6 +6776,10 @@ noVNC 远程桌面组件。
 
 `boolean | string`，默认 `true`。存在选中节点或分区时，自动弱化非直接关联的节点、分区与连线，突出归属和链路。
 
+#### controls
+
+`boolean | string`，默认 `true`。控制右下角浮于画布之上的内置缩放/完整显示控制条是否显示；设为 `false` 隐藏后仍可通过手势及公开方法 `zoom()`、`fit()` 控制视口。
+
 #### disabled
 
 `boolean | string`，默认 `false`，禁用视图手势、工具栏、悬浮工具条与选择交互。

@@ -4,7 +4,7 @@ export default class extends clickgo.control.AbstractControl {
     emits = { 'update:modelValue': null, 'select': null, 'hover': null, 'contextmenu': null };
     props = {
         'edges': [], 'groups': [], 'root': '', 'gap': 48, 'bg': 'none',
-        'modelValue': '', 'toolbarTrigger': 'selected', 'focusDim': true, 'disabled': false, 'label': ''
+        'modelValue': '', 'toolbarTrigger': 'selected', 'focusDim': true, 'controls': true, 'disabled': false, 'label': ''
     };
     /** --- 所有节点、分区及连接共用的内容坐标 --- */
     scene = { 'nodes': [], 'groups': [], 'edges': [], 'width': 0, 'height': 0 };
@@ -96,7 +96,7 @@ export default class extends clickgo.control.AbstractControl {
             return null;
         }
         const viewW = this.width;
-        const viewH = Math.max(0, this.height - 58);
+        const viewH = this.height;
         if (!viewW || !viewH) {
             return null;
         }
@@ -634,7 +634,7 @@ export default class extends clickgo.control.AbstractControl {
         }
         const view = this.refs.view;
         const vw = view.width > 0 ? view.width : this.width;
-        const vh = view.height > 0 ? view.height : Math.max(0, this.height - 58);
+        const vh = view.height > 0 ? view.height : this.height;
         if (!vw || !vh) {
             return false;
         }
