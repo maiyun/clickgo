@@ -59,6 +59,7 @@ export {
     init,
 } from './form/system';
 export { showPop, hidePop, isJustPop, doFocusAndPopEvent, appendToPop, removeFromPop } from './form/popup';
+export type { IShowPopOptions } from './form/popup';
 export { alert, refreshNotifyPosition, notify, notifyProgress, notifyContent, hideNotify } from './form/notification';
 export type { ISystemElements } from './form/system.types';
 export type {

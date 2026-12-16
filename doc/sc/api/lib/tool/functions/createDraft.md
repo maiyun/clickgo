@@ -8,7 +8,7 @@
 
 > **createDraft**\<`T`\>(`initial`, `options?`): [`IDraft`](../interfaces/IDraft.md)\<`T`\>
 
-Defined in: lib/tool/draft.ts:51
+Defined in: [lib/tool/draft.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L51)
 
 创建一份带快照对比和一键回退的草稿状态
 直接挂在 ClickGo Form/Panel 属性上即可随窗体 clone 隔离并参与响应式追踪，

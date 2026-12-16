@@ -30691,7 +30691,7 @@ Defined in: [lib/form/popup.ts:108](https://github.com/maiyun/clickgo/blob/maste
 
 ### opt?
 
-`IShowPopOptions` = `{}`
+[`IShowPopOptions`](../interfaces/IShowPopOptions.md) = `{}`
 
 显示选项
 
@@ -30813,6 +30813,7 @@ lib/form/index.md
 - [IMoveDragOptions](interfaces/IMoveDragOptions.md)
 - [INotifyContentOptions](interfaces/INotifyContentOptions.md)
 - [INotifyOptions](interfaces/INotifyOptions.md)
+- [IShowPopOptions](interfaces/IShowPopOptions.md)
 - [ISystemElements](interfaces/ISystemElements.md)
 
 ## Variables
@@ -31808,6 +31809,99 @@ Defined in: [lib/form/types.ts:90](https://github.com/maiyun/clickgo/blob/master
 > `optional` **type?**: `"progress"` \| `"danger"` \| `"primary"` \| `"info"` \| `"warning"`
 
 Defined in: [lib/form/types.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/types.ts#L97)
+
+lib/form/interfaces/IShowPopOptions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/form](../index.md) / IShowPopOptions
+
+# Interface: IShowPopOptions
+
+Defined in: [lib/form/popup.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L24)
+
+showPop 选项
+
+## Properties
+
+### autoPosition?
+
+> `optional` **autoPosition?**: `boolean`
+
+Defined in: [lib/form/popup.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L30)
+
+是否随内容尺寸更新位置
+
+***
+
+### autoScroll?
+
+> `optional` **autoScroll?**: `boolean`
+
+Defined in: [lib/form/popup.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L32)
+
+是否随原元素位置更新
+
+***
+
+### flow?
+
+> `optional` **flow?**: `boolean`
+
+Defined in: [lib/form/popup.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L34)
+
+默认加入 pop 流，为 false 时不会随全局点击自动隐藏
+
+***
+
+### null?
+
+> `optional` **null?**: `boolean`
+
+Defined in: [lib/form/popup.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L28)
+
+为 true 时 pop 为空也会记录触发元素
+
+***
+
+### overflow?
+
+> `optional` **overflow?**: `"auto"` \| `"visible"`
+
+Defined in: [lib/form/popup.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L36)
+
+滚动内容默认 auto；带外部箭头的提示框使用 visible
+
+***
+
+### size?
+
+> `optional` **size?**: `object`
+
+Defined in: [lib/form/popup.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L26)
+
+自定义宽高
+
+#### height?
+
+> `optional` **height?**: `number`
+
+#### width?
+
+> `optional` **width?**: `number`
+
+***
+
+### way?
+
+> `optional` **way?**: `"click"` \| `"normal"` \| `"hover"`
+
+Defined in: [lib/form/popup.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L38)
+
+展示托管方式
 
 lib/form/interfaces/ISystemElements.md
 ---
@@ -38339,7 +38433,7 @@ lib/tool/functions/createDraft.md
 
 > **createDraft**\<`T`\>(`initial`, `options?`): [`IDraft`](../interfaces/IDraft.md)\<`T`\>
 
-Defined in: lib/tool/draft.ts:51
+Defined in: [lib/tool/draft.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L51)
 
 创建一份带快照对比和一键回退的草稿状态
 直接挂在 ClickGo Form/Panel 属性上即可随窗体 clone 隔离并参与响应式追踪，
@@ -40912,7 +41006,7 @@ lib/tool/interfaces/IDraft.md
 
 # Interface: IDraft\<T\>
 
-Defined in: lib/tool/draft.ts:20
+Defined in: [lib/tool/draft.ts:20](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L20)
 
 草稿对象（所有可变状态位于自身属性，兼容 ClickGo 窗体 clone 与 Vue 响应式）
 
@@ -40928,7 +41022,7 @@ Defined in: lib/tool/draft.ts:20
 
 > **commit**: (`this`, `value?`) => `T`
 
-Defined in: lib/tool/draft.ts:36
+Defined in: [lib/tool/draft.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L36)
 
 提交保存成功后同步基准快照（省略参数时以当前 data 为准）
 
@@ -40952,7 +41046,7 @@ Defined in: lib/tool/draft.ts:36
 
 > **data**: `T`
 
-Defined in: lib/tool/draft.ts:22
+Defined in: [lib/tool/draft.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L22)
 
 当前可编辑数据，可直接绑定到控件 v-model
 
@@ -40962,7 +41056,7 @@ Defined in: lib/tool/draft.ts:22
 
 > **discard**: (`this`) => `T`
 
-Defined in: lib/tool/draft.ts:34
+Defined in: [lib/tool/draft.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L34)
 
 一键放弃未保存改动，将 data 恢复为基准快照的独立副本
 
@@ -40982,7 +41076,7 @@ Defined in: lib/tool/draft.ts:34
 
 > `optional` **equals?**: (`current`, `snapshot`) => `boolean`
 
-Defined in: lib/tool/draft.ts:28
+Defined in: [lib/tool/draft.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L28)
 
 可选自定义相等判定函数
 
@@ -41006,7 +41100,7 @@ Defined in: lib/tool/draft.ts:28
 
 > **ignore**: `string`[]
 
-Defined in: lib/tool/draft.ts:26
+Defined in: [lib/tool/draft.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L26)
 
 顶层忽略比对的键列表
 
@@ -41016,7 +41110,7 @@ Defined in: lib/tool/draft.ts:26
 
 > **init**: (`this`, `value`) => `T`
 
-Defined in: lib/tool/draft.ts:30
+Defined in: [lib/tool/draft.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L30)
 
 用指定数据重置当前值与基准快照（常用于接口加载完成后回填）
 
@@ -41040,7 +41134,7 @@ Defined in: lib/tool/draft.ts:30
 
 > **isDirty**: (`this`, `current?`) => `boolean`
 
-Defined in: lib/tool/draft.ts:32
+Defined in: [lib/tool/draft.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L32)
 
 判断当前值（或传入值）相对基准快照是否存在未保存改动
 
@@ -41064,7 +41158,7 @@ Defined in: lib/tool/draft.ts:32
 
 > **snapshot**: `T`
 
-Defined in: lib/tool/draft.ts:24
+Defined in: [lib/tool/draft.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L24)
 
 最近一次初始化或保存后的基准快照
 
@@ -41079,7 +41173,7 @@ lib/tool/interfaces/IDraftOptions.md
 
 # Interface: IDraftOptions\<T\>
 
-Defined in: lib/tool/draft.ts:12
+Defined in: [lib/tool/draft.ts:12](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L12)
 
 草稿比对选项
 
@@ -41095,7 +41189,7 @@ Defined in: lib/tool/draft.ts:12
 
 > `optional` **equals?**: (`current`, `snapshot`) => `boolean`
 
-Defined in: lib/tool/draft.ts:16
+Defined in: [lib/tool/draft.ts:16](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L16)
 
 自定义相等判定，返回 true 表示与快照一致（未改动）
 
@@ -41119,7 +41213,7 @@ Defined in: lib/tool/draft.ts:16
 
 > `optional` **ignore?**: readonly keyof `T` & `string`[]
 
-Defined in: lib/tool/draft.ts:14
+Defined in: [lib/tool/draft.ts:14](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/draft.ts#L14)
 
 顶层对象中不计入脏状态的字段名（如界面临时筛选/展开状态）
 

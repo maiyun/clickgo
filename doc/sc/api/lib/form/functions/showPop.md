@@ -34,7 +34,7 @@ Defined in: [lib/form/popup.ts:108](https://github.com/maiyun/clickgo/blob/maste
 
 ### opt?
 
-`IShowPopOptions` = `{}`
+[`IShowPopOptions`](../interfaces/IShowPopOptions.md) = `{}`
 
 显示选项
 
