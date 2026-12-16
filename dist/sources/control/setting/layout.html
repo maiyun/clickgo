@@ -1,3 +1,19 @@
-<div class="wrap">
-    <slot></slot>
+<div class="wrap" :class="[type]">
+    <div v-if="title || note || slots['title'] || slots['right']" class="header">
+        <div class="meta">
+            <div v-if="title || slots['title']" class="title">
+                <template v-if="slots['title']">
+                    <slot name="title"></slot>
+                </template>
+                <template v-else>{{title}}</template>
+            </div>
+            <div v-if="note" class="note">{{note}}</div>
+        </div>
+        <div v-if="slots['right']" class="right">
+            <slot name="right"></slot>
+        </div>
+    </div>
+    <div class="list">
+        <slot></slot>
+    </div>
 </div>

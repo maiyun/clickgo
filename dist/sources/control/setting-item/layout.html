@@ -1,9 +1,25 @@
-<div class="wrap">
-    <div class="left">
-        <div class="title">{{title}}</div>
-        <div class="note">{{note}}</div>
+<div class="wrap" :class="[layout === 'column' ? 'col' : 'row', type]">
+    <div class="head">
+        <div v-if="title || note || slots['title']" class="left">
+            <div v-if="title || slots['title']" class="title">
+                <template v-if="slots['title']">
+                    <slot name="title"></slot>
+                </template>
+                <template v-else>{{title}}</template>
+            </div>
+            <div v-if="note" class="note">{{note}}</div>
+        </div>
+        <div v-if="layout === 'column' && slots['right']" class="actions">
+            <slot name="right"></slot>
+        </div>
+        <div v-if="layout !== 'column'" class="right" :class="[direction]" :style="{'align-items': direction === 'v' ? alignHComp : alignVComp, 'justify-content': direction === 'v' ? alignVComp : alignHComp, 'gap': propNumber('gutter') ? (gutter + 'px') : '0'}">
+            <slot></slot>
+        </div>
     </div>
-    <div class="right" :class="[direction]" :style="{'align-items': direction === 'v' ? alignHComp : alignVComp, 'justify-content': direction === 'v' ? alignVComp : alignHComp, 'gap': propNumber('gutter') ? (gutter + 'px') : '0'}">
+    <div v-if="layout === 'column'" class="content" :style="{'gap': propNumber('gutter') ? (gutter + 'px') : '0'}">
         <slot></slot>
+    </div>
+    <div v-if="slots['body']" class="body">
+        <slot name="body"></slot>
     </div>
 </div>

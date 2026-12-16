@@ -1,7 +1,72 @@
 .wrap {
-    background: var(--g-plain-background); border-radius: var(--g-radius-l); border: solid .5px var(--g-plain-border-color);
+    display: flex; flex-direction: column; min-width: 0;
 
-    > :not(:last-child) {
-        border-bottom: solid .5px var(--g-plain-border-color-plain);
+    > .header {
+        display: flex; align-items: flex-end; gap: var(--g-padding-l); margin-bottom: var(--g-padding);
+
+        .meta {
+            flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--g-padding-s);
+
+            .title {
+                font-size: var(--g-size-m); font-weight: 600; color: var(--g-color); display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-padding); line-height: var(--g-line);
+            }
+
+            .note {
+                font-size: var(--g-size); color: var(--g-color-tip); line-height: var(--g-line);
+            }
+        }
+
+        .right {
+            flex-shrink: 0; display: flex; align-items: center; gap: var(--g-padding);
+        }
+    }
+
+    > .list {
+        background: var(--g-pure); border-radius: var(--g-radius-l); border: solid .5px var(--g-plain-border-color);
+
+        > :not(:last-child) {
+            border-bottom: solid .5px var(--g-plain-border-color-plain);
+        }
+    }
+
+    &.primary {
+        > .header .title {
+            color: var(--success);
+        }
+        > .list {
+            border-color: var(--success);
+        }
+    }
+    &.info {
+        > .header .title {
+            color: var(--info);
+        }
+        > .list {
+            border-color: var(--info);
+        }
+    }
+    &.warning {
+        > .header .title {
+            color: var(--warning);
+        }
+        > .list {
+            border-color: var(--warning);
+        }
+    }
+    &.danger {
+        > .header .title {
+            color: var(--danger);
+        }
+        > .list {
+            border-color: var(--danger);
+        }
+    }
+    &.cg {
+        > .header .title {
+            color: var(--cg);
+        }
+        > .list {
+            border-color: var(--cg);
+        }
     }
 }

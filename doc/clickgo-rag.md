@@ -696,6 +696,64 @@ cell 之间的间距，默认 0。
 ```
 
 
+## anchor
+---
+
+滚动锚点目录组件。
+
+### 参数
+
+#### modelValue
+
+`string`
+
+当前激活的分区标识，支持 `v-model`。
+
+#### items
+
+`IAnchorItem[]`
+
+目录项列表，每项包含 `id`（对应目标区块的 `data-anchor` 或 `id`）、`label`（展示文案）、可选 `danger`（危险色高亮）和 `disabled`。
+
+#### container
+
+`string | HTMLElement | null`
+
+关联滚动容器的选择器或 DOM 元素；留空时自动查找最近的滚动祖先或当前窗体/面板内的 `flow` 容器。
+
+#### offset
+
+`number | string`
+
+点击定位及滚动高亮判定时的顶部偏移量（像素），默认 `16`。
+
+#### label
+
+`string`
+
+导航区域的无障碍名称。
+
+### 事件
+
+#### change
+
+当前高亮分区变化时触发，携带 `{ id }`。
+
+#### select
+
+用户点击目录项时触发，携带 `{ id }`。
+
+### 样式
+
+垂直排列分区锚点，左侧带细参考线，当前所在分区以主题色（或 `danger` 危险色）高亮并加粗。常作为长设置页或长表单的右侧吸顶目录使用。
+
+### 示例
+
+```xml
+<anchor v-model="activeSection" :items="sections" :offset="16"></anchor>
+```
+
+
 ## arrow
 ---
 
@@ -3576,6 +3634,57 @@ public init(canvas: fabric.Canvas): void {
     :max-count="1"
     @change="onFileChange"
 ></file>
+```
+
+
+## floatbar
+---
+
+底部居中浮动操作条组件。
+
+### 参数
+
+#### show
+
+`boolean` | `string`
+
+是否显示浮动条，默认 `false`；切换时平滑滑入或滑出，隐藏时不拦截指针事件且移出键盘焦点流。
+
+#### text
+
+`string`
+
+左侧状态提示文案（如“未保存的更改”）。
+
+#### position
+
+`'sticky'` | `'absolute'` | `'fixed'`
+
+定位模式，默认 `sticky`（适合直接置于 `flow` 底部）；`absolute` 适合作为 `flow` 同级节点放在相对定位容器中；`fixed` 固定于视口底部。
+
+#### type
+
+`''` | `'primary'` | `'info'` | `'warning'` | `'danger'` | `'cg'`
+
+左侧提示图标的语义色，默认 `info`。
+
+### 插槽
+
+- 默认插槽：右侧操作按钮区（如“放弃”和“保存”按钮）。
+- `icon`：自定义左侧图标，不传时使用内置提示图标。
+- `left`：自定义左侧状态文案区。
+
+### 样式
+
+底部居中悬浮胶囊条，自动消费主题弹层背景、模糊、边框与阴影变量。常用于设置页未保存更改的浮动保存条或列表页底部批量操作条。
+
+### 示例
+
+```xml
+<floatbar :show="dirty" text="Unsaved changes">
+    <button @click="discard">Discard</button>
+    <button type="cg" @click="save">Save</button>
+</floatbar>
 ```
 
 
@@ -7838,23 +7947,47 @@ QR 码组件，用于生成二维码。
 
 ### 参数
 
+#### title
+
+`string`
+
+可选分区标题，显示在设置列表框上方外部。
+
+#### note
+
+`string`
+
+可选分区说明文本，显示在分区标题下方。
+
+#### type
+
+`''` | `'primary'` | `'info'` | `'warning'` | `'danger'` | `'cg'`
+
+可选语义样式，默认空字符串；`danger` 常用于设置页底部的危险区域。
+
+### 插槽
+
+- 默认插槽：放置一个或多个 `setting-item` 子组件。
+- `title`：自定义分区标题区（如标题旁附加标签或提示图标）。
+- `right`：分区头右侧操作区（如新增按钮或分区快捷操作）。
+
 ### 样式
 
-使用 block 布局，设置项垂直排列。具有圆角边框和背景色（非朴素模式）。
-
-包含 setting-item 子组件。设置项之间有分隔线。
-
-常用于设置页面的选项列表。
+垂直排列分区头（可选）和圆角边框列表框。列表框内的子项之间自动显示分隔线。
 
 ### 示例
 
 ```xml
-<setting>
-    <setting-item label="Option 1">
-        <switch v-model="option1"></switch>
+<setting title="Observability" note="Logging and tracing options">
+    <template #right>
+        <button>Add destination</button>
+    </template>
+    <setting-item title="Workers Logs" note="Collect runtime logs">
+        <switch v-model="logsEnabled"></switch>
     </setting-item>
 </setting>
 ```
+
 
 ## setting-item
 ---
@@ -7863,29 +7996,35 @@ QR 码组件，用于生成二维码。
 
 ### 参数
 
+#### layout
+
+`'row'` | `'column'`
+
+项级排布方式，默认 `row`。`row` 为左标题右控件（窄宽自动折行），`column` 为上标题下通栏内容区。
+
 #### direction
 
 `'h'` | `'v'`
 
-布局方向，默认 `h`。
+`row` 模式下右侧控件区的排列方向，默认 `h`。
 
 #### gutter
 
 `number` | `string`
 
-子元素间距。
+控件区子元素间距（像素）。
 
 #### alignH
 
 `string` | `undefined`
 
-水平对齐方式。
+`row` 模式下右侧控件区水平对齐方式。
 
 #### alignV
 
 `string` | `undefined`
 
-垂直对齐方式，默认 `center`。
+`row` 模式下右侧控件区垂直对齐方式，默认 `center`。
 
 #### title
 
@@ -7899,17 +8038,41 @@ QR 码组件，用于生成二维码。
 
 设置项描述文本。
 
+#### type
+
+`''` | `'primary'` | `'info'` | `'warning'` | `'danger'` | `'cg'`
+
+可选语义样式，默认空字符串。
+
+### 插槽
+
+- 默认插槽：主控件内容区；`row` 模式位于右侧，`column` 模式位于标题下方并撑满宽度。
+- `title`：自定义标题内容（如附加 `tag` 或带 `tip` 的提示图标）。
+- `right`：`column` 模式下标题行右侧辅助操作区（如上传、重置按钮）。
+- `body`：位于项底部的浅底子区，常用于在 `row` 模式开关下方展示关联子选项。
+
 ### 样式
 
-作为 setting 的子组件，显示单个设置项。左侧显示标题和描述，右侧显示控件区域。
-
-使用 flex 布局，标题和描述垂直排列，控件右对齐。项之间有分隔线。文本输入控件未指定宽度时使用适合编辑的默认宽度，也可以通过样式覆盖。
+作为 `setting` 的子组件展示单个设置项。`row` 模式下文本输入控件未指定宽度时使用默认编辑宽度，`column` 模式下主内容区自然撑满可用宽度。
 
 ### 示例
 
 ```xml
-<setting-item title="Dark Mode" note="Enable dark theme">
-    <switch v-model="darkMode"></switch>
+<setting-item title="Workers Logs" note="Collect runtime logs">
+    <switch v-model="logsEnabled"></switch>
+    <template v-if="logsEnabled" #body>
+        <layout gutter="12" wrap>
+            <check v-model="includeInvocation">Invocation logs</check>
+            <check v-model="persistDashboard">Persist to dashboard</check>
+        </layout>
+    </template>
+</setting-item>
+
+<setting-item title="About Page" note="Markdown content" layout="column">
+    <template #right>
+        <button>Reset</button>
+    </template>
+    <mdeditor v-model="about"></mdeditor>
 </setting-item>
 ```
 
@@ -37874,7 +38037,7 @@ lib/tool/enumerations/ESTATE.md
 
 # Enumeration: ESTATE
 
-Defined in: [lib/tool.ts:608](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L608)
+Defined in: [lib/tool.ts:610](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L610)
 
 状态机状态
 
@@ -37884,7 +38047,7 @@ Defined in: [lib/tool.ts:608](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **COMMENT**: `4`
 
-Defined in: [lib/tool.ts:618](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L618)
+Defined in: [lib/tool.ts:620](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L620)
 
 注释
 
@@ -37894,7 +38057,7 @@ Defined in: [lib/tool.ts:618](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **NORMAL**: `0`
 
-Defined in: [lib/tool.ts:610](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L610)
+Defined in: [lib/tool.ts:612](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L612)
 
 普通
 
@@ -37904,7 +38067,7 @@ Defined in: [lib/tool.ts:610](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **REG**: `3`
 
-Defined in: [lib/tool.ts:616](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L616)
+Defined in: [lib/tool.ts:618](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L618)
 
 正则
 
@@ -37914,7 +38077,7 @@ Defined in: [lib/tool.ts:616](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **STRING**: `2`
 
-Defined in: [lib/tool.ts:614](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L614)
+Defined in: [lib/tool.ts:616](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L616)
 
 字符串
 
@@ -37924,7 +38087,7 @@ Defined in: [lib/tool.ts:614](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **WORD**: `1`
 
-Defined in: [lib/tool.ts:612](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L612)
+Defined in: [lib/tool.ts:614](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L614)
 
 单词
 
@@ -37941,7 +38104,7 @@ lib/tool/functions/blob2ArrayBuffer.md
 
 > **blob2ArrayBuffer**(`blob`): `Promise`\<`ArrayBuffer`\>
 
-Defined in: [lib/tool.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L86)
+Defined in: [lib/tool.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L88)
 
 将 blob 对象转换为 ArrayBuffer
 
@@ -37970,7 +38133,7 @@ lib/tool/functions/blob2DataUrl.md
 
 > **blob2DataUrl**(`blob`): `Promise`\<`string`\>
 
-Defined in: [lib/tool.ts:509](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L509)
+Defined in: [lib/tool.ts:511](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L511)
 
 将 blob 对象转换为 base64 url
 
@@ -38001,7 +38164,7 @@ lib/tool/functions/blob2Text.md
 
 > **blob2Text**(`blob`): `Promise`\<`string`\>
 
-Defined in: [lib/tool.ts:500](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L500)
+Defined in: [lib/tool.ts:502](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L502)
 
 将 blob 对象转换为 text
 
@@ -38030,7 +38193,7 @@ lib/tool/functions/clone.md
 
 > **clone**\<`T`\>(`obj`): `T`
 
-Defined in: [lib/tool.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L113)
+Defined in: [lib/tool.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L115)
 
 完整的克隆一份数组/对象
 
@@ -38067,7 +38230,7 @@ lib/tool/functions/compar.md
 
 > **compar**(`before`, `after`): `object`
 
-Defined in: [lib/tool.ts:522](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L522)
+Defined in: [lib/tool.ts:524](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L524)
 
 - 对比老值和新值，看看新值中哪些移除了，哪些新增了
 
@@ -38122,7 +38285,7 @@ lib/tool/functions/compressor.md
 
 > **compressor**\<`T`\>(`file`, `options?`): `Promise`\<`false` \| `T`\>
 
-Defined in: [lib/tool.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L57)
+Defined in: [lib/tool.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L59)
 
 压缩图片，质量降档复用同一画布，保留方向校正及等比缩放
 
@@ -38162,6 +38325,51 @@ const image = await clickgo.tool.compressor(file, {
     'maxSize': 2 * 1024 * 1024,
 });
 ```
+
+lib/tool/functions/createDraft.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/tool](../index.md) / createDraft
+
+# Function: createDraft()
+
+> **createDraft**\<`T`\>(`initial`, `options?`): [`IDraft`](../interfaces/IDraft.md)\<`T`\>
+
+Defined in: lib/tool/draft.ts:51
+
+创建一份带快照对比和一键回退的草稿状态
+直接挂在 ClickGo Form/Panel 属性上即可随窗体 clone 隔离并参与响应式追踪，
+搭配 `<floatbar :show="form.isDirty()">` 可自动实现“改动浮出、改回自动收起”。
+
+## Type Parameters
+
+### T
+
+`T`
+
+## Parameters
+
+### initial
+
+`T`
+
+初始数据（内部自动深拷贝，后续修改入参不影响快照）
+
+### options?
+
+[`IDraftOptions`](../interfaces/IDraftOptions.md)\<`T`\> = `{}`
+
+可选配置（忽略键列表或自定义相等判定）
+
+## Returns
+
+[`IDraft`](../interfaces/IDraft.md)\<`T`\>
+
+可直接绑定与操作的草稿对象
 
 lib/tool/functions/decodeText.md
 ---
@@ -38250,7 +38458,7 @@ lib/tool/functions/escapeHTML.md
 
 > **escapeHTML**(`html`): `string`
 
-Defined in: [lib/tool.ts:293](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L293)
+Defined in: [lib/tool.ts:295](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L295)
 
 转义 HTML
 
@@ -38279,7 +38487,7 @@ lib/tool/functions/eventsAttrWrap.md
 
 > **eventsAttrWrap**(`layout`): `string`
 
-Defined in: [lib/tool.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L203)
+Defined in: [lib/tool.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L205)
 
 对 layout 的 events 事件进行包裹
 
@@ -38308,7 +38516,7 @@ lib/tool/functions/execCommand.md
 
 > **execCommand**(`ac`): `void`
 
-Defined in: [lib/tool.ts:513](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L513)
+Defined in: [lib/tool.ts:515](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L515)
 
 ## Parameters
 
@@ -38333,7 +38541,7 @@ lib/tool/functions/fetch.md
 
 > **fetch**(`url`, `init?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/tool.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L392)
+Defined in: [lib/tool.ts:394](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L394)
 
 发起 fetch 请求
 
@@ -38370,7 +38578,7 @@ lib/tool/functions/formatColor.md
 
 > **formatColor**(`color`): `number`[]
 
-Defined in: [lib/tool.ts:309](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L309)
+Defined in: [lib/tool.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L311)
 
 将 rgb 或 hsl 等颜色转换为数字数组
 
@@ -38399,7 +38607,7 @@ lib/tool/functions/formatSecond.md
 
 > **formatSecond**(`second`): `string`
 
-Defined in: [lib/tool.ts:534](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L534)
+Defined in: [lib/tool.ts:536](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L536)
 
 将秒数格式化为 0:0:0 的字符串
 
@@ -38426,7 +38634,7 @@ lib/tool/functions/formatTime.md
 
 > **formatTime**(`ts`, `tz?`): `object`
 
-Defined in: [lib/tool.ts:543](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L543)
+Defined in: [lib/tool.ts:545](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L545)
 
 将日期对象或毫秒级时间戳转换为字符串
 
@@ -38473,7 +38681,7 @@ lib/tool/functions/getArray.md
 
 > **getArray**(`param`): `any`[]
 
-Defined in: [lib/tool.ts:285](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L285)
+Defined in: [lib/tool.ts:287](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L287)
 
 根据参数获取最终的数组型，可传入类似 [1,2,3] 或 1,2,3
 
@@ -38502,7 +38710,7 @@ lib/tool/functions/getBoolean.md
 
 > **getBoolean**(`param`): `boolean`
 
-Defined in: [lib/tool.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L269)
+Defined in: [lib/tool.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L271)
 
 根据参数获取最终的布尔值
 
@@ -38531,7 +38739,7 @@ lib/tool/functions/getClassPrototype.md
 
 > **getClassPrototype**(`obj`, `over?`, `level?`): [`IClassPrototype`](../interfaces/IClassPrototype.md)
 
-Defined in: [lib/tool.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L78)
+Defined in: [lib/tool.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L80)
 
 获取 class 的所有 method 和 get/set
 
@@ -38572,7 +38780,7 @@ lib/tool/functions/get.md
 
 > **get**(`url`, `init?`, `opt?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/tool.ts:403](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L403)
+Defined in: [lib/tool.ts:405](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L405)
 
 发起 GET 请求
 
@@ -38619,7 +38827,7 @@ lib/tool/functions/getMimeByPath.md
 
 > **getMimeByPath**(`path`): `object`
 
-Defined in: [lib/tool.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L229)
+Defined in: [lib/tool.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L231)
 
 根据后缀、文件名或路径获取 mime 类型（简单版，完整版请使用 @litert/mime.js）
 
@@ -38656,7 +38864,7 @@ lib/tool/functions/getNumber.md
 
 > **getNumber**(`param`): `number`
 
-Defined in: [lib/tool.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L277)
+Defined in: [lib/tool.ts:279](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L279)
 
 根据参数获取最终的数字型
 
@@ -38685,7 +38893,7 @@ lib/tool/functions/getResponseJson.md
 
 > **getResponseJson**(`url`, `init?`): `Promise`\<`any`\>
 
-Defined in: [lib/tool.ts:429](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L429)
+Defined in: [lib/tool.ts:431](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L431)
 
 发起 GET 请求并解析 JSON 响应
 
@@ -38722,7 +38930,7 @@ lib/tool/functions/hex2rgb.md
 
 > **hex2rgb**(`hex`): `object`
 
-Defined in: [lib/tool.ts:327](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L327)
+Defined in: [lib/tool.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L329)
 
 hex 转换为 rgba，#27ae60ff, 27ae60 #fff
 
@@ -38771,7 +38979,7 @@ lib/tool/functions/hsl2rgb.md
 
 > **hsl2rgb**(`h`, `s?`, `l?`, `a?`, `decimal?`): `object`
 
-Defined in: [lib/tool.ts:365](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L365)
+Defined in: [lib/tool.ts:367](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L367)
 
 hsl 字符串转 rgb 数组
 
@@ -38844,7 +39052,7 @@ lib/tool/functions/isEscapeChar.md
 
 > **isEscapeChar**(`code`, `index`): `boolean`
 
-Defined in: [lib/tool.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L603)
+Defined in: [lib/tool.ts:605](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L605)
 
 判断字符是否是转义字符
 
@@ -38881,7 +39089,7 @@ lib/tool/functions/isEscaped.md
 
 > **isEscaped**(`str`, `pos`): `boolean`
 
-Defined in: [lib/tool.ts:583](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L583)
+Defined in: [lib/tool.ts:585](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L585)
 
 转义字符检查
 检查指定位置的字符是否被转义
@@ -38919,7 +39127,7 @@ lib/tool/functions/isFalsy.md
 
 > **isFalsy**(`val`): `val is TFalsy`
 
-Defined in: [lib/tool.ts:728](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L728)
+Defined in: [lib/tool.ts:730](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L730)
 
 判断一个值是否是虚假的（为 null/undefined/空字符串/false/0）
 
@@ -38948,7 +39156,7 @@ lib/tool/functions/isJson.md
 
 > **isJson**(`value`): `value is TJson`
 
-Defined in: [lib/tool.ts:720](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L720)
+Defined in: [lib/tool.ts:722](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L722)
 
 判断 JS 值是否符合 JSON 数据约束；字符串按数据值接受，不解析其内容
 
@@ -38979,7 +39187,7 @@ lib/tool/functions/isMs.md
 
 > **isMs**(`time`): `boolean`
 
-Defined in: [lib/tool.ts:555](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L555)
+Defined in: [lib/tool.ts:557](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L557)
 
 是否是毫秒
 
@@ -39008,7 +39216,7 @@ lib/tool/functions/isTruthy.md
 
 > **isTruthy**(`val`): `val is any`
 
-Defined in: [lib/tool.ts:736](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L736)
+Defined in: [lib/tool.ts:738](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L738)
 
 判断一个值是否是真实的（不为 null/undefined/空字符串/false/0）
 
@@ -39037,7 +39245,7 @@ lib/tool/functions/layoutAddTagClassAndReTagName.md
 
 > **layoutAddTagClassAndReTagName**(`layout`, `retagname`): `string`
 
-Defined in: [lib/tool.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L176)
+Defined in: [lib/tool.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L178)
 
 给标签增加 tag-tagname 的 class，同时给标签增加 cg- 前导（仅字符串，不是操作真实 dom）
 
@@ -39072,7 +39280,7 @@ lib/tool/functions/layoutClassPrepend.md
 
 > **layoutClassPrepend**(`layout`, `preps`): `string`
 
-Defined in: [lib/tool.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L195)
+Defined in: [lib/tool.ts:197](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L197)
 
 给 class 增加 scope 的随机前缀，给 id 新增前缀
 
@@ -39107,7 +39315,7 @@ lib/tool/functions/layoutInsertAttr.md
 
 > **layoutInsertAttr**(`layout`, `insert`, `opt?`): `string`
 
-Defined in: [lib/tool.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L186)
+Defined in: [lib/tool.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L188)
 
 给标签追加 attr，即使 attr 存在也会追加上一个新的（非真实 DOM 操作，仅仅是对字符串进行处理）
 
@@ -39154,7 +39362,7 @@ lib/tool/functions/loadAssets.md
 
 > **loadAssets**(`urls`, `opt?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:701](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L701)
+Defined in: [lib/tool.ts:703](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L703)
 
 批量并行加载 JS 和 CSS；JS 按列表顺序执行，CSS 按列表顺序插入
 
@@ -39193,7 +39401,7 @@ lib/tool/functions/loadLink.md
 
 > **loadLink**(`url`, `pos?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:680](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L680)
+Defined in: [lib/tool.ts:682](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L682)
 
 加载 css 文件
 
@@ -39228,7 +39436,7 @@ lib/tool/functions/loadLinks.md
 
 > **loadLinks**(`urls`, `opt?`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:689](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L689)
+Defined in: [lib/tool.ts:691](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L691)
 
 批量加载 css 文件
 
@@ -39265,7 +39473,7 @@ lib/tool/functions/loadScript.md
 
 > **loadScript**(`url`, `ordered?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:658](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L658)
+Defined in: [lib/tool.ts:660](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L660)
 
 加载脚本
 
@@ -39302,7 +39510,7 @@ lib/tool/functions/loadScripts.md
 
 > **loadScripts**(`urls`, `opt?`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:667](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L667)
+Defined in: [lib/tool.ts:669](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L669)
 
 批量加载 js 文件
 
@@ -39345,7 +39553,7 @@ lib/tool/functions/loadStyle.md
 
 > **loadStyle**(`style`): `void`
 
-Defined in: [lib/tool.ts:711](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L711)
+Defined in: [lib/tool.ts:713](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L713)
 
 加载 css 字符串
 
@@ -39374,7 +39582,7 @@ lib/tool/functions/logicalOr.md
 
 > **logicalOr**\<`T`, `T2`\>(`v1`, `v2`): \[`T`\] *extends* \[[`TFalsy`](../type-aliases/TFalsy.md)\] ? `T2` : `T`
 
-Defined in: [lib/tool.ts:745](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L745)
+Defined in: [lib/tool.ts:747](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L747)
 
 类似 || 运算符的效果
 
@@ -39419,7 +39627,7 @@ lib/tool/functions/match.md
 
 > **match**(`str`, `regs`): `boolean`
 
-Defined in: [lib/tool.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L153)
+Defined in: [lib/tool.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L155)
 
 传入正则进行匹配 str 是否有一项满足
 
@@ -39454,7 +39662,7 @@ lib/tool/functions/nextFrame.md
 
 > **nextFrame**(): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L128)
+Defined in: [lib/tool.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L130)
 
 等待浏览器帧
 
@@ -39475,7 +39683,7 @@ lib/tool/functions/parseArrayString.md
 
 > **parseArrayString**(`arrayStr`): `string`[]
 
-Defined in: [lib/tool.ts:593](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L593)
+Defined in: [lib/tool.ts:595](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L595)
 
 数组字符串解析器
 解析数组字符串为各元素组成的字符串数组
@@ -39507,7 +39715,7 @@ lib/tool/functions/parseUrl.md
 
 > **parseUrl**(`url`): [`IUrl`](../interfaces/IUrl.md)
 
-Defined in: [lib/tool.ts:478](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L478)
+Defined in: [lib/tool.ts:480](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L480)
 
 传输 url 并解析为 IUrl 对象
 
@@ -39536,7 +39744,7 @@ lib/tool/functions/post.md
 
 > **post**(`url`, `data`, `init?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/tool.ts:417](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L417)
+Defined in: [lib/tool.ts:419](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L419)
 
 发起 POST 请求（除 FormData 外都会转换为 JSON 提交）
 
@@ -39579,7 +39787,7 @@ lib/tool/functions/postResponseEventStream.md
 
 > **postResponseEventStream**(`url`, `data`, `opts?`): `AbortController`
 
-Defined in: [lib/tool.ts:440](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L440)
+Defined in: [lib/tool.ts:442](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L442)
 
 发起 JSON 请求并获得文本 SSE 响应
 
@@ -39654,7 +39862,7 @@ lib/tool/functions/postResponseJson.md
 
 > **postResponseJson**(`url`, `data`, `init?`): `Promise`\<`any`\>
 
-Defined in: [lib/tool.ts:468](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L468)
+Defined in: [lib/tool.ts:470](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L470)
 
 发起 POST 请求并解析 JSON 响应
 
@@ -39697,7 +39905,7 @@ lib/tool/functions/purify.md
 
 > **purify**(`text`): `string`
 
-Defined in: [lib/tool.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L144)
+Defined in: [lib/tool.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L146)
 
 去除 html 的空白符、换行以及注释
 
@@ -39726,7 +39934,7 @@ lib/tool/functions/queryParse.md
 
 > **queryParse**(`query`): `Record`\<`string`, `string` \| `string`[]\>
 
-Defined in: [lib/tool.ts:572](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L572)
+Defined in: [lib/tool.ts:574](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L574)
 
 将 query string 转换为对象
 
@@ -39755,7 +39963,7 @@ lib/tool/functions/queryStringify.md
 
 > **queryStringify**(`query`, `encode?`): `string`
 
-Defined in: [lib/tool.ts:564](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L564)
+Defined in: [lib/tool.ts:566](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L566)
 
 将对象转换为 query string
 
@@ -39790,7 +39998,7 @@ lib/tool/functions/rand.md
 
 > **rand**(`min`, `max`, `prec?`): `number`
 
-Defined in: [lib/tool.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L239)
+Defined in: [lib/tool.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L241)
 
 生成范围内的随机数
 
@@ -39831,7 +40039,7 @@ lib/tool/functions/random.md
 
 > **random**(`length?`, `source?`, `block?`): `string`
 
-Defined in: [lib/tool.ts:261](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L261)
+Defined in: [lib/tool.ts:263](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L263)
 
 生成随机字符串
 
@@ -39874,7 +40082,7 @@ lib/tool/functions/request.md
 
 > **request**(`url`, `opt`): `Promise`\<`any`\>
 
-Defined in: [lib/tool.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L382)
+Defined in: [lib/tool.ts:384](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L384)
 
 发起一个网络请求，若是返回值是 JSON 则自动解析，否则直接返回字符串
 
@@ -39909,7 +40117,7 @@ lib/tool/functions/rgb2hex.md
 
 > **rgb2hex**(`r`, `g?`, `b?`, `a?`): `string`
 
-Defined in: [lib/tool.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L319)
+Defined in: [lib/tool.ts:321](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L321)
 
 将 r, g, b 转换为 hex 字符串，不含 #
 
@@ -39954,7 +40162,7 @@ lib/tool/functions/rgb2hsl.md
 
 > **rgb2hsl**(`r`, `g?`, `b?`, `a?`, `decimal?`): `object`
 
-Defined in: [lib/tool.ts:345](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L345)
+Defined in: [lib/tool.ts:347](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L347)
 
 rgb 字符串转 hsl 数组
 
@@ -40027,7 +40235,7 @@ lib/tool/functions/runIife.md
 
 > **runIife**(`code`): `any`
 
-Defined in: [lib/tool.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L26)
+Defined in: [lib/tool.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L28)
 
 运行 iife 代码
 
@@ -40058,7 +40266,7 @@ lib/tool/functions/sizeFormat.md
 
 > **sizeFormat**(`size`, `spliter?`): `string`
 
-Defined in: [lib/tool.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L95)
+Defined in: [lib/tool.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L97)
 
 将文件大小格式化为带单位的字符串
 
@@ -40093,7 +40301,7 @@ lib/tool/functions/sleepFrame.md
 
 > **sleepFrame**(`count`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L136)
+Defined in: [lib/tool.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L138)
 
 等待浏览器帧
 
@@ -40122,7 +40330,7 @@ lib/tool/functions/sleep.md
 
 > **sleep**(`ms?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L121)
+Defined in: [lib/tool.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L123)
 
 等待毫秒
 
@@ -40151,7 +40359,7 @@ lib/tool/functions/stateMachine.md
 
 > **stateMachine**(`code`, `start`, `process`): `void`
 
-Defined in: [lib/tool.ts:628](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L628)
+Defined in: [lib/tool.ts:630](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L630)
 
 源码分段状态机，单词按 ASCII 字母、数字、_ 和 $ 识别
 
@@ -40194,7 +40402,7 @@ lib/tool/functions/stylePrepend.md
 
 > **stylePrepend**(`style`, `prep?`): `object`
 
-Defined in: [lib/tool.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L221)
+Defined in: [lib/tool.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L223)
 
 给 class 前部增加唯一标识符
 
@@ -40237,7 +40445,7 @@ lib/tool/functions/styleUrl2DataUrl.md
 
 > **styleUrl2DataUrl**(`path`, `style`, `files`): `Promise`\<`string`\>
 
-Defined in: [lib/tool.ts:163](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L163)
+Defined in: [lib/tool.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L165)
 
 将 style 中的 url 转换成 base64 data url
 
@@ -40278,7 +40486,7 @@ lib/tool/functions/teleportGlue.md
 
 > **teleportGlue**(`layout`, `formId`): `string`
 
-Defined in: [lib/tool.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L212)
+Defined in: [lib/tool.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L214)
 
 对 layout 的 teleport 做转义处理为 vue 识别的内容
 
@@ -40313,7 +40521,7 @@ lib/tool/functions/unescapeHTML.md
 
 > **unescapeHTML**(`html`): `string`
 
-Defined in: [lib/tool.ts:301](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L301)
+Defined in: [lib/tool.ts:303](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L303)
 
 还原转义后的 HTML
 
@@ -40342,7 +40550,7 @@ lib/tool/functions/urlAtom.md
 
 > **urlAtom**(`url`): `string`
 
-Defined in: [lib/tool.ts:492](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L492)
+Defined in: [lib/tool.ts:494](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L494)
 
 处理 URL 中的 .. / . 等
 
@@ -40369,7 +40577,7 @@ lib/tool/functions/urlResolve.md
 
 > **urlResolve**(`from`, `to`): `string`
 
-Defined in: [lib/tool.ts:487](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L487)
+Defined in: [lib/tool.ts:489](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L489)
 
 将相对路径根据基准路径进行转换
 
@@ -40404,7 +40612,7 @@ lib/tool/functions/weightFormat.md
 
 > **weightFormat**(`weight`, `spliter?`): `string`
 
-Defined in: [lib/tool.ts:104](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L104)
+Defined in: [lib/tool.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L106)
 
 将毫克重量格式化为带单位的字符串
 
@@ -40446,6 +40654,8 @@ lib/tool/index.md
 - [IClassPrototype](interfaces/IClassPrototype.md)
 - [ICompressorOptions](interfaces/ICompressorOptions.md)
 - [IDecodedText](interfaces/IDecodedText.md)
+- [IDraft](interfaces/IDraft.md)
+- [IDraftOptions](interfaces/IDraftOptions.md)
 - [IRequestOptions](interfaces/IRequestOptions.md)
 - [ITextEncoding](interfaces/ITextEncoding.md)
 - [IUrl](interfaces/IUrl.md)
@@ -40477,6 +40687,7 @@ lib/tool/index.md
 - [clone](functions/clone.md)
 - [compar](functions/compar.md)
 - [compressor](functions/compressor.md)
+- [createDraft](functions/createDraft.md)
 - [decodeText](functions/decodeText.md)
 - [encodeText](functions/encodeText.md)
 - [escapeHTML](functions/escapeHTML.md)
@@ -40550,7 +40761,7 @@ lib/tool/interfaces/IClassPrototype.md
 
 # Interface: IClassPrototype
 
-Defined in: [lib/tool.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L62)
+Defined in: [lib/tool.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L64)
 
 类原型信息
 
@@ -40560,7 +40771,7 @@ Defined in: [lib/tool.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **access**: `Record`\<`string`, \{ `get`: `any`; `set`: `any`; \}\>
 
-Defined in: [lib/tool.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L66)
+Defined in: [lib/tool.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L68)
 
 访问器列表，key 为属性名，value 为包含 get 和 set 的对象，例如：{'prop1': { 'get': function() { ... }, 'set': function(v) { ... } }}
 
@@ -40570,7 +40781,7 @@ Defined in: [lib/tool.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **method**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/tool.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L64)
+Defined in: [lib/tool.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L66)
 
 方法列表，key 为方法名，value 为函数体，例如：{'method1': function() { ... }}
 
@@ -40585,7 +40796,7 @@ lib/tool/interfaces/ICompressorOptions.md
 
 # Interface: ICompressorOptions
 
-Defined in: [lib/tool.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L31)
+Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L33)
 
 图片压缩参数，未指定大小上限时仅使用第一档质量
 
@@ -40595,7 +40806,7 @@ Defined in: [lib/tool.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxHeight?**: `number`
 
-Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L35)
+Defined in: [lib/tool.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L37)
 
 最高高度，默认无限
 
@@ -40605,7 +40816,7 @@ Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxSize?**: `number`
 
-Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L41)
+Defined in: [lib/tool.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L43)
 
 文件大小上限，单位字节，须为正有限数；各档都超限时返回 false，不再额外缩小尺寸或降质
 
@@ -40615,7 +40826,7 @@ Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxWidth?**: `number`
 
-Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L33)
+Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L35)
 
 最大宽度，默认无限
 
@@ -40625,7 +40836,7 @@ Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **mimeType?**: `"auto"` \| `"image/jpeg"` \| `"image/png"` \| `"image/webp"`
 
-Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L39)
+Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L41)
 
 输出格式，默认 auto 保留压缩器的自动选择；JPEG 的透明区域填白
 
@@ -40635,7 +40846,7 @@ Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **quality?**: `number` \| readonly `number`[]
 
-Defined in: [lib/tool.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L37)
+Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L39)
 
 编码质量，取值 0 至 1，默认 0.8；数组按顺序尝试，仅 JPEG/WebP 支持调节质量
 
@@ -40690,6 +40901,228 @@ Defined in: [lib/tool/encoding.ts:14](https://github.com/maiyun/clickgo/blob/mas
 
 Defined in: [lib/tool/encoding.ts:20](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/encoding.ts#L20)
 
+lib/tool/interfaces/IDraft.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/tool](../index.md) / IDraft
+
+# Interface: IDraft\<T\>
+
+Defined in: lib/tool/draft.ts:20
+
+草稿对象（所有可变状态位于自身属性，兼容 ClickGo 窗体 clone 与 Vue 响应式）
+
+## Type Parameters
+
+### T
+
+`T`
+
+## Properties
+
+### commit
+
+> **commit**: (`this`, `value?`) => `T`
+
+Defined in: lib/tool/draft.ts:36
+
+提交保存成功后同步基准快照（省略参数时以当前 data 为准）
+
+#### Parameters
+
+##### this
+
+`IDraft`\<`T`\>
+
+##### value?
+
+`T`
+
+#### Returns
+
+`T`
+
+***
+
+### data
+
+> **data**: `T`
+
+Defined in: lib/tool/draft.ts:22
+
+当前可编辑数据，可直接绑定到控件 v-model
+
+***
+
+### discard
+
+> **discard**: (`this`) => `T`
+
+Defined in: lib/tool/draft.ts:34
+
+一键放弃未保存改动，将 data 恢复为基准快照的独立副本
+
+#### Parameters
+
+##### this
+
+`IDraft`\<`T`\>
+
+#### Returns
+
+`T`
+
+***
+
+### equals?
+
+> `optional` **equals?**: (`current`, `snapshot`) => `boolean`
+
+Defined in: lib/tool/draft.ts:28
+
+可选自定义相等判定函数
+
+#### Parameters
+
+##### current
+
+`T`
+
+##### snapshot
+
+`T`
+
+#### Returns
+
+`boolean`
+
+***
+
+### ignore
+
+> **ignore**: `string`[]
+
+Defined in: lib/tool/draft.ts:26
+
+顶层忽略比对的键列表
+
+***
+
+### init
+
+> **init**: (`this`, `value`) => `T`
+
+Defined in: lib/tool/draft.ts:30
+
+用指定数据重置当前值与基准快照（常用于接口加载完成后回填）
+
+#### Parameters
+
+##### this
+
+`IDraft`\<`T`\>
+
+##### value
+
+`T`
+
+#### Returns
+
+`T`
+
+***
+
+### isDirty
+
+> **isDirty**: (`this`, `current?`) => `boolean`
+
+Defined in: lib/tool/draft.ts:32
+
+判断当前值（或传入值）相对基准快照是否存在未保存改动
+
+#### Parameters
+
+##### this
+
+`IDraft`\<`T`\>
+
+##### current?
+
+`T`
+
+#### Returns
+
+`boolean`
+
+***
+
+### snapshot
+
+> **snapshot**: `T`
+
+Defined in: lib/tool/draft.ts:24
+
+最近一次初始化或保存后的基准快照
+
+lib/tool/interfaces/IDraftOptions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/tool](../index.md) / IDraftOptions
+
+# Interface: IDraftOptions\<T\>
+
+Defined in: lib/tool/draft.ts:12
+
+草稿比对选项
+
+## Type Parameters
+
+### T
+
+`T`
+
+## Properties
+
+### equals?
+
+> `optional` **equals?**: (`current`, `snapshot`) => `boolean`
+
+Defined in: lib/tool/draft.ts:16
+
+自定义相等判定，返回 true 表示与快照一致（未改动）
+
+#### Parameters
+
+##### current
+
+`T`
+
+##### snapshot
+
+`T`
+
+#### Returns
+
+`boolean`
+
+***
+
+### ignore?
+
+> `optional` **ignore?**: readonly keyof `T` & `string`[]
+
+Defined in: lib/tool/draft.ts:14
+
+顶层对象中不计入脏状态的字段名（如界面临时筛选/展开状态）
+
 lib/tool/interfaces/IRequestOptions.md
 ---
 
@@ -40701,7 +41134,7 @@ lib/tool/interfaces/IRequestOptions.md
 
 # Interface: IRequestOptions
 
-Defined in: [lib/tool.ts:870](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L870)
+Defined in: [lib/tool.ts:872](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L872)
 
 请求选项
 
@@ -40711,7 +41144,7 @@ Defined in: [lib/tool.ts:870](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **body?**: `FormData`
 
-Defined in: [lib/tool.ts:873](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L873)
+Defined in: [lib/tool.ts:875](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L875)
 
 ***
 
@@ -40719,7 +41152,7 @@ Defined in: [lib/tool.ts:873](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **credentials?**: `boolean`
 
-Defined in: [lib/tool.ts:871](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L871)
+Defined in: [lib/tool.ts:873](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L873)
 
 ***
 
@@ -40727,7 +41160,7 @@ Defined in: [lib/tool.ts:871](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **end?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:882](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L882)
+Defined in: [lib/tool.ts:884](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L884)
 
 #### Returns
 
@@ -40739,7 +41172,7 @@ Defined in: [lib/tool.ts:882](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **error?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:885](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L885)
+Defined in: [lib/tool.ts:887](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L887)
 
 #### Returns
 
@@ -40751,7 +41184,7 @@ Defined in: [lib/tool.ts:885](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **headers?**: `HeadersInit`
 
-Defined in: [lib/tool.ts:876](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L876)
+Defined in: [lib/tool.ts:878](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L878)
 
 ***
 
@@ -40759,7 +41192,7 @@ Defined in: [lib/tool.ts:876](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **load?**: (`res`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:884](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L884)
+Defined in: [lib/tool.ts:886](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L886)
 
 #### Parameters
 
@@ -40777,7 +41210,7 @@ Defined in: [lib/tool.ts:884](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **method?**: `"GET"` \| `"POST"`
 
-Defined in: [lib/tool.ts:872](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L872)
+Defined in: [lib/tool.ts:874](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L874)
 
 ***
 
@@ -40785,7 +41218,7 @@ Defined in: [lib/tool.ts:872](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **progress?**: (`loaded`, `total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:883](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L883)
+Defined in: [lib/tool.ts:885](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L885)
 
 #### Parameters
 
@@ -40807,7 +41240,7 @@ Defined in: [lib/tool.ts:883](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **responseType?**: `XMLHttpRequestResponseType`
 
-Defined in: [lib/tool.ts:875](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L875)
+Defined in: [lib/tool.ts:877](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L877)
 
 ***
 
@@ -40815,7 +41248,7 @@ Defined in: [lib/tool.ts:875](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **start?**: (`total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:881](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L881)
+Defined in: [lib/tool.ts:883](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L883)
 
 #### Parameters
 
@@ -40833,7 +41266,7 @@ Defined in: [lib/tool.ts:881](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **timeout?**: `number`
 
-Defined in: [lib/tool.ts:874](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L874)
+Defined in: [lib/tool.ts:876](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L876)
 
 ***
 
@@ -40841,7 +41274,7 @@ Defined in: [lib/tool.ts:874](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadEnd?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:880](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L880)
+Defined in: [lib/tool.ts:882](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L882)
 
 #### Returns
 
@@ -40853,7 +41286,7 @@ Defined in: [lib/tool.ts:880](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadProgress?**: (`loaded`, `total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:879](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L879)
+Defined in: [lib/tool.ts:881](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L881)
 
 #### Parameters
 
@@ -40875,7 +41308,7 @@ Defined in: [lib/tool.ts:879](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadStart?**: (`total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:878](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L878)
+Defined in: [lib/tool.ts:880](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L880)
 
 #### Parameters
 
@@ -40933,7 +41366,7 @@ lib/tool/interfaces/IUrl.md
 
 # Interface: IUrl
 
-Defined in: [lib/tool.ts:855](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L855)
+Defined in: [lib/tool.ts:857](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L857)
 
 网址对象
 
@@ -40943,7 +41376,7 @@ Defined in: [lib/tool.ts:855](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **auth**: `string` \| `null`
 
-Defined in: [lib/tool.ts:856](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L856)
+Defined in: [lib/tool.ts:858](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L858)
 
 ***
 
@@ -40951,7 +41384,7 @@ Defined in: [lib/tool.ts:856](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **hash**: `string` \| `null`
 
-Defined in: [lib/tool.ts:857](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L857)
+Defined in: [lib/tool.ts:859](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L859)
 
 ***
 
@@ -40959,7 +41392,7 @@ Defined in: [lib/tool.ts:857](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **host**: `string` \| `null`
 
-Defined in: [lib/tool.ts:858](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L858)
+Defined in: [lib/tool.ts:860](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L860)
 
 ***
 
@@ -40967,7 +41400,7 @@ Defined in: [lib/tool.ts:858](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **hostname**: `string` \| `null`
 
-Defined in: [lib/tool.ts:859](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L859)
+Defined in: [lib/tool.ts:861](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L861)
 
 ***
 
@@ -40975,7 +41408,7 @@ Defined in: [lib/tool.ts:859](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **pass**: `string` \| `null`
 
-Defined in: [lib/tool.ts:860](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L860)
+Defined in: [lib/tool.ts:862](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L862)
 
 ***
 
@@ -40983,7 +41416,7 @@ Defined in: [lib/tool.ts:860](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **path**: `string` \| `null`
 
-Defined in: [lib/tool.ts:861](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L861)
+Defined in: [lib/tool.ts:863](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L863)
 
 ***
 
@@ -40991,7 +41424,7 @@ Defined in: [lib/tool.ts:861](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **pathname**: `string`
 
-Defined in: [lib/tool.ts:862](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L862)
+Defined in: [lib/tool.ts:864](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L864)
 
 ***
 
@@ -40999,7 +41432,7 @@ Defined in: [lib/tool.ts:862](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **port**: `string` \| `null`
 
-Defined in: [lib/tool.ts:864](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L864)
+Defined in: [lib/tool.ts:866](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L866)
 
 ***
 
@@ -41007,7 +41440,7 @@ Defined in: [lib/tool.ts:864](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **protocol**: `string` \| `null`
 
-Defined in: [lib/tool.ts:863](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L863)
+Defined in: [lib/tool.ts:865](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L865)
 
 ***
 
@@ -41015,7 +41448,7 @@ Defined in: [lib/tool.ts:863](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **query**: `string` \| `null`
 
-Defined in: [lib/tool.ts:865](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L865)
+Defined in: [lib/tool.ts:867](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L867)
 
 ***
 
@@ -41023,7 +41456,7 @@ Defined in: [lib/tool.ts:865](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **user**: `string` \| `null`
 
-Defined in: [lib/tool.ts:866](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L866)
+Defined in: [lib/tool.ts:868](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L868)
 
 lib/tool/type-aliases/TFalsy.md
 ---
@@ -41038,7 +41471,7 @@ lib/tool/type-aliases/TFalsy.md
 
 > **TFalsy** = `false` \| `""` \| `0` \| `null` \| `undefined` \| *typeof* `NaN`
 
-Defined in: [lib/tool.ts:892](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L892)
+Defined in: [lib/tool.ts:894](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L894)
 
 虚假值类型
 
@@ -41055,7 +41488,7 @@ lib/tool/type-aliases/TJson.md
 
 > **TJson** = `null` \| `boolean` \| `number` \| `string` \| `TJson`[] \| \{\[`key`: `string`\]: `TJson`; \}
 
-Defined in: [lib/tool.ts:889](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L889)
+Defined in: [lib/tool.ts:891](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L891)
 
 JSON 数据值，不包含 undefined、BigInt、函数和非有限数
 
@@ -41089,7 +41522,7 @@ lib/tool/variables/lang.md
 
 > `const` **lang**: `object`
 
-Defined in: [lib/tool.ts:750](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L750)
+Defined in: [lib/tool.ts:752](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L752)
 
 语言相关
 
@@ -41186,7 +41619,7 @@ lib/tool/variables/RANDOM_L.md
 
 > `const` **RANDOM\_L**: `"abcdefghijklmnopqrstuvwxyz"` = `'abcdefghijklmnopqrstuvwxyz'`
 
-Defined in: [lib/tool.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L245)
+Defined in: [lib/tool.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L247)
 
 lib/tool/variables/RANDOM_LN.md
 ---
@@ -41201,7 +41634,7 @@ lib/tool/variables/RANDOM_LN.md
 
 > `const` **RANDOM\_LN**: `string`
 
-Defined in: [lib/tool.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L248)
+Defined in: [lib/tool.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L250)
 
 lib/tool/variables/RANDOM_LU.md
 ---
@@ -41216,7 +41649,7 @@ lib/tool/variables/RANDOM_LU.md
 
 > `const` **RANDOM\_LU**: `string`
 
-Defined in: [lib/tool.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L249)
+Defined in: [lib/tool.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L251)
 
 lib/tool/variables/RANDOM_LUN.md
 ---
@@ -41231,7 +41664,7 @@ lib/tool/variables/RANDOM_LUN.md
 
 > `const` **RANDOM\_LUN**: `string`
 
-Defined in: [lib/tool.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L250)
+Defined in: [lib/tool.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L252)
 
 lib/tool/variables/RANDOM_LUNS.md
 ---
@@ -41246,7 +41679,7 @@ lib/tool/variables/RANDOM_LUNS.md
 
 > `const` **RANDOM\_LUNS**: `string`
 
-Defined in: [lib/tool.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L252)
+Defined in: [lib/tool.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L254)
 
 lib/tool/variables/RANDOM_N.md
 ---
@@ -41261,7 +41694,7 @@ lib/tool/variables/RANDOM_N.md
 
 > `const` **RANDOM\_N**: `"0123456789"` = `'0123456789'`
 
-Defined in: [lib/tool.ts:243](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L243)
+Defined in: [lib/tool.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L245)
 
 lib/tool/variables/RANDOM_U.md
 ---
@@ -41276,7 +41709,7 @@ lib/tool/variables/RANDOM_U.md
 
 > `const` **RANDOM\_U**: `"ABCDEFGHIJKLMNOPQRSTUVWXYZ"` = `'ABCDEFGHIJKLMNOPQRSTUVWXYZ'`
 
-Defined in: [lib/tool.ts:244](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L244)
+Defined in: [lib/tool.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L246)
 
 lib/tool/variables/RANDOM_UN.md
 ---
@@ -41291,7 +41724,7 @@ lib/tool/variables/RANDOM_UN.md
 
 > `const` **RANDOM\_UN**: `string`
 
-Defined in: [lib/tool.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L247)
+Defined in: [lib/tool.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L249)
 
 lib/tool/variables/RANDOM_V.md
 ---
@@ -41306,7 +41739,7 @@ lib/tool/variables/RANDOM_V.md
 
 > `const` **RANDOM\_V**: `"ACEFGHJKLMNPRSTWXY34567"` = `'ACEFGHJKLMNPRSTWXY34567'`
 
-Defined in: [lib/tool.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L251)
+Defined in: [lib/tool.ts:253](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L253)
 
 lib/zip/classes/Zip.md
 ---

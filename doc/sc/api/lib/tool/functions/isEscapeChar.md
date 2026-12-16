@@ -8,7 +8,7 @@
 
 > **isEscapeChar**(`code`, `index`): `boolean`
 
-Defined in: [lib/tool.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L603)
+Defined in: [lib/tool.ts:605](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L605)
 
 判断字符是否是转义字符
 

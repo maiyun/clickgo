@@ -8,7 +8,7 @@
 
 > **logicalOr**\<`T`, `T2`\>(`v1`, `v2`): \[`T`\] *extends* \[[`TFalsy`](../type-aliases/TFalsy.md)\] ? `T2` : `T`
 
-Defined in: [lib/tool.ts:745](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L745)
+Defined in: [lib/tool.ts:747](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L747)
 
 类似 || 运算符的效果
 

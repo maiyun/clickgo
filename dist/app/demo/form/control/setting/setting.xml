@@ -1,11 +1,73 @@
-<form width="450" height="350" title="Setting" padding="10">
-    <layout direction="v" gutter="10" style="flex: 1;">
-        <label>Options</label>
-        <setting>
-            <setting-item title="How are you" note="Ok, I'm ok, you?">END</setting-item>
-            <setting-item title="How are you" note="Ok, I'm ok, you?">
-                <switch />
-            </setting-item>
-        </setting>
+<form width="1060" height="660" title="Setting + Anchor + Floatbar" direction="v">
+    <layout class="shell" style="flex: 1; min-height: 0;">
+        <!-- 主工作区：内部居中滚动，底部浮动保存条相对主工作区居中 -->
+        <layout class="body" direction="v" style="flex: 1; min-width: 0; min-height: 0;">
+            <flow ref="scroller" class="scroller" direction="v" style="flex: 1; min-height: 0;">
+                <block class="main">
+                    <!-- 常规配置：row 与 column 混合排布 -->
+                    <setting data-anchor="general" title="General" note="Basic workspace identity and runtime defaults.">
+                        <setting-item title="Public site" note="Allow visitors to access the storefront.">
+                            <switch v-model="form.data.publicSite"></switch>
+                        </setting-item>
+                        <setting-item title="Default region" note="Primary deployment region for new services.">
+                            <select v-model="form.data.region" :data="regions" style="width: 180px;"></select>
+                        </setting-item>
+                        <setting-item title="Site title" note="Displayed in browser tabs and email headers." layout="column">
+                            <template #right>
+                                <button @click="resetTitle()">Restore default</button>
+                            </template>
+                            <text v-model="form.data.siteTitle" placeholder="Enter site title"></text>
+                        </setting-item>
+                    </setting>
+
+                    <!-- 可观察性：row 开关 + #body 关联子区 -->
+                    <setting data-anchor="observability" title="Observability" note="Collect runtime telemetry and diagnostic logs.">
+                        <template #right>
+                            <button @click="addDestination()">Add destination</button>
+                        </template>
+                        <setting-item title="Workers Logs" note="Capture console output and request metadata.">
+                            <switch v-model="form.data.workersLogs"></switch>
+                            <template v-if="form.data.workersLogs" #body>
+                                <layout gutter="14" wrap>
+                                    <check v-model="form.data.invocationLogs">Invocation logs</check>
+                                    <check v-model="form.data.persistDashboard">Persist logs to dashboard</check>
+                                </layout>
+                            </template>
+                        </setting-item>
+                        <setting-item title="Workers Traces" note="Sample distributed traces across requests.">
+                            <switch v-model="form.data.workersTraces"></switch>
+                        </setting-item>
+                        <setting-item title="Sampling rate" note="Percentage of requests recorded (0-100).">
+                            <number v-model="form.data.samplingRate" :min="0" :max="100" style="width: 110px;"></number>
+                        </setting-item>
+                    </setting>
+
+                    <!-- 公告内容：column 通栏编辑区 -->
+                    <setting data-anchor="content" title="Announcement" note="Banner message shown on the sign-in screen.">
+                        <setting-item title="Banner copy" note="Keep it concise for narrow screens." layout="column">
+                            <text v-model="form.data.announcement" type="multi" placeholder="Optional announcement text" style="height: 84px;"></text>
+                        </setting-item>
+                    </setting>
+
+                    <!-- 危险区域：语义红框与独立动作 -->
+                    <setting data-anchor="danger" title="Danger Zone" note="Irreversible actions that affect all active users." type="danger">
+                        <setting-item title="Reset workspace settings" note="Restore every option on this page to factory defaults." type="danger">
+                            <button type="danger" @click="resetAll()">Reset all</button>
+                        </setting-item>
+                    </setting>
+                </block>
+            </flow>
+
+            <!-- 底部浮动保存条：有未保存改动时缓动浮出，改回原值自动收起 -->
+            <floatbar :show="form.isDirty()" text="Unsaved changes" position="absolute">
+                <button @click="discard()">Discard</button>
+                <button type="cg" @click="save()">Save</button>
+            </floatbar>
+        </layout>
+
+        <!-- 最右侧固定锚点栏：不随内容滚动，窄窗自动隐藏 -->
+        <block class="rail">
+            <anchor v-model="activeSection" :items="sections" :offset="20" label="Settings sections"></anchor>
+        </block>
     </layout>
 </form>

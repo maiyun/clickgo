@@ -1,0 +1,30 @@
+<form width="760" height="520" title="Anchor" direction="v" padding="14">
+    <layout direction="v" gutter="10" style="flex: 1; min-height: 0;">
+        <layout align-v="center" gutter="10">
+            <label>Active section: {{active}}</label>
+            <button @click="jumpTo('danger')">Jump to Danger Zone</button>
+        </layout>
+        <layout class="body" gutter="20" style="flex: 1; min-height: 0;">
+            <flow ref="scroller" class="scroller" direction="v" gutter="16" style="flex: 1; min-height: 0;">
+                <group data-anchor="overview" title="Overview" direction="v" gutter="8" padding class="section">
+                    <label>Scroll this container or click an item on the right rail to smoothly locate a section.</label>
+                    <label mode="tip">The anchor control tracks scroll position and highlights the active section automatically.</label>
+                </group>
+                <group data-anchor="variables" title="Variables" direction="v" gutter="8" padding class="section">
+                    <label>Configure runtime environment variables and secrets for deployments.</label>
+                    <label mode="tip">Values are encrypted at rest and injected at startup.</label>
+                </group>
+                <group data-anchor="runtime" title="Runtime" direction="v" gutter="8" padding class="section">
+                    <label>Control placement hints, compatibility dates, and execution limits.</label>
+                    <label mode="tip">Defaults are tuned for low-latency global workloads.</label>
+                </group>
+                <group data-anchor="danger" title="Danger Zone" type="danger" direction="v" gutter="8" padding class="section">
+                    <label>Deleting this service immediately stops all traffic and cannot be undone.</label>
+                </group>
+            </flow>
+            <block class="rail">
+                <anchor ref="toc" v-model="active" :items="items" :offset="12" label="Page sections"></anchor>
+            </block>
+        </layout>
+    </layout>
+</form>

@@ -8,6 +8,6 @@
 
 > **TFalsy** = `false` \| `""` \| `0` \| `null` \| `undefined` \| *typeof* `NaN`
 
-Defined in: [lib/tool.ts:892](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L892)
+Defined in: [lib/tool.ts:894](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L894)
 
 虚假值类型

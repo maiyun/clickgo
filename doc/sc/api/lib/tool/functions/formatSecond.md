@@ -8,7 +8,7 @@
 
 > **formatSecond**(`second`): `string`
 
-Defined in: [lib/tool.ts:534](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L534)
+Defined in: [lib/tool.ts:536](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L536)
 
 将秒数格式化为 0:0:0 的字符串
 

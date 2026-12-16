@@ -6,7 +6,7 @@
 
 # Interface: ICompressorOptions
 
-Defined in: [lib/tool.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L31)
+Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L33)
 
 图片压缩参数，未指定大小上限时仅使用第一档质量
 
@@ -16,7 +16,7 @@ Defined in: [lib/tool.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxHeight?**: `number`
 
-Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L35)
+Defined in: [lib/tool.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L37)
 
 最高高度，默认无限
 
@@ -26,7 +26,7 @@ Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxSize?**: `number`
 
-Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L41)
+Defined in: [lib/tool.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L43)
 
 文件大小上限，单位字节，须为正有限数；各档都超限时返回 false，不再额外缩小尺寸或降质
 
@@ -36,7 +36,7 @@ Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **maxWidth?**: `number`
 
-Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L33)
+Defined in: [lib/tool.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L35)
 
 最大宽度，默认无限
 
@@ -46,7 +46,7 @@ Defined in: [lib/tool.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **mimeType?**: `"auto"` \| `"image/jpeg"` \| `"image/png"` \| `"image/webp"`
 
-Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L39)
+Defined in: [lib/tool.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L41)
 
 输出格式，默认 auto 保留压缩器的自动选择；JPEG 的透明区域填白
 
@@ -56,6 +56,6 @@ Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **quality?**: `number` \| readonly `number`[]
 
-Defined in: [lib/tool.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L37)
+Defined in: [lib/tool.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L39)
 
 编码质量，取值 0 至 1，默认 0.8；数组按顺序尝试，仅 JPEG/WebP 支持调节质量

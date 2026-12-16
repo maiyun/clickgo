@@ -1,0 +1,21 @@
+<form width="620" height="400" title="Floatbar" direction="v">
+    <layout class="shell" direction="v" style="flex: 1; min-height: 0;">
+        <flow class="scroller" direction="v" gutter="14" style="flex: 1; min-height: 0;">
+            <setting title="Interactive Dirty State" note="Modify any field below to slide up the floating bar; revert it back to automatically hide.">
+                <setting-item title="Enable feature" note="Toggle to trigger unsaved state.">
+                    <switch v-model="form.data.enabled"></switch>
+                </setting-item>
+                <setting-item title="Display name" note="Edit and revert to original value to test auto-hide.">
+                    <text v-model="form.data.name"></text>
+                </setting-item>
+                <setting-item title="Accent type" note="Icon semantic color on the floating bar.">
+                    <select v-model="barType" :data="types" style="width: 140px;"></select>
+                </setting-item>
+            </setting>
+        </flow>
+        <floatbar :show="form.isDirty()" :type="barType[0] || 'info'" text="Unsaved changes" position="absolute">
+            <button @click="discard()">Discard</button>
+            <button type="cg" @click="save()">Save</button>
+        </floatbar>
+    </layout>
+</form>

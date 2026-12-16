@@ -8,7 +8,7 @@
 
 > **fetch**(`url`, `init?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/tool.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L392)
+Defined in: [lib/tool.ts:394](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L394)
 
 发起 fetch 请求
 

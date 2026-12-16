@@ -1,0 +1,52 @@
+.wrap {
+    height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--g-padding-xs); padding-block: var(--g-padding-l); border-inline-start: solid 1px var(--g-plain-border-color-plain); min-width: 0;
+
+    .item {
+        position: relative; display: flex; align-items: center; appearance: none; background: transparent; border: none; padding-block: var(--g-padding-s); padding-inline: var(--g-padding-xl) var(--g-padding-l); text-align: start; font-family: inherit; font-size: var(--g-size); line-height: var(--g-line); color: var(--g-color-tip); cursor: pointer; transition: var(--g-transition); min-width: 0;
+
+        .text {
+            display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        // --- 3px 指示条以 -2px 跨骑在 1px 左侧竖线正中（overflow 裁切只在 .text 上，避免切掉左半边），RTL 自动镜像 ---
+        &::before {
+            content: ''; position: absolute; inset-inline-start: -2px; top: 50%; transform: translateY(-50%) scaleY(0.35); width: 3px; height: 16px; border-radius: 99px; background: transparent; opacity: 0; pointer-events: none; transition: opacity .18s var(--g-cubic), transform .18s var(--g-cubic), background-color .18s var(--g-cubic);
+        }
+
+        &:hover:not(.disabled) {
+            color: var(--g-color);
+        }
+
+        &:focus-visible {
+            outline: none; box-shadow: var(--g-outline-shadow); border-radius: var(--g-radius);
+        }
+
+        &.active {
+            color: var(--g-color); font-weight: 600;
+
+            &::before {
+                background: var(--cg); opacity: 1; transform: translateY(-50%) scaleY(1);
+            }
+        }
+
+        &.danger {
+            color: var(--danger);
+
+            &:hover:not(.disabled) {
+                color: var(--danger-hover);
+            }
+
+            &.active {
+                color: var(--danger);
+
+                &::before {
+                    background: var(--danger);
+                }
+            }
+        }
+
+        &.disabled {
+            color: var(--g-color-disabled); cursor: not-allowed;
+        }
+    }
+}

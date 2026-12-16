@@ -1,0 +1,15 @@
+.body {
+    align-items: stretch;
+}
+
+.scroller {
+    padding-bottom: 120px;
+}
+
+.section {
+    min-height: 220px;
+}
+
+.rail {
+    width: 156px; flex-shrink: 0;
+}

@@ -8,7 +8,7 @@
 
 > **rgb2hex**(`r`, `g?`, `b?`, `a?`): `string`
 
-Defined in: [lib/tool.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L319)
+Defined in: [lib/tool.ts:321](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L321)
 
 将 r, g, b 转换为 hex 字符串，不含 #
 

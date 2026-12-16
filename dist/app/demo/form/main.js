@@ -21,6 +21,9 @@ import cgroupFrm from './control/group/group';
 import chtmlFrm from './control/html/html';
 import cprogressFrm from './control/progress/progress';
 import calertFrm from './control/alert/alert';
+import canchorFrm from './control/anchor/anchor';
+import cfloatbarFrm from './control/floatbar/floatbar';
+import csettingFrm from './control/setting/setting';
 import cdesktopFrm from './control/desktop/desktop';
 import ctaskFrm from './control/task/task';
 import ciconviewFrm from './control/iconview/iconview';
@@ -248,8 +251,16 @@ export default class extends clickgo.form.AbstractForm {
                 frm = await clickgo.form.create(this, '/form/control/sgroup/sgroup');
                 break;
             }
+            case 'canchor': {
+                frm = await clickgo.form.create(this, canchorFrm);
+                break;
+            }
+            case 'cfloatbar': {
+                frm = await clickgo.form.create(this, cfloatbarFrm);
+                break;
+            }
             case 'csetting': {
-                frm = await clickgo.form.create(this, '/form/control/setting/setting');
+                frm = await clickgo.form.create(this, csettingFrm);
                 break;
             }
             case 'ctip': {

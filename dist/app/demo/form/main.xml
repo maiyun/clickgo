@@ -20,6 +20,7 @@
                         <button @click="openForm('caccordion')">Accordion</button>
                         <button @click="openForm('calayout2')">Alayout2</button>
                         <button @click="openForm('calert')">Alert</button>
+                        <button @click="openForm('canchor')">Anchor</button>
                         <button @click="openForm('carteditor')">Arteditor</button>
                         <button @click="openForm('cblock')">Block</button>
                         <button @click="openForm('cbox')">Box</button>
@@ -43,6 +44,7 @@
                         <button @click="openForm('cempty')">Empty</button>
                         <button @click="openForm('cfabric')">Fabric</button>
                         <button @click="openForm('cfile')">File</button>
+                        <button @click="openForm('cfloatbar')">Floatbar</button>
                         <button @click="openForm('cflow')">Flow + Eflow</button>
                         <button @click="openForm('cform')">Form</button>
                         <button @click="openForm('cgrid')">Grid</button>

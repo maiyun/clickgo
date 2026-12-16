@@ -8,7 +8,7 @@
 
 > **sleep**(`ms?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L121)
+Defined in: [lib/tool.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L123)
 
 等待毫秒
 

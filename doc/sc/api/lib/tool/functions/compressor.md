@@ -8,7 +8,7 @@
 
 > **compressor**\<`T`\>(`file`, `options?`): `Promise`\<`false` \| `T`\>
 
-Defined in: [lib/tool.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L57)
+Defined in: [lib/tool.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L59)
 
 压缩图片，质量降档复用同一画布，保留方向校正及等比缩放
 

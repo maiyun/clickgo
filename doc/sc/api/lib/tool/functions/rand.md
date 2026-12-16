@@ -8,7 +8,7 @@
 
 > **rand**(`min`, `max`, `prec?`): `number`
 
-Defined in: [lib/tool.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L239)
+Defined in: [lib/tool.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L241)
 
 生成范围内的随机数
 

@@ -1,18 +1,34 @@
 .wrap {
-    padding: var(--g-padding-l); display: flex;
+    padding: var(--g-padding-l); display: flex; flex-direction: column; min-width: 0;
+
+    .head {
+        display: flex; align-items: center; gap: var(--g-padding-l); min-width: 0;
+    }
+
+    &.row {
+        .head {
+            flex-wrap: wrap;
+        }
+    }
+
     .left {
-        flex: 1; display: flex; flex-direction: column; gap: var(--g-padding);
+        flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: var(--g-padding-s);
 
         .title {
-            font-size: var(--g-size-m);
+            font-size: var(--g-size-m); color: var(--g-color); display: flex; align-items: center; flex-wrap: wrap; gap: var(--g-padding); line-height: var(--g-line);
         }
 
         .note {
-            color: var(--g-color-disabled);
+            font-size: var(--g-size); color: var(--g-color-tip); line-height: var(--g-line);
         }
     }
+
+    .actions {
+        flex-shrink: 0; display: flex; align-items: center; gap: var(--g-padding);
+    }
+
     .right {
-        display: flex;
+        display: flex; flex-shrink: 0; max-width: 100%;
 
         > [data-cg-control='text'] {
             width: calc(var(--g-boxsize) * 5);
@@ -20,6 +36,40 @@
 
         &.v {
             flex-direction: column;
+        }
+    }
+
+    .content {
+        margin-top: var(--g-padding); display: flex; flex-direction: column; min-width: 0;
+    }
+
+    .body {
+        margin-top: var(--g-padding); padding: var(--g-padding); background: var(--g-plain-background); border: solid .5px var(--g-plain-border-color-plain); border-radius: var(--g-radius-l); display: flex; flex-direction: column; gap: var(--g-padding); min-width: 0;
+    }
+
+    &.primary {
+        .left .title {
+            color: var(--success);
+        }
+    }
+    &.info {
+        .left .title {
+            color: var(--info);
+        }
+    }
+    &.warning {
+        .left .title {
+            color: var(--warning);
+        }
+    }
+    &.danger {
+        .left .title {
+            color: var(--danger);
+        }
+    }
+    &.cg {
+        .left .title {
+            color: var(--cg);
         }
     }
 }

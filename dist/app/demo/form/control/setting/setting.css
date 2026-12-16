@@ -1,0 +1,1 @@
+.shell{align-items:stretch;container-type:inline-size}.body{position:relative}.scroller{padding:20px 24px 76px}.main{width:100%;max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:24px}.rail{width:184px;flex-shrink:0}@container (max-width: 780px){.rail{display:none}}

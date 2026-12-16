@@ -1,5 +1,6 @@
 import * as lToolHelper from './tool/helper.js';
 export { decodeText, encodeText } from './tool/encoding.js';
+export { createDraft } from './tool/draft.js';
 /**
  * Copyright 2007-2025 MAIYUN.NET
  *

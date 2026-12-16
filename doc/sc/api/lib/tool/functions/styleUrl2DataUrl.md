@@ -8,7 +8,7 @@
 
 > **styleUrl2DataUrl**(`path`, `style`, `files`): `Promise`\<`string`\>
 
-Defined in: [lib/tool.ts:163](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L163)
+Defined in: [lib/tool.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L165)
 
 将 style 中的 url 转换成 base64 data url
 

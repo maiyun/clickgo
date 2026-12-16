@@ -8,7 +8,7 @@
 
 > **get**(`url`, `init?`, `opt?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/tool.ts:403](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L403)
+Defined in: [lib/tool.ts:405](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L405)
 
 发起 GET 请求
 

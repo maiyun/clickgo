@@ -1,0 +1,12 @@
+<nav class="wrap" :aria-label="label || undefined">
+    <button
+        v-for="item in items"
+        :key="item.id"
+        type="button"
+        class="item"
+        :class="[active === item.id && 'active', item.danger && 'danger', item.disabled && 'disabled']"
+        :disabled="item.disabled"
+        :aria-current="active === item.id ? 'location' : undefined"
+        @click="scrollTo(item.id)"
+    ><span class="text">{{item.label}}</span></button>
+</nav>
