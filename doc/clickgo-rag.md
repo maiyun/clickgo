@@ -5616,7 +5616,7 @@ Google 地图 ID。默认为空，使用 `DEMO_MAP_ID` 供开发测试；生产�
 
 双向绑定，标记点集合。`title` 显示在图标上方。
 
-每个标记可通过 `icon` 指定图片。Google Maps 和天地图都支持应用包路径（如 `/package/res/truck.svg` 或相对于当前窗体目录的路径）、HTTP/HTTPS、Data URL 和 Blob URL。图标按比例显示在 36 × 36 像素内，底部居中对准坐标。省略、清空或加载失败时使用控件的默认图钉。修改 `icon` 时原位更新标记。
+每个标记可通过 `icon` 指定图片，通过 `width`、`height` 指定显示尺寸（单位像素，默认 36 × 36），通过 `anchor` 指定对齐方式（`'bottom'` 底部居中对准坐标，默认；`'center'` 中心对准坐标，适合圆点等无尖端图标）。Google Maps 和天地图都支持应用包路径（如 `/package/res/truck.svg` 或相对于当前窗体目录的路径）、HTTP/HTTPS、Data URL 和 Blob URL。省略、清空或加载失败时使用控件的默认图钉。修改 `icon`、`width`、`height` 时原位更新标记。
 
 #### lines
 

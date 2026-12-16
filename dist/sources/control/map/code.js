@@ -1,6 +1,6 @@
 /// <reference types="google.maps" />
 import * as clickgo from 'clickgo';
-import { createMarkerContent } from './lib/marker';
+import { createMarkerContent, normalizeMarkerAnchor, normalizeMarkerDimension } from './lib/marker';
 import { MapLibreAdapter } from './lib/maplibre';
 /** --- 两种地图引擎共用的默认描边色 --- */
 const defaultStrokeColor = '#3388ff';
@@ -587,6 +587,9 @@ ${this.props.css}`;
         }
         for (const key in this.props.markers) {
             const marker = this.props.markers[key];
+            const width = normalizeMarkerDimension(marker.width);
+            const height = normalizeMarkerDimension(marker.height);
+            const anchor = normalizeMarkerAnchor(marker.anchor);
             if (!this.access.markers[key]) {
                 const obj = new this.access.markerLib.AdvancedMarkerElement({
                     'position': { 'lat': marker.lat, 'lng': marker.lng },
@@ -595,7 +598,10 @@ ${this.props.css}`;
                     'gmpClickable': true,
                     'map': this.access.map
                 });
-                const { element, label, setIcon } = createMarkerContent(obj.ownerDocument, this.access.markerImg, marker.title, (icon) => this._resolveMarkerIcon(icon));
+                const { element, label, setIcon, setSize, setAnchor } = createMarkerContent(obj.ownerDocument, this.access.markerImg, marker.title, (icon) => this._resolveMarkerIcon(icon));
+                setSize(width, height);
+                setAnchor(anchor);
+                element.style.transform = anchor === 'center' ? 'translateY(50%)' : '';
                 setIcon(marker.icon);
                 label.setAttribute('aria-hidden', 'true');
                 obj.append(element);
@@ -604,10 +610,16 @@ ${this.props.css}`;
                     'lng': marker.lng,
                     'title': marker.title,
                     'icon': marker.icon,
+                    'width': width,
+                    'height': height,
+                    'anchor': anchor,
                     'drag': marker.drag ?? false,
                     'obj': obj,
+                    'element': element,
                     'label': label,
                     'setIcon': setIcon,
+                    'setSize': setSize,
+                    'setAnchor': setAnchor,
                     'listeners': []
                 };
                 this.access.markers[key] = entry;
@@ -676,6 +688,16 @@ ${this.props.css}`;
             if (entry.icon !== marker.icon) {
                 entry.icon = marker.icon;
                 entry.setIcon(marker.icon);
+            }
+            if (entry.width !== width || entry.height !== height) {
+                entry.width = width;
+                entry.height = height;
+                entry.setSize(width, height);
+            }
+            if (entry.anchor !== anchor) {
+                entry.anchor = anchor;
+                entry.setAnchor(anchor);
+                entry.element.style.transform = anchor === 'center' ? 'translateY(50%)' : '';
             }
             const drag = marker.drag ?? false;
             if (entry.drag !== drag) {

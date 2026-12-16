@@ -1,10 +1,28 @@
+/** --- 标记图标默认边长（像素） --- */
+const defaultMarkerSize = 36;
 /**
- * --- 为两种地图创建同样的标记布局，标题位于图钉上方 ---
+ * --- 归一化标记图标的单边尺寸，非法或省略时回落默认 36 像素 ---
+ * @param value 外部传入的像素值
+ * @returns 正有限像素值
+ */
+export function normalizeMarkerDimension(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : defaultMarkerSize;
+}
+/**
+ * --- 归一化标记锚点，仅接受 center 或 bottom（默认） ---
+ * @param anchor 外部传入的锚点值
+ * @returns 归一化后的锚点
+ */
+export function normalizeMarkerAnchor(anchor) {
+    return anchor === 'center' ? 'center' : 'bottom';
+}
+/**
+ * --- 为两种地图创建同样的标记布局，标题位于图标上方 ---
  * @param doc 地图 iframe 的文档
- * @param image 图钉资源地址
+ * @param image 默认图钉资源地址
  * @param title 标记标题，可省略
  * @param resolveIcon 将自定义图标地址解析为浏览器可用的图片地址
- * @returns 标记元素、标题元素及图标更新方法
+ * @returns 标记元素、标题元素及原位更新图标、尺寸和锚点的方法
  */
 export function createMarkerContent(doc, image, title, resolveIcon) {
     const element = doc.createElement('div');
@@ -18,9 +36,17 @@ export function createMarkerContent(doc, image, title, resolveIcon) {
             icon.src = src;
         }
     };
+    const setSize = (width, height) => {
+        icon.width = normalizeMarkerDimension(width);
+        icon.height = normalizeMarkerDimension(height);
+    };
+    const setAnchor = (anchor) => {
+        const normalized = normalizeMarkerAnchor(anchor);
+        icon.style.objectPosition = normalized === 'center' ? 'center center' : 'center bottom';
+    };
     applySrc(image);
-    icon.width = 36;
-    icon.height = 36;
+    setSize();
+    setAnchor();
     icon.alt = '';
     icon.addEventListener('error', () => {
         applySrc(image);
@@ -30,6 +56,8 @@ export function createMarkerContent(doc, image, title, resolveIcon) {
     return {
         'element': element,
         'label': label,
+        'setSize': setSize,
+        'setAnchor': setAnchor,
         setIcon: (source) => {
             const request = ++iconRequest;
             const trimmed = typeof source === 'string' ? source.trim() : '';

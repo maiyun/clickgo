@@ -1,4 +1,4 @@
-import type { IMarker, IMarkerContent } from './marker';
+import { normalizeMarkerAnchor, type IMarker, type IMarkerContent, type TMarkerAnchor } from './marker';
 
 // ========================
 // --- 公开类型 ---
@@ -64,10 +64,13 @@ interface IEntry {
     'snapshot': string;
 }
 
-/** --- 带标题与图标切换能力的标记条目 --- */
+/** --- 带标题、图标与尺寸切换能力的标记条目 --- */
 interface IMarkerEntry extends IEntry {
     'label': HTMLDivElement;
+    'anchor': TMarkerAnchor;
     setIcon(icon?: string): void;
+    setSize(width?: number, height?: number): void;
+    setAnchor(anchor?: TMarkerAnchor): void;
 }
 
 /** --- 已挂载到 MapLibre 的折线/多边形状态 --- */
@@ -331,20 +334,33 @@ export class MapLibreAdapter {
         }
         for (const key of Object.keys(items)) {
             const item = items[key];
+            const anchor = normalizeMarkerAnchor(item.anchor);
             let entry = this._markers.get(key);
+            // --- MapLibre Marker 的 anchor 仅在构造时生效，变化时重建 ---
+            if (entry && entry.anchor !== anchor) {
+                entry.marker.remove();
+                this._markers.delete(key);
+                this._options.emit('markerLeave', key);
+                entry = undefined;
+            }
             if (!entry) {
-                const { element, label, setIcon } = this._options.createMarkerContent(item.title);
+                const { element, label, setIcon, setSize, setAnchor } = this._options.createMarkerContent(item.title);
+                setSize(item.width, item.height);
+                setAnchor(anchor);
                 setIcon(item.icon);
                 const marker = new this._options.lib.Marker({
                     'element': element,
-                    'anchor': 'bottom',
+                    'anchor': anchor,
                     'draggable': !!item.drag,
                 }).setLngLat([item.lng, item.lat]).addTo(this.map);
                 entry = {
                     'marker': marker,
                     'element': element,
                     'label': label,
+                    'anchor': anchor,
                     'setIcon': setIcon,
+                    'setSize': setSize,
+                    'setAnchor': setAnchor,
                     'snapshot': JSON.stringify(item),
                 };
                 this._markers.set(key, entry);
@@ -383,6 +399,9 @@ export class MapLibreAdapter {
             entry.marker.setDraggable(!!item.drag);
             if (previous.title !== item.title) {
                 entry.label.textContent = item.title ?? '';
+            }
+            if (previous.width !== item.width || previous.height !== item.height) {
+                entry.setSize(item.width, item.height);
             }
             if (previous.icon !== item.icon) {
                 entry.setIcon(item.icon);

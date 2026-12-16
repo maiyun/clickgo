@@ -17,7 +17,7 @@ const exports = {};
 const requests = [];
 const styleFixture = { glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sprite: 'https://tiles.openfreemap.org/sprites/ofm', sources: { openmaptiles: { url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'background', type: 'background' }, { id: 'country', type: 'symbol', source: 'openmaptiles', maxzoom: 9 }, { id: 'road', type: 'line', source: 'openmaptiles' }] };
 const tileFixture = { tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'], maxzoom: 14 };
-const context = { exports, structuredClone, URL, AbortController, atob, fetch: async url => { requests.push(url); return { ok: true, json: async () => String(url).includes('styles/liberty') ? structuredClone(styleFixture) : structuredClone(tileFixture), arrayBuffer: async () => new ArrayBuffer(1) }; } };
+const context = { exports, require: name => name === './marker' ? markerExports : {}, structuredClone, URL, AbortController, atob, fetch: async url => { requests.push(url); return { ok: true, json: async () => String(url).includes('styles/liberty') ? structuredClone(styleFixture) : structuredClone(tileFixture), arrayBuffer: async () => new ArrayBuffer(1) }; } };
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, context);
 const { MapLibreAdapter } = exports;
 const controlDependencies = { MapLibreAdapter, ...markerExports };
@@ -1131,6 +1131,72 @@ test('shape styling preserves nodes and layer, and cancellation preserves dragPa
     dom.window.dispatchEvent(new dom.window.Event('blur'));
     assert.equal(m.map.disabled, true);
     m.adapter.destroy();
+});
+
+test('both engines support custom marker width, height, and center/bottom anchor updates', async () => {
+    const controlSource = await readFile(new URL('../../sources/control/map/code.ts', import.meta.url), 'utf8');
+    const controlExports = {};
+    class AbstractControl { propNumber(key) { return Number(this.props[key]); } propBoolean(key) { return !!this.props[key]; } }
+    vm.runInNewContext(ts.transpileModule(controlSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+        exports: controlExports, require: name => name === 'clickgo' ? { control: { AbstractControl }, getCdn: () => 'https://cdn.jsdelivr.net' } : controlDependencies
+    });
+    // Google Maps
+    class AdvancedMarker extends dom.window.EventTarget {
+        constructor(options) { super(); this.ownerDocument = dom.window.document; this.children = []; Object.assign(this, options); }
+        append(child) { this.children.push(child); }
+    }
+    const google = new controlExports.default();
+    google.emit = () => {};
+    google.access.markerImg = 'marker.svg';
+    google.access.markerLib = { AdvancedMarkerElement: AdvancedMarker };
+    google.access.map = {};
+    google.props.markers = { dot: { lat: 1, lng: 2, width: 14, height: 14, anchor: 'center' } };
+    google.updateMarkers();
+    const gEl = google.access.markers.dot.obj.children[0];
+    const gImg = gEl.querySelector('img');
+    assert.equal(gImg.width, 14);
+    assert.equal(gImg.height, 14);
+    assert.equal(gEl.style.transform, 'translateY(50%)');
+    assert.equal(gImg.style.objectPosition, 'center center');
+    google.props.markers.dot.width = 20;
+    google.props.markers.dot.height = 24;
+    google.props.markers.dot.anchor = 'bottom';
+    google.updateMarkers();
+    assert.equal(gImg.width, 20);
+    assert.equal(gImg.height, 24);
+    assert.equal(gEl.style.transform, '');
+    assert.equal(gImg.style.objectPosition, 'center bottom');
+
+    // Tianditu (MapLibre)
+    const frame = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const tianditu = new controlExports.default();
+    tianditu.props.factory = 'tianditu';
+    tianditu.emit = () => {};
+    tianditu.access.markerImg = 'marker.svg';
+    tianditu.iframeLoad({ currentTarget: { contentWindow: frame.window, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }) } });
+    FakeMarker.instances = [];
+    stubWorkerDownload(frame.window);
+    await frame.window.initMapLibre(lib);
+    tianditu.props.markers = { dot: { lat: 31, lng: 121, width: 14, height: 14, anchor: 'center' } };
+    tianditu.updateMarkers();
+    assert.equal(FakeMarker.instances.length, 1);
+    assert.equal(FakeMarker.instances[0].options.anchor, 'center');
+    const tImg = FakeMarker.instances[0].options.element.querySelector('img');
+    assert.equal(tImg.width, 14);
+    assert.equal(tImg.height, 14);
+    tianditu.props.markers.dot.width = 18;
+    tianditu.props.markers.dot.height = 18;
+    tianditu.updateMarkers();
+    assert.equal(FakeMarker.instances.length, 1);
+    assert.equal(tImg.width, 18);
+    assert.equal(tImg.height, 18);
+    tianditu.props.markers.dot.anchor = 'bottom';
+    tianditu.updateMarkers();
+    assert.equal(FakeMarker.instances.length, 2);
+    assert.equal(FakeMarker.instances[0].removed, true);
+    assert.equal(FakeMarker.instances[1].options.anchor, 'bottom');
+    tianditu.onUnmounted();
+    frame.window.close();
 });
 
 if (process.env.CLICKGO_MAP_TEST_ARCHIVE === '1') test('map archive contains current packaged control and resources', async () => {
