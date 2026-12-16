@@ -1061,14 +1061,30 @@ test('vector requests respect raster region, zoom and transitions without stale 
     requests.length = 0;
     await protocol({ url: `clickgo-tile://vector/10/${fx}/${fy}/10` }, new AbortController());
     assert.equal(requests.length, 0);
-    domestic.map.options.zoom = 17; domestic.map.fire('zoom');
-    assert.match(source.tiles[0], /\/18$/); assert.equal(source.tileChanges, 1);
+    domestic.map.options.zoom = 17; domestic.map.fire('zoom'); domestic.map.fire('zoomend');
+    // --- 纯海外视口缩放不重建矢量源，避免慢网下清空瓦片缓存 ---
+    assert.match(source.tiles[0], /\/12$/); assert.equal(source.tileChanges ?? 0, 0);
     assert.equal(domestic.map.getLayer('cg-international-road').layout.visibility, 'visible');
-    const [dx14, dy14] = tile(31.2, 121.4, 14);
+    const [dx14, dy14] = tile(31.2, 121.4, 14), [fx14, fy14] = tile(40, -74, 14);
     requests.length = 0;
-    await protocol({ url: `clickgo-tile://vector/14/${dx14}/${dy14}/18` }, new AbortController());
+    await protocol({ url: `clickgo-tile://vector/14/${dx14}/${dy14}/12` }, new AbortController());
     assert.equal(requests.length, 0);
+    await protocol({ url: `clickgo-tile://vector/14/${fx14}/${fy14}/12` }, new AbortController());
+    assert.deepEqual(requests, [`https://tiles.openfreemap.org/planet/14/${fx14}/${fy14}.pbf`]);
     domestic.adapter.destroy();
+});
+
+test('mixed cross-border viewport reclassifies vector source on zoomend without thrashing during zoom', async () => {
+    const mixed = create({ center: point(20, 0.25), zoom: 11, inChina: p => p.lng > 0.25 });
+    mixed.map.bounds = { west: 0, east: 0.5, north: 20.1, south: 19.9 };
+    mixed.map.fire('load'); await new Promise(resolve => setTimeout(resolve, 0));
+    const source = mixed.map.getSource('cg-international');
+    assert.match(source.tiles[0], /\/11$/);
+    mixed.map.options.zoom = 11; mixed.map.fire('zoom');
+    assert.equal(source.tileChanges ?? 0, 0);
+    mixed.map.fire('zoomend');
+    assert.match(source.tiles[0], /\/12$/); assert.equal(source.tileChanges, 1);
+    mixed.adapter.destroy();
 });
 
 test('mixed vector footprints remain downloadable and mixed viewport enables the source', async () => {

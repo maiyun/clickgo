@@ -146,12 +146,18 @@ export class MapLibreAdapter {
             const center = this.map.getCenter();
             options.emit('center', { 'lat': center.lat, 'lng': center.lng });
         });
+        this.map.on('moveend', () => {
+            this._updateProvider(true);
+        });
         this.map.on('zoom', () => {
             this._updateProvider();
             options.emit('zoom', this.map.getZoom() + 1);
         });
+        this.map.on('zoomend', () => {
+            this._updateProvider(true);
+        });
         this.map.on('resize', () => {
-            this._updateProvider();
+            this._updateProvider(true);
         });
         this.map.on('mousemove', (e) => {
             this._moveShape(e);
@@ -510,6 +516,9 @@ export class MapLibreAdapter {
      * @returns 是否全部属于国内范围
      */
     _vectorTileIsChina(z, x, y, level) {
+        if (z >= level) {
+            return this._rasterTileIsChina(z, x, y);
+        }
         const scale = 2 ** (level - z);
         for (let row = y * scale; row < (y + 1) * scale; ++row) {
             for (let col = x * scale; col < (x + 1) * scale; ++col) {
@@ -521,13 +530,13 @@ export class MapLibreAdapter {
         return true;
     }
     /**
-     * --- 判断当前视口在给定级别下是否包含海外瓦片 ---
+     * --- 判断当前视口在给定级别下包含的国内与海外瓦片情况 ---
      * @param level 当前视口栅格判断级别
-     * @returns 是否需要显示海外矢量图层
+     * @returns 视口内是否包含国内瓦片及海外瓦片
      */
-    _viewportNeedsVector(level) {
+    _viewportRegion(level) {
         if (level < 11) {
-            return false;
+            return { 'hasChina': true, 'hasIntl': false };
         }
         const bounds = this.map.getBounds();
         const n = 2 ** level;
@@ -542,20 +551,29 @@ export class MapLibreAdapter {
         };
         const top = tileY(bounds.getNorth());
         const bottom = tileY(bounds.getSouth());
+        let hasChina = false;
+        let hasIntl = false;
         for (let y = top; y <= bottom; ++y) {
             for (let x = left; x <= right; ++x) {
-                if (!this._rasterTileIsChina(level, (x % n + n) % n, y)) {
-                    return true;
+                if (this._rasterTileIsChina(level, (x % n + n) % n, y)) {
+                    hasChina = true;
+                }
+                else {
+                    hasIntl = true;
+                }
+                if (hasChina && hasIntl) {
+                    return { 'hasChina': true, 'hasIntl': true };
                 }
             }
         }
-        return false;
+        return { 'hasChina': hasChina, 'hasIntl': hasIntl };
     }
     /**
      * --- 根据当前视口切换版权声明，并按需加载或显隐海外矢量图层 ---
+     * @param reclassify 是否允许在跨国界混合视口下按新缩放级别重建矢量瓦片源
      * @returns 无返回值
      */
-    _updateProvider() {
+    _updateProvider(reclassify = false) {
         const zoom = this.map.getZoom();
         const z = Math.max(0, Math.round(zoom + 1));
         const n = 2 ** z;
@@ -576,13 +594,14 @@ export class MapLibreAdapter {
             this.map.addControl(this._attribution, 'bottom-left');
             this._attributionHTML = html;
         }
-        const needed = this._viewportNeedsVector(z);
+        const region = this._viewportRegion(z);
+        const needed = region.hasIntl;
         if (this._vectorLoaded) {
-            const levelChanged = this._vectorLevel !== z && z >= 11;
-            if ((levelChanged || !needed) && this._vectorVisible) {
+            if (!needed && this._vectorVisible) {
                 this._setVectorVisibility(false);
             }
-            if (levelChanged) {
+            // --- 仅在跨国界混合视口缩放/移动结束后重判粗矢量瓦片，避免纯海外缩放清空瓦片缓存 ---
+            if (reclassify && region.hasChina && region.hasIntl && z >= 11 && this._vectorLevel !== z) {
                 this.map.getSource('cg-international').setTiles(this._inMapRealm([`${this._protocol}://vector/{z}/{x}/{y}/${z}`]));
                 this._vectorLevel = z;
             }
@@ -679,7 +698,7 @@ export class MapLibreAdapter {
                 return new Error(`Vector style request failed: ${response.status}`);
             }
             style = await response.json();
-            if (this._disposed || !this._viewportNeedsVector(Math.max(0, Math.round(this.map.getZoom() + 1)))) {
+            if (this._disposed || !this._viewportRegion(Math.max(0, Math.round(this.map.getZoom() + 1))).hasIntl) {
                 return null;
             }
             source = this._internationalResource(style.sources.openmaptiles.url, styleUrl, host);
@@ -694,7 +713,7 @@ export class MapLibreAdapter {
         }
         const tiles = data.tiles.map((url) => this._internationalResource(url, source, host));
         const maxzoom = data.maxzoom ?? 14;
-        if (this._disposed || !this._viewportNeedsVector(Math.max(0, Math.round(this.map.getZoom() + 1)))) {
+        if (this._disposed || !this._viewportRegion(Math.max(0, Math.round(this.map.getZoom() + 1))).hasIntl) {
             return null;
         }
         if (!tiles.length) {
