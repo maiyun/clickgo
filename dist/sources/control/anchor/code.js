@@ -165,6 +165,10 @@ export default class extends clickgo.control.AbstractControl {
             }
             return;
         }
+        // --- 面板尚未可见或未完成布局时跳过测量，避免所有项 top 为 0 误选末项 ---
+        if (scroller.clientHeight <= 0) {
+            return;
+        }
         // --- 滚到底部时直接高亮最后一个可用分区，确保底部短分区可被激活 ---
         const nearBottom = scroller.scrollHeight > scroller.clientHeight + 2
             && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;

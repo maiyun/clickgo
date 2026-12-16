@@ -218,6 +218,9 @@ global {
     &.group_hover:hover, &:not(.group_hover), &.group_plain { box-shadow:none; }
     > .group_title .group_text { font-size:16px; font-weight:600; }
 }
+.setting_wrap {
+    > .setting_header .setting_title { font-size:16px; }
+}
 .sgroup_wrap { background:var(--g-pure); }
 .label_wrap.label_size-l, .label_wrap.label_size-xl { font-weight:600; letter-spacing:-.5px; }
 .label_wrap.label_size-l { line-height:1.2; }
