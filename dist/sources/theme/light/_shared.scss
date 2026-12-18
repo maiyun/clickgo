@@ -50,7 +50,7 @@
                 border-bottom: solid .5px var(--g-plain-border-color);
                 .form_icon {
                     padding-inline-start: 12px;
-                    & > img {
+                    & > .form_tag-img {
                         margin-inline-end: 8px;
                     }
                 }
@@ -91,14 +91,17 @@
 
 @mixin levelselect($loading) {
     .levelselect_tag-cg-greatselect {
-        .levelselect_op {
-            .levelselect_oploading {
-                background: $loading;
-            }
+        .levelselect_oploading {
+            background: $loading;
         }
     }
     .levelselect_pop {
         .levelselect_loading {
+            background: $loading;
+        }
+    }
+    .select_pop {
+        .select_loading {
             background: $loading;
         }
     }
@@ -120,7 +123,8 @@
         }
     }
 
-    .text_wrap .text_text::placeholder {
+    .text_wrap .text_text::placeholder,
+    .number_wrap .number_text::placeholder {
         color: var(--g-color-placeholder);
     }
 
@@ -156,35 +160,39 @@
     .nav_wrap {
         --nav-layer-shadow: var(--g-shadow-d);
         --nav-logo-height: 56px;
-        .nav_menu-panel {
-            width: 260px;
-            border-inline-end: solid .5px var(--g-plain-border-color);
-        }
-        .nav_menu {
-            padding: 6px 12px 10px;
-            > .nav-item_wrap, > .nav-title_wrap {
-                margin: 0;
+        .nav_menuwrap {
+            .nav_menu-panel {
+                width: 260px;
+                border-inline-end: solid .5px var(--g-plain-border-color);
             }
-            > .nav-item_wrap {
-                margin-bottom: 2px;
+            .nav_menu {
+                padding: 6px 12px 10px;
+                > .nav-item_wrap, > .nav-title_wrap {
+                    margin: 0;
+                }
+                > .nav-item_wrap {
+                    margin-bottom: 2px;
+                }
+            }
+            .nav_menu-header {
+                padding: 14px 18px;
+                border-bottom: solid .5px var(--g-plain-border-color);
+            }
+            .nav_menu-footer {
+                padding: 14px 18px;
+                border-top: solid .5px var(--g-plain-border-color);
             }
         }
-        .nav_menu-header {
-            padding: 14px 18px;
-            border-bottom: solid .5px var(--g-plain-border-color);
-        }
-        .nav_menu-footer {
-            padding: 14px 18px;
-            border-top: solid .5px var(--g-plain-border-color);
-        }
-        .nav_header {
-            min-height: 52px;
-            padding: 8px 18px;
-            border-bottom: solid .5px var(--g-plain-border-color);
-            box-shadow: none;
-            .nav_mbutton {
-                flex-shrink: 0;
-                margin-inline-end: 10px;
+        .nav_content {
+            .nav_header {
+                min-height: 52px;
+                padding: 8px 18px;
+                border-bottom: solid .5px var(--g-plain-border-color);
+                box-shadow: none;
+                .nav_mbutton {
+                    flex-shrink: 0;
+                    margin-inline-end: 10px;
+                }
             }
         }
     }
@@ -201,7 +209,6 @@
             min-height: 36px;
             padding: 8px 12px;
             gap: 10px;
-            border-radius: var(--g-radius);
             .nav-item_tag-cg-svg, .nav-item_tag-cg-img {
                 margin-inline-end: 0;
             }
@@ -249,7 +256,7 @@
         padding: 11px 14px;
     }
 
-    .greatlist_wrap .greatlist_t {
+    .greatlist_wrap:not(.table_tag-cg-greatlist) .greatlist_t {
         .greatlist_tag-cg-vflow, .greatlist_tag-cg-flow {
             .greatlist_item .greatlist_itemInner {
                 padding: 8px 12px;
@@ -268,7 +275,7 @@
                 }
             }
             .property_split {
-                margin-block: 0; margin-inline: 0 5px;
+                margin-inline: 0 5px;
             }
         }
     }
@@ -280,32 +287,25 @@
         .scroll_start, .scroll_end {
             display: none;
         }
-        .scroll_bar {
-            .scroll_block {
-                transition-property: background-color;
-            }
-        }
     }
 
     // -- CONTROL -- select / greatselect --
 
     .select_tag-cg-greatselect {
-        .select_op {
-            .select_tags {
-                .select_tag {
-                    border-radius: 6px;
-                    .select_label, .select_close {
-                        background: var(--g-block-background);
-                        &:hover {
-                            background: var(--g-block-background-hover);
-                        }
+        .select_tags {
+            .select_tag {
+                border-radius: 6px;
+                .select_label, .select_close {
+                    background: var(--g-block-background);
+                    &:hover {
+                        background: var(--g-block-background-hover);
                     }
-                    .select_label {
-                        padding: 0 10px;
-                    }
-                    .select_close {
-                        width: 22px; height: 22px;
-                    }
+                }
+                .select_label {
+                    padding: 0 10px;
+                }
+                .select_close {
+                    width: 22px; height: 22px;
                 }
             }
         }
@@ -337,7 +337,7 @@
                     &.tab_selected {
                         padding-bottom: 2px;    // --- 用来覆盖控件默认样式的 ---
                         &::after {
-                            top: initial; bottom: 0; height: 2px;
+                            top: initial; bottom: 0;
                         }
                     }
                 }
@@ -353,7 +353,7 @@
                     &.tab_selected {
                         padding-top: 2px;   // --- 用来覆盖控件默认样式的 ---
                         &::after {
-                            top: 0; height: 2px;
+                            top: 0;
                         }
                     }
                 }
@@ -368,7 +368,7 @@
                     padding-right: 2px;
                     &.tab_selected {
                         &::after {
-                            left: initial; right: 0; width: 2px;
+                            left: initial; right: 0;
                         }
                     }
                 }
@@ -383,7 +383,7 @@
                     padding-left: 2px;
                     &.tab_selected {
                         &::after {
-                            left: 0; width: 2px;
+                            left: 0;
                         }
                     }
                 }
@@ -411,16 +411,11 @@
 
     // --- CONTROL -- popup & menulist ---
 
-    [data-cg-pop] {
-        box-shadow: var(--g-pop-shadow);
-    }
-
     [data-cg-pop]:has(> .menulist_wrap) {
         --face: var(--g-pop-background);
         --face-hover: var(--g-menu-hover);
         --face-selected: var(--g-menu-selected);
         border-radius: var(--g-radius-l);
-        box-shadow: var(--g-pop-shadow);
     }
 
     .menulist_wrap {
@@ -440,7 +435,6 @@
         }
         .menulist-item_right {
             padding-inline: 16px 8px;
-            font-size: var(--g-size-xs);
             .menulist-item_btn {
                 border: none;
                 padding: 0;
@@ -452,10 +446,10 @@
             height: 24px;
             background: transparent;
             border-radius: 0;
-            svg {
-                width: 14px;
-                height: 14px;
-            }
+        }
+        .menulist-item_check .menulist-item_tag-svg {
+            width: 14px;
+            height: 14px;
         }
         &:not([data-cg-disabled]):hover {
             .menulist-item_check, .menulist-item_radio {
@@ -469,7 +463,6 @@
             background: var(--face-selected);
         }
         .menulist-item_arrow {
-            width: 20px;
             &::after {
                 width: 5px;
                 height: 5px;
@@ -492,7 +485,6 @@
 
     .menu-item_wrap {
         padding: 6px 10px;
-        border-radius: var(--g-radius);
         &:not([data-cg-disabled]) {
             &:hover, &:active, &[data-cg-pop-open] {
                 border-color: transparent;

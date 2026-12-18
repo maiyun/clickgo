@@ -138,19 +138,6 @@ global {
 
 @include shared.controls;
 
-// --- CONTROL -- cube ---
-
-.cube_wrap {
-    .cube_content {
-        .cube_front {
-            background-color: color-mix(in oklch, oklch(.7 .23 var(--cg-hue)), black 65%);
-        }
-        .cube_right {
-            background-color: color-mix(in oklch, oklch(.7 .23 var(--cg-hue)), black 65%);
-        }
-    }
-}
-
 // --- 启动入口使用自己的状态色，auto 模式保留图标入口。 ---
 .task-start_wrap {
     --task-start-label-display:none;
