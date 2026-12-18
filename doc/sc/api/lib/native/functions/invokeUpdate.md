@@ -8,9 +8,9 @@
 
 > **invokeUpdate**(`current`, `action`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
 
-Defined in: [lib/native.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L88)
+Defined in: [lib/native.ts:1080](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1080)
 
-接入固定的软件更新动作，不允许网页提供地址或安装路径
+软件更新动作入口（要求 root 权限，走宿主 update.* 协议）
 
 ## Parameters
 
@@ -18,16 +18,10 @@ Defined in: [lib/native.ts:88](https://github.com/maiyun/clickgo/blob/master/dis
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-已确认有效的任务
-
 ### action
 
 `"check"` \| `"download"` \| `"install"` \| `"state"`
 
-固定更新动作
-
 ## Returns
 
 `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
-
-更新状态；任务失效为 false，旧宿主缺少能力时为 null

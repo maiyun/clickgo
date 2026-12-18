@@ -927,6 +927,10 @@ export async function run(current, url, opt = {}) {
         }
         await checkPermission(taskId, app.config.permissions, true, undefined);
     }
+    // --- Native 环境下为任务向 Rust 宿主注册隔离会话 ---
+    if (clickgo.isNative()) {
+        await lNative.registerTaskSession(sysId, taskId, list[taskId].appId ?? `task.${taskId}`, runtime[taskId].permissions);
+    }
     // --- 执行 app ---
     const appCls = new expo();
     appCls.filename = path;
@@ -1310,6 +1314,9 @@ export async function end(taskId) {
     lDom.clearWatchSize(taskId);
     lDom.clearWatch(taskId);
     lNative.clear(taskId);
+    if (clickgo.isNative()) {
+        await lNative.unregisterTaskSession(sysId, taskId);
+    }
     task.app.package.clear();
     for (const id in trays) {
         if (trays[id].taskId === taskId) {

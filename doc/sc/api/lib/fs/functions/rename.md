@@ -8,7 +8,7 @@
 
 > **rename**(`current`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:975](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L975)
+Defined in: [lib/fs.ts:974](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L974)
 
 重命名/移动 文件文件夹
 

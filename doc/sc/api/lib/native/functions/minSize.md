@@ -8,9 +8,9 @@
 
 > **minSize**(`current`, `width`, `height`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:400](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L400)
+Defined in: [lib/native.ts:637](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L637)
 
-设置实体窗体的最小尺寸，0 表示不限制对应方向
+设置实体窗体最小尺寸，0 表示不限制对应方向
 
 ## Parameters
 
@@ -18,19 +18,13 @@ Defined in: [lib/native.ts:400](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务
-
 ### width
 
 `number`
 
-最小宽度
-
 ### height
 
 `number`
-
-最小高度
 
 ## Returns
 

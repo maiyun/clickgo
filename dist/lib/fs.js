@@ -217,14 +217,14 @@ export async function getContent(current, path, options) {
             // --- native 暂不支持 progress ---
             delete options.progress;
         }
-        const rtn = await lNative.invokeSys(sysId, 'cg-fs-getContent', fpath, options);
-        if (!rtn) {
+        if (options.encoding) {
+            return lNative.fs.readText(current || sysId, fpath);
+        }
+        const bytes = await lNative.fs.readBytes(current || sysId, fpath);
+        if (bytes === null) {
             return null;
         }
-        if (typeof rtn === 'string') {
-            return rtn;
-        }
-        return new Blob([rtn], {
+        return new Blob([bytes.buffer], {
             'type': lTool.getMimeByPath(path).mime
         });
     }
@@ -297,11 +297,11 @@ export async function putContent(current, path, data, options = {}) {
             return hanlder.putContent?.(path.slice(9 + name.length), data, options) ?? false;
         }
         // --- storage ---
-        let buf = undefined;
-        if (data instanceof Blob) {
-            buf = new Uint8Array(await data.arrayBuffer());
+        if (typeof data === 'string') {
+            return lNative.fs.writeText(current || sysId, fpath, data);
         }
-        return lNative.invokeSys(sysId, 'cg-fs-putContent', fpath, buf ?? data, options);
+        const bytes = new Uint8Array(await data.arrayBuffer());
+        return lNative.fs.writeBytes(current || sysId, fpath, bytes);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -328,7 +328,6 @@ export async function readLink(current, path, encoding) {
         current = current.taskId;
     }
     path = lTool.urlResolve('/', path);
-    const fpath = path.slice(8);
     if (path.startsWith('/clickgo/')) {
         return null;
     }
@@ -346,7 +345,7 @@ export async function readLink(current, path, encoding) {
             return hanlder.readLink?.(path.slice(9 + name.length), encoding) ?? null;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-readLink', fpath, encoding);
+        return null;
     }
     else if (path.startsWith('/package/')) {
         return null;
@@ -396,7 +395,7 @@ export async function symlink(current, filePath, linkPath, type) {
             return hanlder.symlink?.(filePath.slice(9 + fname.length), linkPath.slice(9 + fname.length), type) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-symlink', filePath.slice(8), linkPath.slice(8), type);
+        return false;
     }
     else if (filePath.startsWith('/package/')) {
         return false;
@@ -443,7 +442,7 @@ export async function unlink(current, path) {
             return hanlder.unlink?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-unlink', fpath);
+        return lNative.fs.remove(current || sysId, fpath, false);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -616,24 +615,24 @@ export async function stats(current, path) {
         if (!r[0]) {
             return null;
         }
-        const item = await lNative.invokeSys(sysId, 'cg-fs-stats', fpath);
+        const item = await lNative.fs.stat(current || sysId, fpath);
         if (!item) {
             return null;
         }
         return {
             isFile: function () {
-                return item.isFile;
+                return Boolean(item.isFile);
             },
             isDirectory: function () {
-                return item.isDirectory;
+                return Boolean(item.isDir);
             },
             isSymbolicLink: function () {
-                return item.isSymbolicLink;
+                return Boolean(item.isSymlink);
             },
-            'size': item.size,
-            'blksize': item.blksize,
-            'atimeMs': item.atimeMs,
-            'mtimeMs': item.mtimeMs,
+            'size': item.size ?? 0,
+            'blksize': 4096,
+            'atimeMs': item.modifiedMs ?? 0,
+            'mtimeMs': item.modifiedMs ?? 0,
             'ctimeMs': item.ctimeMs,
             'birthtimeMs': item.birthtimeMs,
             'atime': item.atime,
@@ -774,7 +773,7 @@ export async function mkdir(current, path, mode = 0o755) {
             return hanlder.mkdir?.(path.slice(9 + name.length), mode) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-mkdir', fpath, mode);
+        return lNative.fs.mkdir(current || sysId, fpath, true);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -818,7 +817,7 @@ export async function rmdir(current, path) {
             return hanlder.rmdir?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-rmdir', fpath);
+        return lNative.fs.remove(current || sysId, fpath, true);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -899,7 +898,7 @@ export async function chmod(current, path, mod) {
             return hanlder.chmod?.(path.slice(9 + name.length), mod) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-chmod', fpath, mod);
+        return false;
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -957,7 +956,7 @@ export async function rename(current, oldPath, newPath) {
             return hanlder.rename?.(oldPath.slice(9 + fname.length), newPath.slice(9 + fname.length)) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-rename', ofpath, nfpath);
+        return lNative.fs.rename(current || sysId, ofpath, nfpath);
     }
     else if (oldPath.startsWith('/package/')) {
         return false;
@@ -1135,17 +1134,17 @@ export async function readDir(current, path, encoding) {
             return hanlder.readDir?.(path.slice(9 + name.length), encoding) ?? [];
         }
         // --- storage ---
-        const ls = await lNative.invokeSys(sysId, 'cg-fs-readDir', fpath, encoding);
+        const ls = await lNative.fs.listDir(current || sysId, fpath) ?? [];
         for (const item of ls) {
             list.push({
                 isFile: function () {
-                    return item.isFile;
+                    return Boolean(item.isFile);
                 },
                 isDirectory: function () {
-                    return item.isDirectory;
+                    return Boolean(item.isDir);
                 },
                 isSymbolicLink: function () {
-                    return item.isSymbolicLink;
+                    return false;
                 },
                 'name': item.name
             });
@@ -1268,7 +1267,7 @@ export async function copyFile(current, src, dest) {
             return hanlder.copyFile?.(src.slice(9 + fname.length), dest.slice(9 + fname.length)) ?? false;
         }
         // --- storage ---
-        return lNative.invokeSys(sysId, 'cg-fs-copyFile', sfpath, dfpath);
+        return lNative.fs.copyFile(current || sysId, sfpath, dfpath);
     }
     else if (src.startsWith('/package/')) {
         return false;

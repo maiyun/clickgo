@@ -6,26 +6,34 @@
 
 # Function: invoke()
 
-> **invoke**(`name`, ...`param`): `Promise`\<`any`\>
+> **invoke**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:352](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L352)
+Defined in: [lib/native.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L401)
 
-向 native 发送指令
+按当前任务的 sessionToken 向 Rust 宿主调用域点分命令
 
 ## Parameters
 
-### name
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务、窗体或 sysId
+
+### command
 
 `string`
 
-指令名
+域点分命令名，如 fs.readText 或 ext.demo.daemonStatus
 
-### param
+### payload?
 
-...`any`[]
+`Record`\<`string`, `any`\> = `{}`
 
-参数
+JSON 请求参数
 
 ## Returns
 
 `Promise`\<`any`\>
+
+命令返回数据，非 Native 环境返回 null

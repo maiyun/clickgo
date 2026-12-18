@@ -8,7 +8,9 @@
 
 > **max**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:411](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L411)
+Defined in: [lib/native.ts:649](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L649)
+
+最大化实体窗体
 
 ## Parameters
 

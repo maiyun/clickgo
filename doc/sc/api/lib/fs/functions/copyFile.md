@@ -8,7 +8,7 @@
 
 > **copyFile**(`current`, `src`, `dest`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1291](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1291)
+Defined in: [lib/fs.ts:1290](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1290)
 
 复制文件
 

@@ -6,11 +6,11 @@
 
 # Function: invokeSys()
 
-> **invokeSys**(`current`, `name`, ...`param`): `Promise`\<`any`\>
+> **invokeSys**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:365](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L365)
+Defined in: [lib/native.ts:424](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L424)
 
-向 native 发送指令（系统级）
+向宿主发送系统级指令（仅 sysId 可调用）
 
 ## Parameters
 
@@ -20,18 +20,20 @@ Defined in: [lib/native.ts:365](https://github.com/maiyun/clickgo/blob/master/di
 
 仅支持 sysId
 
-### name
+### command
 
 `string`
 
-指令名
+域点分命令名
 
-### param
+### payload?
 
-...`any`[]
+`Record`\<`string`, `any`\> = `{}`
 
-参数
+JSON 请求参数
 
 ## Returns
 
 `Promise`\<`any`\>
+
+命令返回数据

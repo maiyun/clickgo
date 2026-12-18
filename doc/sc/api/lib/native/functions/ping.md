@@ -8,9 +8,9 @@
 
 > **ping**(`val`): `Promise`\<`string`\>
 
-Defined in: [lib/native.ts:541](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L541)
+Defined in: [lib/native.ts:752](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L752)
 
-测试与 native 的连通性
+测试与宿主的连通性
 
 ## Parameters
 
@@ -18,10 +18,6 @@ Defined in: [lib/native.ts:541](https://github.com/maiyun/clickgo/blob/master/di
 
 `string`
 
-测试字符串
-
 ## Returns
 
 `Promise`\<`string`\>
-
-测试字符串

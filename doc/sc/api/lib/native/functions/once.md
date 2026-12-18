@@ -8,9 +8,9 @@
 
 > **once**(`current`, `name`, `handler`, `formId?`): `void`
 
-Defined in: [lib/native.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L254)
+Defined in: [lib/native.ts:487](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L487)
 
-监听 native 传输过来的事件（仅一次）
+监听宿主事件（仅触发一次）
 
 ## Parameters
 
@@ -18,7 +18,7 @@ Defined in: [lib/native.ts:254](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 ID
+当前任务或窗体
 
 ### name
 

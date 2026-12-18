@@ -8,9 +8,9 @@
 
 > **getMcpInfo**(`current`): `Promise`\<`false` \| [`IMcpInfo`](../interfaces/IMcpInfo.md) \| `null`\>
 
-Defined in: [lib/native.ts:170](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L170)
+Defined in: [lib/native.ts:1044](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1044)
 
-读取 Native 主进程启用的 MCP 连接设置
+读取本地 MCP 服务连接设置
 
 ## Parameters
 
@@ -18,10 +18,6 @@ Defined in: [lib/native.ts:170](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前 App
-
 ## Returns
 
 `Promise`\<`false` \| [`IMcpInfo`](../interfaces/IMcpInfo.md) \| `null`\>
-
-连接设置；未启用为 null，无权限为 false

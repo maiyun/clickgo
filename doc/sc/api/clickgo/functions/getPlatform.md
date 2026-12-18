@@ -6,12 +6,12 @@
 
 # Function: getPlatform()
 
-> **getPlatform**(): `"web"` \| `Platform`
+> **getPlatform**(): `Platform` \| `"web"`
 
-Defined in: [clickgo.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L120)
+Defined in: [clickgo.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L124)
 
 获取当前平台（web 则只返回 web）
 
 ## Returns
 
-`"web"` \| `Platform`
+`Platform` \| `"web"`

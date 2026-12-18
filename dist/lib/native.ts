@@ -1,6 +1,6 @@
 /**
  * Copyright 2007-2026 MAIYUN.NET
-
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,12 +15,10 @@
  */
 import * as clickgo from '../clickgo';
 import * as lCore from './core';
-import * as lTool from './tool';
 import * as lTask from './task';
-import * as lNativeCommand from './command/native';
+import * as lCommandNative from './command/native';
 import type * as lNativeStorage from './native/storage';
-import type * as lNativeEvents from './native/events';
-import { createNativeEventDispatcher } from './native/events';
+import * as lNativeEvents from './native/events';
 
 export * as storage from './native/storage';
 export * as secret from './native/secret';
@@ -28,116 +26,38 @@ export { checkUpdates, downloadUpdate, installUpdate, getUpdateState, onUpdateSt
 export type { IUpdateState, IUpdateProgress } from './native/update';
 export type { INativeLaunchEvent, INativeOpenFilesInfo, TNativeOpenFilesSource } from './native/events';
 
-/** --- 系统级 ID --- */
-let sysId = '';
+// ================
+// --- 公开类型 ---
+// ================
 
-/**
- * --- 初始化系统级 ID，仅能设置一次 ---
- * @param id 系统级 ID
- */
-export function initSysId(id: string): void {
-    if (sysId) {
-        return;
-    }
-    sysId = id;
+/** --- 宿主权限范围约束，可限定路径、URL、主机端口或业务自定义资源 --- */
+export interface IPermissionScope {
+    'paths'?: string[];
+    'urls'?: string[];
+    'hosts'?: string[];
+    'resources'?: string[];
+    'deny'?: string[];
 }
 
-/** --- native 通讯秘钥 --- */
-const token = lTool.random(32, lTool.RANDOM_LUNS);
-/** --- Boot.main 完成后才投递启动时暂存的系统事件 --- */
-let nativeEventsReady = false;
-const dispatchNativeEvents = createNativeEventDispatcher({
-    ready: (): boolean => nativeEventsReady && clickgo.isNative(),
-    read: async (): Promise<lNativeEvents.TNativeEvent[] | null | false> => {
-        const result: unknown = await invoke('cg-native-events', token);
-        return Array.isArray(result) ? result as lNativeEvents.TNativeEvent[] : result === false ? false : null;
-    },
-    dispatch: async (event): Promise<void> => {
-        if (event.type === 'launch') {
-            await lCore.trigger('nativeLaunch', sysId, event.event);
-        }
-        else if (event.type === 'openFiles') {
-            await lCore.trigger('nativeOpenFiles', sysId, { 'paths': event.paths, 'info': event.info });
-        }
-    },
-    error: (error): void => {
-        void lCore.trigger('error', '', '', error instanceof Error ? error : new Error(String(error)),
-            'native events').catch(() => {});
-    },
-});
-
-/**
- * --- 完成宿主业务初始化并读取 Native 暂存事件，仅系统入口可调用 ---
- * @param current 系统级 ID
- * @returns 无
- */
-export function ready(current: string): void {
-    if (current !== sysId) {
-        return;
-    }
-    nativeEventsReady = true;
-    dispatchNativeEvents();
-}
-
-/**
- * --- 接入固定的软件更新动作，不允许网页提供地址或安装路径 ---
- * @param current 已确认有效的任务
- * @param action 固定更新动作
- * @returns 更新状态；任务失效为 false，旧宿主缺少能力时为 null
- */
-export async function invokeUpdate(
-    current: lCore.TCurrent, action: 'check' | 'download' | 'install' | 'state'
-): Promise<import('./native/update').IUpdateState | null | false> {
-    if (!clickgo.isNative()) {
-        return null;
-    }
-    if (!lTask.getOrigin(current) || !(await lTask.checkPermission(current, 'root'))[0] || !lTask.getOrigin(current)) {
-        return false;
-    }
-    const result = await invoke('cg-update', token, action);
-    return lTask.getOrigin(current) ? result ?? null : false;
-}
-
-// ---------------------------
-// --- 供 native 调用的部分 ---
-// ---------------------------
-
-/** --- 用户添加的监听 --- */
-const methods: Record<string,
-    Record<string, {
-        'once': boolean;
-        'handler': (...param: any[]) => any | Promise<any>;
-    }>
-> = {};
-
-// --- 供 native 调用的 web 上的对象 ---
-(window as any).clickgoNativeWeb = {
-    'command': lNativeCommand.invoke,
-    /** --- Native 原子检查此能力，旧运行时的同名业务命令不能被当作文件读取入口 --- */
-    'commandFileVersion': 1,
-    nativeEvents: (): void => { dispatchNativeEvents(); },
-    invoke: function(name: string, ...param: any[]) {
-        let handled = false;
-        for (const taskId in methods) {
-            for (const n in methods[taskId]) {
-                if (!n.startsWith(name + '-')) {
-                    continue;
-                }
-                handled = true;
-                methods[taskId][n].handler(...param);
-                if (methods[taskId][n].once) {
-                    delete methods[taskId][n];
-                    if (!Object.keys(methods[taskId]).length) {
-                        delete methods[taskId];
-                    }
-                }
-            }
-        }
-        return handled;
-    }
+/** --- 宿主权限规则：支持点分简写字符串（如 net.*、root）或带范围的对象 --- */
+export type TPermissionRule = string | {
+    'allow': string;
+    'scope'?: IPermissionScope;
+} | {
+    'deny': string;
+    'scope'?: IPermissionScope;
 };
 
-/** --- 本地 MCP 客户端连接设置；仅向已授权 root 的 App 提供 --- */
+/** --- 任务在 Rust 宿主侧注册后的会话快照 --- */
+export interface IRegisteredSession {
+    'sessionToken': string;
+    'taskId': string;
+    'appId': string;
+    'granted': TPermissionRule[];
+    'pending': TPermissionRule[];
+}
+
+/** --- 本地 MCP 客户端连接设置 --- */
 export interface IMcpInfo {
     'transport': 'streamable-http';
     'url': string;
@@ -154,73 +74,371 @@ export interface ICommandEntry {
     'mcp': { 'enabled': boolean; 'discovery': boolean; };
 }
 
+/** --- 托盘菜单项配置 --- */
+export interface ITrayMenuItem {
+    'id': string;
+    'label'?: string;
+    'disabled'?: boolean;
+    'checked'?: boolean;
+    'separator'?: boolean;
+}
+
+interface IHostBridge {
+    'protocolVersion': string;
+    'meta'?: {
+        'platform'?: NodeJS.Platform;
+        'frame'?: boolean;
+    };
+    takeBootToken(): string | null;
+    invoke(sessionToken: string, command: string, payload?: Record<string, any>): Promise<any>;
+    on(eventName: string, handler: (payload: any) => void, taskId?: string | null): () => void;
+    off(eventName: string, handler: (payload: any) => void): void;
+}
+
+// ================
+// --- 内部状态 ---
+// ================
+
+/** --- 系统级 ID --- */
+let sysId = '';
+/** --- 宿主一次性颁发的 Boot 令牌 --- */
+let bootToken = '';
+/** --- 每个 ClickGo 任务对应的 Rust 宿主隔离会话 --- */
+const taskSessions = new Map<string, IRegisteredSession>();
+/** --- 用户添加的监听表（taskId -> key -> handler） --- */
+const methods: Record<string, Record<string, {
+    'once': boolean;
+    'handler': (...param: any[]) => any | Promise<any>;
+    'unsubscribe'?: () => void;
+}>> = {};
+
+let inited = false;
+let hostReady = false;
+let resumeEvents: (() => void) | null = null;
+
+function bytesToBase64(bytes: Uint8Array): string {
+    const chunks: string[] = [];
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+        chunks.push(String.fromCharCode(...bytes.subarray(i, i + step)));
+    }
+    return btoa(chunks.join(''));
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+    const raw = atob(b64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; ++i) {
+        out[i] = raw.charCodeAt(i);
+    }
+    return out;
+}
+
+function getHostBridge(): IHostBridge | null {
+    const bridge = (window as any).__CLICKGO_HOST__ as IHostBridge | undefined;
+    return bridge ?? null;
+}
+
+function ensureBootToken(): string {
+    if (bootToken) {
+        return bootToken;
+    }
+    const bridge = getHostBridge();
+    if (!bridge) {
+        return '';
+    }
+    const taken = bridge.takeBootToken();
+    if (taken) {
+        bootToken = taken;
+    }
+    return bootToken;
+}
+
+function resolveTaskId(current: lCore.TCurrent): string {
+    return typeof current === 'string' ? current : current.taskId;
+}
+
+function resolveSessionToken(current: lCore.TCurrent): string {
+    const id = resolveTaskId(current);
+    if (id === sysId) {
+        return ensureBootToken();
+    }
+    return taskSessions.get(id)?.sessionToken ?? '';
+}
+
+function mapHostEventName(name: string): string {
+    if (name === 'maximize') {
+        return 'window.maximize';
+    }
+    if (name === 'unmaximize') {
+        return 'window.unmaximize';
+    }
+    if (name === 'close-request') {
+        return 'window.closeRequested';
+    }
+    if (name === 'update-state') {
+        return 'update.state';
+    }
+    return name;
+}
+
+// ================
+// --- 公开 API ---
+// ================
+
 /**
- * --- 取得软件自身的 CLI/stdio 入口和启动要求，无需读取连接凭据 ---
- * @returns 公开入口信息；普通网页或尚未支持此接口的宿主为 null
+ * --- 初始化系统级 ID，仅能设置一次 ---
+ * @param id 系统级 ID
  */
-export async function getCommandEntry(): Promise<ICommandEntry | null> {
-    return await invoke('cg-command-entry', token) ?? null;
+export function initSysId(id: string): void {
+    if (sysId) {
+        return;
+    }
+    sysId = id;
 }
 
 /**
- * --- 读取 Native 主进程启用的 MCP 连接设置 ---
- * @param current 当前 App
- * @returns 连接设置；未启用为 null，无权限为 false
+ * --- 初始化 Native 桥接并订阅全局系统启动与文件打开事件 ---
+ * @returns 无返回值
  */
-export async function getMcpInfo(current: lCore.TCurrent): Promise<IMcpInfo | null | false> {
+export function init(): void {
+    if (inited) {
+        return;
+    }
+    inited = true;
+    const bridge = getHostBridge();
+    if (!bridge) {
+        return;
+    }
+    ensureBootToken();
+    resumeEvents = lNativeEvents.createNativeEventDispatcher({
+        'ready': () => hostReady && clickgo.isNative(),
+        'read': async () => {
+            const token = ensureBootToken();
+            if (!token) {
+                return null;
+            }
+            try {
+                const list = await bridge.invoke(token, 'system.events.drain', {});
+                return Array.isArray(list) ? list as lNativeEvents.TNativeEvent[] : null;
+            }
+            catch {
+                return null;
+            }
+        },
+        'dispatch': async (event: lNativeEvents.TNativeEvent) => {
+            if (event.type === 'launch') {
+                await lCore.trigger('nativeLaunch', sysId, event.event);
+            }
+            else if (event.type === 'openFiles') {
+                await lCore.trigger('nativeOpenFiles', sysId, {
+                    'paths': event.paths,
+                    'info': event.info,
+                });
+            }
+        },
+        'error': () => {},
+    });
+    bridge.on('system.events.notify', () => {
+        resumeEvents?.();
+    });
+    bridge.on('system.launch', (ev: lNativeEvents.INativeLaunchEvent) => {
+        void lCore.trigger('nativeLaunch', sysId, ev).catch(() => {});
+    });
+    bridge.on('system.openFiles', (ev: {
+        'paths': string[];
+        'source'?: lNativeEvents.TNativeOpenFilesSource;
+        'requestId'?: number;
+    }) => {
+        if (!Array.isArray(ev?.paths)) {
+            return;
+        }
+        void lCore.trigger('nativeOpenFiles', sysId, {
+            'paths': ev.paths,
+            'info': {
+                'requestId': ev.requestId ?? 0,
+                'source': ev.source ?? 'drop',
+            },
+        }).catch(() => {});
+    });
+    bridge.on('host.command.request', (req: lCommandNative.IRequest) => {
+        if (!req || typeof req.id !== 'string' || typeof req.method !== 'string') {
+            return;
+        }
+        void lCommandNative.invoke(req).then((result) => {
+            const token = ensureBootToken();
+            if (!token) {
+                return;
+            }
+            return bridge.invoke(token, 'host.command.reply', {
+                'id': req.id,
+                'result': result,
+            });
+        }).catch(() => {});
+    });
+}
+
+/**
+ * --- 完成宿主业务初始化，预留给 Boot 完成后调用并拉取冷启动暂存事件 ---
+ * @param current 系统级 ID
+ * @returns 无返回值
+ */
+export function ready(current: string): void {
+    if (current !== sysId) {
+        return;
+    }
+    init();
+    hostReady = true;
+    resumeEvents?.();
+}
+
+/**
+ * --- 为新启动的 ClickGo 任务向 Rust 宿主注册隔离会话 ---
+ * @param current 仅支持 sysId
+ * @param taskId 任务 ID
+ * @param appId 应用固定 ID
+ * @param permissions 申请的权限规则列表
+ * @returns 注册后的会话快照，非 Native 环境返回 null
+ */
+export async function registerTaskSession(
+    current: string,
+    taskId: string,
+    appId: string,
+    permissions: TPermissionRule[] = []
+): Promise<IRegisteredSession | null> {
+    if (current !== sysId || !clickgo.isNative()) {
+        return null;
+    }
+    const token = ensureBootToken();
+    const bridge = getHostBridge();
+    if (!bridge || !token) {
+        return null;
+    }
+    const reg = await bridge.invoke(token, 'host.session.register', {
+        'taskId': taskId,
+        'appId': appId,
+        'permissions': permissions,
+    }) as IRegisteredSession;
+    taskSessions.set(taskId, reg);
+    return reg;
+}
+
+/**
+ * --- 派生一个受限子会话（需调用方持有 host.session.register 或 root 权限） ---
+ * @param current 调用任务
+ * @param taskId 子任务 ID
+ * @param appId 子应用 ID
+ * @param permissions 子会话申请的权限规则列表
+ * @returns 注册后的会话快照；失败抛出宿主错误或返回 null
+ */
+export async function registerChildSession(
+    current: lCore.TCurrent,
+    taskId: string,
+    appId: string,
+    permissions: TPermissionRule[] = []
+): Promise<IRegisteredSession | null> {
     if (!clickgo.isNative()) {
         return null;
     }
-    if (!(await lTask.checkPermission(current, 'root'))[0]) {
-        return false;
+    const reg = await invoke(current, 'host.session.register', {
+        'taskId': taskId,
+        'appId': appId,
+        'permissions': permissions,
+    }) as IRegisteredSession | null;
+    if (reg) {
+        taskSessions.set(taskId, reg);
     }
-    // --- 旧 Native 宿主没有此方法时返回 undefined，按未启用处理 ---
-    return await invoke('cg-mcp-info', token) ?? null;
+    return reg;
 }
 
 /**
- * --- 按当前 App 的固定 ID 访问独立的持久存储，无需 root 权限 ---
- * @internal
- * @hidden
- * @param current 当前 App
- * @param area 普通配置或敏感数据
- * @param action 存储操作
- * @param key 稳定存储键
- * @param value 待存储值
- * @returns 主进程结果；缺少有效 App ID、App 已退出、宿主不支持或通讯失败为 false
+ * --- 读取指定任务已注册的宿主会话信息（不含令牌原文） ---
+ * @param current 任务或窗体
+ * @returns 会话元数据；未注册时返回 null
  */
-export async function callPersistence(current: lCore.TCurrent, area: 'storage' | 'secret',
-    action: 'get' | 'set' | 'remove' | 'isAvailable', key?: string,
-    value?: lNativeStorage.TJson): Promise<lNativeStorage.IStoredValue | string | boolean | null> {
-    if (!clickgo.isNative()) {
-        return false;
+export function getSession(current: lCore.TCurrent): Omit<IRegisteredSession, 'sessionToken'> | null {
+    const reg = taskSessions.get(resolveTaskId(current));
+    if (!reg) {
+        return null;
     }
-    const taskId = typeof current === 'string' ? current : current.taskId;
-    const task = lTask.getOrigin(taskId);
-    if (!task || task.ending) {
-        return false;
+    return {
+        'taskId': reg.taskId,
+        'appId': reg.appId,
+        'granted': reg.granted,
+        'pending': reg.pending,
+    };
+}
+
+/**
+ * --- 注销结束任务的宿主会话并自动释放其名下全部句柄 ---
+ * @param current 仅支持 sysId
+ * @param taskId 已结束的任务 ID
+ * @returns 无返回值
+ */
+export async function unregisterTaskSession(current: string, taskId: string): Promise<void> {
+    if (current !== sysId || !clickgo.isNative()) {
+        return;
     }
-    // --- 密钥服务可用性属于系统能力；只有读写数据需要固定 App ID ---
-    if (!task.appId && (area !== 'secret' || action !== 'isAvailable')) {
-        return false;
+    taskSessions.delete(taskId);
+    const token = ensureBootToken();
+    const bridge = getHostBridge();
+    if (!bridge || !token) {
+        return;
     }
     try {
-        // --- 使用独立的 App 通道，旧宿主不能将此请求误写入软件级存储 ---
-        const result = await invoke('cg-app-persistence', token, task.appId, area, action, key, value);
-        return result === undefined ? false : result;
+        await bridge.invoke(token, 'host.session.unregister', { 'taskId': taskId });
     }
-    catch {
-        return false;
-    }
+    catch {}
 }
 
 /**
- * --- 监听 native 传输过来的事件 ---
- * @param current 当前任务 ID
+ * --- 按当前任务的 sessionToken 向 Rust 宿主调用域点分命令 ---
+ * @param current 当前任务、窗体或 sysId
+ * @param command 域点分命令名，如 fs.readText 或 ext.demo.daemonStatus
+ * @param payload JSON 请求参数
+ * @returns 命令返回数据，非 Native 环境返回 null
+ */
+export async function invoke(
+    current: lCore.TCurrent,
+    command: string,
+    payload: Record<string, any> = {}
+): Promise<any> {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    const bridge = getHostBridge();
+    const token = resolveSessionToken(current);
+    if (!bridge || !token) {
+        return null;
+    }
+    return bridge.invoke(token, command, payload);
+}
+
+/**
+ * --- 向宿主发送系统级指令（仅 sysId 可调用） ---
+ * @param current 仅支持 sysId
+ * @param command 域点分命令名
+ * @param payload JSON 请求参数
+ * @returns 命令返回数据
+ */
+export async function invokeSys(
+    current: string,
+    command: string,
+    payload: Record<string, any> = {}
+): Promise<any> {
+    if (current !== sysId) {
+        return null;
+    }
+    return invoke(sysId, command, payload);
+}
+
+/**
+ * --- 监听 Rust 宿主推送的事件，按任务 ID 自动隔离 ---
+ * @param current 当前任务或窗体
  * @param name 事件名
  * @param handler 回调函数
- * @param once 是否只监听一次
- * @param formId 限定某个窗体
+ * @param once 是否只触发一次
+ * @param formId 限定某个窗体，窗体关闭时自动解绑
  */
 export function on(
     current: lCore.TCurrent,
@@ -229,24 +447,39 @@ export function on(
     once: boolean = false,
     formId?: string
 ): void {
-    if (typeof current !== 'string') {
-        current = current.taskId;
-    }
-    if (!lTask.getOrigin(current)) {
+    const taskId = resolveTaskId(current);
+    if (taskId !== sysId && !lTask.getOrigin(taskId) && !taskSessions.has(taskId)) {
         return;
     }
-    if (!methods[current]) {
-        methods[current] = {};
+    if (!methods[taskId]) {
+        methods[taskId] = {};
     }
-    methods[current][name + '-' + (formId ? formId.toString() : '')] = {
+    const key = name + '-' + (formId ? formId.toString() : '');
+    methods[taskId][key]?.unsubscribe?.();
+
+    const bridge = getHostBridge();
+    const hostEvent = mapHostEventName(name);
+    let unsubscribe: (() => void) | undefined;
+    if (bridge) {
+        const wrapper = (payload: any): void => {
+            void handler(payload);
+            if (once) {
+                off(taskId, name, formId);
+            }
+        };
+        unsubscribe = bridge.on(hostEvent, wrapper, taskId === sysId ? null : taskId);
+    }
+
+    methods[taskId][key] = {
         'once': once,
-        'handler': handler
+        'handler': handler,
+        'unsubscribe': unsubscribe,
     };
 }
 
 /**
- * --- 监听 native 传输过来的事件（仅一次） ---
- * @param current 当前任务 ID
+ * --- 监听宿主事件（仅触发一次） ---
+ * @param current 当前任务或窗体
  * @param name 事件名
  * @param handler 回调函数
  * @param formId 限定某个窗体
@@ -261,301 +494,607 @@ export function once(
 }
 
 /**
- * --- 解绑监听的方法 ---
- * @param current 当前任务 ID
- * @param name 方法名
- * @param formId 要清除的窗体的 ID
+ * --- 解除宿主事件监听 ---
+ * @param current 当前任务或窗体
+ * @param name 事件名
+ * @param formId 限定某个窗体
  */
 export function off(current: lCore.TCurrent, name: string, formId?: string): void {
-    if (typeof current !== 'string') {
-        current = current.taskId;
-    }
-    if (!methods[current]) {
-        return;
-    }
-    const key = name + '-' + (formId ? formId.toString() : '');
-    if (!methods[current][key]) {
-        return;
-    }
-    delete methods[current][key];
-}
-
-/**
- * --- 清除某个窗体或某个任务的所有事件监听 ---
- * @param taskId 要清除的任务 ID
- * @param formId 窗体 ID，留空为清除任务的所有事件
- */
-export function clear(taskId: lCore.TCurrent, formId?: string): void {
-    if (typeof taskId !== 'string') {
-        taskId = taskId.taskId;
-    }
+    const taskId = resolveTaskId(current);
     if (!methods[taskId]) {
         return;
     }
-    if (!formId) {
-        delete methods[taskId];
+    const key = name + '-' + (formId ? formId.toString() : '');
+    if (!methods[taskId][key]) {
         return;
     }
-    for (const key in methods[taskId]) {
+    methods[taskId][key].unsubscribe?.();
+    delete methods[taskId][key];
+}
+
+/**
+ * --- 清除某个窗体或某个任务的全部宿主事件监听 ---
+ * @param taskId 任务或窗体
+ * @param formId 窗体 ID，留空则清除整个任务的所有监听
+ */
+export function clear(taskId: lCore.TCurrent, formId?: string): void {
+    const id = resolveTaskId(taskId);
+    if (!methods[id]) {
+        return;
+    }
+    if (!formId) {
+        for (const key in methods[id]) {
+            methods[id][key].unsubscribe?.();
+        }
+        delete methods[id];
+        return;
+    }
+    for (const key in methods[id]) {
         if (!key.endsWith('-' + formId.toString())) {
             continue;
         }
-        delete methods[taskId][key];
+        methods[id][key].unsubscribe?.();
+        delete methods[id][key];
     }
 }
 
 /**
- * --- 获取监听 native 事件的监听统计信息列表 ---
- * @param taskId 为 undefined 则返回所有
+ * --- 获取当前宿主事件监听统计 ---
+ * @param taskId 指定任务，留空返回全部
+ * @returns 按任务和窗体汇总的监听计数
  */
 export function getListenerList(taskId?: lCore.TCurrent): Record<string, Record<string, Record<string, number>>> {
-    if (taskId !== undefined && typeof taskId !== 'string') {
-        taskId = taskId.taskId;
-    }
-    const rtn: Record<string,
-        Record<string, Record<string, number>>
-    > = {};
+    const targetId = taskId === undefined ? undefined : resolveTaskId(taskId);
+    const rtn: Record<string, Record<string, Record<string, number>>> = {};
     for (const tid in methods) {
-        if (taskId) {
-            if (tid !== taskId) {
-                continue;
-            }
+        if (targetId && tid !== targetId) {
+            continue;
         }
         rtn[tid] = {};
         for (const key in methods[tid]) {
             const lio = key.lastIndexOf('-');
             const name = key.slice(0, lio);
-            const id = key.slice(lio + 1);
-            if (!rtn[tid][id]) {
-                rtn[tid][id] = {};
+            const fid = key.slice(lio + 1);
+            if (!rtn[tid][fid]) {
+                rtn[tid][fid] = {};
             }
-            if (rtn[tid][id][name]) {
-                ++rtn[tid][id][name];
-            }
-            else {
-                rtn[tid][id][name] = 1;
-            }
+            rtn[tid][fid][name] = (rtn[tid][fid][name] ?? 0) + 1;
         }
     }
     return rtn;
 }
 
-// ---------------------------
-// --- 向 native 发送的部分 ---
-// ---------------------------
+// ================
+// --- 宿主与权限 ---
+// ================
 
-/**
- * --- 向 native 发送指令 ---
- * @param name 指令名
- * @param param 参数
- */
-export async function invoke(name: string, ...param: any[]): Promise<any> {
+/** --- 读取宿主及当前会话信息 --- */
+export function getHostInfo(current: lCore.TCurrent): Promise<Record<string, any> | null> {
+    return invoke(current, 'host.info');
+}
+
+/** --- 校验当前会话是否拥有某权限或资源范围 --- */
+export function checkPermission(
+    current: lCore.TCurrent,
+    payload: { 'action': string; 'path'?: string; 'url'?: string; 'host'?: string; 'resource'?: string; }
+): Promise<{ 'allowed': boolean; 'error'?: { 'code': string; 'message': string; }; } | null> {
+    return invoke(current, 'host.permission.check', payload);
+}
+
+/** --- 弹窗向用户动态申请额外权限 --- */
+export function requestPermission(
+    current: lCore.TCurrent,
+    rules: TPermissionRule[],
+    reason?: string
+): Promise<{ 'approved': boolean; 'granted'?: TPermissionRule[]; } | null> {
+    return invoke(current, 'host.permission.request', {
+        'rules': rules,
+        'reason': reason,
+    });
+}
+
+// ================
+// --- 窗口控制 ---
+// ================
+
+/** --- 直接退出整个 Native 进程 --- */
+export async function quit(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'host.quit');
+    return true;
+}
+
+/** --- 关闭当前 Native 实体窗体（quitOnClose=false 时保留托盘与 Rust 后台） --- */
+export async function close(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.close');
+    return true;
+}
+
+/** --- 设置实体窗体逻辑尺寸，可选同时居中 --- */
+export async function size(
+    current: lCore.TCurrent,
+    width: number,
+    height: number,
+    center: boolean = false
+): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.setSize', {
+        'width': width,
+        'height': height,
+        'center': center,
+    });
+    return true;
+}
+
+/** --- 设置实体窗体最小尺寸，0 表示不限制对应方向 --- */
+export async function minSize(current: lCore.TCurrent, width: number, height: number): Promise<boolean> {
+    if (!clickgo.isNative() || !Number.isInteger(width) || !Number.isInteger(height) || (width < 0) || (height < 0)) {
+        return false;
+    }
+    await invoke(current, 'window.setMinSize', {
+        'width': width,
+        'height': height,
+    });
+    return true;
+}
+
+/** --- 最大化实体窗体 --- */
+export async function max(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.maximize');
+    return true;
+}
+
+/** --- 最小化实体窗体 --- */
+export async function min(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.minimize');
+    return true;
+}
+
+/** --- 取消最大化 --- */
+export async function unmaximize(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.unmaximize');
+    return true;
+}
+
+/** --- 从最小化或最大化还原实体窗体 --- */
+export async function restore(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.restore');
+    return true;
+}
+
+/** --- 切换实体窗体最大化状态 --- */
+export async function toggleMaximize(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.toggleMaximize');
+    return true;
+}
+
+/** --- 触发操作系统原生无边框窗口拖拽 --- */
+export async function startDragging(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.startDragging');
+    return true;
+}
+
+/** --- 激活并聚焦实体窗体 --- */
+export async function activate(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.activate');
+    return true;
+}
+
+/** --- 设置实体窗体是否允许最大化 --- */
+export async function maximizable(current: lCore.TCurrent, val: boolean): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.maximizable', { 'value': val });
+    return true;
+}
+
+/** --- 从启动页尺寸展开至配置的主窗体尺寸 --- */
+export async function enterMain(current: lCore.TCurrent): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.enterMain');
+    return true;
+}
+
+/** --- 设置实体窗体标题 --- */
+export async function setTitle(current: lCore.TCurrent, title: string): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    await invoke(current, 'window.setTitle', { 'title': title });
+    return true;
+}
+
+/** --- 获取实体窗体状态快照（最大化、最小化、可见性与尺寸） --- */
+export function getWindowState(current: lCore.TCurrent): Promise<Record<string, any> | null> {
+    return invoke(current, 'window.state');
+}
+
+/** --- 判断实体窗体当前是否处于最大化状态 --- */
+export async function isMax(current: lCore.TCurrent = sysId): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    return Boolean(await invoke(current, 'window.isMax'));
+}
+
+/** --- 测试与宿主的连通性 --- */
+export async function ping(val: string): Promise<string> {
+    if (!clickgo.isNative()) {
+        return '';
+    }
+    const info = await invoke(sysId, 'host.info');
+    return info ? val : '';
+}
+
+// ================
+// --- 对话框与系统 ---
+// ================
+
+/** --- 弹出原生文件/目录选择框，选中路径会自动获得临时单文件读取授权 --- */
+export async function open(options: {
+    'title'?: string;
+    'path'?: string;
+    'filters'?: Array<{ 'name': string; 'accept': string[]; }>;
+    'props'?: { 'file'?: boolean; 'directory'?: boolean; 'multi'?: boolean; };
+} = {}, current: lCore.TCurrent = sysId): Promise<string[] | null> {
     if (!clickgo.isNative()) {
         return null;
     }
-    return (window as any).clickgoNative.invoke(name, ...param) as Promise<any>;
+    const res = await invoke(current, 'system.dialog.open', {
+        'title': options.title,
+        'path': options.path,
+        'filters': options.filters ?? [],
+        'directory': Boolean(options.props?.directory),
+        'multiple': Boolean(options.props?.multi),
+    });
+    return Array.isArray(res) && res.length > 0 ? res : null;
 }
 
-/**
- * --- 向 native 发送指令（系统级） ---
- * @param current 仅支持 sysId
- * @param name 指令名
- * @param param 参数
- */
-export async function invokeSys(current: string, name: string, ...param: any[]): Promise<any> {
-    if (current !== sysId) {
-        return;
-    }
-    return invoke(name, token, ...param);
-}
-
-// --- 常见向 native 发送的操作 ---
-
-/**
- * --- 直接让整个 native 进程退出 ---
- * @param current 当前任务 id
- */
-export async function quit(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'root'))[0]) {
-        return false;
-    }
-    await invoke('cg-quit', token);
-    return true;
-}
-
-export async function size(current: lCore.TCurrent, width: number, height: number): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-size', token, width, height);
-    return true;
-}
-
-/**
- * --- 设置实体窗体的最小尺寸，0 表示不限制对应方向 ---
- * @param current 当前任务
- * @param width 最小宽度
- * @param height 最小高度
- */
-export async function minSize(current: lCore.TCurrent, width: number, height: number): Promise<boolean> {
-    if (!Number.isInteger(width) || !Number.isInteger(height) || (width < 0) || (height < 0)) {
-        return false;
-    }
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-min-size', token, width, height);
-    return true;
-}
-
-export async function max(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-state', token, 'max');
-    return true;
-}
-
-export async function min(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-state', token, 'min');
-    return true;
-}
-
-/** --- 从最大化还原 --- */
-export async function unmaximize(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-state', token, 'unmaximize');
-    return true;
-}
-
-/** --- 从最小化还原 --- */
-export async function restore(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-set-state', token, 'restore');
-    return true;
-}
-
-export async function activate(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-activate', token);
-    return true;
-}
-
-/**
- * --- 关闭当前 native 真实窗体，根据配置整个 native 任务可能结束也可能保留 node 不结束 ---
- * @param current 当前任务 id
- */
-export async function close(current: lCore.TCurrent): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'root'))[0]) {
-        return false;
-    }
-    await invoke('cg-close', token);
-    return true;
-}
-
-export async function maximizable(current: lCore.TCurrent, val: boolean): Promise<boolean> {
-    if (!(await lTask.checkPermission(current, 'native.form'))[0]) {
-        return false;
-    }
-    await invoke('cg-maximizable', token, val);
-    return true;
-}
-
-// --- form ---
-
-/**
- * --- 弹出文件选择框 ---
- * @param options 选项
- * @returns 选择的文件路径列表，不含 /storage/
- */
-export function open(options: {
-    /** --- 默认路径，不含 /storage/，如 /d/ --- */
+/** --- 弹出原生文件保存框，选中路径会自动获得临时单文件写入授权 --- */
+export async function save(options: {
+    'title'?: string;
+    'defaultName'?: string;
     'path'?: string;
-    /** --- 筛选的文件类型 --- */
-    'filters'?: Array<{
-        'name': string;
-        /** --- 如 jpg --- */
-        'accept': string[];
-    }>;
-    'props'?: {
-        /** --- 允许选择文件，默认 true --- */
-        'file'?: boolean;
-        /** --- 允许选择文件夹，默认 false --- */
-        'directory'?: boolean;
-        /** --- 允许多选，默认 false --- */
-        'multi'?: boolean;
-    };
-} = {}): Promise<string[] | null> {
-    return invoke('cg-form-open', token, options);
+    'filters'?: Array<{ 'name': string; 'accept': string[]; }>;
+} = {}, current: lCore.TCurrent = sysId): Promise<string | null> {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    const res = await invoke(current, 'system.dialog.save', {
+        'title': options.title,
+        'defaultName': options.defaultName,
+        'path': options.path,
+        'filters': options.filters ?? [],
+    });
+    return typeof res === 'string' ? res : null;
 }
 
-/**
- * --- 弹出文件保存框 ---
- * @param options 选项
- * @returns 选择的保存路径，不含 /storage/
- */
-export function save(options: {
-    /** --- 默认路径，不含 /storage/，如 /d/ --- */
-    'path'?: string;
-    /** --- 筛选的文件类型 --- */
-    'filters'?: Array<{
-        'name': string;
-        /** --- 如 jpg --- */
-        'accept': string[];
-    }>;
-} = {}): Promise<string | null> {
-    return invoke('cg-form-save', token, options);
+/** --- 弹出系统原生通知 --- */
+export async function notify(current: lCore.TCurrent, title: string, body: string): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    return await invoke(current, 'system.notify', { 'title': title, 'body': body }) === true;
 }
 
-/**
- * --- 弹出消息框 ---
- * @param options 选项
- * @returns 点击的按钮索引
- */
-export function dialog(options: string | {
+/** --- 弹出操作系统原生消息框，返回点击按钮索引（0=确认/主按钮，1=取消/次按钮） --- */
+export async function dialog(options: string | {
     'type'?: 'info' | 'error' | 'question' | 'warning';
     'title'?: string;
     'message'?: string;
     'detail'?: string;
     'buttons'?: string[];
-} = {}): Promise<number> {
-    return invoke('cg-form-dialog', token, options);
-}
-
-// --- 以下无需 token ---
-
-/**
- * --- 测试与 native 的连通性 ---
- * @param val 测试字符串
- * @returns 测试字符串
- */
-export async function ping(val: string): Promise<string> {
-    return invoke('cg-ping', val);
-}
-
-/**
- * --- 判断窗体是否是最大化状态 ---
- */
-export async function isMax(): Promise<boolean> {
-    return invoke('cg-is-max');
-}
-
-// --- 需要初始化 ---
-
-let inited = false;
-export function init(): void {
-    if (inited) {
-        return;
+} = {}, current: lCore.TCurrent = sysId): Promise<number> {
+    if (!clickgo.isNative()) {
+        return 0;
     }
-    inited = true;
-    invoke('cg-init', token) as any;
+    const payload = typeof options === 'string'
+        ? { 'message': options }
+        : {
+            'type': options.type,
+            'title': options.title,
+            'message': options.message ?? '',
+            'detail': options.detail,
+            'buttons': options.buttons ?? [],
+        };
+    const idx = await invoke(current, 'system.dialog.message', payload);
+    return typeof idx === 'number' ? idx : 0;
+}
+
+/** --- 使用系统默认浏览器或关联程序打开 URL --- */
+export async function openUrl(current: lCore.TCurrent, url: string): Promise<boolean> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    return await invoke(current, 'system.openUrl', { 'url': url }) === true;
+}
+
+/** --- 系统剪贴板读写 --- */
+export const clipboard = {
+    readText: (current: lCore.TCurrent): Promise<string | null> =>
+        invoke(current, 'system.clipboard.readText'),
+    writeText: async (current: lCore.TCurrent, text: string): Promise<boolean> =>
+        await invoke(current, 'system.clipboard.writeText', { 'text': text }) === true,
+};
+
+/** --- 开机自启配置 --- */
+export const autostart = {
+    get: async (current: lCore.TCurrent): Promise<boolean> =>
+        await invoke(current, 'system.autostart.get') === true,
+    set: async (current: lCore.TCurrent, enabled: boolean): Promise<boolean> =>
+        await invoke(current, 'system.autostart.set', { 'enabled': enabled }) === true,
+};
+
+// ================
+// --- 领域化子模块 ---
+// ================
+
+/** --- 系统托盘控制 --- */
+export const tray = {
+    update: (current: lCore.TCurrent, opts: { 'tooltip'?: string; 'menu'?: ITrayMenuItem[]; }): Promise<boolean> =>
+        invoke(current, 'tray.update', opts),
+};
+
+/** --- 本地文件系统、哈希与防抖监听 --- */
+export const fs = {
+    stat: (current: lCore.TCurrent, path: string): Promise<Record<string, any> | null> =>
+        invoke(current, 'fs.stat', { 'path': path }),
+    readText: (current: lCore.TCurrent, path: string): Promise<string | null> =>
+        invoke(current, 'fs.readText', { 'path': path }),
+    writeText: (
+        current: lCore.TCurrent, path: string, content: string, createParents: boolean = true
+    ): Promise<boolean> => invoke(current, 'fs.writeText', {
+        'path': path, 'content': content, 'createParents': createParents,
+    }),
+    readBase64: (current: lCore.TCurrent, path: string): Promise<string | null> =>
+        invoke(current, 'fs.readBase64', { 'path': path }),
+    writeBase64: (
+        current: lCore.TCurrent, path: string, dataBase64: string, createParents: boolean = true
+    ): Promise<boolean> => invoke(current, 'fs.writeBase64', {
+        'path': path, 'dataBase64': dataBase64, 'createParents': createParents,
+    }),
+    readBytes: async (current: lCore.TCurrent, path: string): Promise<Uint8Array | null> => {
+        const b64 = await invoke(current, 'fs.readBase64', { 'path': path });
+        return typeof b64 === 'string' ? base64ToBytes(b64) : null;
+    },
+    writeBytes: (
+        current: lCore.TCurrent,
+        path: string,
+        data: Uint8Array | ArrayBuffer,
+        createParents: boolean = true
+    ): Promise<boolean> => {
+        const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+        return invoke(current, 'fs.writeBase64', {
+            'path': path, 'dataBase64': bytesToBase64(bytes), 'createParents': createParents,
+        });
+    },
+    rename: (current: lCore.TCurrent, from: string, to: string): Promise<boolean> =>
+        invoke(current, 'fs.rename', { 'from': from, 'to': to }),
+    copyFile: (current: lCore.TCurrent, from: string, to: string): Promise<boolean> =>
+        invoke(current, 'fs.copyFile', { 'from': from, 'to': to }),
+    readChunk: (
+        current: lCore.TCurrent, path: string, offset: number, length: number
+    ): Promise<Record<string, any> | null> => invoke(current, 'fs.readChunk', {
+        'path': path, 'offset': offset, 'length': length,
+    }),
+    listDir: (current: lCore.TCurrent, path: string): Promise<Array<Record<string, any>> | null> =>
+        invoke(current, 'fs.listDir', { 'path': path }),
+    mkdir: (current: lCore.TCurrent, path: string, recursive: boolean = true): Promise<boolean> =>
+        invoke(current, 'fs.mkdir', { 'path': path, 'recursive': recursive }),
+    remove: (current: lCore.TCurrent, path: string, recursive: boolean = false): Promise<boolean> =>
+        invoke(current, 'fs.remove', { 'path': path, 'recursive': recursive }),
+    hash: (current: lCore.TCurrent, path: string, algorithm: 'blake3' | 'sha256' = 'blake3'): Promise<string | null> =>
+        invoke(current, 'fs.hash', { 'path': path, 'algorithm': algorithm }),
+    watch: (current: lCore.TCurrent, opts: { 'path': string; 'recursive'?: boolean; 'debounceMs'?: number; 'ignore'?: string[]; }): Promise<{ 'handleId': string; } | null> =>
+        invoke(current, 'fs.watch', opts),
+    unwatch: (current: lCore.TCurrent, handleId: string): Promise<boolean> =>
+        invoke(current, 'fs.unwatch', { 'handleId': handleId }),
+};
+
+/** --- 本地内置 SQLite（支持按 appId 自动隔离与外部文件） --- */
+export const db = {
+    openApp: (current: lCore.TCurrent, name: string = 'default'): Promise<{ 'handleId': string; } | null> =>
+        invoke(current, 'db.openApp', { 'name': name }),
+    openFile: (current: lCore.TCurrent, path: string): Promise<{ 'handleId': string; } | null> =>
+        invoke(current, 'db.openFile', { 'path': path }),
+    execute: (
+        current: lCore.TCurrent, handleId: string, sql: string, params: any[] = []
+    ): Promise<Record<string, any> | null> => invoke(current, 'db.execute', {
+        'handleId': handleId, 'sql': sql, 'params': params,
+    }),
+    query: (
+        current: lCore.TCurrent, handleId: string, sql: string, params: any[] = []
+    ): Promise<Record<string, any> | null> => invoke(current, 'db.query', {
+        'handleId': handleId, 'sql': sql, 'params': params,
+    }),
+    close: (current: lCore.TCurrent, handleId: string): Promise<boolean> =>
+        invoke(current, 'db.close', { 'handleId': handleId }),
+};
+
+/** --- 原生网络（绕过 CORS 的 HTTP、流式上传下载、WebSocket 与 TCP） --- */
+export const net = {
+    httpRequest: (current: lCore.TCurrent, opts: Record<string, any>): Promise<Record<string, any> | null> =>
+        invoke(current, 'net.http.request', opts),
+    httpDownload: (current: lCore.TCurrent, opts: Record<string, any>): Promise<Record<string, any> | null> =>
+        invoke(current, 'net.http.download', opts),
+    httpUpload: (current: lCore.TCurrent, opts: Record<string, any>): Promise<Record<string, any> | null> =>
+        invoke(current, 'net.http.upload', opts),
+    wsConnect: (current: lCore.TCurrent, url: string, headers: Record<string, string> = {}): Promise<{ 'handleId': string; } | null> =>
+        invoke(current, 'net.ws.connect', { 'url': url, 'headers': headers }),
+    wsSend: (current: lCore.TCurrent, handleId: string, payload: { 'text'?: string; 'dataBase64'?: string; }): Promise<boolean> =>
+        invoke(current, 'net.ws.send', { 'handleId': handleId, ...payload }),
+    wsClose: (current: lCore.TCurrent, handleId: string): Promise<boolean> =>
+        invoke(current, 'net.ws.close', { 'handleId': handleId }),
+    tcpListen: (current: lCore.TCurrent, addr: string): Promise<{ 'handleId': string; 'localAddr': string; } | null> =>
+        invoke(current, 'net.tcp.listen', { 'addr': addr }),
+    tcpConnect: (current: lCore.TCurrent, addr: string): Promise<{ 'handleId': string; } | null> =>
+        invoke(current, 'net.tcp.connect', { 'addr': addr }),
+    tcpWrite: (current: lCore.TCurrent, handleId: string, text: string): Promise<boolean> =>
+        invoke(current, 'net.tcp.write', { 'handleId': handleId, 'text': text }),
+    tcpClose: (current: lCore.TCurrent, handleId: string): Promise<boolean> =>
+        invoke(current, 'net.tcp.close', { 'handleId': handleId }),
+};
+
+/** --- 开发者自定义 Rust 扩展命令调用入口（ext.<namespace>.<action>） --- */
+export const ext = {
+    invoke: (current: lCore.TCurrent, command: string, payload: Record<string, any> = {}): Promise<any> =>
+        invoke(current, command, payload),
+};
+
+// ================
+// --- 持久存储与 MCP ---
+// ================
+
+/**
+ * --- 按当前任务在宿主侧绑定的固定 App ID 访问持久存储与密钥服务 ---
+ * @internal
+ * @hidden
+ */
+export async function callPersistence(
+    current: lCore.TCurrent,
+    area: 'storage' | 'secret',
+    action: 'get' | 'set' | 'remove' | 'isAvailable',
+    key?: string,
+    value?: lNativeStorage.TJson
+): Promise<lNativeStorage.IStoredValue | string | boolean | null> {
+    if (!clickgo.isNative()) {
+        return false;
+    }
+    const taskId = resolveTaskId(current);
+    const task = lTask.getOrigin(taskId);
+    if (!task || task.ending) {
+        return false;
+    }
+    if ((area !== 'secret' || action !== 'isAvailable') && !task.appId) {
+        return false;
+    }
+    try {
+        if (area === 'storage') {
+            if (action === 'get') {
+                const res = await invoke(current, 'storage.get', { 'key': key });
+                if (res === undefined) {
+                    return false;
+                }
+                return res?.exists ? { 'value': res.value } : null;
+            }
+            if (action === 'set') {
+                return await invoke(current, 'storage.set', { 'key': key, 'value': value }) === true;
+            }
+            if (action === 'remove') {
+                return await invoke(current, 'storage.remove', { 'key': key }) === true;
+            }
+        }
+        else if (area === 'secret') {
+            if (action === 'isAvailable') {
+                return await invoke(current, 'secret.isAvailable') === true;
+            }
+            if (action === 'get') {
+                const res = await invoke(current, 'secret.get', { 'key': key });
+                if (res === undefined) {
+                    return false;
+                }
+                return typeof res === 'string' ? res : null;
+            }
+            if (action === 'set') {
+                return await invoke(current, 'secret.set', { 'key': key, 'value': value }) === true;
+            }
+            if (action === 'remove') {
+                return await invoke(current, 'secret.remove', { 'key': key }) === true;
+            }
+        }
+    }
+    catch {
+        return false;
+    }
+    return false;
+}
+
+/** --- 读取本地 MCP 服务连接设置 --- */
+export async function getMcpInfo(current: lCore.TCurrent): Promise<IMcpInfo | null | false> {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    if (!(await lTask.checkPermission(current, 'root', false))[0]) {
+        return false;
+    }
+    try {
+        const info = await invoke(current, 'mcp.info');
+        return info ?? null;
+    }
+    catch {
+        return false;
+    }
+}
+
+/** --- 取得软件自身的 CLI/stdio 入口信息 --- */
+export async function getCommandEntry(): Promise<ICommandEntry | null> {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    const bridge = getHostBridge();
+    const token = ensureBootToken();
+    if (!bridge || !token) {
+        return null;
+    }
+    try {
+        const res = await bridge.invoke(token, 'host.commandEntry', {});
+        return res ?? null;
+    }
+    catch {
+        return null;
+    }
+}
+
+/** --- 软件更新动作入口（要求 root 权限，走宿主 update.* 协议） --- */
+export async function invokeUpdate(
+    current: lCore.TCurrent,
+    action: 'check' | 'download' | 'install' | 'state'
+): Promise<import('./native/update').IUpdateState | null | false> {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    if (!(await lTask.checkPermission(current, 'root', false))[0]) {
+        return false;
+    }
+    try {
+        const res = await invoke(current, `update.${action}`);
+        return (res as import('./native/update').IUpdateState | null) ?? null;
+    }
+    catch (err: any) {
+        if (err?.code === 'NOT_FOUND') {
+            return null;
+        }
+        return false;
+    }
 }

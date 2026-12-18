@@ -8,9 +8,9 @@
 
 > **off**(`current`, `name`, `formId?`): `void`
 
-Defined in: [lib/native.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L269)
+Defined in: [lib/native.ts:502](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L502)
 
-解绑监听的方法
+解除宿主事件监听
 
 ## Parameters
 
@@ -18,19 +18,19 @@ Defined in: [lib/native.ts:269](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 ID
+当前任务或窗体
 
 ### name
 
 `string`
 
-方法名
+事件名
 
 ### formId?
 
 `string`
 
-要清除的窗体的 ID
+限定某个窗体
 
 ## Returns
 

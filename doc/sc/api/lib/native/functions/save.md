@@ -6,32 +6,36 @@
 
 # Function: save()
 
-> **save**(`options?`): `Promise`\<`string` \| `null`\>
+> **save**(`options?`, `current?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/native.ts:506](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L506)
+Defined in: [lib/native.ts:785](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L785)
 
-弹出文件保存框
+弹出原生文件保存框，选中路径会自动获得临时单文件写入授权
 
 ## Parameters
 
 ### options?
 
-选项
+#### defaultName?
+
+`string`
 
 #### filters?
 
 `object`[]
 
-筛选的文件类型
-
 #### path?
 
 `string`
 
-默认路径，不含 /storage/，如 /d/
+#### title?
+
+`string`
+
+### current?
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md) = `sysId`
 
 ## Returns
 
 `Promise`\<`string` \| `null`\>
-
-选择的保存路径，不含 /storage/

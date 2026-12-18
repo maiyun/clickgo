@@ -163,18 +163,16 @@ this.agentGuide = guide;
 
 ## Native MCP 接入边界
 
-Native 主进程创建窗口后调用 `await native.startMcp()`，App 注册公开命令即可，无需实现 MCP 路由。HTTP、stdio 和 CLI 共用同一命令执行层：
+Native 宿主（ClickGo Native v4，Rust + Tauri v2）在 `manifest.json` 的 `mcp` 字段启用本地 MCP 服务并托管权限收口，App 只需注册公开命令即可，无需自行实现 MCP 路由：
 
 | 入口 | 接入方式 |
 |---|---|
-| HTTP MCP | 使用运行时返回的 URL 和 `Authorization: Bearer <token>` |
+| HTTP MCP | 使用宿主本机回环 Streamable HTTP URL 与 `Authorization: Bearer <token>` |
 | stdio MCP | AI 客户端启动软件自身可执行文件，args 为 `["--mcp"]` |
 | CLI | 软件自身可执行文件加 `--cli --help`，按帮助发现和执行命令 |
 
-MCP 调用顺序为 `clickgo_list_apps` → `clickgo_list_commands` → `clickgo_execute_command`。把所选 App 的 id 原样作为 taskId，读取命令 schema 和 enabled 状态后再执行。多个 App 时明确目标，有歧义先询问；重启后重新发现 ID。
+MCP 调用顺序为 `clickgo_list_apps` → `clickgo_list_commands` → `clickgo_execute_command`（或宿主注册的自定义 Rust MCP 工具）。把所选 App 的 id 原样作为 taskId，读取命令 schema 和 enabled 状态后再执行。多个 App 时明确目标，有歧义先询问；重启后重新发现 ID。
 
-stdio/CLI 自动发现同一安装的软件及其当前端口和凭据，最终用户无需 Node.js 或全局 npm 包。默认需已打开 GUI；`native.launcher(new Boot(), { 'commandAutoStart': true })` 可让首次命令请求拉起 GUI，Boot.main 仍须创建窗口并启用 MCP。帮助和 MCP 握手不启动 GUI；取消等待不关闭 GUI，不自动重试修改操作。stdio 的 stdout 仅用于协议，模块导入和业务初始化不能向其写日志。
+App 读取本机 HTTP MCP 连接信息用 `await clickgo.native.getMcpInfo(this)`，需 `root` 权限且受宿主 `manifest.json` 权限天花板约束；未启用为 `null`，权限拒绝为 `false`。云端 AI 不能直接访问用户电脑的本机回环服务，需要本地客户端接入。
 
-启用本地发现允许同一操作系统用户的进程获取临时凭据，`discovery: false` 会关闭 stdio/CLI 的发现。App 读取 HTTP 设置用 `await clickgo.native.getMcpInfo(this)`，需 root 权限；未启用为 null，权限拒绝为 false。云端 AI 不能直接访问用户电脑的本地服务，需要客户端支持本地接入。
-
-完整宿主与客户端配置见 [ClickGo Native 文档](https://github.com/maiyun/clickgo-native/blob/master/doc/README.sc.md)。Demo → MCP demo 展示代理对计数器的读取、修改和文件导出；开发验收见 [Native 联动测试](../../dist/test/native/README.sc.md)。
+完整宿主与客户端配置见 [ClickGo Native 文档](https://github.com/maiyun/clickgo-native/blob/master/doc/README.sc.md)。Demo → MCP demo 展示代理对计数器的读取、修改和文件导出。

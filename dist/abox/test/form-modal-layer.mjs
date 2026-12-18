@@ -25,7 +25,7 @@ for (const border of ['normal', 'thin', 'plain', 'none']) {
     const app = createApp({
         render: compile(template),
         data: () => ({
-            border, isNative: false, isNativeNoFrameFirst: false, flashTimer: undefined,
+            border, isNative: false, isNativeNoFrameFirst: false, isNativeLinuxBorder: false, flashTimer: undefined,
             stateMinData: false, stateMaxData: false, taskPosition: 'bottom',
             isShow: true, isInside: false, formFocus: true, widthData: 500,
             heightData: 400, leftData: 0, topData: 0, zIndex: 1,

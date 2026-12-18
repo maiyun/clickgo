@@ -6,7 +6,7 @@
 
 # Interface: ICommandEntry
 
-Defined in: [lib/native.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L148)
+Defined in: [lib/native.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L68)
 
 当前 Native 的公开进程入口，不包含 HTTP 连接凭据
 
@@ -16,7 +16,7 @@ Defined in: [lib/native.ts:148](https://github.com/maiyun/clickgo/blob/master/di
 
 > **args**: `string`[]
 
-Defined in: [lib/native.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L152)
+Defined in: [lib/native.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L72)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/native.ts:152](https://github.com/maiyun/clickgo/blob/master/di
 
 > **command**: `string`
 
-Defined in: [lib/native.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L151)
+Defined in: [lib/native.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L71)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/native.ts:151](https://github.com/maiyun/clickgo/blob/master/di
 
 > **mcp**: `object`
 
-Defined in: [lib/native.ts:154](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L154)
+Defined in: [lib/native.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L74)
 
 #### discovery
 
@@ -48,7 +48,7 @@ Defined in: [lib/native.ts:154](https://github.com/maiyun/clickgo/blob/master/di
 
 > **name**: `string`
 
-Defined in: [lib/native.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L149)
+Defined in: [lib/native.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L69)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [lib/native.ts:149](https://github.com/maiyun/clickgo/blob/master/di
 
 > **platform**: `string`
 
-Defined in: [lib/native.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L150)
+Defined in: [lib/native.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L70)
 
 ***
 
@@ -64,4 +64,4 @@ Defined in: [lib/native.ts:150](https://github.com/maiyun/clickgo/blob/master/di
 
 > **startup**: `"auto"` \| `"existing"`
 
-Defined in: [lib/native.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L153)
+Defined in: [lib/native.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L73)

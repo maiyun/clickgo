@@ -8,7 +8,7 @@
 
 > **setSystem**(`taskId`, `formId`): `boolean`
 
-Defined in: [lib/task.ts:1663](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1663)
+Defined in: [lib/task.ts:1675](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1675)
 
 将任务注册为系统 task
 

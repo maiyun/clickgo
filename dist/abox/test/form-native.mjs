@@ -5,6 +5,7 @@ import { SourceTextModule, SyntheticModule } from 'node:vm';
 
 const listeners = {};
 const minimums = [];
+let drags = 0;
 let ended = 0;
 let cancelled = true;
 class AbstractControl {
@@ -33,6 +34,7 @@ const clickgo = new SyntheticModule(['control', 'native', 'dom', 'tool', 'task']
         on(current, name, handler) { listeners[name] = handler; },
         async minSize(current, w, h) { minimums.push([w, h]); },
         async maximizable() {},
+        async startDragging() { ++drags; },
     });
     this.setExport('dom', { watchSize() {} });
     this.setExport('tool', { getBoolean: Boolean });
@@ -59,6 +61,22 @@ assert.equal(ended, 1);
 form.props.close = false;
 listeners['close-request']();
 assert.equal(ended, 1);
+
+let prevented = 0;
+let maxed = 0;
+form.maxMethod = () => { ++maxed; return true; };
+for (let i = 0; i < 4; ++i) {
+    form.nativeMoveMethod({ button: 0, detail: 1, preventDefault() { ++prevented; } });
+}
+assert.equal(drags, 4);
+assert.equal(prevented, 4);
+form.nativeMoveMethod({ button: 0, detail: 2, preventDefault() { ++prevented; } });
+assert.equal(drags, 4);
+assert.equal(maxed, 1);
+form.nativeMoveMethod({ button: 2, detail: 1, preventDefault() { ++prevented; } });
+assert.equal(drags, 4);
+form.moveMethod({ button: 0, detail: 1 });
+assert.equal(drags, 4);
 
 const web = new Form();
 web.parent.isNativeNoFrameFirst = false;

@@ -215,14 +215,45 @@ native = await load('../../lib/native.ts', {
         return [nativePermission];
     } },
     './command/native': nativeCommand,
-}, { 'window': { 'clickgoNative': { invoke: async (name, token, ...args) => {
-    ++nativeQueries;
-    assert.equal(token, 'test-session');
-    if (name === 'cg-app-persistence') { persistenceArgs = args; return persistenceResult; }
-    if (name === 'cg-command-entry') { return entry; }
-    assert.equal(name, 'cg-mcp-info');
-    return connection;
-} } } });
+}, { 'window': { '__CLICKGO_HOST__': {
+    'protocolVersion': '4.0',
+    takeBootToken: () => 'test-boot-token',
+    on: () => () => {},
+    off: () => {},
+    invoke: async (token, command, payload) => {
+        if (command === 'host.session.register') {
+            return {
+                'sessionToken': `session-${payload.appId}`,
+                'taskId': payload.taskId,
+                'appId': payload.appId,
+                'granted': [],
+                'pending': [],
+            };
+        }
+        ++nativeQueries;
+        if (command === 'host.commandEntry') {
+            assert.equal(token, 'test-boot-token');
+            return entry;
+        }
+        if (command.startsWith('storage.') || command.startsWith('secret.')) {
+            const [area, action] = command.split('.');
+            const appId = token.startsWith('session-') ? token.slice(8) : '';
+            persistenceArgs = [appId, area, action, payload?.key, payload?.value];
+            if (command === 'storage.get') {
+                if (persistenceResult === undefined) { return undefined; }
+                return persistenceResult === null ? { 'exists': false } : { 'exists': true, 'value': persistenceResult.value };
+            }
+            return persistenceResult;
+        }
+        assert.equal(command, 'mcp.info');
+        return connection;
+    },
+} } });
+native.initSysId('test-sys');
+nativeEnvironment = true;
+await native.registerTaskSession('test-sys', 'first', tasks.first.appId, ['root']);
+await native.registerTaskSession('test-sys', 'second', tasks.second.appId, []);
+nativeEnvironment = false;
 assert.equal(await native.getMcpInfo(first), null);
 nativeEnvironment = true;
 assert.equal(await native.getMcpInfo(first), false);
@@ -1049,6 +1080,7 @@ assert.equal(pageBridge.listTasks().some(info => info.id === 'closing'), false);
 // --- App 存储无需 root，框架选定固定 App ID；退出及旧宿主不能访问存储。 ---
 const persistenceOwner = task('persistent-owner');
 nativeEnvironment = true;
+await native.registerTaskSession('test-sys', 'persistent-owner', tasks['persistent-owner'].appId, []);
 nativePermission = false;
 let beforePersistence = nativeQueries;
 persistenceResult = { value: 'without-root' };
@@ -1058,15 +1090,18 @@ persistenceResult = true;
 assert.equal(await persistentSecret.isAvailable(persistenceOwner), true);
 assert.equal(nativeQueries, beforePersistence + 2);
 const anotherPersistenceOwner = task('another-persistent-owner');
+await native.registerTaskSession('test-sys', 'another-persistent-owner', tasks['another-persistent-owner'].appId, []);
 assert.equal(await persistentSecret.set(anotherPersistenceOwner, 'credential', 'value'), true);
 assert.equal(persistenceArgs[0], 'net.example.another-persistent-owner');
 tasks['another-persistent-owner'].appId = tasks['persistent-owner'].appId;
+await native.registerTaskSession('test-sys', 'another-persistent-owner', tasks['another-persistent-owner'].appId, []);
 assert.equal(await persistentStorage.set(anotherPersistenceOwner, 'preferences', true), true);
 assert.equal(persistenceArgs[0], 'net.example.persistent-owner', 'same App ID shares storage across task IDs and paths');
 command.clear(anotherPersistenceOwner);
 delete tasks['another-persistent-owner'];
 const unconfiguredOwner = task('unconfigured-owner');
 delete tasks['unconfigured-owner'].appId;
+await native.registerTaskSession('test-sys', 'unconfigured-owner', 'task.unconfigured-owner', []);
 beforePersistence = nativeQueries;
 assert.equal(await persistentStorage.get(unconfiguredOwner, 'preferences'), false);
 assert.equal(await persistentSecret.set(unconfiguredOwner, 'credential', 'value'), false);

@@ -71,7 +71,14 @@ export function getVersion(): string {
     return version;
 }
 
-const native = navigator.userAgent.includes('electron') ? true : false;
+const hostBridge = (window as any).__CLICKGO_HOST__ as {
+    'protocolVersion'?: string;
+    'meta'?: {
+        'platform'?: NodeJS.Platform;
+        'frame'?: boolean;
+    };
+} | undefined;
+const native = Boolean(hostBridge);
 /** --- 是否是 native 环境 --- */
 export function isNative(): boolean {
     return native;
@@ -108,12 +115,9 @@ export function getCdn(): string {
     return cdn;
 }
 
-if (native) {
-    const reg = /electron\/(.+?) (.+?)\/(.+?) frame\/([0-9])/.exec(navigator.userAgent);
-    if (reg) {
-        platform = reg[2] as any;
-        frame = reg[4] === '0' ? false : true;
-    }
+if (native && hostBridge?.meta) {
+    platform = hostBridge.meta.platform ?? 'web';
+    frame = Boolean(hostBridge.meta.frame);
 }
 
 /** --- 获取当前平台（web 则只返回 web） --- */

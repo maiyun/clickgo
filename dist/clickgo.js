@@ -47,7 +47,8 @@ const version = '7.21.2';
 export function getVersion() {
     return version;
 }
-const native = navigator.userAgent.includes('electron') ? true : false;
+const hostBridge = window.__CLICKGO_HOST__;
+const native = Boolean(hostBridge);
 /** --- 是否是 native 环境 --- */
 export function isNative() {
     return native;
@@ -77,12 +78,9 @@ const cdn = userClickGo.config?.cdn ?? 'https://cdn.jsdelivr.net';
 export function getCdn() {
     return cdn;
 }
-if (native) {
-    const reg = /electron\/(.+?) (.+?)\/(.+?) frame\/([0-9])/.exec(navigator.userAgent);
-    if (reg) {
-        platform = reg[2];
-        frame = reg[4] === '0' ? false : true;
-    }
+if (native && hostBridge?.meta) {
+    platform = hostBridge.meta.platform ?? 'web';
+    frame = Boolean(hostBridge.meta.frame);
 }
 /** --- 获取当前平台（web 则只返回 web） --- */
 export function getPlatform() {

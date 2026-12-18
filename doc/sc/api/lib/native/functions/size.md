@@ -6,9 +6,11 @@
 
 # Function: size()
 
-> **size**(`current`, `width`, `height`): `Promise`\<`boolean`\>
+> **size**(`current`, `width`, `height`, `center?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:386](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L386)
+Defined in: [lib/native.ts:619](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L619)
+
+设置实体窗体逻辑尺寸，可选同时居中
 
 ## Parameters
 
@@ -23,6 +25,10 @@ Defined in: [lib/native.ts:386](https://github.com/maiyun/clickgo/blob/master/di
 ### height
 
 `number`
+
+### center?
+
+`boolean` = `false`
 
 ## Returns
 

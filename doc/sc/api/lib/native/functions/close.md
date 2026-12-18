@@ -8,17 +8,15 @@
 
 > **close**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L457)
+Defined in: [lib/native.ts:610](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L610)
 
-关闭当前 native 真实窗体，根据配置整个 native 任务可能结束也可能保留 node 不结束
+关闭当前 Native 实体窗体（quitOnClose=false 时保留托盘与 Rust 后台）
 
 ## Parameters
 
 ### current
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
-
-当前任务 id
 
 ## Returns
 

@@ -8,9 +8,9 @@
 
 > **on**(`current`, `name`, `handler`, `once?`, `formId?`): `void`
 
-Defined in: [lib/native.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L225)
+Defined in: [lib/native.ts:443](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L443)
 
-监听 native 传输过来的事件
+监听 Rust 宿主推送的事件，按任务 ID 自动隔离
 
 ## Parameters
 
@@ -18,7 +18,7 @@ Defined in: [lib/native.ts:225](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 ID
+当前任务或窗体
 
 ### name
 
@@ -36,13 +36,13 @@ Defined in: [lib/native.ts:225](https://github.com/maiyun/clickgo/blob/master/di
 
 `boolean` = `false`
 
-是否只监听一次
+是否只触发一次
 
 ### formId?
 
 `string`
 
-限定某个窗体
+限定某个窗体，窗体关闭时自动解绑
 
 ## Returns
 

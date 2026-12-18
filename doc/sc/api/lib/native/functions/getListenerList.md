@@ -8,9 +8,9 @@
 
 > **getListenerList**(`taskId?`): `Record`\<`string`, `Record`\<`string`, `Record`\<`string`, `number`\>\>\>
 
-Defined in: [lib/native.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L311)
+Defined in: [lib/native.ts:546](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L546)
 
-获取监听 native 事件的监听统计信息列表
+获取当前宿主事件监听统计
 
 ## Parameters
 
@@ -18,8 +18,10 @@ Defined in: [lib/native.ts:311](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-为 undefined 则返回所有
+指定任务，留空返回全部
 
 ## Returns
 
 `Record`\<`string`, `Record`\<`string`, `Record`\<`string`, `number`\>\>\>
+
+按任务和窗体汇总的监听计数

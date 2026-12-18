@@ -10,7 +10,7 @@
 
 Defined in: [lib/native/update.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L28)
 
-检测软件更新，主进程须 launcher({ updates: true }) 并配置 build.publish
+检测软件更新，宿主须在 manifest.json 启用 update 并配置受信任的更新清单地址
 
 ## Parameters
 

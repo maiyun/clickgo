@@ -914,9 +914,10 @@ export async function create<T extends AbstractForm>(
         }
         // --- 触发 formCreated 事件 ---
         lCore.trigger('formCreated', t.id, formId, rtn.vroot.$refs.form.title, rtn.vroot.$refs.form.iconDataUrl, rtn.vroot.showInSystemTask).catch(() => {});
-        // --- 若无边框，且是第一个窗体，则先设置一下实体窗体大小 ---
+        // --- 若无边框，且是第一个窗体，则展开实体窗体到 Form 声明尺寸并居中 ---
         if (rtn.vroot.isNativeNoFrameFirst) {
-            await lNative.invokeSys(state.sysId, 'cg-set-size', rtn.vroot.$refs.form.$el.offsetWidth, rtn.vroot.$refs.form.$el.offsetHeight);
+            const formEl = rtn.vroot.$refs.form.$el;
+            await lNative.size(state.sysId, formEl.offsetWidth, formEl.offsetHeight, true);
             if (lTask.getOrigin(t.id) !== t || t.ending || t.forms[formId] !== nform || nform.closed) {
                 throw new Error('form.create: form removed');
             }

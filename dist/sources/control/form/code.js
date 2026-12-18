@@ -78,6 +78,11 @@ export default class extends clickgo.control.AbstractControl {
     get isNative() {
         return clickgo.isNative();
     }
+    /** --- Linux 无边框窗体缺少系统外框，非最大化时保留 1px 主题边框 --- */
+    get isNativeLinuxBorder() {
+        return this.isNativeNoFrameFirst && clickgo.getPlatform() === 'linux' &&
+            !this.stateMaxData && this.props.border !== 'none';
+    }
     get isMin() {
         return clickgo.tool.getBoolean(this.props.min);
     }
@@ -168,6 +173,20 @@ export default class extends clickgo.control.AbstractControl {
         const bottom = Math.min(area.height, Math.max(0, area.top + area.height - available.top - available.height));
         this.safePadding = `${top}px ${right}px ${bottom}px ${left}px`;
     }
+    // --- Native 无边框首个窗体用 mousedown 触发原生拖拽与双击最大化，避开 Linux WebKitGTK pointerdown 状态卡死 ---
+    nativeMoveMethod(e) {
+        if (!this.isNativeNoFrameFirst || !this.isMove || this.isInside || e.button !== 0) {
+            return;
+        }
+        e.preventDefault();
+        if (e.detail === 2) {
+            if (this.propBoolean('max')) {
+                this.maxMethod(e);
+            }
+            return;
+        }
+        clickgo.native.startDragging(this).catch(() => { });
+    }
     // --- 拖动 ---
     moveMethod(e, custom = false) {
         if (!this.isMove && !custom) {
@@ -175,6 +194,13 @@ export default class extends clickgo.control.AbstractControl {
             return;
         }
         if (this.isInside) {
+            return;
+        }
+        // --- 无边框 Native 首个窗体的标题栏拖拽与双击最大化由 nativeMoveMethod(mousedown) 处理 ---
+        if (this.isNativeNoFrameFirst) {
+            if (custom && e.button === 0) {
+                clickgo.native.startDragging(this).catch(() => { });
+            }
             return;
         }
         // --- 绑定双击事件 ---
@@ -591,8 +617,8 @@ export default class extends clickgo.control.AbstractControl {
             this.stateMaxData = false;
             this.emit('update:stateMax', false);
             if (this.isNativeNoFrameFirst) {
-                // --- 无边框的第一个窗体，则实体窗体也要还原 ---
-                clickgo.native.restore(this).catch(() => { });
+                // --- 无边框的第一个窗体，调用实体窗体取消最大化 ---
+                clickgo.native.unmaximize(this).catch(() => { });
             }
             else {
                 // --- 动画效果 ---
@@ -622,11 +648,8 @@ export default class extends clickgo.control.AbstractControl {
             this.topData = this.isNative ? this.historyLocation.top :
                 Math.max(0, Math.min(this.historyLocation.top, maxTop));
             this.emit('update:top', this.topData);
-            // --- native 模式非 frame，要调整 size ---
-            if (this.isNativeNoFrameFirst) {
-                clickgo.native.size(this, this.widthData, this.heightData).catch(() => { });
-            }
-            else {
+            // --- 网页模式播放还原动画；Native 无边框窗体由系统管理尺寸 ---
+            if (!this.isNativeNoFrameFirst) {
                 clickgo.tool.sleep(150).then(() => {
                     this.element.style.transition = '';
                 }).catch(() => { });

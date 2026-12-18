@@ -8,12 +8,10 @@
 
 > **getCommandEntry**(): `Promise`\<[`ICommandEntry`](../interfaces/ICommandEntry.md) \| `null`\>
 
-Defined in: [lib/native.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L161)
+Defined in: [lib/native.ts:1061](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1061)
 
-取得软件自身的 CLI/stdio 入口和启动要求，无需读取连接凭据
+取得软件自身的 CLI/stdio 入口信息
 
 ## Returns
 
 `Promise`\<[`ICommandEntry`](../interfaces/ICommandEntry.md) \| `null`\>
-
-公开入口信息；普通网页或尚未支持此接口的宿主为 null

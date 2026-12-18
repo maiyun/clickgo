@@ -6,29 +6,23 @@
 
 # Function: open()
 
-> **open**(`options?`): `Promise`\<`string`[] \| `null`\>
+> **open**(`options?`, `current?`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/native.ts:480](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L480)
+Defined in: [lib/native.ts:765](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L765)
 
-弹出文件选择框
+弹出原生文件/目录选择框，选中路径会自动获得临时单文件读取授权
 
 ## Parameters
 
 ### options?
 
-选项
-
 #### filters?
 
 `object`[]
 
-筛选的文件类型
-
 #### path?
 
 `string`
-
-默认路径，不含 /storage/，如 /d/
 
 #### props?
 
@@ -38,22 +32,22 @@ Defined in: [lib/native.ts:480](https://github.com/maiyun/clickgo/blob/master/di
 
 `boolean`
 
-允许选择文件夹，默认 false
-
 #### props.file?
 
 `boolean`
-
-允许选择文件，默认 true
 
 #### props.multi?
 
 `boolean`
 
-允许多选，默认 false
+#### title?
+
+`string`
+
+### current?
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md) = `sysId`
 
 ## Returns
 
 `Promise`\<`string`[] \| `null`\>
-
-选择的文件路径列表，不含 /storage/

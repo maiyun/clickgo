@@ -8,7 +8,9 @@
 
 > **activate**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L445)
+Defined in: [lib/native.ts:703](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L703)
+
+激活并聚焦实体窗体
 
 ## Parameters
 

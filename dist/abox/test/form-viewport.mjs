@@ -24,6 +24,7 @@ const clickgo = {
     dom: { watchSize() {} },
     native: {
         restore: async () => {},
+        unmaximize: async () => {},
         size: async () => {},
     },
     tool: { sleep: () => Promise.resolve(), getBoolean: bool },

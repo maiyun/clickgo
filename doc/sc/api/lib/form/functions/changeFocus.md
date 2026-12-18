@@ -22,7 +22,7 @@ Defined in: [lib/form/window.ts:496](https://github.com/maiyun/clickgo/blob/mast
 
 ### mode?
 
-`"restore"` \| `"activate"`
+`"activate"` \| `"restore"`
 
 activate 主动激活并提到本层最前，restore 在现有可见窗体之间恢复焦点
 

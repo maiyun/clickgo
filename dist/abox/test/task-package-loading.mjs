@@ -48,7 +48,7 @@ async function load(file, modules) {
         window: { innerWidth: 800, innerHeight: 600 } });
     return exports;
 }
-const clickgo = { getDirname: () => '/clickgo/', modules: { vue: { reactive: value => value, watch() {} } } };
+const clickgo = { isNative: () => false, getDirname: () => '/clickgo/', modules: { vue: { reactive: value => value, watch() {} } } };
 const common = { '../clickgo': clickgo, './tool': tool, './core': core, './fs': { getContent }, './dom': dom, './form': form };
 const controls = await load('control', { ...common, './zip': zip, './task': { getOrigin: taskId => taskApi.getOrigin(taskId) } });
 const themeOrder = [];

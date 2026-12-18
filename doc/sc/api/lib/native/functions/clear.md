@@ -8,9 +8,9 @@
 
 > **clear**(`taskId`, `formId?`): `void`
 
-Defined in: [lib/native.ts:288](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L288)
+Defined in: [lib/native.ts:520](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L520)
 
-清除某个窗体或某个任务的所有事件监听
+清除某个窗体或某个任务的全部宿主事件监听
 
 ## Parameters
 
@@ -18,13 +18,13 @@ Defined in: [lib/native.ts:288](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-要清除的任务 ID
+任务或窗体
 
 ### formId?
 
 `string`
 
-窗体 ID，留空为清除任务的所有事件
+窗体 ID，留空则清除整个任务的所有监听
 
 ## Returns
 

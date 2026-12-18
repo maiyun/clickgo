@@ -6,11 +6,11 @@
 
 # Function: dialog()
 
-> **dialog**(`options?`): `Promise`\<`number`\>
+> **dialog**(`options?`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/native.ts:524](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L524)
+Defined in: [lib/native.ts:812](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L812)
 
-弹出消息框
+弹出操作系统原生消息框，返回点击按钮索引（0=确认/主按钮，1=取消/次按钮）
 
 ## Parameters
 
@@ -18,10 +18,10 @@ Defined in: [lib/native.ts:524](https://github.com/maiyun/clickgo/blob/master/di
 
 `string` \| \{ `buttons?`: `string`[]; `detail?`: `string`; `message?`: `string`; `title?`: `string`; `type?`: `"error"` \| `"info"` \| `"warning"` \| `"question"`; \}
 
-选项
+### current?
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md) = `sysId`
 
 ## Returns
 
 `Promise`\<`number`\>
-
-点击的按钮索引
