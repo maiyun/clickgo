@@ -21,6 +21,9 @@
             display: flex; align-items: center; gap: var(--g-padding); flex-shrink: 0;
             .title {
                 flex: 1; min-width: 0; padding: var(--g-bpadding); padding-inline-end: 0; font-size: var(--g-size-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                &.custom {
+                    display: flex; align-items: center; gap: var(--g-padding-s); padding-block: var(--g-padding);
+                }
             }
             .extra {
                 display: flex; align-items: center; gap: var(--g-padding-s); flex-shrink: 0;

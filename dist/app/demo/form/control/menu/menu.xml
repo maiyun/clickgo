@@ -82,6 +82,22 @@
         <label>Basic:</label>
         <menulist>
             <menulist-item alt="Q">Item1</menulist-item>
+            <menulist-item @click="selectedItem = 'Open: IPv6 domain config'">
+                IPv6 domain config
+                <template v-slot:right>36d</template>
+                <template v-slot:hover>
+                    <button plain size="xs" @click="onHoverAction('Rename')">Rename</button>
+                    <button plain size="xs">
+                        ...
+                        <template v-slot:pop>
+                            <menulist>
+                                <menulist-item @click="onHoverAction('Archive')">Archive</menulist-item>
+                                <menulist-item @click="onHoverAction('Delete')">Delete</menulist-item>
+                            </menulist>
+                        </template>
+                    </button>
+                </template>
+            </menulist-item>
             <menulist-item>
                 <template v-slot>Item2</template>
                 <template v-slot:pop>

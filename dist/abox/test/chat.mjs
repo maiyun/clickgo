@@ -154,6 +154,13 @@ assert.equal(drawer.showResizer, false, 'resizer hidden in overlay fallback');
 drawer.click({ target: drawer.element });
 assert.equal(drawer._emitted.at(-1).name, 'changed');
 
+// Custom #title slot enables header even when title prop is empty
+drawer.props.title = '';
+drawer.slots = {};
+assert.equal(drawer.showHeader, false, 'empty title and no header slots hides header');
+drawer.slots = { 'title': () => [] };
+assert.equal(drawer.showHeader, true, '#title slot alone shows header');
+
 drawer.onBeforeUnmount();
 assert.equal(unwatchedCount, 1, 'unmount unsubscribes parent size watcher');
 
@@ -353,5 +360,38 @@ const chatConfig = JSON.parse(await readFile(new URL('../../sources/control/chat
 assert.deepEqual(chatConfig.controls, ['/clickgo/control/marked']);
 const mdConfig = JSON.parse(await readFile(new URL('../../sources/control/mdeditor/config.json', import.meta.url), 'utf8'));
 assert.deepEqual(mdConfig.controls, ['/clickgo/control/monaco', '/clickgo/control/marked']);
+
+// MenulistItem #hover slot event isolation & CSS swap
+const miSource = await readFile(new URL('../../sources/control/menulist-item/code.ts', import.meta.url), 'utf8');
+let miHidePopCalls = 0;
+let miHoverCalls = 0;
+const MenulistItemControl = loadControlClass(miSource, {
+    control: { AbstractControl: MockAbstractControl },
+    getDevice: () => ({ type: 'desktop', os: 'linux' }),
+    form: {
+        showPop: () => {},
+        hidePop: () => { ++miHidePopCalls; },
+    },
+    modules: {
+        pointer: {
+            hover: () => { ++miHoverCalls; },
+        },
+    },
+});
+const mi = new MenulistItemControl();
+const hoverTarget = { closest: (sel) => (sel === '[data-cg-mi-hover]' ? {} : null) };
+const normalTarget = { closest: () => null };
+mi.down({ target: hoverTarget });
+assert.equal(miHoverCalls, 0, 'pointerdown inside #hover must not trigger item hover pop');
+mi.tap({ target: hoverTarget, detail: {} });
+assert.equal(miHidePopCalls, 0, 'tap inside #hover must not select or close parent menu');
+mi.down({ target: normalTarget });
+assert.equal(miHoverCalls, 1, 'pointerdown outside #hover still triggers normal hover');
+mi.tap({ target: normalTarget, detail: {} });
+assert.equal(miHidePopCalls, 1, 'tap outside #hover selects and hides menu normally');
+
+const miCss = await readFile(new URL('../../sources/control/menulist-item/style.css', import.meta.url), 'utf8');
+assert.ok(miCss.includes(':has(.hover [data-cg-pop-open])'), 'menulist-item keeps hover slot open while nested pop is open');
+assert.ok(/@media\s*\(hover:\s*none\)/.test(miCss), 'menulist-item keeps hover slot accessible on touch devices');
 
 console.log('Drawer push companion and Chat control tests passed.');

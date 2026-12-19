@@ -222,7 +222,7 @@
                                     </div>
                                     <div v-if="fileAttachments(msg).length" class="attach-files">
                                         <div v-for="att in fileAttachments(msg)" :key="att.id" class="attach-file-card" @click="onAttachmentClick(msg, att)">
-                                            <svg class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
+                                            <svg class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
                                             <div class="attach-file-info">
                                                 <cg-label class="attach-file-name">{{att.name}}</cg-label>
                                                 <cg-label v-if="att.size !== undefined" mode="tip" class="attach-file-size">{{formatSize(att.size)}}</cg-label>
@@ -300,12 +300,12 @@
                     <div class="pending-attach-list">
                         <div v-for="(att, idx) in attachments" :key="att.id" class="pending-attach-chip">
                             <img v-if="att.type === 'image' && att.url" :src="att.url" :alt="att.name" class="pending-thumb" />
-                            <svg v-else class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
+                            <svg v-else class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
                             <span class="pending-attach-name">{{att.name}}</span>
                             <cg-label v-if="att.status === 'uploading'" mode="tip" class="pending-attach-state">{{l('uploading')}}</cg-label>
                             <cg-label v-else-if="att.status === 'error'" mode="tip" class="pending-attach-state err">{{l('uploadError')}}</cg-label>
                             <button type="button" class="pending-attach-remove" :aria-label="l('removeAttachment')" @click="onRemovePendingAttachment(att, idx)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10"/><path d="M17 7L7 17"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M7 7l10 10"/><path d="M17 7L7 17"/></svg>
                             </button>
                         </div>
                     </div>
@@ -318,7 +318,7 @@
                             <input ref="fileInput" type="file" class="file-input" :accept="accept || undefined" :multiple="propBoolean('multiple')" @change="onFileInputChange" />
                             <cg-tip :label="l('addAttachment')" direction="top">
                                 <button type="button" class="composer-attach" :disabled="!canAttach" :aria-label="l('addAttachment')" @click="onAttachClick()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                                 </button>
                             </cg-tip>
                         </template>
@@ -336,12 +336,12 @@
                         </div>
                         <cg-tip v-if="propBoolean('showCancel')" :label="propBoolean('cancelling') ? l('cancelling') : l('cancel')" direction="top">
                             <button type="button" class="composer-send stop" :disabled="propBoolean('cancelling')" :aria-label="l('cancel')" @click="triggerCancel()">
-                                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M6.5 13.5V15A2.5 2.5 0 0 0 9 17.5H15A2.5 2.5 0 0 0 17.5 15V9A2.5 2.5 0 0 0 15 6.5H9A2.5 2.5 0 0 0 6.5 9V10.5"/></svg>
                             </button>
                         </cg-tip>
                         <cg-tip v-else :label="propBoolean('sending') ? l('sending') : l('send')" direction="top">
                             <button type="button" class="composer-send" :disabled="!canSend" :aria-label="l('send')" @click="triggerSend()">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18.5V5.5"/><path d="M6.5 11L12 5.5L17.5 11"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 14.5V5.5"/><path d="M12 18.5V17.5"/><path d="M6.5 11L12 5.5L17.5 11"/></svg>
                             </button>
                         </cg-tip>
                     </div>
@@ -353,7 +353,7 @@
     <!-- 全区域文件拖拽悬停遮罩 -->
     <div v-if="dropActive" class="drop-mask">
         <div class="drop-mask-card">
-            <svg class="drop-mask-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V5.5"/><path d="M7.5 10L12 5.5L16.5 10"/><path d="M4.5 15.5V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V15.5"/></svg>
+            <svg class="drop-mask-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 15.5V5.5"/><path d="M7.5 10L12 5.5L16.5 10"/><path d="M4.5 15.5V17.5A3 3 0 0 0 7.5 20.5H10.2"/><path d="M13.8 20.5H16.5A3 3 0 0 0 19.5 17.5V15.5"/></svg>
             <cg-label bold class="drop-mask-text">{{l('dropToAttach')}}</cg-label>
         </div>
     </div>

@@ -17,7 +17,15 @@ export default class MenulistItem extends clickgo.control.AbstractControl {
     };
     /** --- 当前本地的值 --- */
     value = '';
+    /** --- 判断事件源是否位于 #hover 悬停操作插槽内部 --- */
+    _isFromHoverSlot(e) {
+        const target = e?.target;
+        return Boolean(target?.closest?.('[data-cg-mi-hover]'));
+    }
     down(oe) {
+        if (this._isFromHoverSlot(oe)) {
+            return;
+        }
         this.enter(oe);
     }
     /**
@@ -25,7 +33,7 @@ export default class MenulistItem extends clickgo.control.AbstractControl {
      * @param e 点击事件
      */
     tap(e) {
-        if (e?.detail?.originalEvent?.type === 'keydown') {
+        if (e?.detail?.originalEvent?.type === 'keydown' || this._isFromHoverSlot(e)) {
             return;
         }
         this._select();

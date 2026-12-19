@@ -1,10 +1,20 @@
 .wrap {
     border-radius: var(--g-radius); transition: var(--g-transition); display: flex; align-items: center;
     &:not([data-cg-disabled]) {
-        &:hover {
+        &:hover,
+        &:focus-within,
+        &:has(.hover [data-cg-pop-open]) {
             background: var(--face-hover);
             .check, .radio {
                 background-color: var(--face-selected);
+            }
+            .right.has-hover {
+                .right-main {
+                    opacity: 0; pointer-events: none;
+                }
+                .hover {
+                    opacity: 1; pointer-events: auto;
+                }
             }
         }
     }
@@ -29,11 +39,32 @@
     }
     
     .inner {
-        flex: 1; display: flex; align-items: center; padding-block: var(--g-padding); padding-inline: 10px 0; gap: var(--g-padding);
+        flex: 1; min-width: 0; display: flex; align-items: center; padding-block: var(--g-padding); padding-inline: 10px 0; gap: var(--g-padding);
     }
 
     .right {
-        padding-block: 0; padding-inline: 35px 10px; color: var(--g-color-tip); font-size: var(--g-size-xs); display: flex; align-items: center; gap: 2px;
+        padding-block: 0; padding-inline: 35px 10px; color: var(--g-color-tip); font-size: var(--g-size-xs); display: flex; align-items: center; flex-shrink: 0;
+
+        &.has-slot {
+            padding-inline: 16px 8px;
+        }
+
+        &.has-hover {
+            display: inline-grid; align-items: center;
+
+            .right-main,
+            .hover {
+                grid-area: 1 / 1; justify-self: end;
+            }
+        }
+
+        .right-main {
+            display: flex; align-items: center; gap: 2px; transition: opacity .14s var(--g-cubic);
+        }
+
+        .hover {
+            display: flex; align-items: center; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .14s var(--g-cubic);
+        }
 
         .btn {
             border: solid .5px var(--g-color-tip); padding: 1px 2px; border-radius: var(--g-radius);
@@ -44,6 +75,17 @@
         display: flex; justify-content: center; align-items: center; width: 20px;
         &::after {
             content: ''; border: solid 1px var(--g-color); border-width: 1px 1px 0 0; width: 6px; height: 6px; transform: rotate(45deg); margin-inline-start: -3px;
+        }
+    }
+}
+
+@media (hover: none) {
+    .wrap:not([data-cg-disabled]) .right.has-hover {
+        display: flex; gap: 6px;
+
+        .right-main,
+        .hover {
+            opacity: 1; pointer-events: auto;
         }
     }
 }

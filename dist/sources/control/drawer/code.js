@@ -54,7 +54,7 @@ export default class extends clickgo.control.AbstractControl {
     }
     /** --- 是否显示头部栏 --- */
     get showHeader() {
-        return Boolean(this.props.title) || Boolean(this.slots['header-extra']);
+        return Boolean(this.props.title) || Boolean(this.slots['title']) || Boolean(this.slots['header-extra']);
     }
     get widthComp() {
         if (this.draggedWidth !== null) {

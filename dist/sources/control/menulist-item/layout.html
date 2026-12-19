@@ -5,11 +5,18 @@
     <div class="inner">
         <slot></slot>
     </div>
-    <div class="right">
-        <template v-if="device.type === 'desktop'" v-for="item, index of skeys">
-            <div class="btn">{{item}}</div>
-            <div v-if="index < skeys.length - 1">+</div>
-        </template>
+    <div class="right" :class="[(slots['right'] || slots['hover']) && 'has-slot', slots['hover'] && 'has-hover']">
+        <div v-if="slots['right'] || (device.type === 'desktop' && skeys.length)" class="right-main">
+            <slot name="right">
+                <template v-if="device.type === 'desktop'" v-for="item, index of skeys">
+                    <div class="btn">{{item}}</div>
+                    <div v-if="index < skeys.length - 1">+</div>
+                </template>
+            </slot>
+        </div>
+        <div v-if="slots['hover']" class="hover" data-cg-mi-hover @pointerdown.stop @click.stop @tap.stop>
+            <slot name="hover"></slot>
+        </div>
     </div>
     <div v-if="slots['pop']" class="arrow"></div>
     <teleport v-if="slots['pop']" to="system">

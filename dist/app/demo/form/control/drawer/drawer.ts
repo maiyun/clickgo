@@ -10,6 +10,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public pushWidth = 340;
 
+    public session = 'New chat';
+
     public tclose = false;
 
     public padding = true;

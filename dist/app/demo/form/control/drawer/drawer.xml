@@ -15,7 +15,6 @@
         v-model="pushDrawer"
         v-model:width="pushWidth"
         mode="push"
-        title="Companion"
         resizable
         :min-width="260"
         :max-width="520"
@@ -23,6 +22,18 @@
         direction="v"
         gutter="10"
     >
+        <template v-slot:title>
+            <link plain>
+                {{session}}
+                <template v-slot:pop>
+                    <menulist>
+                        <menulist-item @click="session = 'New chat'">New chat</menulist-item>
+                        <menulist-item @click="session = 'IPv6 domain config'">IPv6 domain config</menulist-item>
+                        <menulist-item @click="session = 'Mesh upgrade guide'">Mesh upgrade guide</menulist-item>
+                    </menulist>
+                </template>
+            </link>
+        </template>
         <template v-slot:header-extra>
             <button plain size="s" @click="pushWidth = 340">Reset</button>
         </template>

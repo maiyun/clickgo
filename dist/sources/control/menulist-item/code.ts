@@ -34,7 +34,16 @@ export default class MenulistItem extends clickgo.control.AbstractControl {
     /** --- 当前本地的值 --- */
     public value: string | boolean = '';
 
+    /** --- 判断事件源是否位于 #hover 悬停操作插槽内部 --- */
+    private _isFromHoverSlot(e: Event | undefined): boolean {
+        const target = e?.target as HTMLElement | null | undefined;
+        return Boolean(target?.closest?.('[data-cg-mi-hover]'));
+    }
+
     public down(oe: PointerEvent): void {
+        if (this._isFromHoverSlot(oe)) {
+            return;
+        }
         this.enter(oe);
     }
 
@@ -43,7 +52,7 @@ export default class MenulistItem extends clickgo.control.AbstractControl {
      * @param e 点击事件
      */
     public tap(e: CustomEvent): void {
-        if (e?.detail?.originalEvent?.type === 'keydown') {
+        if (e?.detail?.originalEvent?.type === 'keydown' || this._isFromHoverSlot(e)) {
             return;
         }
         this._select();

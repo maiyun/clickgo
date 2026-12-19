@@ -19,4 +19,7 @@ export default class extends clickgo.form.AbstractForm {
     async dialogClick() {
         await clickgo.form.dialog(this, 'Dialog from menu item clicked.');
     }
+    onHoverAction(action) {
+        this.selectedItem = `Hover action: ${action}`;
+    }
 }

@@ -2,7 +2,9 @@
     <div v-if="showResizer" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" @pointerdown="startResize" @keydown="onResizerKeydown"></div>
     <div class="body" :style="bodyStyle">
         <div class="header" v-if="showHeader">
-            <div class="title">{{title}}</div>
+            <div class="title" :class="[slots['title'] && 'custom']" v-show="propBoolean('modelValue')">
+                <slot name="title">{{title}}</slot>
+            </div>
             <div v-if="slots['header-extra']" class="extra" v-show="propBoolean('modelValue')">
                 <slot name="header-extra"></slot>
             </div>
