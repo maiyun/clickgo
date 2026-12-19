@@ -311,7 +311,7 @@ export async function styleUrl2DataUrl(path, style, files) {
 }
 export function layoutAddTagClassAndReTagName(layout, retagname) {
     const list = [];
-    layout = layout.replace(/([^\s<>]+)=(".+?"|'.+?')/g, function (t, t1) {
+    layout = layout.replace(/([^\s<>]+)=("[^"]*"|'[^']*')/g, function (t, t1) {
         if (t1 === 'class') {
             return t;
         }

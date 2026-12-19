@@ -394,4 +394,10 @@ const miCss = await readFile(new URL('../../sources/control/menulist-item/style.
 assert.ok(miCss.includes(':has(.hover [data-cg-pop-open])'), 'menulist-item keeps hover slot open while nested pop is open');
 assert.ok(/@media\s*\(hover:\s*none\)/.test(miCss), 'menulist-item keeps hover slot accessible on touch devices');
 
+// Empty attribute before class= must not generate duplicate class attributes in layoutAddTagClassAndReTagName
+const { layoutAddTagClassAndReTagName } = await import('../../lib/tool/helper.js');
+const transformedImg = layoutAddTagClassAndReTagName('<img alt="" class="avatar-img" />', false);
+assert.equal((transformedImg.match(/\bclass=/g) ?? []).length, 1, 'empty alt="" before class= must keep a single class attribute');
+assert.ok(transformedImg.includes('class="tag-img avatar-img"'));
+
 console.log('Drawer push companion and Chat control tests passed.');

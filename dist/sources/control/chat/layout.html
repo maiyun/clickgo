@@ -162,7 +162,7 @@
                     <div v-else class="msg-row" :class="['msg-' + msg.side, 'variant-' + resolveVariant(msg)]">
                         <!-- 可选头像 -->
                         <div v-if="shouldShowAvatar(msg)" class="avatar">
-                            <img v-if="msg.sender?.avatar" :src="msg.sender.avatar" alt="" class="avatar-img" draggable="false" />
+                            <img v-if="msg.sender?.avatar" :src="msg.sender.avatar" :alt="msg.sender?.name || ''" class="avatar-img" draggable="false" />
                             <span v-else>{{senderInitial(msg)}}</span>
                         </div>
 
