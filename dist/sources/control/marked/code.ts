@@ -1,5 +1,8 @@
 import * as clickgo from 'clickgo';
 
+/** --- 新窗口打开（外链）指示图标（24×24 圆润断线风），通过 mask-image 继承当前链接主题色 --- */
+const EXTERNAL_LINK_ICON_URL = 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'1.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M11 3.5H6.5C4.84 3.5 3.5 4.84 3.5 6.5V9.5\'/%3E%3Cpath d=\'M3.5 13V17.5C3.5 19.16 4.84 20.5 6.5 20.5H17.5C19.16 20.5 20.5 19.16 20.5 17.5V13\'/%3E%3Cpath d=\'M11.5 12.5L20.5 3.5\'/%3E%3Cpath d=\'M15 3.5H20.5V9\'/%3E%3C/svg%3E")';
+
 /** --- 基于 ClickGo 主题变量的默认 Markdown 排版样式 --- */
 const DEFAULT_MARKDOWN_CSS = [
     'h1,h2,h3,h4,h5,h6{margin:1.1em 0 .55em;font-weight:600;line-height:1.35;color:var(--g-color)}',
@@ -9,12 +12,14 @@ const DEFAULT_MARKDOWN_CSS = [
     'h3{font-size:1.15em}',
     'h4{font-size:1.02em}',
     'p{margin:.65em 0;line-height:1.7}',
-    'a{color:var(--g-main-color);text-decoration:none}',
-    'a:hover{text-decoration:underline}',
+    'a{color:var(--cg);text-decoration:none}',
+    'a:hover{color:var(--cg-hover);text-decoration:underline}',
+    'a:active{color:var(--cg-active)}',
+    `a[target="_blank"]::after{content:"";display:inline-block;width:1em;height:1em;margin-inline-start:.2em;vertical-align:-.14em;background-color:currentColor;-webkit-mask-image:${EXTERNAL_LINK_ICON_URL};mask-image:${EXTERNAL_LINK_ICON_URL};-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}`,
     'strong{font-weight:600}',
     'del{opacity:.75}',
     'hr{border:none;border-top:solid 1px var(--g-plain-border-color);margin:1.2em 0}',
-    'blockquote{margin:.8em 0;padding:.45em .95em;border-inline-start:solid 3px var(--g-main-color);background:var(--g-block-background);border-radius:0 var(--g-radius) var(--g-radius) 0;opacity:.92}',
+    'blockquote{margin:.8em 0;padding:.45em .95em;border-inline-start:solid 3px var(--cg);background:var(--g-block-background);border-radius:0 var(--g-radius) var(--g-radius) 0;opacity:.92}',
     'blockquote p{margin:.3em 0}',
     'ul,ol{margin:.6em 0;padding-inline-start:1.6em;line-height:1.7}',
     'li{margin:.25em 0}',

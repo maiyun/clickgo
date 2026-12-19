@@ -233,7 +233,24 @@ markedCtrl.props.css = 'p{color:red}';
 await markedCtrl.onMounted();
 assert.ok(markedCtrl.html.includes('target="_blank" rel="noopener noreferrer"'));
 assert.ok(!markedCtrl.html.includes('javascript:alert'), 'unsafe javascript: links are stripped');
-assert.ok(markedCtrl.mergedCss.includes('var(--g-main-color)') && markedCtrl.mergedCss.includes('p{color:red}'));
+assert.ok(markedCtrl.mergedCss.includes('color:var(--cg)') && markedCtrl.mergedCss.includes('p{color:red}'));
+assert.ok(!markedCtrl.mergedCss.includes('var(--g-main-color)'), 'marked CSS uses real --cg theme variable');
+assert.ok(markedCtrl.mergedCss.includes('a[target="_blank"]::after') && markedCtrl.mergedCss.includes('mask-image:url("data:image/svg+xml,'), 'blank links render external-link icon via mask-image');
+assert.ok(markedCtrl.mergedCss.includes("viewBox='0 0 24 24'") && markedCtrl.mergedCss.includes("stroke='currentColor'"), 'external-link SVG follows 24x24 currentColor icon spec');
+
+// --- Verify explicit target="_self" is preserved without forcing _blank, while unsafe protocols remain stripped ---
+clickgoMock.modules.marked.parse = () => '<p><a href="#accountlist" target="_self">Accounts</a> <a href="javascript:alert(1)" target="_self">Bad</a></p>';
+markedCtrl.props.modelValue = 'self-link';
+markedCtrl._watchers.get('modelValue')('self-link');
+assert.ok(markedCtrl.html.includes('<a href="#accountlist" target="_self">Accounts</a>'), 'explicit target="_self" is preserved');
+assert.ok(!markedCtrl.html.includes('target="_blank"'), 'explicit target="_self" does not get target="_blank"');
+assert.ok(!markedCtrl.html.includes('javascript:alert'), 'unsafe javascript: links with target="_self" are still stripped');
+
+// --- Verify real stylePrepend scopes a[target="_blank"]::after cleanly without breaking SVG data URL ---
+const { stylePrepend } = await import('../../lib/tool/helper.js');
+const scopedCss = stylePrepend(markedCtrl.mergedCss, 'cg-test_').style;
+assert.ok(scopedCss.includes('.cg-test_tag-a{color:var(--cg);text-decoration:none}'), 'a rule is scoped properly');
+assert.ok(scopedCss.includes('.cg-test_tag-a[target="_blank"]::after{content:"";display:inline-block;'), 'target="_blank" icon pseudo-element is scoped properly');
 
 // --- 3. Test cg-html selectable, scoped Ctrl+A, and context menu ---
 const dom = new JSDOM('<!doctype html><html><body><div id="outside">outside text</div><div id="host" tabindex="-1"><div id="content"><p>Hello <strong>World</strong></p><input id="txt" type="text"><input id="chk" type="checkbox"></div><div id="pop"></div></div></body></html>');
