@@ -19,13 +19,18 @@
         :pending="pending"
         :show-cancel="pending"
         pending-title="AI"
+        hint="AI may make mistakes. Please verify important information."
         style="flex: 1; min-height: 0;"
         @send="onSend"
         @cancel="pending = false"
         @system-action="onSystemAction"
         @attachment-click="onAttachmentClick"
+        @paste-files="onPasteFiles"
         @link-click="onLinkClick"
     >
+        <template v-slot:composer-actions>
+            <button :type="thinking ? 'cg' : 'default'" plain size="s" @click="thinking = !thinking">Thinking</button>
+        </template>
         <template v-slot:message-menu="{ message }">
             <menulist>
                 <menulist-item @click="copyMessage(message)"><label>Copy</label></menulist-item>

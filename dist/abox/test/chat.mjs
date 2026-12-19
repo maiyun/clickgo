@@ -277,6 +277,51 @@ chat.onAttachmentClick(mixedMsg, mixedFile, 0);
 assert.equal(chat._emitted[0].name, 'attachment-click');
 assert.equal(chat._emitted[0].payload.detail.index, 1, 'file attachment index should reflect original msg.attachments order');
 
+// Full-panel file drag-and-drop overlay & built-in + file picker
+let dropPrevented = false;
+const dragFileEvent = {
+    dataTransfer: { types: ['Files'], dropEffect: '' },
+    preventDefault: () => { dropPrevented = true; },
+};
+chat.onDragEnter(dragFileEvent);
+assert.equal(chat.dropActive, true, 'file dragenter activates drop overlay');
+assert.equal(dropPrevented, true);
+chat.onDragEnter(dragFileEvent);
+chat.onDragLeave(dragFileEvent);
+assert.equal(chat.dropActive, true, 'nested child dragleave keeps overlay active');
+chat.onDragLeave(dragFileEvent);
+assert.equal(chat.dropActive, false, 'leaving outer panel hides overlay');
+
+chat._emitted.length = 0;
+chat.onDragEnter(dragFileEvent);
+const fakeFile = { name: 'report.pdf', size: 1024, type: 'application/pdf' };
+chat.onPanelDrop({ dataTransfer: { files: [fakeFile] }, preventDefault: () => {} });
+assert.equal(chat.dropActive, false, 'drop clears overlay');
+assert.equal(chat._emitted[0].name, 'paste-files');
+assert.equal(chat._emitted[0].payload.detail.source, 'drop');
+assert.equal(chat._emitted[0].payload.detail.files[0].name, 'report.pdf');
+
+let inputClicked = 0;
+chat.refs.fileInput = { value: 'old', click: () => { ++inputClicked; } };
+chat.emit = (name, payload) => {
+    chat._emitted.push({ name, payload });
+};
+chat._emitted.length = 0;
+chat.onAttachClick();
+assert.equal(inputClicked, 1, 'attach click opens hidden file input by default');
+chat.onFileInputChange({ target: { files: [fakeFile], value: 'report.pdf' } });
+assert.equal(chat._emitted.at(-1).name, 'paste-files');
+assert.equal(chat._emitted.at(-1).payload.detail.source, 'select');
+
+chat.emit = (name, payload) => {
+    if (name === 'attach-click') {
+        payload.preventDefault();
+    }
+    chat._emitted.push({ name, payload });
+};
+chat.onAttachClick();
+assert.equal(inputClicked, 1, 'preventDefault on attach-click suppresses native picker');
+
 chat.element.dataset.cgPopOpen = '';
 chat.onBeforeUnmount();
 assert.equal(hidePopCalls, 1, 'unmount hides active message menu');
@@ -296,6 +341,12 @@ const chatCss = await readFile(new URL('../../sources/control/chat/style.css', i
 assert.ok(/(?:^|\})\.token-grid\{/.test(chatCss), 'teleported .token-grid must be top-level');
 assert.ok(/(?:^|\})\.pop\{/.test(chatCss), 'teleported .pop must be top-level');
 assert.equal(chatCss.includes('box-shadow:var(--g-pop-shadow)'), false, '.pop must not erase default [data-cg-pop] shadow fallback');
+assert.ok(/\.pending-attach-name\{[^}]*min-width:0/.test(chatCss), 'pending attachment name must shrink inside chip max-width');
+
+const textLayout = await readFile(new URL('../../sources/control/text/layout.html', import.meta.url), 'utf8');
+assert.ok(textLayout.includes("!propBoolean('autoHeight') || size.sh > size.ch + 1"), 'auto-height text hides scrollbar until overflowing');
+const textCss = await readFile(new URL('../../sources/control/text/style.css', import.meta.url), 'utf8');
+assert.ok(/\.auto-height \.multi-t textarea\{[^}]*max-height:inherit/.test(textCss), 'auto-height textarea must clamp to host max-height');
 
 // Control dependency configs replace duplicate bundling in pack.ts
 const chatConfig = JSON.parse(await readFile(new URL('../../sources/control/chat/config.json', import.meta.url), 'utf8'));

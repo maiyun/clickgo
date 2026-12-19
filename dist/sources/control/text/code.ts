@@ -443,6 +443,10 @@ export default class extends clickgo.control.AbstractControl {
             target.value = event.detail.change;
         }
         this.value = target.value;
+        if (this.props.type === 'multi') {
+            this.size.sh = target.scrollHeight;
+            this.size.ch = target.clientHeight;
+        }
         this.emit('update:modelValue', this.value);
         // --- changed ---
         this.emit('changed');

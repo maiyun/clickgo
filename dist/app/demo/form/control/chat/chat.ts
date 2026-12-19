@@ -14,6 +14,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public pending = false;
 
+    public thinking = false;
+
     public pendingAttachments: clickgo.control.IChatAttachment[] = [];
 
     public messages: clickgo.control.IChatMessage[] = [
@@ -148,6 +150,23 @@ export default class extends clickgo.form.AbstractForm {
     public onAttachmentClick(e: clickgo.control.IChatAttachmentEvent): void {
         const att = e.detail.attachment;
         clickgo.form.alert(`Clicked ${att.type}: ${att.name} (#${e.detail.index})`, 'info');
+    }
+
+    public onPasteFiles(e: clickgo.control.IChatPasteFilesEvent): void {
+        const next: clickgo.control.IChatAttachment[] = [];
+        for (const file of e.detail.files) {
+            const isImage = file.type.startsWith('image/');
+            next.push({
+                'id': `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                'type': isImage ? 'image' : 'file',
+                'name': file.name,
+                'size': file.size,
+                'url': isImage ? URL.createObjectURL(file) : undefined,
+            });
+        }
+        if (next.length) {
+            this.pendingAttachments = [...this.pendingAttachments, ...next];
+        }
     }
 
 }

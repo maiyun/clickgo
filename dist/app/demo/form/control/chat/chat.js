@@ -6,6 +6,7 @@ export default class extends clickgo.form.AbstractForm {
     flatPeer = true;
     toolMode = ['full'];
     pending = false;
+    thinking = false;
     pendingAttachments = [];
     messages = [
         {
@@ -128,5 +129,21 @@ export default class extends clickgo.form.AbstractForm {
     onAttachmentClick(e) {
         const att = e.detail.attachment;
         clickgo.form.alert(`Clicked ${att.type}: ${att.name} (#${e.detail.index})`, 'info');
+    }
+    onPasteFiles(e) {
+        const next = [];
+        for (const file of e.detail.files) {
+            const isImage = file.type.startsWith('image/');
+            next.push({
+                'id': `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                'type': isImage ? 'image' : 'file',
+                'name': file.name,
+                'size': file.size,
+                'url': isImage ? URL.createObjectURL(file) : undefined,
+            });
+        }
+        if (next.length) {
+            this.pendingAttachments = [...this.pendingAttachments, ...next];
+        }
     }
 }

@@ -146,6 +146,30 @@
 
 无消息时的空态提示，缺省时使用内置多语言默认文案。
 
+#### hint
+
+`string`
+
+输入胶囊上方居中的辅助说明文案（如 AI 免责声明），默认空串不显示；也可通过 `#composer-hint` 插槽自定义。
+
+#### attach
+
+`boolean` | `string`
+
+是否启用底部 `+` 选文件按钮以及全区域文件拖拽悬停遮罩，默认 `true`；纯文本对话可设为 `false`。
+
+#### accept
+
+`string`
+
+传给内置文件选择器的 `accept` 过滤条件（如 `image/*,.pdf`），默认空串不限类型。
+
+#### multiple
+
+`boolean` | `string`
+
+内置文件选择器是否允许多选，默认 `true`。
+
 #### maxWidth
 
 `number` | `string`
@@ -176,13 +200,21 @@
 
 可选，作用域插槽（`{ message }`），传入 `<menulist>` 时在无局部划选的右键点击自动弹出消息级右键菜单。
 
+#### composer-hint
+
+可选，输入胶囊上方居中提示语区域（覆盖 `hint` 参数）。
+
 #### composer-top
 
-可选，底部输入框上方区域（如引用回复条、快捷提示词）。
+可选，底部输入胶囊上方工具条区域（如引用回复条、快捷提示词）。
 
-#### composer-tools
+#### composer-left
 
-可选，底部输入区左侧工具按钮区（如选择附件、表情、切换模型、转人工）。
+可选，输入胶囊左侧 `+` 按钮旁的扩展按钮区。
+
+#### composer-actions
+
+可选，输入胶囊右侧发送按钮前的动作区（如思考开关、语音输入、模型切换；兼容旧插槽名 `composer-tools`）。
 
 ### 事件
 
@@ -244,7 +276,13 @@
 
 `(event: clickgo.control.IChatPasteFilesEvent) => void`
 
-用户向输入区粘贴或拖入文件/图片时触发。
+用户向输入区粘贴、全区域拖入或通过内置 `+` 文件选择器选取文件/图片时触发，携带 `{ files, source }`（`source` 为 `'paste'` | `'drop'` | `'select'`）。
+
+#### attach-click
+
+`(event: clickgo.control.ICustomEvent) => void`
+
+点击底部 `+` 按钮时触发；调用 `event.preventDefault()` 可阻止拉起默认系统文件选择器，改由业务侧弹出自定义菜单。
 
 ### 方法
 
@@ -262,7 +300,7 @@
 
 ### 样式
 
-采用纯 ClickGo 主题变量与独立控件包 `chat.cgc`（内含 `marked`），自动适配 16 语种、明暗主题与 RTL 方向。消息流内置 `eflow` 智能贴底滚动，工具详情中的超长 JSON 自动切换固定高度原生 `eflow` 滚动，无浏览器原生滚动条。
+采用纯 ClickGo 主题变量与独立控件包 `chat.cgc`（通过 `config.controls` 声明依赖 `marked`），自动适配 16 语种、明暗主题与 RTL 方向。底部采用一体化圆角胶囊输入栏（左侧 `+` 选文件、中间自适应多行无边框输入、右侧动作插槽与圆形发送/终止图标按钮），并内置全区域文件拖拽悬停遮罩。消息流内置 `eflow` 智能贴底滚动，工具详情中的超长 JSON 自动切换固定高度原生 `eflow` 滚动，无浏览器原生滚动条。
 
 ### 示例
 

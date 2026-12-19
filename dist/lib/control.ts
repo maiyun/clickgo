@@ -2097,9 +2097,10 @@ export interface IChatLinkClickEvent extends ICustomEvent {
     };
 }
 
-/** --- 聊天输入区粘贴/拖入文件事件 --- */
+/** --- 聊天输入区粘贴/拖入/选择文件事件 --- */
 export interface IChatPasteFilesEvent {
     'detail': {
         'files': File[];
+        'source'?: 'paste' | 'drop' | 'select';
     };
 }

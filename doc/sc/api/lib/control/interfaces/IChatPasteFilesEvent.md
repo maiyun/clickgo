@@ -8,7 +8,7 @@
 
 Defined in: [lib/control.ts:2101](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2101)
 
-聊天输入区粘贴/拖入文件事件
+聊天输入区粘贴/拖入/选择文件事件
 
 ## Properties
 
@@ -21,3 +21,7 @@ Defined in: [lib/control.ts:2102](https://github.com/maiyun/clickgo/blob/master/
 #### files
 
 > **files**: `File`[]
+
+#### source?
+
+> `optional` **source?**: `"select"` \| `"drop"` \| `"paste"`

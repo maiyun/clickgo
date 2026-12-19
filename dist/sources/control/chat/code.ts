@@ -75,6 +75,7 @@ export default class extends clickgo.control.AbstractControl {
         'message-contextmenu': null,
         'link-click': null,
         'paste-files': null,
+        'attach-click': null,
     };
 
     public props: {
@@ -102,6 +103,10 @@ export default class extends clickgo.control.AbstractControl {
         'readonly': boolean | string;
         'placeholder': string;
         'emptyText': string;
+        'hint': string;
+        'attach': boolean | string;
+        'accept': string;
+        'multiple': boolean | string;
         'maxWidth': number | string;
         'selectable': boolean | string;
     } = {
@@ -129,6 +134,10 @@ export default class extends clickgo.control.AbstractControl {
             'readonly': false,
             'placeholder': '',
             'emptyText': '',
+            'hint': '',
+            'attach': true,
+            'accept': '',
+            'multiple': true,
             'maxWidth': 820,
             'selectable': true,
         };
@@ -181,6 +190,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': '上传中',
             'uploadError': '上传失败',
             'pendingDefault': '正在生成回复',
+            'addAttachment': '添加附件',
+            'dropToAttach': '松开鼠标以添加附件',
         },
         'tc': {
             'loading': '正在載入對話內容...',
@@ -228,6 +239,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': '上傳中',
             'uploadError': '上傳失敗',
             'pendingDefault': '正在產生回覆',
+            'addAttachment': '新增附件',
+            'dropToAttach': '放開滑鼠以新增附件',
         },
         'ja': {
             'loading': 'メッセージを読み込み中...',
@@ -275,6 +288,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'アップロード中',
             'uploadError': 'アップロード失敗',
             'pendingDefault': '応答を生成中',
+            'addAttachment': '添付ファイルを追加',
+            'dropToAttach': 'ドロップしてファイルを添付',
         },
         'ko': {
             'loading': '대화를 불러오는 중...',
@@ -322,6 +337,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': '업로드 중',
             'uploadError': '업로드 실패',
             'pendingDefault': '응답 생성 중',
+            'addAttachment': '첨부 파일 추가',
+            'dropToAttach': '놓아서 파일 첨부',
         },
         'th': {
             'loading': 'กำลังโหลดข้อความ...',
@@ -369,6 +386,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'กำลังอัปโหลด',
             'uploadError': 'อัปโหลดล้มเหลว',
             'pendingDefault': 'กำลังสร้างคำตอบ',
+            'addAttachment': 'เพิ่มไฟล์แนบ',
+            'dropToAttach': 'ปล่อยเพื่อแนบไฟล์',
         },
         'vi': {
             'loading': 'Đang tải cuộc trò chuyện...',
@@ -416,6 +435,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Đang tải lên',
             'uploadError': 'Tải lên thất bại',
             'pendingDefault': 'Đang tạo phản hồi',
+            'addAttachment': 'Thêm tệp đính kèm',
+            'dropToAttach': 'Thả tệp vào đây để đính kèm',
         },
         'ar': {
             'loading': 'جارٍ تحميل المحادثة...',
@@ -463,6 +484,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'جارٍ الرفع',
             'uploadError': 'فشل الرفع',
             'pendingDefault': 'جارٍ إنشاء الرد',
+            'addAttachment': 'إضافة مرفق',
+            'dropToAttach': 'أفلت الملفات هنا للإرفاق',
         },
         'id': {
             'loading': 'Memuat percakapan...',
@@ -510,6 +533,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Mengunggah',
             'uploadError': 'Gagal mengunggah',
             'pendingDefault': 'Sedang membuat balasan',
+            'addAttachment': 'Tambah lampiran',
+            'dropToAttach': 'Lepaskan untuk melampirkan file',
         },
         'en': {
             'loading': 'Loading messages...',
@@ -557,6 +582,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Uploading',
             'uploadError': 'Upload failed',
             'pendingDefault': 'Generating reply',
+            'addAttachment': 'Add attachment',
+            'dropToAttach': 'Drop files here to attach',
         },
         'es': {
             'loading': 'Cargando mensajes...',
@@ -604,6 +631,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Subiendo',
             'uploadError': 'Error al subir',
             'pendingDefault': 'Generando respuesta',
+            'addAttachment': 'Adjuntar archivo',
+            'dropToAttach': 'Suelta los archivos para adjuntar',
         },
         'de': {
             'loading': 'Nachrichten werden geladen...',
@@ -651,6 +680,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Wird hochgeladen',
             'uploadError': 'Upload fehlgeschlagen',
             'pendingDefault': 'Antwort wird erstellt',
+            'addAttachment': 'Anhang hinzufügen',
+            'dropToAttach': 'Dateien zum Anhängen hier ablegen',
         },
         'fr': {
             'loading': 'Chargement des messages...',
@@ -698,6 +729,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Téléversement',
             'uploadError': 'Échec du téléversement',
             'pendingDefault': 'Génération de la réponse',
+            'addAttachment': 'Ajouter une pièce jointe',
+            'dropToAttach': 'Déposez les fichiers pour les joindre',
         },
         'pt': {
             'loading': 'Carregando mensagens...',
@@ -745,6 +778,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Enviando',
             'uploadError': 'Falha no envio',
             'pendingDefault': 'Gerando resposta',
+            'addAttachment': 'Adicionar anexo',
+            'dropToAttach': 'Solte os arquivos para anexar',
         },
         'ru': {
             'loading': 'Загрузка сообщений...',
@@ -792,6 +827,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Загрузка',
             'uploadError': 'Ошибка загрузки',
             'pendingDefault': 'Формирование ответа',
+            'addAttachment': 'Добавить вложение',
+            'dropToAttach': 'Отпустите файлы, чтобы прикрепить',
         },
         'it': {
             'loading': 'Caricamento messaggi...',
@@ -839,6 +876,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Caricamento',
             'uploadError': 'Caricamento fallito',
             'pendingDefault': 'Generazione risposta',
+            'addAttachment': 'Aggiungi allegato',
+            'dropToAttach': 'Rilascia i file per allegarli',
         },
         'tr': {
             'loading': 'Mesajlar yükleniyor...',
@@ -886,6 +925,8 @@ export default class extends clickgo.control.AbstractControl {
             'uploading': 'Yükleniyor',
             'uploadError': 'Yükleme başarısız',
             'pendingDefault': 'Yanıt oluşturuluyor',
+            'addAttachment': 'Ek ekle',
+            'dropToAttach': 'Eklemek için dosyaları bırakın',
         },
     };
 
@@ -903,6 +944,12 @@ export default class extends clickgo.control.AbstractControl {
 
     /** --- marked 模块是否就绪 --- */
     public markedReady: boolean = false;
+
+    /** --- 文件拖拽悬停遮罩是否激活 --- */
+    public dropActive: boolean = false;
+
+    /** --- 拖拽嵌套层数计数，避免子节点进出触发遮罩闪烁 --- */
+    private _dragDepth: number = 0;
 
     /** --- 消息流最大宽度样式 --- */
     public get streamStyle(): Record<string, string> {
@@ -1192,30 +1239,116 @@ export default class extends clickgo.control.AbstractControl {
         }
     }
 
+    /** --- 当前是否允许文件选择与拖拽添加 --- */
+    public get canAttach(): boolean {
+        return this.propBoolean('attach') && !this.propBoolean('disabled') && !this.propBoolean('readonly');
+    }
+
     /** --- 监听粘贴文件/图片 --- */
     public onInputPaste(e: ClipboardEvent): void {
-        if (this.propBoolean('disabled')) {
+        if (this.propBoolean('disabled') || this.propBoolean('readonly')) {
             return;
         }
         const files = e.clipboardData?.files;
         if (files && files.length > 0) {
             this.emit('paste-files', {
-                'detail': { 'files': Array.from(files) },
+                'detail': { 'files': Array.from(files), 'source': 'paste' },
             });
         }
     }
 
-    /** --- 监听拖拽文件进入输入区 --- */
-    public onComposerDrop(e: DragEvent): void {
-        if (this.propBoolean('disabled')) {
+    /** --- 判断拖拽事件是否包含文件载荷 --- */
+    private _hasFileDrag(e: DragEvent): boolean {
+        const types = e.dataTransfer?.types;
+        if (!types) {
+            return false;
+        }
+        return Array.from(types).includes('Files');
+    }
+
+    /** --- 文件拖入对话面板任意区域，激活悬停遮罩 --- */
+    public onDragEnter(e: DragEvent): void {
+        if (!this.canAttach || !this._hasFileDrag(e)) {
+            return;
+        }
+        e.preventDefault();
+        ++this._dragDepth;
+        this.dropActive = true;
+    }
+
+    /** --- 文件悬停在对话面板上方 --- */
+    public onDragOver(e: DragEvent): void {
+        if (!this.canAttach || !this._hasFileDrag(e)) {
+            return;
+        }
+        e.preventDefault();
+        if (e.dataTransfer) {
+            e.dataTransfer.dropEffect = 'copy';
+        }
+        this.dropActive = true;
+    }
+
+    /** --- 文件移出对话面板 --- */
+    public onDragLeave(e: DragEvent): void {
+        if (!this.dropActive) {
+            return;
+        }
+        e.preventDefault();
+        this._dragDepth = Math.max(0, this._dragDepth - 1);
+        if (this._dragDepth === 0) {
+            this.dropActive = false;
+        }
+    }
+
+    /** --- 文件释放到对话面板，关闭悬停遮罩并抛给业务侧 --- */
+    public onPanelDrop(e: DragEvent): void {
+        this._dragDepth = 0;
+        this.dropActive = false;
+        if (!this.canAttach) {
             return;
         }
         const files = e.dataTransfer?.files;
         if (files && files.length > 0) {
             e.preventDefault();
             this.emit('paste-files', {
-                'detail': { 'files': Array.from(files) },
+                'detail': { 'files': Array.from(files), 'source': 'drop' },
             });
+        }
+    }
+
+    /** --- 点击底部 + 按钮：允许业务通过 attach-click 拦截自定义菜单，默认拉起系统文件选择器 --- */
+    public onAttachClick(): void {
+        if (!this.canAttach) {
+            return;
+        }
+        let prevented = false;
+        this.emit('attach-click', {
+            'go': true,
+            preventDefault(): void {
+                prevented = true;
+            },
+        });
+        if (prevented) {
+            return;
+        }
+        const input = this.refs.fileInput as unknown as HTMLInputElement | undefined;
+        if (input) {
+            input.value = '';
+            input.click();
+        }
+    }
+
+    /** --- 系统文件选择器完成选择 --- */
+    public onFileInputChange(e: Event): void {
+        const input = e.target as HTMLInputElement | null;
+        const files = input?.files;
+        if (files && files.length > 0) {
+            this.emit('paste-files', {
+                'detail': { 'files': Array.from(files), 'source': 'select' },
+            });
+        }
+        if (input) {
+            input.value = '';
         }
     }
 

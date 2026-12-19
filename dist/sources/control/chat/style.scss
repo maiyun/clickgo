@@ -1,6 +1,6 @@
 .wrap {
     --chat-card-bg: color-mix(in srgb, var(--g-block-background) 48%, var(--g-pure));
-    display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; background: var(--g-pure);
+    position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; background: var(--g-pure);
 
     .header {
         flex-shrink: 0; border-bottom: 1px solid var(--g-border-color); background: var(--g-pure);
@@ -281,7 +281,7 @@
     }
 
     .attach-file-card {
-        display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); background: var(--g-pure); cursor: pointer; transition: var(--g-transition); max-width: 280px;
+        display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); background: var(--g-pure); cursor: pointer; transition: var(--g-transition); max-width: 280px; box-sizing: border-box; overflow: hidden;
         &:hover {
             border-color: var(--cg);
         }
@@ -292,7 +292,7 @@
     }
 
     .attach-file-info {
-        min-width: 0; display: flex; flex-direction: column; gap: 2px;
+        flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
     }
 
     .attach-file-name {
@@ -339,21 +339,39 @@
         }
     }
 
-    // --- 底部输入区 ---
+    // --- 底部一体化胶囊输入区 ---
     .footer {
-        flex-shrink: 0; padding: 10px 20px 16px; border-top: 1px solid var(--g-border-color); background: var(--g-pure);
+        flex-shrink: 0; padding: 8px 20px 16px; background: var(--g-pure);
     }
 
     .composer-wrap {
         width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
     }
 
+    .composer-hint {
+        display: flex; justify-content: center; text-align: center;
+    }
+
+    .composer-hint-text {
+        font-size: 12px;
+    }
+
     .composer-top {
         display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
     }
 
+    .composer-box {
+        display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border: 1px solid var(--g-border-color); border-radius: 24px; background: var(--g-pure); box-shadow: 0 2px 10px oklch(0 0 0 / .05); box-sizing: border-box; transition: border-color .18s var(--g-cubic), box-shadow .18s var(--g-cubic);
+        &:focus-within {
+            border-color: var(--cg); box-shadow: 0 2px 12px color-mix(in srgb, var(--cg) 14%, transparent);
+        }
+        &.disabled {
+            background: var(--g-plain-background-disabled);
+        }
+    }
+
     .pending-attachments {
-        display: flex; flex-direction: column; gap: 6px;
+        display: flex; flex-direction: column; gap: 6px; padding: 4px 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--g-border-color) 45%, transparent);
     }
 
     .pending-attach-count {
@@ -365,7 +383,7 @@
     }
 
     .pending-attach-chip {
-        display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 4px 8px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); background: var(--chat-card-bg);
+        display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 4px 8px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--chat-card-bg); box-sizing: border-box; overflow: hidden;
     }
 
     .pending-thumb {
@@ -373,7 +391,7 @@
     }
 
     .pending-attach-name {
-        font-size: 12px; color: var(--g-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        flex: 1; min-width: 0; font-size: 12px; color: var(--g-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
     .pending-attach-state {
@@ -394,19 +412,85 @@
     }
 
     .composer-row {
-        display: flex; align-items: flex-end; gap: 10px;
+        display: flex; align-items: flex-end; gap: 6px; min-height: 36px;
     }
 
-    .composer-tools {
-        display: flex; align-items: center; gap: 4px; flex-shrink: 0; padding-bottom: 4px;
+    .composer-left {
+        display: flex; align-items: center; gap: 4px; flex-shrink: 0; height: 36px;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .composer-attach {
+        width: 34px; height: 34px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--g-color); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: var(--g-transition);
+        svg {
+            width: 18px; height: 18px;
+        }
+        &:hover:not(:disabled) {
+            background: var(--g-background-hover); color: var(--g-color-hover);
+        }
+        &:active:not(:disabled) {
+            background: var(--g-background-active);
+        }
+        &:disabled {
+            color: var(--g-color-disabled);
+        }
     }
 
     .composer-input {
-        flex: 1; min-width: 0; height: 72px; line-height: 1.6;
+        flex: 1; min-width: 0; min-height: 22px; max-height: 166px; margin: 7px 4px; font-size: 14px; line-height: 22px;
     }
 
-    .composer-btn {
-        flex-shrink: 0; height: 36px; padding: 0 16px;
+    .composer-right {
+        display: flex; align-items: center; gap: 6px; flex-shrink: 0; height: 36px;
+    }
+
+    .composer-actions {
+        display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+
+    .composer-send {
+        width: 34px; height: 34px; padding: 0; border: none; border-radius: 50%; background: var(--cg); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: var(--g-transition);
+        svg {
+            width: 18px; height: 18px;
+        }
+        &:hover:not(:disabled) {
+            background: var(--cg-hover);
+        }
+        &:active:not(:disabled) {
+            background: var(--cg-active);
+        }
+        &:disabled {
+            background: var(--g-block-background); color: var(--g-color-disabled);
+        }
+        &.stop {
+            background: var(--danger); color: #fff;
+            &:hover:not(:disabled) {
+                background: var(--danger-hover);
+            }
+            &:active:not(:disabled) {
+                background: var(--danger-active);
+            }
+        }
+    }
+
+    // --- 全区域文件拖拽悬停遮罩 ---
+    .drop-mask {
+        position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 20px; pointer-events: none; background: color-mix(in srgb, var(--g-pure) 82%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    }
+
+    .drop-mask-card {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; border: 2px dashed var(--cg); border-radius: var(--g-radius-xl); background: color-mix(in srgb, var(--cg) 6%, transparent); color: var(--cg);
+    }
+
+    .drop-mask-ico {
+        width: 36px; height: 36px;
+    }
+
+    .drop-mask-text {
+        font-size: 14px; color: var(--cg);
     }
 }
 
