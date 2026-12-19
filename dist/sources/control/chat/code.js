@@ -1,0 +1,1277 @@
+import * as clickgo from 'clickgo';
+/** --- 正文 marked 补充排版样式（保留 ClickGo marked 主题色链接与新窗口图标） --- */
+const MARKED_CSS = [
+    '*{box-sizing:border-box}',
+    'p,ul,ol,pre,blockquote,table,h1,h2,h3,h4,h5,h6{margin:0 0 10px}',
+    'p:last-child,ul:last-child,ol:last-child,pre:last-child,blockquote:last-child,table:last-child{margin-bottom:0}',
+    'p{line-height:1.7;word-break:break-word;white-space:pre-wrap}',
+    'li{line-height:1.7;word-break:break-word;white-space:normal}',
+    'pre{padding:10px 12px;border-radius:var(--g-radius);overflow:auto}',
+    'table{width:100%;border-collapse:collapse}',
+    'th,td{padding:6px 10px;border:1px solid var(--g-border-color);text-align:start}',
+].join('\n');
+/** --- 思考过程 marked 样式 --- */
+const REASONING_MARKED_CSS = [
+    '*{box-sizing:border-box}',
+    'p,ul,ol,blockquote{margin:0 0 6px}',
+    'p:last-child,ul:last-child,ol:last-child,blockquote:last-child{margin-bottom:0}',
+    'p,li{font-size:13px;line-height:1.55;word-break:break-word;color:var(--g-color-tip)}',
+].join('\n');
+/** --- 格式化工具参数或返回结果为可读多行 JSON，非 JSON 原样保留 --- */
+function formatCodeText(raw) {
+    if (!raw?.trim()) {
+        return '';
+    }
+    try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const rec = { ...parsed };
+            if (typeof rec['params'] === 'string' && rec['params'].trim()) {
+                try {
+                    rec['params'] = JSON.parse(rec['params']);
+                }
+                catch {
+                    // --- 非 JSON params 原样保留 ---
+                }
+            }
+            return JSON.stringify(rec, null, 2);
+        }
+        return JSON.stringify(parsed, null, 2);
+    }
+    catch {
+        return raw;
+    }
+}
+/** --- 估算文本视觉行数，用于判断超长折叠或切换固定高度滚动框 --- */
+function estimateVisualLines(text, charsPerLine) {
+    if (!text) {
+        return 0;
+    }
+    let lines = 0;
+    for (const seg of text.split('\n')) {
+        lines += Math.max(1, Math.ceil(seg.length / charsPerLine));
+    }
+    return lines;
+}
+export default class extends clickgo.control.AbstractControl {
+    emits = {
+        'update:modelValue': null,
+        'update:attachments': null,
+        'send': null,
+        'cancel': null,
+        'load-more': null,
+        'retry': null,
+        'system-action': null,
+        'attachment-click': null,
+        'attachment-remove': null,
+        'message-contextmenu': null,
+        'link-click': null,
+        'paste-files': null,
+    };
+    props = {
+        'messages': [],
+        'modelValue': '',
+        'attachments': [],
+        'peerVariant': 'bubble',
+        'showAvatar': false,
+        'showName': false,
+        'showTime': true,
+        'toolMode': 'full',
+        'showReasoning': true,
+        'showMeta': true,
+        'collapseLines': 8,
+        'loading': false,
+        'loadingMore': false,
+        'hasMore': false,
+        'pending': false,
+        'pendingTitle': '',
+        'pendingText': '',
+        'sending': false,
+        'showCancel': false,
+        'cancelling': false,
+        'disabled': false,
+        'readonly': false,
+        'placeholder': '',
+        'emptyText': '',
+        'maxWidth': 820,
+        'selectable': true,
+    };
+    /** --- 16 语种内置文案 --- */
+    localeData = {
+        'sc': {
+            'loading': '正在加载对话内容...',
+            'empty': '暂无对话内容',
+            'loadMore': '加载更早消息',
+            'loadingMore': '正在加载...',
+            'placeholder': '输入消息，按 Enter 发送，Shift + Enter 换行',
+            'send': '发送',
+            'sending': '发送中',
+            'cancel': '终止',
+            'cancelling': '终止中',
+            'retry': '重试',
+            'sendFailed': '发送失败',
+            'reasoning': '思考过程',
+            'expand': '展开',
+            'collapse': '收起',
+            'expandAll': '展开全文',
+            'viewDetail': '查看详情',
+            'hideDetail': '收起详情',
+            'toolDone': '已完成',
+            'toolRunning': '执行中',
+            'toolWaiting': '等待回传',
+            'toolError': '调用失败',
+            'toolIncomplete': '未返回',
+            'toolBuiltin': '内置工具',
+            'submit': '提交',
+            'requestParams': '请求参数',
+            'response': '返回',
+            'responseResult': '返回结果',
+            'responseError': '工具返回异常',
+            'responseWaiting': '正在等待工具返回结果...',
+            'responseMissing': '本次调用未收到返回结果',
+            'noParams': '(无参数)',
+            'emptyResult': '(空返回)',
+            'moderated': '审核拦截',
+            'callFailed': '调用失败',
+            'tokenInput': '输入',
+            'tokenCache': '缓存',
+            'tokenOutput': '输出',
+            'tokenReasoning': '思考',
+            'tokenTotal': '总计',
+            'tokenCost': '成本',
+            'attachmentsUnit': '个附件',
+            'removeAttachment': '移除附件',
+            'uploading': '上传中',
+            'uploadError': '上传失败',
+            'pendingDefault': '正在生成回复',
+        },
+        'tc': {
+            'loading': '正在載入對話內容...',
+            'empty': '暫無對話內容',
+            'loadMore': '載入較早訊息',
+            'loadingMore': '正在載入...',
+            'placeholder': '輸入訊息，按 Enter 傳送，Shift + Enter 換行',
+            'send': '傳送',
+            'sending': '傳送中',
+            'cancel': '終止',
+            'cancelling': '終止中',
+            'retry': '重試',
+            'sendFailed': '傳送失敗',
+            'reasoning': '思考過程',
+            'expand': '展開',
+            'collapse': '收合',
+            'expandAll': '展開全文',
+            'viewDetail': '檢視詳情',
+            'hideDetail': '收合詳情',
+            'toolDone': '已完成',
+            'toolRunning': '執行中',
+            'toolWaiting': '等待回傳',
+            'toolError': '呼叫失敗',
+            'toolIncomplete': '未返回',
+            'toolBuiltin': '內建工具',
+            'submit': '提交',
+            'requestParams': '請求參數',
+            'response': '返回',
+            'responseResult': '返回結果',
+            'responseError': '工具返回異常',
+            'responseWaiting': '正在等待工具返回結果...',
+            'responseMissing': '本次呼叫未收到返回結果',
+            'noParams': '(無參數)',
+            'emptyResult': '(空返回)',
+            'moderated': '審核攔截',
+            'callFailed': '呼叫失敗',
+            'tokenInput': '輸入',
+            'tokenCache': '快取',
+            'tokenOutput': '輸出',
+            'tokenReasoning': '思考',
+            'tokenTotal': '總計',
+            'tokenCost': '成本',
+            'attachmentsUnit': '個附件',
+            'removeAttachment': '移除附件',
+            'uploading': '上傳中',
+            'uploadError': '上傳失敗',
+            'pendingDefault': '正在產生回覆',
+        },
+        'ja': {
+            'loading': 'メッセージを読み込み中...',
+            'empty': 'メッセージはありません',
+            'loadMore': '以前のメッセージを読み込む',
+            'loadingMore': '読み込み中...',
+            'placeholder': 'メッセージを入力（Enter で送信、Shift + Enter で改行）',
+            'send': '送信',
+            'sending': '送信中',
+            'cancel': '停止',
+            'cancelling': '停止中',
+            'retry': '再試行',
+            'sendFailed': '送信失敗',
+            'reasoning': '思考プロセス',
+            'expand': '展開',
+            'collapse': '折りたたむ',
+            'expandAll': '全文を表示',
+            'viewDetail': '詳細を表示',
+            'hideDetail': '詳細を閉じる',
+            'toolDone': '完了',
+            'toolRunning': '実行中',
+            'toolWaiting': '待機中',
+            'toolError': '失敗',
+            'toolIncomplete': '応答なし',
+            'toolBuiltin': '組み込み',
+            'submit': '入力',
+            'requestParams': 'リクエスト引数',
+            'response': '出力',
+            'responseResult': '返却結果',
+            'responseError': 'ツールエラー',
+            'responseWaiting': 'ツール結果を待機中...',
+            'responseMissing': '返却結果がありません',
+            'noParams': '(引数なし)',
+            'emptyResult': '(空の結果)',
+            'moderated': 'モデレーション遮断',
+            'callFailed': '呼び出し失敗',
+            'tokenInput': '入力',
+            'tokenCache': 'キャッシュ',
+            'tokenOutput': '出力',
+            'tokenReasoning': '思考',
+            'tokenTotal': '合計',
+            'tokenCost': 'コスト',
+            'attachmentsUnit': '件の添付',
+            'removeAttachment': '添付を削除',
+            'uploading': 'アップロード中',
+            'uploadError': 'アップロード失敗',
+            'pendingDefault': '応答を生成中',
+        },
+        'ko': {
+            'loading': '대화를 불러오는 중...',
+            'empty': '메시지가 없습니다',
+            'loadMore': '이전 메시지 불러오기',
+            'loadingMore': '불러오는 중...',
+            'placeholder': '메시지 입력 (Enter 전송, Shift + Enter 줄바꿈)',
+            'send': '전송',
+            'sending': '전송 중',
+            'cancel': '중지',
+            'cancelling': '중지 중',
+            'retry': '재시도',
+            'sendFailed': '전송 실패',
+            'reasoning': '추론 과정',
+            'expand': '펼치기',
+            'collapse': '접기',
+            'expandAll': '전체 보기',
+            'viewDetail': '상세 보기',
+            'hideDetail': '상세 접기',
+            'toolDone': '완료',
+            'toolRunning': '실행 중',
+            'toolWaiting': '대기 중',
+            'toolError': '실패',
+            'toolIncomplete': '응답 없음',
+            'toolBuiltin': '내장 도구',
+            'submit': '요청',
+            'requestParams': '요청 매개변수',
+            'response': '응답',
+            'responseResult': '반환 결과',
+            'responseError': '도구 오류',
+            'responseWaiting': '도구 결과를 기다리는 중...',
+            'responseMissing': '반환 결과가 없습니다',
+            'noParams': '(매개변수 없음)',
+            'emptyResult': '(빈 결과)',
+            'moderated': '검토 차단',
+            'callFailed': '요청 실패',
+            'tokenInput': '입력',
+            'tokenCache': '캐시',
+            'tokenOutput': '출력',
+            'tokenReasoning': '추론',
+            'tokenTotal': '합계',
+            'tokenCost': '비용',
+            'attachmentsUnit': '개 첨부',
+            'removeAttachment': '첨부 제거',
+            'uploading': '업로드 중',
+            'uploadError': '업로드 실패',
+            'pendingDefault': '응답 생성 중',
+        },
+        'th': {
+            'loading': 'กำลังโหลดข้อความ...',
+            'empty': 'ยังไม่มีข้อความ',
+            'loadMore': 'โหลดข้อความก่อนหน้า',
+            'loadingMore': 'กำลังโหลด...',
+            'placeholder': 'พิมพ์ข้อความ กด Enter เพื่อส่ง Shift + Enter ขึ้นบรรทัดใหม่',
+            'send': 'ส่ง',
+            'sending': 'กำลังส่ง',
+            'cancel': 'หยุด',
+            'cancelling': 'กำลังหยุด',
+            'retry': 'ลองใหม่',
+            'sendFailed': 'ส่งไม่สำเร็จ',
+            'reasoning': 'กระบวนการคิด',
+            'expand': 'ขยาย',
+            'collapse': 'ย่อ',
+            'expandAll': 'แสดงทั้งหมด',
+            'viewDetail': 'ดูรายละเอียด',
+            'hideDetail': 'ซ่อนรายละเอียด',
+            'toolDone': 'เสร็จสิ้น',
+            'toolRunning': 'กำลังทำงาน',
+            'toolWaiting': 'รอผลลัพธ์',
+            'toolError': 'ล้มเหลว',
+            'toolIncomplete': 'ไม่มีผลลัพธ์',
+            'toolBuiltin': 'เครื่องมือในตัว',
+            'submit': 'ส่งค่า',
+            'requestParams': 'พารามิเตอร์คำขอ',
+            'response': 'ผลลัพธ์',
+            'responseResult': 'ผลลัพธ์ที่ได้รับ',
+            'responseError': 'เครื่องมือผิดพลาด',
+            'responseWaiting': 'กำลังรอผลลัพธ์จากเครื่องมือ...',
+            'responseMissing': 'ไม่ได้รับผลลัพธ์',
+            'noParams': '(ไม่มีพารามิเตอร์)',
+            'emptyResult': '(ผลลัพธ์ว่าง)',
+            'moderated': 'ถูกระงับเนื้อหา',
+            'callFailed': 'คำขอล้มเหลว',
+            'tokenInput': 'อินพุต',
+            'tokenCache': 'แคช',
+            'tokenOutput': 'เอาต์พุต',
+            'tokenReasoning': 'การคิด',
+            'tokenTotal': 'รวม',
+            'tokenCost': 'ค่าใช้จ่าย',
+            'attachmentsUnit': 'ไฟล์แนบ',
+            'removeAttachment': 'ลบไฟล์แนบ',
+            'uploading': 'กำลังอัปโหลด',
+            'uploadError': 'อัปโหลดล้มเหลว',
+            'pendingDefault': 'กำลังสร้างคำตอบ',
+        },
+        'vi': {
+            'loading': 'Đang tải cuộc trò chuyện...',
+            'empty': 'Chưa có tin nhắn',
+            'loadMore': 'Tải tin nhắn cũ hơn',
+            'loadingMore': 'Đang tải...',
+            'placeholder': 'Nhập tin nhắn, Enter để gửi, Shift + Enter để xuống dòng',
+            'send': 'Gửi',
+            'sending': 'Đang gửi',
+            'cancel': 'Dừng',
+            'cancelling': 'Đang dừng',
+            'retry': 'Thử lại',
+            'sendFailed': 'Gửi thất bại',
+            'reasoning': 'Quá trình suy luận',
+            'expand': 'Mở rộng',
+            'collapse': 'Thu gọn',
+            'expandAll': 'Xem toàn bộ',
+            'viewDetail': 'Xem chi tiết',
+            'hideDetail': 'Ẩn chi tiết',
+            'toolDone': 'Hoàn thành',
+            'toolRunning': 'Đang chạy',
+            'toolWaiting': 'Đang chờ',
+            'toolError': 'Thất bại',
+            'toolIncomplete': 'Không có kết quả',
+            'toolBuiltin': 'Tích hợp',
+            'submit': 'Gửi',
+            'requestParams': 'Tham số yêu cầu',
+            'response': 'Kết quả',
+            'responseResult': 'Kết quả trả về',
+            'responseError': 'Lỗi công cụ',
+            'responseWaiting': 'Đang chờ kết quả từ công cụ...',
+            'responseMissing': 'Không nhận được kết quả',
+            'noParams': '(Không có tham số)',
+            'emptyResult': '(Kết quả trống)',
+            'moderated': 'Bị kiểm duyệt',
+            'callFailed': 'Yêu cầu thất bại',
+            'tokenInput': 'Đầu vào',
+            'tokenCache': 'Bộ đệm',
+            'tokenOutput': 'Đầu ra',
+            'tokenReasoning': 'Suy luận',
+            'tokenTotal': 'Tổng',
+            'tokenCost': 'Chi phí',
+            'attachmentsUnit': 'tệp đính kèm',
+            'removeAttachment': 'Xóa tệp đính kèm',
+            'uploading': 'Đang tải lên',
+            'uploadError': 'Tải lên thất bại',
+            'pendingDefault': 'Đang tạo phản hồi',
+        },
+        'ar': {
+            'loading': 'جارٍ تحميل المحادثة...',
+            'empty': 'لا توجد رسائل بعد',
+            'loadMore': 'تحميل رسائل أقدم',
+            'loadingMore': 'جارٍ التحميل...',
+            'placeholder': 'اكتب رسالة، Enter للإرسال، Shift + Enter لسطر جديد',
+            'send': 'إرسال',
+            'sending': 'جارٍ الإرسال',
+            'cancel': 'إيقاف',
+            'cancelling': 'جارٍ الإيقاف',
+            'retry': 'إعادة المحاولة',
+            'sendFailed': 'فشل الإرسال',
+            'reasoning': 'مسار التفكير',
+            'expand': 'توسيع',
+            'collapse': 'طي',
+            'expandAll': 'عرض الكل',
+            'viewDetail': 'عرض التفاصيل',
+            'hideDetail': 'إخفاء التفاصيل',
+            'toolDone': 'مكتمل',
+            'toolRunning': 'قيد التنفيذ',
+            'toolWaiting': 'بانتظار الرد',
+            'toolError': 'فشل',
+            'toolIncomplete': 'لا توجد نتيجة',
+            'toolBuiltin': 'أداة مدمجة',
+            'submit': 'إدخال',
+            'requestParams': 'معاملات الطلب',
+            'response': 'إخراج',
+            'responseResult': 'النتيجة',
+            'responseError': 'خطأ في الأداة',
+            'responseWaiting': 'بانتظار نتيجة الأداة...',
+            'responseMissing': 'لم يتم استلام نتيجة',
+            'noParams': '(بدون معاملات)',
+            'emptyResult': '(نتيجة فارغة)',
+            'moderated': 'محظور بالمراجعة',
+            'callFailed': 'فشل الطلب',
+            'tokenInput': 'إدخال',
+            'tokenCache': 'ذاكرة مؤقتة',
+            'tokenOutput': 'إخراج',
+            'tokenReasoning': 'تفكير',
+            'tokenTotal': 'الإجمالي',
+            'tokenCost': 'التكلفة',
+            'attachmentsUnit': 'مرفقات',
+            'removeAttachment': 'إزالة المرفق',
+            'uploading': 'جارٍ الرفع',
+            'uploadError': 'فشل الرفع',
+            'pendingDefault': 'جارٍ إنشاء الرد',
+        },
+        'id': {
+            'loading': 'Memuat percakapan...',
+            'empty': 'Belum ada pesan',
+            'loadMore': 'Muat pesan sebelumnya',
+            'loadingMore': 'Memuat...',
+            'placeholder': 'Ketik pesan, Enter untuk kirim, Shift + Enter baris baru',
+            'send': 'Kirim',
+            'sending': 'Mengirim',
+            'cancel': 'Hentikan',
+            'cancelling': 'Menghentikan',
+            'retry': 'Coba lagi',
+            'sendFailed': 'Gagal mengirim',
+            'reasoning': 'Proses penalaran',
+            'expand': 'Bentangkan',
+            'collapse': 'Ciutkan',
+            'expandAll': 'Tampilkan semua',
+            'viewDetail': 'Lihat detail',
+            'hideDetail': 'Sembunyikan detail',
+            'toolDone': 'Selesai',
+            'toolRunning': 'Berjalan',
+            'toolWaiting': 'Menunggu',
+            'toolError': 'Gagal',
+            'toolIncomplete': 'Tanpa hasil',
+            'toolBuiltin': 'Bawaan',
+            'submit': 'Masukan',
+            'requestParams': 'Parameter permintaan',
+            'response': 'Keluaran',
+            'responseResult': 'Hasil keluaran',
+            'responseError': 'Kesalahan alat',
+            'responseWaiting': 'Menunggu hasil alat...',
+            'responseMissing': 'Tidak ada hasil diterima',
+            'noParams': '(Tanpa parameter)',
+            'emptyResult': '(Hasil kosong)',
+            'moderated': 'Dimoderasi',
+            'callFailed': 'Permintaan gagal',
+            'tokenInput': 'Masukan',
+            'tokenCache': 'Tembolok',
+            'tokenOutput': 'Keluaran',
+            'tokenReasoning': 'Penalaran',
+            'tokenTotal': 'Total',
+            'tokenCost': 'Biaya',
+            'attachmentsUnit': 'lampiran',
+            'removeAttachment': 'Hapus lampiran',
+            'uploading': 'Mengunggah',
+            'uploadError': 'Gagal mengunggah',
+            'pendingDefault': 'Sedang membuat balasan',
+        },
+        'en': {
+            'loading': 'Loading messages...',
+            'empty': 'No messages yet',
+            'loadMore': 'Load earlier messages',
+            'loadingMore': 'Loading...',
+            'placeholder': 'Type a message, Enter to send, Shift + Enter for new line',
+            'send': 'Send',
+            'sending': 'Sending',
+            'cancel': 'Stop',
+            'cancelling': 'Stopping',
+            'retry': 'Retry',
+            'sendFailed': 'Failed to send',
+            'reasoning': 'Reasoning',
+            'expand': 'Expand',
+            'collapse': 'Collapse',
+            'expandAll': 'Show more',
+            'viewDetail': 'Details',
+            'hideDetail': 'Hide details',
+            'toolDone': 'Done',
+            'toolRunning': 'Running',
+            'toolWaiting': 'Waiting',
+            'toolError': 'Failed',
+            'toolIncomplete': 'No output',
+            'toolBuiltin': 'Built-in',
+            'submit': 'Input',
+            'requestParams': 'Request parameters',
+            'response': 'Output',
+            'responseResult': 'Response result',
+            'responseError': 'Tool error',
+            'responseWaiting': 'Waiting for tool result...',
+            'responseMissing': 'No result received',
+            'noParams': '(No parameters)',
+            'emptyResult': '(Empty result)',
+            'moderated': 'Moderated',
+            'callFailed': 'Request failed',
+            'tokenInput': 'Input',
+            'tokenCache': 'Cache',
+            'tokenOutput': 'Output',
+            'tokenReasoning': 'Reasoning',
+            'tokenTotal': 'Total',
+            'tokenCost': 'Cost',
+            'attachmentsUnit': 'attachments',
+            'removeAttachment': 'Remove attachment',
+            'uploading': 'Uploading',
+            'uploadError': 'Upload failed',
+            'pendingDefault': 'Generating reply',
+        },
+        'es': {
+            'loading': 'Cargando mensajes...',
+            'empty': 'Aún no hay mensajes',
+            'loadMore': 'Cargar mensajes anteriores',
+            'loadingMore': 'Cargando...',
+            'placeholder': 'Escribe un mensaje, Enter para enviar, Shift + Enter nueva línea',
+            'send': 'Enviar',
+            'sending': 'Enviando',
+            'cancel': 'Detener',
+            'cancelling': 'Deteniendo',
+            'retry': 'Reintentar',
+            'sendFailed': 'Error al enviar',
+            'reasoning': 'Razonamiento',
+            'expand': 'Expandir',
+            'collapse': 'Contraer',
+            'expandAll': 'Mostrar todo',
+            'viewDetail': 'Ver detalles',
+            'hideDetail': 'Ocultar detalles',
+            'toolDone': 'Completado',
+            'toolRunning': 'Ejecutando',
+            'toolWaiting': 'Esperando',
+            'toolError': 'Error',
+            'toolIncomplete': 'Sin respuesta',
+            'toolBuiltin': 'Integrada',
+            'submit': 'Entrada',
+            'requestParams': 'Parámetros de solicitud',
+            'response': 'Salida',
+            'responseResult': 'Resultado',
+            'responseError': 'Error de herramienta',
+            'responseWaiting': 'Esperando resultado de herramienta...',
+            'responseMissing': 'No se recibió resultado',
+            'noParams': '(Sin parámetros)',
+            'emptyResult': '(Resultado vacío)',
+            'moderated': 'Moderado',
+            'callFailed': 'Error de solicitud',
+            'tokenInput': 'Entrada',
+            'tokenCache': 'Caché',
+            'tokenOutput': 'Salida',
+            'tokenReasoning': 'Razonamiento',
+            'tokenTotal': 'Total',
+            'tokenCost': 'Costo',
+            'attachmentsUnit': 'adjuntos',
+            'removeAttachment': 'Quitar adjunto',
+            'uploading': 'Subiendo',
+            'uploadError': 'Error al subir',
+            'pendingDefault': 'Generando respuesta',
+        },
+        'de': {
+            'loading': 'Nachrichten werden geladen...',
+            'empty': 'Noch keine Nachrichten',
+            'loadMore': 'Ältere Nachrichten laden',
+            'loadingMore': 'Wird geladen...',
+            'placeholder': 'Nachricht eingeben, Enter zum Senden, Shift + Enter neue Zeile',
+            'send': 'Senden',
+            'sending': 'Senden',
+            'cancel': 'Stoppen',
+            'cancelling': 'Wird gestoppt',
+            'retry': 'Erneut versuchen',
+            'sendFailed': 'Senden fehlgeschlagen',
+            'reasoning': 'Gedankengang',
+            'expand': 'Ausklappen',
+            'collapse': 'Einklappen',
+            'expandAll': 'Mehr anzeigen',
+            'viewDetail': 'Details',
+            'hideDetail': 'Details ausblenden',
+            'toolDone': 'Fertig',
+            'toolRunning': 'Läuft',
+            'toolWaiting': 'Wartet',
+            'toolError': 'Fehlgeschlagen',
+            'toolIncomplete': 'Keine Antwort',
+            'toolBuiltin': 'Integriert',
+            'submit': 'Eingabe',
+            'requestParams': 'Anfrageparameter',
+            'response': 'Ausgabe',
+            'responseResult': 'Ergebnis',
+            'responseError': 'Werkzeugfehler',
+            'responseWaiting': 'Warte auf Werkzeugergebnis...',
+            'responseMissing': 'Kein Ergebnis erhalten',
+            'noParams': '(Keine Parameter)',
+            'emptyResult': '(Leeres Ergebnis)',
+            'moderated': 'Moderiert',
+            'callFailed': 'Anfrage fehlgeschlagen',
+            'tokenInput': 'Eingabe',
+            'tokenCache': 'Cache',
+            'tokenOutput': 'Ausgabe',
+            'tokenReasoning': 'Denken',
+            'tokenTotal': 'Gesamt',
+            'tokenCost': 'Kosten',
+            'attachmentsUnit': 'Anhänge',
+            'removeAttachment': 'Anhang entfernen',
+            'uploading': 'Wird hochgeladen',
+            'uploadError': 'Upload fehlgeschlagen',
+            'pendingDefault': 'Antwort wird erstellt',
+        },
+        'fr': {
+            'loading': 'Chargement des messages...',
+            'empty': 'Aucun message',
+            'loadMore': 'Charger les messages précédents',
+            'loadingMore': 'Chargement...',
+            'placeholder': 'Écrire un message, Entrée pour envoyer, Maj + Entrée nouvelle ligne',
+            'send': 'Envoyer',
+            'sending': 'Envoi',
+            'cancel': 'Arrêter',
+            'cancelling': 'Arrêt',
+            'retry': 'Réessayer',
+            'sendFailed': 'Échec de l’envoi',
+            'reasoning': 'Raisonnement',
+            'expand': 'Déplier',
+            'collapse': 'Replier',
+            'expandAll': 'Tout afficher',
+            'viewDetail': 'Détails',
+            'hideDetail': 'Masquer',
+            'toolDone': 'Terminé',
+            'toolRunning': 'En cours',
+            'toolWaiting': 'En attente',
+            'toolError': 'Échec',
+            'toolIncomplete': 'Sans réponse',
+            'toolBuiltin': 'Intégré',
+            'submit': 'Entrée',
+            'requestParams': 'Paramètres de requête',
+            'response': 'Sortie',
+            'responseResult': 'Résultat',
+            'responseError': 'Erreur d’outil',
+            'responseWaiting': 'En attente du résultat de l’outil...',
+            'responseMissing': 'Aucun résultat reçu',
+            'noParams': '(Aucun paramètre)',
+            'emptyResult': '(Résultat vide)',
+            'moderated': 'Modéré',
+            'callFailed': 'Échec de la requête',
+            'tokenInput': 'Entrée',
+            'tokenCache': 'Cache',
+            'tokenOutput': 'Sortie',
+            'tokenReasoning': 'Réflexion',
+            'tokenTotal': 'Total',
+            'tokenCost': 'Coût',
+            'attachmentsUnit': 'pièces jointes',
+            'removeAttachment': 'Retirer la pièce jointe',
+            'uploading': 'Téléversement',
+            'uploadError': 'Échec du téléversement',
+            'pendingDefault': 'Génération de la réponse',
+        },
+        'pt': {
+            'loading': 'Carregando mensagens...',
+            'empty': 'Nenhuma mensagem ainda',
+            'loadMore': 'Carregar mensagens anteriores',
+            'loadingMore': 'Carregando...',
+            'placeholder': 'Digite uma mensagem, Enter para enviar, Shift + Enter nova linha',
+            'send': 'Enviar',
+            'sending': 'Enviando',
+            'cancel': 'Parar',
+            'cancelling': 'Parando',
+            'retry': 'Tentar novamente',
+            'sendFailed': 'Falha ao enviar',
+            'reasoning': 'Raciocínio',
+            'expand': 'Expandir',
+            'collapse': 'Recolher',
+            'expandAll': 'Mostrar tudo',
+            'viewDetail': 'Detalhes',
+            'hideDetail': 'Ocultar detalhes',
+            'toolDone': 'Concluído',
+            'toolRunning': 'Executando',
+            'toolWaiting': 'Aguardando',
+            'toolError': 'Falhou',
+            'toolIncomplete': 'Sem resposta',
+            'toolBuiltin': 'Integrada',
+            'submit': 'Entrada',
+            'requestParams': 'Parâmetros da solicitação',
+            'response': 'Saída',
+            'responseResult': 'Resultado',
+            'responseError': 'Erro da ferramenta',
+            'responseWaiting': 'Aguardando resultado da ferramenta...',
+            'responseMissing': 'Nenhum resultado recebido',
+            'noParams': '(Sem parâmetros)',
+            'emptyResult': '(Resultado vazio)',
+            'moderated': 'Moderado',
+            'callFailed': 'Falha na solicitação',
+            'tokenInput': 'Entrada',
+            'tokenCache': 'Cache',
+            'tokenOutput': 'Saída',
+            'tokenReasoning': 'Raciocínio',
+            'tokenTotal': 'Total',
+            'tokenCost': 'Custo',
+            'attachmentsUnit': 'anexos',
+            'removeAttachment': 'Remover anexo',
+            'uploading': 'Enviando',
+            'uploadError': 'Falha no envio',
+            'pendingDefault': 'Gerando resposta',
+        },
+        'ru': {
+            'loading': 'Загрузка сообщений...',
+            'empty': 'Сообщений пока нет',
+            'loadMore': 'Загрузить ранние сообщения',
+            'loadingMore': 'Загрузка...',
+            'placeholder': 'Введите сообщение, Enter — отправить, Shift + Enter — перенос',
+            'send': 'Отправить',
+            'sending': 'Отправка',
+            'cancel': 'Остановить',
+            'cancelling': 'Остановка',
+            'retry': 'Повторить',
+            'sendFailed': 'Ошибка отправки',
+            'reasoning': 'Ход мыслей',
+            'expand': 'Развернуть',
+            'collapse': 'Свернуть',
+            'expandAll': 'Показать полностью',
+            'viewDetail': 'Подробнее',
+            'hideDetail': 'Скрыть',
+            'toolDone': 'Готово',
+            'toolRunning': 'Выполняется',
+            'toolWaiting': 'Ожидание',
+            'toolError': 'Ошибка',
+            'toolIncomplete': 'Нет ответа',
+            'toolBuiltin': 'Встроенный',
+            'submit': 'Запрос',
+            'requestParams': 'Параметры запроса',
+            'response': 'Ответ',
+            'responseResult': 'Результат',
+            'responseError': 'Ошибка инструмента',
+            'responseWaiting': 'Ожидание результата инструмента...',
+            'responseMissing': 'Результат не получен',
+            'noParams': '(Нет параметров)',
+            'emptyResult': '(Пустой результат)',
+            'moderated': 'Заблокировано модерацией',
+            'callFailed': 'Ошибка запроса',
+            'tokenInput': 'Вход',
+            'tokenCache': 'Кэш',
+            'tokenOutput': 'Выход',
+            'tokenReasoning': 'Мысли',
+            'tokenTotal': 'Всего',
+            'tokenCost': 'Стоимость',
+            'attachmentsUnit': 'вложений',
+            'removeAttachment': 'Удалить вложение',
+            'uploading': 'Загрузка',
+            'uploadError': 'Ошибка загрузки',
+            'pendingDefault': 'Формирование ответа',
+        },
+        'it': {
+            'loading': 'Caricamento messaggi...',
+            'empty': 'Nessun messaggio',
+            'loadMore': 'Carica messaggi precedenti',
+            'loadingMore': 'Caricamento...',
+            'placeholder': 'Scrivi un messaggio, Invio per inviare, Shift + Invio a capo',
+            'send': 'Invia',
+            'sending': 'Invio',
+            'cancel': 'Ferma',
+            'cancelling': 'Arresto',
+            'retry': 'Riprova',
+            'sendFailed': 'Invio non riuscito',
+            'reasoning': 'Ragionamento',
+            'expand': 'Espandi',
+            'collapse': 'Comprimi',
+            'expandAll': 'Mostra tutto',
+            'viewDetail': 'Dettagli',
+            'hideDetail': 'Nascondi',
+            'toolDone': 'Completato',
+            'toolRunning': 'In esecuzione',
+            'toolWaiting': 'In attesa',
+            'toolError': 'Fallito',
+            'toolIncomplete': 'Nessuna risposta',
+            'toolBuiltin': 'Integrato',
+            'submit': 'Input',
+            'requestParams': 'Parametri richiesta',
+            'response': 'Output',
+            'responseResult': 'Risultato',
+            'responseError': 'Errore strumento',
+            'responseWaiting': 'In attesa del risultato dello strumento...',
+            'responseMissing': 'Nessun risultato ricevuto',
+            'noParams': '(Nessun parametro)',
+            'emptyResult': '(Risultato vuoto)',
+            'moderated': 'Moderato',
+            'callFailed': 'Richiesta fallita',
+            'tokenInput': 'Input',
+            'tokenCache': 'Cache',
+            'tokenOutput': 'Output',
+            'tokenReasoning': 'Ragionamento',
+            'tokenTotal': 'Totale',
+            'tokenCost': 'Costo',
+            'attachmentsUnit': 'allegati',
+            'removeAttachment': 'Rimuovi allegato',
+            'uploading': 'Caricamento',
+            'uploadError': 'Caricamento fallito',
+            'pendingDefault': 'Generazione risposta',
+        },
+        'tr': {
+            'loading': 'Mesajlar yükleniyor...',
+            'empty': 'Henüz mesaj yok',
+            'loadMore': 'Önceki mesajları yükle',
+            'loadingMore': 'Yükleniyor...',
+            'placeholder': 'Mesaj yazın, göndermek için Enter, yeni satır için Shift + Enter',
+            'send': 'Gönder',
+            'sending': 'Gönderiliyor',
+            'cancel': 'Durdur',
+            'cancelling': 'Durduruluyor',
+            'retry': 'Tekrar dene',
+            'sendFailed': 'Gönderilemedi',
+            'reasoning': 'Düşünme süreci',
+            'expand': 'Genişlet',
+            'collapse': 'Daralt',
+            'expandAll': 'Tümünü göster',
+            'viewDetail': 'Detaylar',
+            'hideDetail': 'Gizle',
+            'toolDone': 'Tamamlandı',
+            'toolRunning': 'Çalışıyor',
+            'toolWaiting': 'Bekliyor',
+            'toolError': 'Başarısız',
+            'toolIncomplete': 'Yanıt yok',
+            'toolBuiltin': 'Yerleşik',
+            'submit': 'Girdi',
+            'requestParams': 'İstek parametreleri',
+            'response': 'Çıktı',
+            'responseResult': 'Yanıt sonucu',
+            'responseError': 'Araç hatası',
+            'responseWaiting': 'Araç sonucu bekleniyor...',
+            'responseMissing': 'Sonuç alınamadı',
+            'noParams': '(Parametre yok)',
+            'emptyResult': '(Boş sonuç)',
+            'moderated': 'Denetlendi',
+            'callFailed': 'İstek başarısız',
+            'tokenInput': 'Girdi',
+            'tokenCache': 'Önbellek',
+            'tokenOutput': 'Çıktı',
+            'tokenReasoning': 'Düşünme',
+            'tokenTotal': 'Toplam',
+            'tokenCost': 'Maliyet',
+            'attachmentsUnit': 'ek',
+            'removeAttachment': 'Eki kaldır',
+            'uploading': 'Yükleniyor',
+            'uploadError': 'Yükleme başarısız',
+            'pendingDefault': 'Yanıt oluşturuluyor',
+        },
+    };
+    /** --- 思考过程展开状态表 --- */
+    reasoningOpen = {};
+    /** --- 工具卡片详情展开状态表 --- */
+    toolOpen = {};
+    /** --- 超长用户消息展开状态表 --- */
+    textExpanded = {};
+    /** --- 右键菜单当前目标消息 --- */
+    activeMenuMessage = null;
+    /** --- marked 模块是否就绪 --- */
+    markedReady = false;
+    /** --- 消息流最大宽度样式 --- */
+    get streamStyle() {
+        const mw = this.props.maxWidth;
+        if (typeof mw === 'number') {
+            return mw > 0 ? { 'max-width': `${mw}px` } : {};
+        }
+        return mw ? { 'max-width': mw } : {};
+    }
+    /** --- 输入占位文案 --- */
+    get composerPlaceholder() {
+        return this.props.placeholder || this.l('placeholder');
+    }
+    /** --- 空态提示文案 --- */
+    get emptyMessageText() {
+        return this.props.emptyText || this.l('empty');
+    }
+    /** --- 是否允许点击发送 --- */
+    get canSend() {
+        if (this.propBoolean('disabled') || this.propBoolean('sending')) {
+            return false;
+        }
+        const hasText = Boolean((this.props.modelValue ?? '').trim());
+        const hasAttach = Array.isArray(this.props.attachments) && this.props.attachments.length > 0;
+        return hasText || hasAttach;
+    }
+    /** --- 正文 marked 补充排版样式 --- */
+    markedCss = MARKED_CSS;
+    /** --- 思考过程 marked 样式 --- */
+    reasoningMarkedCss = REASONING_MARKED_CSS;
+    /** --- 计算单条消息展示形态（bubble / flat） --- */
+    resolveVariant(msg) {
+        if (msg.variant) {
+            return msg.variant;
+        }
+        if (msg.side === 'self') {
+            return 'bubble';
+        }
+        return this.props.peerVariant === 'flat' ? 'flat' : 'bubble';
+    }
+    /** --- 是否为居中系统消息 --- */
+    isSystemMessage(msg) {
+        return msg.side === 'center' || msg.type === 'system';
+    }
+    /** --- 是否显示该条消息头像 --- */
+    shouldShowAvatar(msg) {
+        if (this.isSystemMessage(msg)) {
+            return false;
+        }
+        if (msg.showAvatar !== undefined) {
+            return msg.showAvatar;
+        }
+        return this.propBoolean('showAvatar');
+    }
+    /** --- 是否显示该条消息昵称/角色标 --- */
+    shouldShowName(msg) {
+        if (this.isSystemMessage(msg)) {
+            return false;
+        }
+        if (msg.showName !== undefined) {
+            return msg.showName;
+        }
+        const hasLabel = Boolean(msg.sender?.name) || Boolean(msg.sender?.tag);
+        if (this.propBoolean('showName')) {
+            return hasLabel;
+        }
+        return this.resolveVariant(msg) === 'flat' && hasLabel;
+    }
+    /** --- 头像首字兜底 --- */
+    senderInitial(msg) {
+        const name = (msg.sender?.name ?? '').trim();
+        if (!name) {
+            return msg.side === 'self' ? 'U' : 'A';
+        }
+        return name.charAt(0).toUpperCase();
+    }
+    /** --- 是否显示时间戳 --- */
+    hasTime(msg) {
+        return this.propBoolean('showTime') && msg.time !== undefined && msg.time !== '' && msg.time !== 0;
+    }
+    /** --- 时间是否为 Unix 秒时间戳 --- */
+    isNumericTime(msg) {
+        return typeof msg.time === 'number' && msg.time > 0;
+    }
+    /** --- 判断该条消息正文是否应以超长折叠态显示 --- */
+    isMessageCollapsible(msg) {
+        if (msg.side !== 'self' || msg.collapsible === false) {
+            return false;
+        }
+        const limit = this.propNumber('collapseLines') || 0;
+        if (limit <= 0) {
+            return false;
+        }
+        return estimateVisualLines(msg.content ?? '', 44) > limit;
+    }
+    /** --- 单条超长消息是否已展开 --- */
+    isTextExpanded(id) {
+        return Boolean(this.textExpanded[id]);
+    }
+    /** --- 切换超长消息展开态 --- */
+    toggleTextExpand(id) {
+        this.textExpanded[id] = !this.textExpanded[id];
+    }
+    /** --- 提取消息中的图片附件 --- */
+    imageAttachments(msg) {
+        return (msg.attachments ?? []).filter(item => item.type === 'image');
+    }
+    /** --- 提取消息中的非图片文件附件 --- */
+    fileAttachments(msg) {
+        return (msg.attachments ?? []).filter(item => item.type !== 'image');
+    }
+    /** --- 格式化附件字节大小为易读文本 --- */
+    formatSize(size) {
+        if (typeof size !== 'number' || !Number.isFinite(size) || size < 0) {
+            return '';
+        }
+        if (size < 1024) {
+            return `${Math.round(size)} B`;
+        }
+        if (size < 1024 * 1024) {
+            return `${(size / 1024).toFixed(1)} KB`;
+        }
+        return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    /** --- 思考过程展开态 --- */
+    isReasoningOpen(key) {
+        return Boolean(this.reasoningOpen[key]);
+    }
+    /** --- 切换思考过程展开态 --- */
+    toggleReasoning(key) {
+        this.reasoningOpen[key] = !this.reasoningOpen[key];
+    }
+    /** --- 思考过程标题 --- */
+    reasoningLabel(token) {
+        const count = Number(token?.reasoning ?? 0);
+        if (count > 0) {
+            return `${this.l('reasoning')} · ${count} Token`;
+        }
+        return this.l('reasoning');
+    }
+    /** --- 是否有真实 Token 消耗 --- */
+    hasToken(token) {
+        return Boolean(token) && Number(token?.total ?? 0) > 0;
+    }
+    /** --- Token 总数 --- */
+    tokenTotal(token) {
+        return Number(token?.total ?? 0);
+    }
+    /** --- 思考 Token 数 --- */
+    tokenReasoning(token) {
+        return Number(token?.reasoning ?? 0);
+    }
+    /** --- 工具卡片详情展开态 --- */
+    isToolOpen(key) {
+        return Boolean(this.toolOpen[key]);
+    }
+    /** --- 切换工具卡片详情展开态 --- */
+    toggleTool(key) {
+        this.toolOpen[key] = !this.toolOpen[key];
+    }
+    /** --- 工具状态标签文案 --- */
+    toolStatusText(tool) {
+        if (tool.builtin || tool.status === 'builtin') {
+            return this.l('toolBuiltin');
+        }
+        switch (tool.status) {
+            case 'running': {
+                return this.l('toolRunning');
+            }
+            case 'waiting': {
+                return this.l('toolWaiting');
+            }
+            case 'error': {
+                return this.l('toolError');
+            }
+            case 'incomplete': {
+                return this.l('toolIncomplete');
+            }
+            default: {
+                return this.l('toolDone');
+            }
+        }
+    }
+    /** --- 工具状态标签语义色 --- */
+    toolStatusTagType(tool) {
+        if (tool.builtin || tool.status === 'builtin') {
+            return 'default';
+        }
+        switch (tool.status) {
+            case 'running':
+            case 'waiting': {
+                return 'info';
+            }
+            case 'error': {
+                return 'danger';
+            }
+            case 'incomplete': {
+                return 'warning';
+            }
+            default: {
+                return 'primary';
+            }
+        }
+    }
+    /** --- 工具返回区状态色 --- */
+    toolResultTagType(tool) {
+        if (tool.status === 'error') {
+            return 'danger';
+        }
+        if (tool.status === 'running' || tool.status === 'waiting') {
+            return 'info';
+        }
+        if (tool.status === 'incomplete' || (tool.output === undefined && tool.status !== 'done')) {
+            return 'warning';
+        }
+        return 'primary';
+    }
+    /** --- 工具返回区说明文案 --- */
+    toolResultStatusText(tool) {
+        if (tool.status === 'running' || tool.status === 'waiting') {
+            return this.l('responseWaiting');
+        }
+        if (tool.status === 'incomplete') {
+            return this.l('responseMissing');
+        }
+        if (tool.status === 'error') {
+            return this.l('responseError');
+        }
+        return this.l('responseResult');
+    }
+    /** --- 格式化后的工具提交参数文本 --- */
+    toolInputText(tool) {
+        return formatCodeText(tool.input) || this.l('noParams');
+    }
+    /** --- 格式化后的工具返回结果文本 --- */
+    toolOutputText(tool) {
+        return formatCodeText(tool.output) || this.l('emptyResult');
+    }
+    /** --- 判断工具 JSON 文本是否需使用固定高度 eflow 滚动容器 --- */
+    isCodeScrollable(text) {
+        return estimateVisualLines(text, 64) >= 14;
+    }
+    /** --- 输入变更双向同步 --- */
+    onInputUpdate(val) {
+        this.emit('update:modelValue', val);
+    }
+    /** --- 输入框按键：Enter 发送，Shift + Enter 换行 --- */
+    onInputKeydown(e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            this.triggerSend();
+        }
+    }
+    /** --- 监听粘贴文件/图片 --- */
+    onInputPaste(e) {
+        if (this.propBoolean('disabled')) {
+            return;
+        }
+        const files = e.clipboardData?.files;
+        if (files && files.length > 0) {
+            this.emit('paste-files', {
+                'detail': { 'files': Array.from(files) },
+            });
+        }
+    }
+    /** --- 监听拖拽文件进入输入区 --- */
+    onComposerDrop(e) {
+        if (this.propBoolean('disabled')) {
+            return;
+        }
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+            e.preventDefault();
+            this.emit('paste-files', {
+                'detail': { 'files': Array.from(files) },
+            });
+        }
+    }
+    /** --- 触发发送事件 --- */
+    triggerSend() {
+        if (!this.canSend) {
+            return;
+        }
+        const text = (this.props.modelValue ?? '').trim();
+        const attachments = Array.isArray(this.props.attachments) ? [...this.props.attachments] : [];
+        this.emit('send', {
+            'detail': {
+                'text': text,
+                'attachments': attachments,
+            },
+        });
+    }
+    /** --- 触发终止事件 --- */
+    triggerCancel() {
+        if (this.propBoolean('cancelling')) {
+            return;
+        }
+        this.emit('cancel');
+    }
+    /** --- 触发加载更早历史消息 --- */
+    triggerLoadMore() {
+        if (this.propBoolean('loadingMore') || !this.propBoolean('hasMore')) {
+            return;
+        }
+        this.emit('load-more');
+    }
+    /** --- 触发重发失败消息 --- */
+    triggerRetry(msg) {
+        this.emit('retry', { 'detail': { 'message': msg } });
+    }
+    /** --- 触发居中系统消息行内动作 --- */
+    triggerSystemAction(msg, action) {
+        this.emit('system-action', {
+            'detail': {
+                'message': msg,
+                'action': action,
+            },
+        });
+    }
+    /** --- 点击消息内附件或图片，统一返回该附件在 msg.attachments 中的原始下标 --- */
+    onAttachmentClick(msg, att, idx = -1) {
+        const rawIndex = Array.isArray(msg.attachments) ? msg.attachments.indexOf(att) : -1;
+        this.emit('attachment-click', {
+            'detail': {
+                'message': msg,
+                'attachment': att,
+                'index': rawIndex >= 0 ? rawIndex : idx,
+            },
+        });
+    }
+    /** --- 移除输入区待发送附件 --- */
+    onRemovePendingAttachment(att, idx) {
+        const list = Array.isArray(this.props.attachments) ? [...this.props.attachments] : [];
+        list.splice(idx, 1);
+        this.emit('update:attachments', list);
+        this.emit('attachment-remove', {
+            'detail': {
+                'attachment': att,
+                'index': idx,
+            },
+        });
+    }
+    /** --- 拦截消息内链接点击，支持业务按需改为应用内跳转 --- */
+    onContentClick(msg, e) {
+        const target = e.target;
+        const anchor = target?.closest?.('a');
+        if (!anchor) {
+            return;
+        }
+        let prevented = false;
+        const detail = {
+            'href': anchor.getAttribute('href') ?? '',
+            'target': anchor.getAttribute('target') ?? '',
+            'message': msg,
+            'event': e,
+        };
+        const ev = {
+            'detail': detail,
+            preventDefault() {
+                prevented = true;
+                e.preventDefault();
+            },
+        };
+        this.emit('link-click', ev);
+        if (prevented) {
+            e.preventDefault();
+        }
+    }
+    /** --- 消息右键交互：保留局部划选优先权，支持外抛事件与原生右键菜单插槽 --- */
+    onMessagePointerDown(msg, e) {
+        if (e.pointerType === 'touch') {
+            return;
+        }
+        clickgo.modules.pointer.menu(e, (me) => {
+            const selectedText = window.getSelection()?.toString().trim() ?? '';
+            this.emit('message-contextmenu', {
+                'detail': {
+                    'message': msg,
+                    'event': me,
+                    'clientX': me.clientX,
+                    'clientY': me.clientY,
+                    'selectedText': selectedText,
+                },
+            });
+            if (this.slots['message-menu'] && !selectedText && this.refs.msgMenu) {
+                this.activeMenuMessage = msg;
+                if (this.element.dataset.cgPopOpen !== undefined) {
+                    clickgo.form.hidePop();
+                }
+                clickgo.form.showPop(this.element, this.refs.msgMenu, me);
+            }
+        });
+    }
+    /** --- 关闭已打开的消息右键菜单 --- */
+    closeMenu() {
+        this.activeMenuMessage = null;
+        if (this.element?.dataset?.cgPopOpen !== undefined) {
+            clickgo.form.hidePop();
+        }
+    }
+    /** --- 滚动消息流至底部 --- */
+    toBottom(smooth = true) {
+        const flow = this.refs.flow;
+        flow?.toBottom?.(smooth);
+    }
+    async onMounted() {
+        const mod = await clickgo.core.getModule('marked');
+        if (mod) {
+            this.markedReady = true;
+        }
+    }
+    onBeforeUnmount() {
+        this.closeMenu();
+    }
+}

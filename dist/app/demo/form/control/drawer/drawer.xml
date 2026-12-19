@@ -1,13 +1,34 @@
-<form width="600" height="500" title="Drawer" padding="10" direction="v">
-    <layout direction="v" gutter="10">
-        <label>drawer: {{drawer ? 'true' : 'false'}}</label>
-        <button @click="drawer = true">Open</button>
-        <button @click="tclose = !tclose">{{tclose ? '' : '!'}}close</button>
+<form width="860" height="560" title="Drawer" direction="h">
+    <layout direction="v" gutter="10" style="flex: 1; min-width: 0; padding: 10px;">
+        <layout gutter="8" align-v="center" wrap>
+            <button @click="drawer = true">Overlay drawer</button>
+            <button type="cg" @click="pushDrawer = !pushDrawer">{{pushDrawer ? 'Close' : 'Open'}} push companion</button>
+            <button @click="tclose = !tclose">{{tclose ? '' : '!'}}close</button>
+            <label mode="tip">Push width: {{pushWidth}}px</label>
+        </layout>
         <table :data="[{'size':'0','name':'Appraise'},{'size':'3','name':'Card'},{'size':'2','name':'Appraise2'}]" v-slot="d">
             <table-item label="name">{{d.row.name ?? 'name'}}</table-item>
             <table-item label="size" width="80">{{d.row.size ?? '0'}}</table-item>
         </table>
     </layout>
+    <drawer
+        v-model="pushDrawer"
+        v-model:width="pushWidth"
+        mode="push"
+        title="Companion"
+        resizable
+        :min-width="260"
+        :max-width="520"
+        :collapse-width="640"
+        direction="v"
+        gutter="10"
+    >
+        <template v-slot:header-extra>
+            <button plain size="s" @click="pushWidth = 340">Reset</button>
+        </template>
+        <label>Non-modal companion sidebar. Main workspace stays interactive.</label>
+        <button @click="drawer2 = true">Open nested overlay</button>
+    </drawer>
     <drawer title="Drawer" gutter="10" v-model="drawer" direction="v" width="50%" :close="tclose" :padding="padding">
         <check v-model="padding">Content padding</check>
         <label>123</label>
@@ -16,15 +37,6 @@
     </drawer>
     <drawer title="Drawer2" gutter="10" v-model="drawer2" direction="v">
         <label>789</label>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
-        <button>012</button>
         <button>012</button>
         <template v-slot:footer>
             <layout align-h="end" style="flex: 1;">

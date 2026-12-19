@@ -34,7 +34,7 @@ Defined in: [lib/fs.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 ### type?
 
-`"dir"` \| `"file"` \| `"junction"`
+`"file"` \| `"dir"` \| `"junction"`
 
 选项
 

@@ -37,6 +37,7 @@
         "/clickgo/control/objviewer",
         "/clickgo/control/cube",
         "/clickgo/control/marked",
+        "/clickgo/control/chat",
         "/clickgo/control/fabric",
         "/clickgo/control/waterfall",
         "/clickgo/control/swiper"

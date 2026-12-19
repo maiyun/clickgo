@@ -1,0 +1,281 @@
+通用聊天与 AI 对话组件，同一消息流兼容人-人聊天、纯 AI 对话与 AI 转人工无缝衔接；逐条可定制气泡/宽幅形态、头像、昵称、系统消息、超长折叠、多附件图片、思考过程、配对工具调用卡片与右键菜单。
+
+### 参数
+
+#### messages
+
+`clickgo.control.IChatMessage[]`
+
+消息列表，支持 `self`（右侧本人）、`peer`（左侧对方/AI）与 `center`（居中系统消息）混排；每条消息可独立覆写展示形态（`variant`、`showAvatar`、`showName`）。
+
+#### modelValue
+
+`string`
+
+双向绑定，底部输入框文本内容，默认空串。
+
+#### attachments
+
+`clickgo.control.IChatAttachment[]`
+
+双向绑定，输入区待发送附件/图片预览列表，默认空数组。
+
+#### peerVariant
+
+`'bubble'` | `'flat'`
+
+对方/助手消息的默认展示形态，默认 `'bubble'`（气泡）；AI 后台排障或宽幅文档场景可设为 `'flat'`（无气泡宽幅），单条消息仍可通过 `variant` 覆写。
+
+#### showAvatar
+
+`boolean` | `string`
+
+是否默认显示头像，默认 false；单条消息可通过 `showAvatar` 覆写。
+
+#### showName
+
+`boolean` | `string`
+
+是否默认显示昵称与角色徽标，默认 false；单条消息可通过 `showName` 覆写。
+
+#### showTime
+
+`boolean` | `string`
+
+是否显示消息时间，默认 true。
+
+#### toolMode
+
+`'full'` | `'compact'` | `'hidden'`
+
+工具调用卡片展示模式，默认 `'full'`（完整配对提交参数与返回结果，长 JSON 自动启用原生 `eflow` 滚动）；面向终端用户可设为 `'compact'`（仅展示简洁状态与名称）或 `'hidden'`。
+
+#### showReasoning
+
+`boolean` | `string`
+
+是否展示思考过程折叠块，默认 true；面向终端用户可设为 false。
+
+#### showMeta
+
+`boolean` | `string`
+
+是否展示 Token、成本与 Request ID 元数据，默认 true；面向终端用户可设为 false。
+
+#### collapseLines
+
+`number` | `string`
+
+本人消息超出多少视觉行时默认折叠并显示“展开全文”，默认 `8`；设为 `0` 关闭自动折叠。
+
+#### loading
+
+`boolean` | `string`
+
+首屏加载状态，默认 false。
+
+#### loadingMore
+
+`boolean` | `string`
+
+顶部加载更早历史消息状态，默认 false。
+
+#### hasMore
+
+`boolean` | `string`
+
+是否存在更早历史消息可供顶部加载，默认 false。
+
+#### pending
+
+`boolean` | `string`
+
+是否在消息流底部显示生成中/输入中动态提示，默认 false。
+
+#### pendingTitle
+
+`string`
+
+底部生成中提示的标题（如 `AI`、`工具`、`客服`），默认空串。
+
+#### pendingText
+
+`string`
+
+底部生成中提示文案，缺省时使用内置多语言默认文案。
+
+#### sending
+
+`boolean` | `string`
+
+是否正在发送中，默认 false。
+
+#### showCancel
+
+`boolean` | `string`
+
+是否将发送按钮切换为终止按钮（用于 AI 生成中主动中止），默认 false。
+
+#### cancelling
+
+`boolean` | `string`
+
+是否正在终止中，默认 false。
+
+#### disabled
+
+`boolean` | `string`
+
+是否禁用底部输入与发送，默认 false。
+
+#### readonly
+
+`boolean` | `string`
+
+只读模式，隐藏底部输入区，默认 false。
+
+#### placeholder
+
+`string`
+
+输入框占位提示，缺省时使用内置多语言默认文案。
+
+#### emptyText
+
+`string`
+
+无消息时的空态提示，缺省时使用内置多语言默认文案。
+
+#### maxWidth
+
+`number` | `string`
+
+消息流与输入区内容居中最大宽度，默认 `820`（像素）；设为 `0` 时占满容器。
+
+#### selectable
+
+`boolean` | `string`
+
+透传给内置 `marked` 控件，是否开启正文划选与右键复制，默认 true。
+
+### 插槽
+
+#### header
+
+可选，聊天区顶部固定栏。
+
+#### empty
+
+可选，无消息时的自定义空态内容。
+
+#### message
+
+可选，作用域插槽（`{ message }`），用于渲染 `type: 'custom'` 的业务卡片（如订单卡片、表单卡片）。
+
+#### message-menu
+
+可选，作用域插槽（`{ message }`），传入 `<menulist>` 时在无局部划选的右键点击自动弹出消息级右键菜单。
+
+#### composer-top
+
+可选，底部输入框上方区域（如引用回复条、快捷提示词）。
+
+#### composer-tools
+
+可选，底部输入区左侧工具按钮区（如选择附件、表情、切换模型、转人工）。
+
+### 事件
+
+#### send
+
+`(event: clickgo.control.IChatSendEvent) => void`
+
+用户点击发送或按 Enter 时触发，携带 `{ text, attachments }`。
+
+#### cancel
+
+`() => void`
+
+点击终止按钮时触发。
+
+#### load-more
+
+`() => void`
+
+点击顶部“加载更早消息”时触发。
+
+#### retry
+
+`(event: clickgo.control.IChatMessageEvent) => void`
+
+点击发送失败消息的“重试”时触发。
+
+#### system-action
+
+`(event: clickgo.control.IChatSystemActionEvent) => void`
+
+点击居中系统消息内的行内操作（如撤回后的“重新编辑”）时触发。
+
+#### attachment-click
+
+`(event: clickgo.control.IChatAttachmentEvent) => void`
+
+点击消息内的图片或文件附件时触发。
+
+#### attachment-remove
+
+`(event: clickgo.control.IChatAttachmentEvent) => void`
+
+移除输入区待发送附件时触发。
+
+#### message-contextmenu
+
+`(event: clickgo.control.IChatContextMenuEvent) => void`
+
+右键点击消息时触发，携带 `{ message, event, clientX, clientY, selectedText }`。
+
+#### link-click
+
+`(event: clickgo.control.IChatLinkClickEvent) => void`
+
+点击消息正文内的链接时触发；调用 `event.preventDefault()` 可阻止默认跳转以改由应用内处理（如伴随栏中切换左侧 Panel）。
+
+#### paste-files
+
+`(event: clickgo.control.IChatPasteFilesEvent) => void`
+
+用户向输入区粘贴或拖入文件/图片时触发。
+
+### 方法
+
+#### toBottom
+
+`(smooth?: boolean) => void`
+
+滚动消息流至底部，默认平滑滚动。
+
+#### closeMenu
+
+`() => void`
+
+关闭当前打开的消息右键菜单。
+
+### 样式
+
+采用纯 ClickGo 主题变量与独立控件包 `chat.cgc`（内含 `marked`），自动适配 16 语种、明暗主题与 RTL 方向。消息流内置 `eflow` 智能贴底滚动，工具详情中的超长 JSON 自动切换固定高度原生 `eflow` 滚动，无浏览器原生滚动条。
+
+### 示例
+
+```xml
+<chat
+    v-model="input"
+    v-model:attachments="pendingFiles"
+    :messages="messages"
+    peer-variant="flat"
+    :pending="generating"
+    :show-cancel="generating"
+    @send="onSend"
+    @cancel="onCancel"
+    @link-click="onLinkClick"
+></chat>
+```

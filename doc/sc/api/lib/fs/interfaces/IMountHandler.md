@@ -264,7 +264,7 @@ Defined in: [lib/fs.ts:1360](https://github.com/maiyun/clickgo/blob/master/dist/
 
 ##### type?
 
-`"dir"` \| `"file"` \| `"junction"`
+`"file"` \| `"dir"` \| `"junction"`
 
 #### Returns
 

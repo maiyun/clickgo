@@ -558,23 +558,62 @@ export async function init(taskId: string, opt: {
     };
     clearComponents(taskId);
     let loaded = 0;
-    // --- 包读取可并行，注册仍按配置顺序，保留同名控件和样式的覆盖顺序 ---
-    const packages = task.app.config.controls.map((path) => {
-        if (!path.endsWith('.cgc')) {
-            path += '.cgc';
+    const queued = new Set<string>();
+    const packages: Array<{ 'path': string; 'file': Promise<Blob | string | null>; }> = [];
+    /** --- 规范化控件包路径，支持绝对路径与相对当前控件包的路径 --- */
+    const normalizePath = (rawPath: string, base: string): string => {
+        let p = rawPath.trim();
+        if (!p.endsWith('.cgc')) {
+            p += '.cgc';
         }
-        path = lTool.urlResolve('/', path);
-        return { 'path': path, 'file': lFs.getContent(taskId, path).catch(() => null) };
-    });
-    for (const pkg of packages) {
+        return lTool.urlResolve(base, p);
+    };
+    /** --- 按序入队并去重，同时立即触发并行读取 --- */
+    const enqueue = (rawPath: string, base: string, insertAt?: number): boolean => {
+        const trimmed = rawPath.trim();
+        if (!trimmed) {
+            return false;
+        }
+        const normalized = normalizePath(trimmed, base);
+        if (queued.has(normalized)) {
+            return false;
+        }
+        queued.add(normalized);
+        const entry = {
+            'path': normalized,
+            'file': lFs.getContent(taskId, normalized).catch(() => null),
+        };
+        if (insertAt === undefined) {
+            packages.push(entry);
+        }
+        else {
+            packages.splice(insertAt, 0, entry);
+        }
+        return true;
+    };
+    // --- 包读取可并行，注册仍按配置顺序，保留同名控件和样式的覆盖顺序 ---
+    for (const rawPath of task.app.config.controls) {
+        enqueue(rawPath, '/');
+    }
+    for (let pkgIndex = 0; pkgIndex < packages.length; ++pkgIndex) {
+        const pkg = packages[pkgIndex];
         const path = pkg.path;
         const file = await pkg.file;
         if (file && typeof file !== 'string') {
             const c = await read(file);
             if (c) {
+                let insertAt = pkgIndex + 1;
                 for (const name in c) {
                     /** --- 控件组件中的单项 --- */
                     const item = c[name];
+                    // --- 控件自身声明的依赖包插在当前包之后，既避免重复打包，又不覆盖应用后续显式配置的同名控件 ---
+                    if (item.config.controls?.length) {
+                        for (const dep of item.config.controls) {
+                            if (enqueue(dep, path, insertAt)) {
+                                ++insertAt;
+                            }
+                        }
+                    }
                     /** --- 样式唯一前缀 --- */
                     let prep: string = '';
                     // --- 组装预加载 control 对象 ---
@@ -777,7 +816,7 @@ export async function init(taskId: string, opt: {
             return failLoad(path);
         }
         // --- 不能等待他，影响加载效率 ---
-        opt.progress?.(++loaded, task.app.config.controls.length, path) as unknown;
+        opt.progress?.(++loaded, packages.length, path) as unknown;
     }
     return 1;
 }
@@ -947,6 +986,8 @@ export interface IControlConfig {
 
     /** --- 要提前加载的库名 --- */
     'modules'?: string[];
+    /** --- 依赖的其他控件包路径（自动去重加载，支持绝对路径或相对当前控件包路径） --- */
+    'controls'?: string[];
 }
 
 /** --- 控件对象 --- */
@@ -1874,3 +1915,191 @@ export interface IArteditorImageItem {
 
 /** --- 文章编辑器内容项 --- */
 export type IArteditorItem = IArteditorParagraphItem | IArteditorImageItem;
+
+// --- Chat Control ---
+
+/** --- 聊天发送方信息 --- */
+export interface IChatSender {
+    /** --- 发送方名称 --- */
+    'name'?: string;
+    /** --- 头像地址，缺省且展示头像时回退首字头像 --- */
+    'avatar'?: string;
+    /** --- 角色徽标文案，如 AI、客服 --- */
+    'tag'?: string;
+    /** --- 角色徽标语义色 --- */
+    'tagType'?: 'default' | 'primary' | 'info' | 'warning' | 'danger' | 'cg';
+}
+
+/** --- 聊天附件/图片项（发送前预览与发送后展示共用） --- */
+export interface IChatAttachment {
+    /** --- 唯一标识 --- */
+    'id': string;
+    /** --- 附件类型：image 图片、file 普通文件 --- */
+    'type': 'image' | 'file';
+    /** --- 文件或图片展示名称 --- */
+    'name': string;
+    /** --- 资源地址（图片地址或文件链接） --- */
+    'url'?: string;
+    /** --- 可选文件字节大小 --- */
+    'size'?: number;
+    /** --- 可选上传状态 --- */
+    'status'?: 'uploading' | 'ready' | 'error';
+}
+
+/** --- 聊天 Token 消耗统计 --- */
+export interface IChatToken {
+    'input'?: number;
+    'cache'?: number;
+    'output'?: number;
+    'reasoning'?: number;
+    'total'?: number;
+}
+
+/** --- 聊天工具调用配对项（合并提交参数与返回结果） --- */
+export interface IChatToolCall {
+    /** --- 唯一调用 ID（如 call_id） --- */
+    'id': string;
+    /** --- 工具名称 --- */
+    'name': string;
+    /** --- 面向终端用户的简洁展示名（compact 模式优先） --- */
+    'display'?: string;
+    /** --- 标题栏一行参数摘要（如 locator/list (dc=cn)） --- */
+    'summary'?: string;
+    /** --- 状态：running 执行中、waiting 等待回传、done 已完成、error 调用失败、incomplete 未返回、builtin 内置工具 --- */
+    'status'?: 'running' | 'waiting' | 'done' | 'error' | 'incomplete' | 'builtin';
+    /** --- 提交参数原文或 JSON 字符串 --- */
+    'input'?: string;
+    /** --- 返回结果原文或 JSON 字符串 --- */
+    'output'?: string;
+    /** --- 是否为无单独返回结果的内置工具 --- */
+    'builtin'?: boolean;
+    /** --- 可选附着于该工具步前的思考过程 --- */
+    'reasoning'?: string;
+    /** --- 该工具步的 Token 统计 --- */
+    'token'?: IChatToken;
+    /** --- 已格式化的成本文本（如 $0.0003） --- */
+    'cost'?: string;
+}
+
+/** --- 居中系统消息的行内操作按钮（如撤回后“重新编辑”） --- */
+export interface IChatSystemAction {
+    'key': string;
+    'label': string;
+}
+
+/** --- 通用聊天消息项（覆盖人-人 IM、AI 对话与 AI 转人工混排） --- */
+export interface IChatMessage {
+    /** --- 稳定唯一消息 ID --- */
+    'id': string;
+    /** --- 排列侧：self 右侧本人、peer 左侧对方/AI、center 居中系统提示 --- */
+    'side': 'self' | 'peer' | 'center';
+    /** --- 内容类型：text 纯文本、markdown 富文本、system 系统消息、tool 工具调用块、reasoning 独立思考块、error 错误诊断、custom 业务自定义插槽 --- */
+    'type'?: 'text' | 'markdown' | 'system' | 'tool' | 'reasoning' | 'error' | 'custom';
+    /** --- 单条展示形态覆写：bubble 气泡、flat 无气泡宽幅 --- */
+    'variant'?: 'bubble' | 'flat';
+    /** --- 消息正文或 Markdown --- */
+    'content'?: string;
+    /** --- 发送方信息 --- */
+    'sender'?: IChatSender;
+    /** --- 单条覆写是否显示头像 --- */
+    'showAvatar'?: boolean;
+    /** --- 单条覆写是否显示昵称 --- */
+    'showName'?: boolean;
+    /** --- 发送时间（Unix 秒时间戳或已格式化字符串） --- */
+    'time'?: number | string;
+    /** --- 消息发送状态：sending 发送中、sent 已发送、failed 发送失败 --- */
+    'status'?: 'sending' | 'sent' | 'failed';
+    /** --- 附带图片与文件附件列表 --- */
+    'attachments'?: IChatAttachment[];
+    /** --- 单条覆写是否允许超长自动折叠 --- */
+    'collapsible'?: boolean;
+    /** --- 附着思考过程文本 --- */
+    'reasoning'?: string;
+    /** --- 关联工具调用列表 --- */
+    'tools'?: IChatToolCall[];
+    /** --- 上游非正常结束/截断提示标签 --- */
+    'incomplete'?: {
+        'label': string;
+        'type'?: 'warning' | 'danger' | 'info';
+    };
+    /** --- 错误或审核拦截诊断详情 --- */
+    'error'?: {
+        'label'?: string;
+        'moderated'?: boolean;
+        'status'?: number | string;
+        'code'?: string;
+        'model'?: string;
+        'message': string;
+        'requestId'?: string;
+    };
+    /** --- 居中系统消息的行内动作 --- */
+    'actions'?: IChatSystemAction[];
+    /** --- Token 统计 --- */
+    'token'?: IChatToken;
+    /** --- 已格式化的成本文本 --- */
+    'cost'?: string;
+    /** --- 请求追踪 ID --- */
+    'requestId'?: string;
+    /** --- 透传给业务插槽或事件的自定义扩展数据 --- */
+    'data'?: Record<string, unknown>;
+}
+
+/** --- 聊天发送事件 --- */
+export interface IChatSendEvent {
+    'detail': {
+        'text': string;
+        'attachments': IChatAttachment[];
+    };
+}
+
+/** --- 聊天消息交互事件 --- */
+export interface IChatMessageEvent {
+    'detail': {
+        'message': IChatMessage;
+    };
+}
+
+/** --- 居中系统消息动作点击事件 --- */
+export interface IChatSystemActionEvent {
+    'detail': {
+        'message': IChatMessage;
+        'action': string;
+    };
+}
+
+/** --- 聊天附件点击/移除事件 --- */
+export interface IChatAttachmentEvent {
+    'detail': {
+        'message'?: IChatMessage;
+        'attachment': IChatAttachment;
+        'index': number;
+    };
+}
+
+/** --- 聊天消息右键事件 --- */
+export interface IChatContextMenuEvent {
+    'detail': {
+        'message': IChatMessage;
+        'event': PointerEvent;
+        'clientX': number;
+        'clientY': number;
+        'selectedText': string;
+    };
+}
+
+/** --- 聊天正文链接点击事件（可调用 preventDefault 拦截以执行应用内跳转） --- */
+export interface IChatLinkClickEvent extends ICustomEvent {
+    'detail': {
+        'href': string;
+        'target': string;
+        'message': IChatMessage;
+        'event': MouseEvent;
+    };
+}
+
+/** --- 聊天输入区粘贴/拖入文件事件 --- */
+export interface IChatPasteFilesEvent {
+    'detail': {
+        'files': File[];
+    };
+}

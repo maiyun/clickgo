@@ -483,23 +483,62 @@ export async function init(taskId, opt = {}) {
     };
     clearComponents(taskId);
     let loaded = 0;
-    // --- 包读取可并行，注册仍按配置顺序，保留同名控件和样式的覆盖顺序 ---
-    const packages = task.app.config.controls.map((path) => {
-        if (!path.endsWith('.cgc')) {
-            path += '.cgc';
+    const queued = new Set();
+    const packages = [];
+    /** --- 规范化控件包路径，支持绝对路径与相对当前控件包的路径 --- */
+    const normalizePath = (rawPath, base) => {
+        let p = rawPath.trim();
+        if (!p.endsWith('.cgc')) {
+            p += '.cgc';
         }
-        path = lTool.urlResolve('/', path);
-        return { 'path': path, 'file': lFs.getContent(taskId, path).catch(() => null) };
-    });
-    for (const pkg of packages) {
+        return lTool.urlResolve(base, p);
+    };
+    /** --- 按序入队并去重，同时立即触发并行读取 --- */
+    const enqueue = (rawPath, base, insertAt) => {
+        const trimmed = rawPath.trim();
+        if (!trimmed) {
+            return false;
+        }
+        const normalized = normalizePath(trimmed, base);
+        if (queued.has(normalized)) {
+            return false;
+        }
+        queued.add(normalized);
+        const entry = {
+            'path': normalized,
+            'file': lFs.getContent(taskId, normalized).catch(() => null),
+        };
+        if (insertAt === undefined) {
+            packages.push(entry);
+        }
+        else {
+            packages.splice(insertAt, 0, entry);
+        }
+        return true;
+    };
+    // --- 包读取可并行，注册仍按配置顺序，保留同名控件和样式的覆盖顺序 ---
+    for (const rawPath of task.app.config.controls) {
+        enqueue(rawPath, '/');
+    }
+    for (let pkgIndex = 0; pkgIndex < packages.length; ++pkgIndex) {
+        const pkg = packages[pkgIndex];
         const path = pkg.path;
         const file = await pkg.file;
         if (file && typeof file !== 'string') {
             const c = await read(file);
             if (c) {
+                let insertAt = pkgIndex + 1;
                 for (const name in c) {
                     /** --- 控件组件中的单项 --- */
                     const item = c[name];
+                    // --- 控件自身声明的依赖包插在当前包之后，既避免重复打包，又不覆盖应用后续显式配置的同名控件 ---
+                    if (item.config.controls?.length) {
+                        for (const dep of item.config.controls) {
+                            if (enqueue(dep, path, insertAt)) {
+                                ++insertAt;
+                            }
+                        }
+                    }
                     /** --- 样式唯一前缀 --- */
                     let prep = '';
                     // --- 组装预加载 control 对象 ---
@@ -700,7 +739,7 @@ export async function init(taskId, opt = {}) {
             return failLoad(path);
         }
         // --- 不能等待他，影响加载效率 ---
-        opt.progress?.(++loaded, task.app.config.controls.length, path);
+        opt.progress?.(++loaded, packages.length, path);
     }
     return 1;
 }

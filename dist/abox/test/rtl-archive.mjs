@@ -13,7 +13,7 @@ const codes = [
 ];
 /** --- 包含 localeData 的全部内置控件 --- */
 const localeControls = [
-    'arteditor', 'calendar', 'captcha', 'date', 'datepanel', 'daterange', 'empty', 'jodit', 'label',
+    'arteditor', 'calendar', 'captcha', 'chat', 'date', 'datepanel', 'daterange', 'empty', 'jodit', 'label',
     'levelselect', 'map', 'mdeditor', 'monaco', 'number', 'objviewer', 'objviewer-item', 'otp', 'page', 'palette', 'property', 'select', 'sidebar-toggle', 'text', 'toolbox',
 ];
 /** --- 合并到 common.cgc 的多语言控件 --- */

@@ -1285,6 +1285,292 @@ cell 之间的间距，默认 0。
 <captcha factory="tc" akey="your-app-key" @result="onResult"></captcha>
 ```
 
+## chat
+---
+
+通用聊天与 AI 对话组件，同一消息流兼容人-人聊天、纯 AI 对话与 AI 转人工无缝衔接；逐条可定制气泡/宽幅形态、头像、昵称、系统消息、超长折叠、多附件图片、思考过程、配对工具调用卡片与右键菜单。
+
+### 参数
+
+#### messages
+
+`clickgo.control.IChatMessage[]`
+
+消息列表，支持 `self`（右侧本人）、`peer`（左侧对方/AI）与 `center`（居中系统消息）混排；每条消息可独立覆写展示形态（`variant`、`showAvatar`、`showName`）。
+
+#### modelValue
+
+`string`
+
+双向绑定，底部输入框文本内容，默认空串。
+
+#### attachments
+
+`clickgo.control.IChatAttachment[]`
+
+双向绑定，输入区待发送附件/图片预览列表，默认空数组。
+
+#### peerVariant
+
+`'bubble'` | `'flat'`
+
+对方/助手消息的默认展示形态，默认 `'bubble'`（气泡）；AI 后台排障或宽幅文档场景可设为 `'flat'`（无气泡宽幅），单条消息仍可通过 `variant` 覆写。
+
+#### showAvatar
+
+`boolean` | `string`
+
+是否默认显示头像，默认 false；单条消息可通过 `showAvatar` 覆写。
+
+#### showName
+
+`boolean` | `string`
+
+是否默认显示昵称与角色徽标，默认 false；单条消息可通过 `showName` 覆写。
+
+#### showTime
+
+`boolean` | `string`
+
+是否显示消息时间，默认 true。
+
+#### toolMode
+
+`'full'` | `'compact'` | `'hidden'`
+
+工具调用卡片展示模式，默认 `'full'`（完整配对提交参数与返回结果，长 JSON 自动启用原生 `eflow` 滚动）；面向终端用户可设为 `'compact'`（仅展示简洁状态与名称）或 `'hidden'`。
+
+#### showReasoning
+
+`boolean` | `string`
+
+是否展示思考过程折叠块，默认 true；面向终端用户可设为 false。
+
+#### showMeta
+
+`boolean` | `string`
+
+是否展示 Token、成本与 Request ID 元数据，默认 true；面向终端用户可设为 false。
+
+#### collapseLines
+
+`number` | `string`
+
+本人消息超出多少视觉行时默认折叠并显示“展开全文”，默认 `8`；设为 `0` 关闭自动折叠。
+
+#### loading
+
+`boolean` | `string`
+
+首屏加载状态，默认 false。
+
+#### loadingMore
+
+`boolean` | `string`
+
+顶部加载更早历史消息状态，默认 false。
+
+#### hasMore
+
+`boolean` | `string`
+
+是否存在更早历史消息可供顶部加载，默认 false。
+
+#### pending
+
+`boolean` | `string`
+
+是否在消息流底部显示生成中/输入中动态提示，默认 false。
+
+#### pendingTitle
+
+`string`
+
+底部生成中提示的标题（如 `AI`、`工具`、`客服`），默认空串。
+
+#### pendingText
+
+`string`
+
+底部生成中提示文案，缺省时使用内置多语言默认文案。
+
+#### sending
+
+`boolean` | `string`
+
+是否正在发送中，默认 false。
+
+#### showCancel
+
+`boolean` | `string`
+
+是否将发送按钮切换为终止按钮（用于 AI 生成中主动中止），默认 false。
+
+#### cancelling
+
+`boolean` | `string`
+
+是否正在终止中，默认 false。
+
+#### disabled
+
+`boolean` | `string`
+
+是否禁用底部输入与发送，默认 false。
+
+#### readonly
+
+`boolean` | `string`
+
+只读模式，隐藏底部输入区，默认 false。
+
+#### placeholder
+
+`string`
+
+输入框占位提示，缺省时使用内置多语言默认文案。
+
+#### emptyText
+
+`string`
+
+无消息时的空态提示，缺省时使用内置多语言默认文案。
+
+#### maxWidth
+
+`number` | `string`
+
+消息流与输入区内容居中最大宽度，默认 `820`（像素）；设为 `0` 时占满容器。
+
+#### selectable
+
+`boolean` | `string`
+
+透传给内置 `marked` 控件，是否开启正文划选与右键复制，默认 true。
+
+### 插槽
+
+#### header
+
+可选，聊天区顶部固定栏。
+
+#### empty
+
+可选，无消息时的自定义空态内容。
+
+#### message
+
+可选，作用域插槽（`{ message }`），用于渲染 `type: 'custom'` 的业务卡片（如订单卡片、表单卡片）。
+
+#### message-menu
+
+可选，作用域插槽（`{ message }`），传入 `<menulist>` 时在无局部划选的右键点击自动弹出消息级右键菜单。
+
+#### composer-top
+
+可选，底部输入框上方区域（如引用回复条、快捷提示词）。
+
+#### composer-tools
+
+可选，底部输入区左侧工具按钮区（如选择附件、表情、切换模型、转人工）。
+
+### 事件
+
+#### send
+
+`(event: clickgo.control.IChatSendEvent) => void`
+
+用户点击发送或按 Enter 时触发，携带 `{ text, attachments }`。
+
+#### cancel
+
+`() => void`
+
+点击终止按钮时触发。
+
+#### load-more
+
+`() => void`
+
+点击顶部“加载更早消息”时触发。
+
+#### retry
+
+`(event: clickgo.control.IChatMessageEvent) => void`
+
+点击发送失败消息的“重试”时触发。
+
+#### system-action
+
+`(event: clickgo.control.IChatSystemActionEvent) => void`
+
+点击居中系统消息内的行内操作（如撤回后的“重新编辑”）时触发。
+
+#### attachment-click
+
+`(event: clickgo.control.IChatAttachmentEvent) => void`
+
+点击消息内的图片或文件附件时触发。
+
+#### attachment-remove
+
+`(event: clickgo.control.IChatAttachmentEvent) => void`
+
+移除输入区待发送附件时触发。
+
+#### message-contextmenu
+
+`(event: clickgo.control.IChatContextMenuEvent) => void`
+
+右键点击消息时触发，携带 `{ message, event, clientX, clientY, selectedText }`。
+
+#### link-click
+
+`(event: clickgo.control.IChatLinkClickEvent) => void`
+
+点击消息正文内的链接时触发；调用 `event.preventDefault()` 可阻止默认跳转以改由应用内处理（如伴随栏中切换左侧 Panel）。
+
+#### paste-files
+
+`(event: clickgo.control.IChatPasteFilesEvent) => void`
+
+用户向输入区粘贴或拖入文件/图片时触发。
+
+### 方法
+
+#### toBottom
+
+`(smooth?: boolean) => void`
+
+滚动消息流至底部，默认平滑滚动。
+
+#### closeMenu
+
+`() => void`
+
+关闭当前打开的消息右键菜单。
+
+### 样式
+
+采用纯 ClickGo 主题变量与独立控件包 `chat.cgc`（内含 `marked`），自动适配 16 语种、明暗主题与 RTL 方向。消息流内置 `eflow` 智能贴底滚动，工具详情中的超长 JSON 自动切换固定高度原生 `eflow` 滚动，无浏览器原生滚动条。
+
+### 示例
+
+```xml
+<chat
+    v-model="input"
+    v-model:attachments="pendingFiles"
+    :messages="messages"
+    peer-variant="flat"
+    :pending="generating"
+    :show-cancel="generating"
+    @send="onSend"
+    @cancel="onCancel"
+    @link-click="onLinkClick"
+></chat>
+```
+
+
 ## check
 ---
 
@@ -2692,7 +2978,7 @@ Dock 内容项。首次激活时才挂载 slot 内容，并可在切换后保留
 ## drawer
 ---
 
-侧边滑出的抽屉组件。
+侧边滑出的抽屉组件，支持遮罩覆盖抽屉（`overlay`）与无遮罩右侧伴随分栏（`push`，窄容器自动退化为遮罩抽屉）两种形态。
 
 ### 参数
 
@@ -2712,13 +2998,43 @@ Dock 内容项。首次激活时才挂载 slot 内容，并可在切换后保留
 
 `number` | `string`
 
-宽度，默认 `35%`。
+宽度，默认 `35%`。支持 `v-model:width` 同步拖拽后的像素宽度。
 
 #### padding
 
 `boolean` | `string`
 
 主内容区是否保留默认内边距，默认 true；不影响标题和 footer 的内边距。设为 false 后，由插槽内容自行安排留白。嵌入 Flow 等滚动容器时，将所需留白放在滚动内容内部，为控件焦点描边和阴影保留空间。
+
+#### mode
+
+`'overlay'` | `'push'`
+
+展示模式，默认 `'overlay'`（带遮罩的覆盖式抽屉）；设为 `'push'` 时作为无遮罩右侧伴随栏与主内容区并排展示，切换主区 Panel 不销毁内容，父容器宽度小于 `collapseWidth` 时自动退化为覆盖抽屉。
+
+#### resizable
+
+`boolean` | `string`
+
+是否允许在 `push` 伴随模式下拖拽左侧分隔条调整宽度，默认 false。聚焦分隔条时支持左右方向键每次微调 `10px`。
+
+#### minWidth
+
+`number` | `string`
+
+拖拽调整宽度的下限（像素），默认 `260`。
+
+#### maxWidth
+
+`number` | `string`
+
+拖拽调整宽度的上限（像素），默认 `0`（自动不超过父容器宽度的 80%）。
+
+#### collapseWidth
+
+`number` | `string`
+
+`push` 模式下父容器宽度小于该阈值（像素）时自动退化为 `overlay` 覆盖抽屉，默认 `760`。
 
 #### direction
 
@@ -2750,6 +3066,20 @@ Dock 内容项。首次激活时才挂载 slot 内容，并可在切换后保留
 
 点击遮罩层是否关闭，默认 false。
 
+### 插槽
+
+#### default
+
+主内容区。
+
+#### header-extra
+
+可选，头部标题栏右侧、关闭按钮左侧的附加操作区（如新对话、全屏按钮）。
+
+#### footer
+
+可选，底部固定操作区。
+
 ### 事件
 
 #### changed
@@ -2760,11 +3090,7 @@ Dock 内容项。首次激活时才挂载 slot 内容，并可在切换后保留
 
 ### 样式
 
-使用固定定位，从右侧滑出显示。抽屉具有标题栏和内容区域，标题栏包含标题文本和关闭按钮。
-
-抽屉打开时背景显示半透明遮罩。具有平滑的滑入/滑出动画效果。
-
-内容区域使用 flex 布局，支持自定义布局方向、对齐方式和间距。
+`overlay` 模式使用固定覆盖定位与半透明遮罩从侧边滑出；`push` 模式作为 Flex 伴随列位于右侧，无遮罩且不阻挡主工作区交互，支持拖拽分隔条调整宽度并自动适配明暗主题与 RTL 方向。
 
 ### 示例
 
@@ -2772,16 +3098,14 @@ Dock 内容项。首次激活时才挂载 slot 内容，并可在切换后保留
 <drawer v-model="show" title="Drawer Title">Content</drawer>
 ```
 
-自定义滚动内容的内边距：
+无遮罩右侧伴随栏（可拖拽调宽，窄屏自动转覆盖抽屉）：
 
 ```xml
-<drawer v-model="show" title="Filters" direction="v" :padding="false">
-    <flow direction="v" style="flex: 1; min-height: 0">
-        <layout direction="v" gutter="10" style="padding: 20px; flex-shrink: 0">
-            <text placeholder="Keyword" />
-            <select :data="['All', 'Enabled', 'Disabled']" />
-        </layout>
-    </flow>
+<drawer v-model:width="asideWidth" v-model="asideOpen" mode="push" title="Assistant" resizable :padding="false" direction="v">
+    <template v-slot:header-extra>
+        <button plain @click="reset()">New</button>
+    </template>
+    <chat style="flex: 1; min-height: 0"></chat>
 </drawer>
 ```
 
@@ -14727,7 +15051,7 @@ lib/control/functions/buildComponents.md
 
 > **buildComponents**(`taskId`, `formId`, `path`): `false` \| `Record`\<`string`, `any`\>
 
-Defined in: [lib/control.ts:791](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L791)
+Defined in: [lib/control.ts:830](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L830)
 
 初始化获取新窗体的控件 component（init 后执行）
 
@@ -14909,6 +15233,19 @@ lib/control/index.md
 - [IBreadcrumbSelectEvent](interfaces/IBreadcrumbSelectEvent.md)
 - [ICalendarSelectedEvent](interfaces/ICalendarSelectedEvent.md)
 - [ICaptchaResultEvent](interfaces/ICaptchaResultEvent.md)
+- [IChatAttachment](interfaces/IChatAttachment.md)
+- [IChatAttachmentEvent](interfaces/IChatAttachmentEvent.md)
+- [IChatContextMenuEvent](interfaces/IChatContextMenuEvent.md)
+- [IChatLinkClickEvent](interfaces/IChatLinkClickEvent.md)
+- [IChatMessage](interfaces/IChatMessage.md)
+- [IChatMessageEvent](interfaces/IChatMessageEvent.md)
+- [IChatPasteFilesEvent](interfaces/IChatPasteFilesEvent.md)
+- [IChatSender](interfaces/IChatSender.md)
+- [IChatSendEvent](interfaces/IChatSendEvent.md)
+- [IChatSystemAction](interfaces/IChatSystemAction.md)
+- [IChatSystemActionEvent](interfaces/IChatSystemActionEvent.md)
+- [IChatToken](interfaces/IChatToken.md)
+- [IChatToolCall](interfaces/IChatToolCall.md)
 - [ICheckChangedEvent](interfaces/ICheckChangedEvent.md)
 - [ICheckChangeEvent](interfaces/ICheckChangeEvent.md)
 - [IChecklistAddEvent](interfaces/IChecklistAddEvent.md)
@@ -15025,7 +15362,7 @@ lib/control/interfaces/IAccordionBeforeChangeEvent.md
 
 # Interface: IAccordionBeforeChangeEvent
 
-Defined in: [lib/control.ts:1833](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1833)
+Defined in: [lib/control.ts:1874](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1874)
 
 用户切换折叠面板前的可取消事件
 
@@ -15039,7 +15376,7 @@ Defined in: [lib/control.ts:1833](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
+Defined in: [lib/control.ts:1875](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1875)
 
 #### expanded
 
@@ -15065,7 +15402,7 @@ Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -15077,7 +15414,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15098,7 +15435,7 @@ lib/control/interfaces/IAccordionChangedEvent.md
 
 # Interface: IAccordionChangedEvent
 
-Defined in: [lib/control.ts:1845](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1845)
+Defined in: [lib/control.ts:1886](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1886)
 
 用户切换折叠面板后的通知
 
@@ -15108,7 +15445,7 @@ Defined in: [lib/control.ts:1845](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1846](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1846)
+Defined in: [lib/control.ts:1887](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1887)
 
 #### expanded
 
@@ -15139,7 +15476,7 @@ lib/control/interfaces/IArteditorImageItem.md
 
 # Interface: IArteditorImageItem
 
-Defined in: [lib/control.ts:1869](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1869)
+Defined in: [lib/control.ts:1910](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1910)
 
 文章编辑器图片项
 
@@ -15149,7 +15486,7 @@ Defined in: [lib/control.ts:1869](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **desc?**: `string`
 
-Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1872)
+Defined in: [lib/control.ts:1913](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1913)
 
 ***
 
@@ -15157,7 +15494,7 @@ Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"img"`
 
-Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1870)
+Defined in: [lib/control.ts:1911](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1911)
 
 ***
 
@@ -15165,7 +15502,7 @@ Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:1871](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1871)
+Defined in: [lib/control.ts:1912](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1912)
 
 lib/control/interfaces/IArteditorParagraphItem.md
 ---
@@ -15178,7 +15515,7 @@ lib/control/interfaces/IArteditorParagraphItem.md
 
 # Interface: IArteditorParagraphItem
 
-Defined in: [lib/control.ts:1859](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1859)
+Defined in: [lib/control.ts:1900](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1900)
 
 文章编辑器段落项；正文支持简单行内 Markdown（加粗、倾斜、链接）
 
@@ -15188,7 +15525,7 @@ Defined in: [lib/control.ts:1859](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **b?**: `boolean`
 
-Defined in: [lib/control.ts:1863](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1863)
+Defined in: [lib/control.ts:1904](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1904)
 
 整段加粗
 
@@ -15198,7 +15535,7 @@ Defined in: [lib/control.ts:1863](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **i?**: `boolean`
 
-Defined in: [lib/control.ts:1865](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1865)
+Defined in: [lib/control.ts:1906](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1906)
 
 整段倾斜
 
@@ -15208,7 +15545,7 @@ Defined in: [lib/control.ts:1865](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"p"`
 
-Defined in: [lib/control.ts:1860](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1860)
+Defined in: [lib/control.ts:1901](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1901)
 
 ***
 
@@ -15216,7 +15553,7 @@ Defined in: [lib/control.ts:1860](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:1861](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1861)
+Defined in: [lib/control.ts:1902](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1902)
 
 lib/control/interfaces/IBreadcrumbSelectEvent.md
 ---
@@ -15229,7 +15566,7 @@ lib/control/interfaces/IBreadcrumbSelectEvent.md
 
 # Interface: IBreadcrumbSelectEvent
 
-Defined in: [lib/control.ts:1482](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1482)
+Defined in: [lib/control.ts:1523](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1523)
 
 面包屑历史层级的激活通知，不包含自动跳转行为
 
@@ -15239,7 +15576,7 @@ Defined in: [lib/control.ts:1482](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1483](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1483)
+Defined in: [lib/control.ts:1524](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1524)
 
 #### index
 
@@ -15264,7 +15601,7 @@ lib/control/interfaces/ICalendarSelectedEvent.md
 
 # Interface: ICalendarSelectedEvent
 
-Defined in: [lib/control.ts:1046](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1046)
+Defined in: [lib/control.ts:1087](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1087)
 
 ## Properties
 
@@ -15272,7 +15609,7 @@ Defined in: [lib/control.ts:1046](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1047](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1047)
+Defined in: [lib/control.ts:1088](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1088)
 
 #### date
 
@@ -15305,7 +15642,7 @@ lib/control/interfaces/ICaptchaResultEvent.md
 
 # Interface: ICaptchaResultEvent
 
-Defined in: [lib/control.ts:1195](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1195)
+Defined in: [lib/control.ts:1236](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1236)
 
 ## Properties
 
@@ -15313,7 +15650,7 @@ Defined in: [lib/control.ts:1195](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1196](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1196)
+Defined in: [lib/control.ts:1237](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1237)
 
 #### result
 
@@ -15322,6 +15659,873 @@ Defined in: [lib/control.ts:1196](https://github.com/maiyun/clickgo/blob/master/
 #### token
 
 > **token**: `string`
+
+lib/control/interfaces/IChatAttachmentEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatAttachmentEvent
+
+# Interface: IChatAttachmentEvent
+
+Defined in: [lib/control.ts:2071](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2071)
+
+聊天附件点击/移除事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2072](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2072)
+
+#### attachment
+
+> **attachment**: [`IChatAttachment`](IChatAttachment.md)
+
+#### index
+
+> **index**: `number`
+
+#### message?
+
+> `optional` **message?**: [`IChatMessage`](IChatMessage.md)
+
+lib/control/interfaces/IChatAttachment.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatAttachment
+
+# Interface: IChatAttachment
+
+Defined in: [lib/control.ts:1934](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1934)
+
+聊天附件/图片项（发送前预览与发送后展示共用）
+
+## Properties
+
+### id
+
+> **id**: `string`
+
+Defined in: [lib/control.ts:1936](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1936)
+
+唯一标识
+
+***
+
+### name
+
+> **name**: `string`
+
+Defined in: [lib/control.ts:1940](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1940)
+
+文件或图片展示名称
+
+***
+
+### size?
+
+> `optional` **size?**: `number`
+
+Defined in: [lib/control.ts:1944](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1944)
+
+可选文件字节大小
+
+***
+
+### status?
+
+> `optional` **status?**: `"error"` \| `"uploading"` \| `"ready"`
+
+Defined in: [lib/control.ts:1946](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1946)
+
+可选上传状态
+
+***
+
+### type
+
+> **type**: `"image"` \| `"file"`
+
+Defined in: [lib/control.ts:1938](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1938)
+
+附件类型：image 图片、file 普通文件
+
+***
+
+### url?
+
+> `optional` **url?**: `string`
+
+Defined in: [lib/control.ts:1942](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1942)
+
+资源地址（图片地址或文件链接）
+
+lib/control/interfaces/IChatContextMenuEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatContextMenuEvent
+
+# Interface: IChatContextMenuEvent
+
+Defined in: [lib/control.ts:2080](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2080)
+
+聊天消息右键事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2081](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2081)
+
+#### clientX
+
+> **clientX**: `number`
+
+#### clientY
+
+> **clientY**: `number`
+
+#### event
+
+> **event**: `PointerEvent`
+
+#### message
+
+> **message**: [`IChatMessage`](IChatMessage.md)
+
+#### selectedText
+
+> **selectedText**: `string`
+
+lib/control/interfaces/IChatLinkClickEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatLinkClickEvent
+
+# Interface: IChatLinkClickEvent
+
+Defined in: [lib/control.ts:2091](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2091)
+
+聊天正文链接点击事件（可调用 preventDefault 拦截以执行应用内跳转）
+
+## Extends
+
+- [`ICustomEvent`](ICustomEvent.md)
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2092](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2092)
+
+#### event
+
+> **event**: `MouseEvent`
+
+#### href
+
+> **href**: `string`
+
+#### message
+
+> **message**: [`IChatMessage`](IChatMessage.md)
+
+#### target
+
+> **target**: `string`
+
+***
+
+### go
+
+> **go**: `boolean`
+
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
+
+#### Inherited from
+
+[`ICustomEvent`](ICustomEvent.md).[`go`](ICustomEvent.md#go)
+
+***
+
+### preventDefault
+
+> **preventDefault**: () => `void`
+
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+[`ICustomEvent`](ICustomEvent.md).[`preventDefault`](ICustomEvent.md#preventdefault)
+
+lib/control/interfaces/IChatMessageEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatMessageEvent
+
+# Interface: IChatMessageEvent
+
+Defined in: [lib/control.ts:2056](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2056)
+
+聊天消息交互事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2057](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2057)
+
+#### message
+
+> **message**: [`IChatMessage`](IChatMessage.md)
+
+lib/control/interfaces/IChatMessage.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatMessage
+
+# Interface: IChatMessage
+
+Defined in: [lib/control.ts:1991](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1991)
+
+通用聊天消息项（覆盖人-人 IM、AI 对话与 AI 转人工混排）
+
+## Properties
+
+### actions?
+
+> `optional` **actions?**: [`IChatSystemAction`](IChatSystemAction.md)[]
+
+Defined in: [lib/control.ts:2036](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2036)
+
+居中系统消息的行内动作
+
+***
+
+### attachments?
+
+> `optional` **attachments?**: [`IChatAttachment`](IChatAttachment.md)[]
+
+Defined in: [lib/control.ts:2013](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2013)
+
+附带图片与文件附件列表
+
+***
+
+### collapsible?
+
+> `optional` **collapsible?**: `boolean`
+
+Defined in: [lib/control.ts:2015](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2015)
+
+单条覆写是否允许超长自动折叠
+
+***
+
+### content?
+
+> `optional` **content?**: `string`
+
+Defined in: [lib/control.ts:2001](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2001)
+
+消息正文或 Markdown
+
+***
+
+### cost?
+
+> `optional` **cost?**: `string`
+
+Defined in: [lib/control.ts:2040](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2040)
+
+已格式化的成本文本
+
+***
+
+### data?
+
+> `optional` **data?**: `Record`\<`string`, `unknown`\>
+
+Defined in: [lib/control.ts:2044](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2044)
+
+透传给业务插槽或事件的自定义扩展数据
+
+***
+
+### error?
+
+> `optional` **error?**: `object`
+
+Defined in: [lib/control.ts:2026](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2026)
+
+错误或审核拦截诊断详情
+
+#### code?
+
+> `optional` **code?**: `string`
+
+#### label?
+
+> `optional` **label?**: `string`
+
+#### message
+
+> **message**: `string`
+
+#### model?
+
+> `optional` **model?**: `string`
+
+#### moderated?
+
+> `optional` **moderated?**: `boolean`
+
+#### requestId?
+
+> `optional` **requestId?**: `string`
+
+#### status?
+
+> `optional` **status?**: `string` \| `number`
+
+***
+
+### id
+
+> **id**: `string`
+
+Defined in: [lib/control.ts:1993](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1993)
+
+稳定唯一消息 ID
+
+***
+
+### incomplete?
+
+> `optional` **incomplete?**: `object`
+
+Defined in: [lib/control.ts:2021](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2021)
+
+上游非正常结束/截断提示标签
+
+#### label
+
+> **label**: `string`
+
+#### type?
+
+> `optional` **type?**: `"danger"` \| `"info"` \| `"warning"`
+
+***
+
+### reasoning?
+
+> `optional` **reasoning?**: `string`
+
+Defined in: [lib/control.ts:2017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2017)
+
+附着思考过程文本
+
+***
+
+### requestId?
+
+> `optional` **requestId?**: `string`
+
+Defined in: [lib/control.ts:2042](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2042)
+
+请求追踪 ID
+
+***
+
+### sender?
+
+> `optional` **sender?**: [`IChatSender`](IChatSender.md)
+
+Defined in: [lib/control.ts:2003](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2003)
+
+发送方信息
+
+***
+
+### showAvatar?
+
+> `optional` **showAvatar?**: `boolean`
+
+Defined in: [lib/control.ts:2005](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2005)
+
+单条覆写是否显示头像
+
+***
+
+### showName?
+
+> `optional` **showName?**: `boolean`
+
+Defined in: [lib/control.ts:2007](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2007)
+
+单条覆写是否显示昵称
+
+***
+
+### side
+
+> **side**: `"center"` \| `"self"` \| `"peer"`
+
+Defined in: [lib/control.ts:1995](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1995)
+
+排列侧：self 右侧本人、peer 左侧对方/AI、center 居中系统提示
+
+***
+
+### status?
+
+> `optional` **status?**: `"sending"` \| `"sent"` \| `"failed"`
+
+Defined in: [lib/control.ts:2011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2011)
+
+消息发送状态：sending 发送中、sent 已发送、failed 发送失败
+
+***
+
+### time?
+
+> `optional` **time?**: `string` \| `number`
+
+Defined in: [lib/control.ts:2009](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2009)
+
+发送时间（Unix 秒时间戳或已格式化字符串）
+
+***
+
+### token?
+
+> `optional` **token?**: [`IChatToken`](IChatToken.md)
+
+Defined in: [lib/control.ts:2038](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2038)
+
+Token 统计
+
+***
+
+### tools?
+
+> `optional` **tools?**: [`IChatToolCall`](IChatToolCall.md)[]
+
+Defined in: [lib/control.ts:2019](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2019)
+
+关联工具调用列表
+
+***
+
+### type?
+
+> `optional` **type?**: `"error"` \| `"system"` \| `"text"` \| `"markdown"` \| `"tool"` \| `"reasoning"` \| `"custom"`
+
+Defined in: [lib/control.ts:1997](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1997)
+
+内容类型：text 纯文本、markdown 富文本、system 系统消息、tool 工具调用块、reasoning 独立思考块、error 错误诊断、custom 业务自定义插槽
+
+***
+
+### variant?
+
+> `optional` **variant?**: `"flat"` \| `"bubble"`
+
+Defined in: [lib/control.ts:1999](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1999)
+
+单条展示形态覆写：bubble 气泡、flat 无气泡宽幅
+
+lib/control/interfaces/IChatPasteFilesEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatPasteFilesEvent
+
+# Interface: IChatPasteFilesEvent
+
+Defined in: [lib/control.ts:2101](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2101)
+
+聊天输入区粘贴/拖入文件事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2102](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2102)
+
+#### files
+
+> **files**: `File`[]
+
+lib/control/interfaces/IChatSender.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatSender
+
+# Interface: IChatSender
+
+Defined in: [lib/control.ts:1922](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1922)
+
+聊天发送方信息
+
+## Properties
+
+### avatar?
+
+> `optional` **avatar?**: `string`
+
+Defined in: [lib/control.ts:1926](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1926)
+
+头像地址，缺省且展示头像时回退首字头像
+
+***
+
+### name?
+
+> `optional` **name?**: `string`
+
+Defined in: [lib/control.ts:1924](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1924)
+
+发送方名称
+
+***
+
+### tag?
+
+> `optional` **tag?**: `string`
+
+Defined in: [lib/control.ts:1928](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1928)
+
+角色徽标文案，如 AI、客服
+
+***
+
+### tagType?
+
+> `optional` **tagType?**: `"default"` \| `"danger"` \| `"primary"` \| `"info"` \| `"warning"` \| `"cg"`
+
+Defined in: [lib/control.ts:1930](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1930)
+
+角色徽标语义色
+
+lib/control/interfaces/IChatSendEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatSendEvent
+
+# Interface: IChatSendEvent
+
+Defined in: [lib/control.ts:2048](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2048)
+
+聊天发送事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2049](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2049)
+
+#### attachments
+
+> **attachments**: [`IChatAttachment`](IChatAttachment.md)[]
+
+#### text
+
+> **text**: `string`
+
+lib/control/interfaces/IChatSystemActionEvent.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatSystemActionEvent
+
+# Interface: IChatSystemActionEvent
+
+Defined in: [lib/control.ts:2063](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2063)
+
+居中系统消息动作点击事件
+
+## Properties
+
+### detail
+
+> **detail**: `object`
+
+Defined in: [lib/control.ts:2064](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2064)
+
+#### action
+
+> **action**: `string`
+
+#### message
+
+> **message**: [`IChatMessage`](IChatMessage.md)
+
+lib/control/interfaces/IChatSystemAction.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatSystemAction
+
+# Interface: IChatSystemAction
+
+Defined in: [lib/control.ts:1985](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1985)
+
+居中系统消息的行内操作按钮（如撤回后“重新编辑”）
+
+## Properties
+
+### key
+
+> **key**: `string`
+
+Defined in: [lib/control.ts:1986](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1986)
+
+***
+
+### label
+
+> **label**: `string`
+
+Defined in: [lib/control.ts:1987](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1987)
+
+lib/control/interfaces/IChatToken.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatToken
+
+# Interface: IChatToken
+
+Defined in: [lib/control.ts:1950](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1950)
+
+聊天 Token 消耗统计
+
+## Properties
+
+### cache?
+
+> `optional` **cache?**: `number`
+
+Defined in: [lib/control.ts:1952](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1952)
+
+***
+
+### input?
+
+> `optional` **input?**: `number`
+
+Defined in: [lib/control.ts:1951](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1951)
+
+***
+
+### output?
+
+> `optional` **output?**: `number`
+
+Defined in: [lib/control.ts:1953](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1953)
+
+***
+
+### reasoning?
+
+> `optional` **reasoning?**: `number`
+
+Defined in: [lib/control.ts:1954](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1954)
+
+***
+
+### total?
+
+> `optional` **total?**: `number`
+
+Defined in: [lib/control.ts:1955](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1955)
+
+lib/control/interfaces/IChatToolCall.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/control](../index.md) / IChatToolCall
+
+# Interface: IChatToolCall
+
+Defined in: [lib/control.ts:1959](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1959)
+
+聊天工具调用配对项（合并提交参数与返回结果）
+
+## Properties
+
+### builtin?
+
+> `optional` **builtin?**: `boolean`
+
+Defined in: [lib/control.ts:1975](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1975)
+
+是否为无单独返回结果的内置工具
+
+***
+
+### cost?
+
+> `optional` **cost?**: `string`
+
+Defined in: [lib/control.ts:1981](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1981)
+
+已格式化的成本文本（如 $0.0003）
+
+***
+
+### display?
+
+> `optional` **display?**: `string`
+
+Defined in: [lib/control.ts:1965](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1965)
+
+面向终端用户的简洁展示名（compact 模式优先）
+
+***
+
+### id
+
+> **id**: `string`
+
+Defined in: [lib/control.ts:1961](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1961)
+
+唯一调用 ID（如 call_id）
+
+***
+
+### input?
+
+> `optional` **input?**: `string`
+
+Defined in: [lib/control.ts:1971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1971)
+
+提交参数原文或 JSON 字符串
+
+***
+
+### name
+
+> **name**: `string`
+
+Defined in: [lib/control.ts:1963](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1963)
+
+工具名称
+
+***
+
+### output?
+
+> `optional` **output?**: `string`
+
+Defined in: [lib/control.ts:1973](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1973)
+
+返回结果原文或 JSON 字符串
+
+***
+
+### reasoning?
+
+> `optional` **reasoning?**: `string`
+
+Defined in: [lib/control.ts:1977](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1977)
+
+可选附着于该工具步前的思考过程
+
+***
+
+### status?
+
+> `optional` **status?**: `"error"` \| `"waiting"` \| `"done"` \| `"running"` \| `"incomplete"` \| `"builtin"`
+
+Defined in: [lib/control.ts:1969](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1969)
+
+状态：running 执行中、waiting 等待回传、done 已完成、error 调用失败、incomplete 未返回、builtin 内置工具
+
+***
+
+### summary?
+
+> `optional` **summary?**: `string`
+
+Defined in: [lib/control.ts:1967](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1967)
+
+标题栏一行参数摘要（如 locator/list (dc=cn)）
+
+***
+
+### token?
+
+> `optional` **token?**: [`IChatToken`](IChatToken.md)
+
+Defined in: [lib/control.ts:1979](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1979)
+
+该工具步的 Token 统计
 
 lib/control/interfaces/ICheckChangedEvent.md
 ---
@@ -15334,7 +16538,7 @@ lib/control/interfaces/ICheckChangedEvent.md
 
 # Interface: ICheckChangedEvent
 
-Defined in: [lib/control.ts:984](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L984)
+Defined in: [lib/control.ts:1025](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1025)
 
 ## Properties
 
@@ -15342,7 +16546,7 @@ Defined in: [lib/control.ts:984](https://github.com/maiyun/clickgo/blob/master/d
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:985](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L985)
+Defined in: [lib/control.ts:1026](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1026)
 
 #### indeterminate
 
@@ -15367,7 +16571,7 @@ lib/control/interfaces/ICheckChangeEvent.md
 
 # Interface: ICheckChangeEvent
 
-Defined in: [lib/control.ts:976](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L976)
+Defined in: [lib/control.ts:1017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1017)
 
 Custom Event
 
@@ -15381,7 +16585,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:977](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L977)
+Defined in: [lib/control.ts:1018](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1018)
 
 #### indeterminate
 
@@ -15401,7 +16605,7 @@ Defined in: [lib/control.ts:977](https://github.com/maiyun/clickgo/blob/master/d
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -15413,7 +16617,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15434,7 +16638,7 @@ lib/control/interfaces/IChecklistAddEvent.md
 
 # Interface: IChecklistAddEvent
 
-Defined in: [lib/control.ts:1420](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1420)
+Defined in: [lib/control.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1461)
 
 Custom Event
 
@@ -15448,7 +16652,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1421](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1421)
+Defined in: [lib/control.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1462)
 
 #### index
 
@@ -15464,7 +16668,7 @@ Defined in: [lib/control.ts:1421](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -15476,7 +16680,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15497,7 +16701,7 @@ lib/control/interfaces/IChecklistItemclickedEvent.md
 
 # Interface: IChecklistItemclickedEvent
 
-Defined in: [lib/control.ts:1427](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1427)
+Defined in: [lib/control.ts:1468](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1468)
 
 ## Properties
 
@@ -15505,7 +16709,7 @@ Defined in: [lib/control.ts:1427](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1428)
+Defined in: [lib/control.ts:1469](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1469)
 
 #### arrow
 
@@ -15530,7 +16734,7 @@ lib/control/interfaces/IChecklistRemoveEvent.md
 
 # Interface: IChecklistRemoveEvent
 
-Defined in: [lib/control.ts:1413](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1413)
+Defined in: [lib/control.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1454)
 
 Custom Event
 
@@ -15544,7 +16748,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1414](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1414)
+Defined in: [lib/control.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1455)
 
 #### index
 
@@ -15560,7 +16764,7 @@ Defined in: [lib/control.ts:1414](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -15572,7 +16776,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15593,7 +16797,7 @@ lib/control/interfaces/IColoristChangedEvent.md
 
 # Interface: IColoristChangedEvent
 
-Defined in: [lib/control.ts:1552](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1552)
+Defined in: [lib/control.ts:1593](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1593)
 
 ## Properties
 
@@ -15601,7 +16805,7 @@ Defined in: [lib/control.ts:1552](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1553](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1553)
+Defined in: [lib/control.ts:1594](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1594)
 
 #### hsl?
 
@@ -15662,7 +16866,7 @@ lib/control/interfaces/IControlConfig.md
 
 # Interface: IControlConfig
 
-Defined in: [lib/control.ts:935](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L935)
+Defined in: [lib/control.ts:974](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L974)
 
 控件文件包的 config
 
@@ -15672,7 +16876,7 @@ Defined in: [lib/control.ts:935](https://github.com/maiyun/clickgo/blob/master/d
 
 > **author**: `string`
 
-Defined in: [lib/control.ts:939](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L939)
+Defined in: [lib/control.ts:978](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L978)
 
 ***
 
@@ -15680,9 +16884,19 @@ Defined in: [lib/control.ts:939](https://github.com/maiyun/clickgo/blob/master/d
 
 > **code**: `string`
 
-Defined in: [lib/control.ts:942](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L942)
+Defined in: [lib/control.ts:981](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L981)
 
 不带扩展名，系统会在末尾添加 .js
+
+***
+
+### controls?
+
+> `optional` **controls?**: `string`[]
+
+Defined in: [lib/control.ts:990](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L990)
+
+依赖的其他控件包路径（自动去重加载，支持绝对路径或相对当前控件包路径）
 
 ***
 
@@ -15690,7 +16904,7 @@ Defined in: [lib/control.ts:942](https://github.com/maiyun/clickgo/blob/master/d
 
 > **layout**: `string`
 
-Defined in: [lib/control.ts:944](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L944)
+Defined in: [lib/control.ts:983](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L983)
 
 不带扩展名，系统会在末尾添加 .html
 
@@ -15700,7 +16914,7 @@ Defined in: [lib/control.ts:944](https://github.com/maiyun/clickgo/blob/master/d
 
 > `optional` **modules?**: `string`[]
 
-Defined in: [lib/control.ts:949](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L949)
+Defined in: [lib/control.ts:988](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L988)
 
 要提前加载的库名
 
@@ -15710,7 +16924,7 @@ Defined in: [lib/control.ts:949](https://github.com/maiyun/clickgo/blob/master/d
 
 > **name**: `string`
 
-Defined in: [lib/control.ts:936](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L936)
+Defined in: [lib/control.ts:975](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L975)
 
 ***
 
@@ -15718,7 +16932,7 @@ Defined in: [lib/control.ts:936](https://github.com/maiyun/clickgo/blob/master/d
 
 > **style**: `string`
 
-Defined in: [lib/control.ts:946](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L946)
+Defined in: [lib/control.ts:985](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L985)
 
 不带扩展名，系统会在末尾添加 .css
 
@@ -15728,7 +16942,7 @@ Defined in: [lib/control.ts:946](https://github.com/maiyun/clickgo/blob/master/d
 
 > **ver**: `number`
 
-Defined in: [lib/control.ts:937](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L937)
+Defined in: [lib/control.ts:976](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L976)
 
 ***
 
@@ -15736,7 +16950,7 @@ Defined in: [lib/control.ts:937](https://github.com/maiyun/clickgo/blob/master/d
 
 > **version**: `string`
 
-Defined in: [lib/control.ts:938](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L938)
+Defined in: [lib/control.ts:977](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L977)
 
 lib/control/interfaces/IControl.md
 ---
@@ -15749,7 +16963,7 @@ lib/control/interfaces/IControl.md
 
 # Interface: IControl
 
-Defined in: [lib/control.ts:953](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L953)
+Defined in: [lib/control.ts:994](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L994)
 
 控件对象
 
@@ -15759,7 +16973,7 @@ Defined in: [lib/control.ts:953](https://github.com/maiyun/clickgo/blob/master/d
 
 > **config**: [`IControlConfig`](IControlConfig.md)
 
-Defined in: [lib/control.ts:956](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L956)
+Defined in: [lib/control.ts:997](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L997)
 
 控件对象配置文件
 
@@ -15769,7 +16983,7 @@ Defined in: [lib/control.ts:956](https://github.com/maiyun/clickgo/blob/master/d
 
 > **files**: `Record`\<`string`, `Blob` \| `string`\>
 
-Defined in: [lib/control.ts:958](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L958)
+Defined in: [lib/control.ts:999](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L999)
 
 所有已加载的文件内容
 
@@ -15779,7 +16993,7 @@ Defined in: [lib/control.ts:958](https://github.com/maiyun/clickgo/blob/master/d
 
 > **type**: `"control"`
 
-Defined in: [lib/control.ts:954](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L954)
+Defined in: [lib/control.ts:995](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L995)
 
 lib/control/interfaces/ICustomEvent.md
 ---
@@ -15792,7 +17006,7 @@ lib/control/interfaces/ICustomEvent.md
 
 # Interface: ICustomEvent
 
-Defined in: [lib/control.ts:969](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L969)
+Defined in: [lib/control.ts:1010](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1010)
 
 Custom Event
 
@@ -15830,6 +17044,7 @@ Custom Event
 - [`ITabCloseEvent`](ITabCloseEvent.md)
 - [`ITableSortEvent`](ITableSortEvent.md)
 - [`IAccordionBeforeChangeEvent`](IAccordionBeforeChangeEvent.md)
+- [`IChatLinkClickEvent`](IChatLinkClickEvent.md)
 - [`IFormDialogSelectEvent`](../../form/interfaces/IFormDialogSelectEvent.md)
 - [`IFormPromptSelectEvent`](../../form/interfaces/IFormPromptSelectEvent.md)
 
@@ -15839,7 +17054,7 @@ Custom Event
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 ***
 
@@ -15847,7 +17062,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15864,7 +17079,7 @@ lib/control/interfaces/IDateChangedEvent.md
 
 # Interface: IDateChangedEvent
 
-Defined in: [lib/control.ts:1037](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1037)
+Defined in: [lib/control.ts:1078](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1078)
 
 ## Properties
 
@@ -15872,7 +17087,7 @@ Defined in: [lib/control.ts:1037](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1038](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1038)
+Defined in: [lib/control.ts:1079](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1079)
 
 #### before?
 
@@ -15893,7 +17108,7 @@ lib/control/interfaces/IDatepanelChangedEvent.md
 
 # Interface: IDatepanelChangedEvent
 
-Defined in: [lib/control.ts:1065](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1065)
+Defined in: [lib/control.ts:1106](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1106)
 
 ## Properties
 
@@ -15901,7 +17116,7 @@ Defined in: [lib/control.ts:1065](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1066](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1066)
+Defined in: [lib/control.ts:1107](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1107)
 
 #### before?
 
@@ -15922,7 +17137,7 @@ lib/control/interfaces/IDatepanelRangeEvent.md
 
 # Interface: IDatepanelRangeEvent
 
-Defined in: [lib/control.ts:1058](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1058)
+Defined in: [lib/control.ts:1099](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1099)
 
 Custom Event
 
@@ -15936,7 +17151,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1059](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1059)
+Defined in: [lib/control.ts:1100](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1100)
 
 #### end
 
@@ -15952,7 +17167,7 @@ Defined in: [lib/control.ts:1059](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -15964,7 +17179,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -15985,7 +17200,7 @@ lib/control/interfaces/IDatepanelSelectedEvent.md
 
 # Interface: IDatepanelSelectedEvent
 
-Defined in: [lib/control.ts:1072](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1072)
+Defined in: [lib/control.ts:1113](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1113)
 
 ## Properties
 
@@ -15993,7 +17208,7 @@ Defined in: [lib/control.ts:1072](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1073](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1073)
+Defined in: [lib/control.ts:1114](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1114)
 
 #### date
 
@@ -16030,7 +17245,7 @@ lib/control/interfaces/IDesktopDropEvent.md
 
 # Interface: IDesktopDropEvent
 
-Defined in: [lib/control.ts:1380](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1380)
+Defined in: [lib/control.ts:1421](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1421)
 
 文件拖入桌面或目录，文件操作由应用决定
 
@@ -16040,7 +17255,7 @@ Defined in: [lib/control.ts:1380](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1381](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1381)
+Defined in: [lib/control.ts:1422](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1422)
 
 #### event?
 
@@ -16075,7 +17290,7 @@ lib/control/interfaces/IDesktopItem.md
 
 # Interface: IDesktopItem
 
-Defined in: [lib/control.ts:1319](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1319)
+Defined in: [lib/control.ts:1360](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1360)
 
 桌面图标；位置和选择使用稳定 ID，不依赖数据顺序
 
@@ -16085,7 +17300,7 @@ Defined in: [lib/control.ts:1319](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badge?**: `string`
 
-Defined in: [lib/control.ts:1324](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1324)
+Defined in: [lib/control.ts:1365](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1365)
 
 图标角标：内置 'link'（快捷方式箭头）或图片 URL/Data URL
 
@@ -16095,7 +17310,7 @@ Defined in: [lib/control.ts:1324](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badgePosition?**: [`TIconBadgePosition`](../type-aliases/TIconBadgePosition.md)
 
-Defined in: [lib/control.ts:1326](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1326)
+Defined in: [lib/control.ts:1367](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1367)
 
 单项角标位置，缺省沿用控件 badgePosition
 
@@ -16105,7 +17320,7 @@ Defined in: [lib/control.ts:1326](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/control.ts:1322](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1322)
+Defined in: [lib/control.ts:1363](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1363)
 
 ***
 
@@ -16113,7 +17328,7 @@ Defined in: [lib/control.ts:1322](https://github.com/maiyun/clickgo/blob/master/
 
 > **id**: `string`
 
-Defined in: [lib/control.ts:1320](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1320)
+Defined in: [lib/control.ts:1361](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1361)
 
 ***
 
@@ -16121,7 +17336,7 @@ Defined in: [lib/control.ts:1320](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **locked?**: `boolean`
 
-Defined in: [lib/control.ts:1332](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1332)
+Defined in: [lib/control.ts:1373](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1373)
 
 禁止用户拖动；区域变化时仍可自动调整位置
 
@@ -16131,7 +17346,7 @@ Defined in: [lib/control.ts:1332](https://github.com/maiyun/clickgo/blob/master/
 
 > **name**: `string`
 
-Defined in: [lib/control.ts:1321](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1321)
+Defined in: [lib/control.ts:1362](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1362)
 
 ***
 
@@ -16139,7 +17354,7 @@ Defined in: [lib/control.ts:1321](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/control.ts:1328](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1328)
+Defined in: [lib/control.ts:1369](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1369)
 
 通用文件拖拽路径，由应用解释和执行操作
 
@@ -16149,7 +17364,7 @@ Defined in: [lib/control.ts:1328](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **type?**: `0` \| `1`
 
-Defined in: [lib/control.ts:1330](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1330)
+Defined in: [lib/control.ts:1371](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1371)
 
 0: 文件夹，1: 文件
 
@@ -16164,7 +17379,7 @@ lib/control/interfaces/IDesktopLayoutEvent.md
 
 # Interface: IDesktopLayoutEvent
 
-Defined in: [lib/control.ts:1362](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1362)
+Defined in: [lib/control.ts:1403](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1403)
 
 自动重排或用户拖动完成后的布局快照
 
@@ -16174,7 +17389,7 @@ Defined in: [lib/control.ts:1362](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1363](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1363)
+Defined in: [lib/control.ts:1404](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1404)
 
 #### overflow
 
@@ -16205,7 +17420,7 @@ lib/control/interfaces/IDesktopOpenEvent.md
 
 # Interface: IDesktopOpenEvent
 
-Defined in: [lib/control.ts:1355](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1355)
+Defined in: [lib/control.ts:1396](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1396)
 
 双击、Enter 或溢出菜单请求打开图标
 
@@ -16215,7 +17430,7 @@ Defined in: [lib/control.ts:1355](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1356](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1356)
+Defined in: [lib/control.ts:1397](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1397)
 
 #### value
 
@@ -16232,7 +17447,7 @@ lib/control/interfaces/IDesktopOverflowEvent.md
 
 # Interface: IDesktopOverflowEvent
 
-Defined in: [lib/control.ts:1373](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1373)
+Defined in: [lib/control.ts:1414](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1414)
 
 未放入区域的图标 ID 发生变化；数据和已有位置仍保留
 
@@ -16242,7 +17457,7 @@ Defined in: [lib/control.ts:1373](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1374](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1374)
+Defined in: [lib/control.ts:1415](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1415)
 
 #### value
 
@@ -16259,7 +17474,7 @@ lib/control/interfaces/IDesktopPosition.md
 
 # Interface: IDesktopPosition
 
-Defined in: [lib/control.ts:1336](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1336)
+Defined in: [lib/control.ts:1377](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1377)
 
 相对控件内边缘的物理像素坐标，RTL 下也不镜像
 
@@ -16269,7 +17484,7 @@ Defined in: [lib/control.ts:1336](https://github.com/maiyun/clickgo/blob/master/
 
 > **x**: `number`
 
-Defined in: [lib/control.ts:1337](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1337)
+Defined in: [lib/control.ts:1378](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1378)
 
 ***
 
@@ -16277,7 +17492,7 @@ Defined in: [lib/control.ts:1337](https://github.com/maiyun/clickgo/blob/master/
 
 > **y**: `number`
 
-Defined in: [lib/control.ts:1338](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1338)
+Defined in: [lib/control.ts:1379](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1379)
 
 lib/control/interfaces/IDesktopSelectEvent.md
 ---
@@ -16290,7 +17505,7 @@ lib/control/interfaces/IDesktopSelectEvent.md
 
 # Interface: IDesktopSelectEvent
 
-Defined in: [lib/control.ts:1348](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1348)
+Defined in: [lib/control.ts:1389](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1389)
 
 用户选择完成后的通知，属性同步不触发
 
@@ -16300,7 +17515,7 @@ Defined in: [lib/control.ts:1348](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1349](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1349)
+Defined in: [lib/control.ts:1390](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1390)
 
 #### value
 
@@ -16317,7 +17532,7 @@ lib/control/interfaces/IFabricLayerchangeEvent.md
 
 # Interface: IFabricLayerchangeEvent
 
-Defined in: [lib/control.ts:1724](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1724)
+Defined in: [lib/control.ts:1765](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1765)
 
 ## Properties
 
@@ -16325,7 +17540,7 @@ Defined in: [lib/control.ts:1724](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1725](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1725)
+Defined in: [lib/control.ts:1766](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1766)
 
 #### next
 
@@ -16350,7 +17565,7 @@ lib/control/interfaces/IFabricLayerlistchangeEvent.md
 
 # Interface: IFabricLayerlistchangeEvent
 
-Defined in: [lib/control.ts:1733](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1733)
+Defined in: [lib/control.ts:1774](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1774)
 
 ## Properties
 
@@ -16358,7 +17573,7 @@ Defined in: [lib/control.ts:1733](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1734](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1734)
+Defined in: [lib/control.ts:1775](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1775)
 
 #### names
 
@@ -16389,7 +17604,7 @@ lib/control/interfaces/IFabricObjectchangeEvent.md
 
 # Interface: IFabricObjectchangeEvent
 
-Defined in: [lib/control.ts:1744](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1744)
+Defined in: [lib/control.ts:1785](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1785)
 
 ## Properties
 
@@ -16397,7 +17612,7 @@ Defined in: [lib/control.ts:1744](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1745](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1745)
+Defined in: [lib/control.ts:1786](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1786)
 
 #### angle
 
@@ -16444,7 +17659,7 @@ lib/control/interfaces/IFormCloseEvent.md
 
 # Interface: IFormCloseEvent
 
-Defined in: [lib/control.ts:1085](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1085)
+Defined in: [lib/control.ts:1126](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1126)
 
 Custom Event
 
@@ -16458,7 +17673,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1086](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1086)
+Defined in: [lib/control.ts:1127](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1127)
 
 #### event
 
@@ -16470,7 +17685,7 @@ Defined in: [lib/control.ts:1086](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16482,7 +17697,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -16503,7 +17718,7 @@ lib/control/interfaces/IFormMaxEvent.md
 
 # Interface: IFormMaxEvent
 
-Defined in: [lib/control.ts:1091](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1091)
+Defined in: [lib/control.ts:1132](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1132)
 
 ## Properties
 
@@ -16511,7 +17726,7 @@ Defined in: [lib/control.ts:1091](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1092](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1092)
+Defined in: [lib/control.ts:1133](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1133)
 
 #### action
 
@@ -16544,7 +17759,7 @@ lib/control/interfaces/IFormMinEvent.md
 
 # Interface: IFormMinEvent
 
-Defined in: [lib/control.ts:1107](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1107)
+Defined in: [lib/control.ts:1148](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1148)
 
 ## Properties
 
@@ -16552,7 +17767,7 @@ Defined in: [lib/control.ts:1107](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1108](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1108)
+Defined in: [lib/control.ts:1149](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1149)
 
 #### action
 
@@ -16585,7 +17800,7 @@ lib/control/interfaces/IGreatlistAddEvent.md
 
 # Interface: IGreatlistAddEvent
 
-Defined in: [lib/control.ts:1144](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1144)
+Defined in: [lib/control.ts:1185](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1185)
 
 Custom Event
 
@@ -16599,7 +17814,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1145](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1145)
+Defined in: [lib/control.ts:1186](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1186)
 
 #### index
 
@@ -16615,7 +17830,7 @@ Defined in: [lib/control.ts:1145](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16627,7 +17842,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -16648,7 +17863,7 @@ lib/control/interfaces/IGreatlistChangedEvent.md
 
 # Interface: IGreatlistChangedEvent
 
-Defined in: [lib/control.ts:1131](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1131)
+Defined in: [lib/control.ts:1172](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1172)
 
 ## Properties
 
@@ -16656,7 +17871,7 @@ Defined in: [lib/control.ts:1131](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1132](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1132)
+Defined in: [lib/control.ts:1173](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1173)
 
 #### value
 
@@ -16673,7 +17888,7 @@ lib/control/interfaces/IGreatlistChangeEvent.md
 
 # Interface: IGreatlistChangeEvent
 
-Defined in: [lib/control.ts:1125](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1125)
+Defined in: [lib/control.ts:1166](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1166)
 
 Custom Event
 
@@ -16687,7 +17902,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1126](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1126)
+Defined in: [lib/control.ts:1167](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1167)
 
 #### value
 
@@ -16699,7 +17914,7 @@ Defined in: [lib/control.ts:1126](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16711,7 +17926,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -16732,7 +17947,7 @@ lib/control/interfaces/IGreatlistItemclickedEvent.md
 
 # Interface: IGreatlistItemclickedEvent
 
-Defined in: [lib/control.ts:1151](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1151)
+Defined in: [lib/control.ts:1192](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1192)
 
 ## Properties
 
@@ -16740,7 +17955,7 @@ Defined in: [lib/control.ts:1151](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1152](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1152)
+Defined in: [lib/control.ts:1193](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1193)
 
 #### arrow
 
@@ -16765,7 +17980,7 @@ lib/control/interfaces/IGreatlistItemdblclickedEvent.md
 
 # Interface: IGreatlistItemdblclickedEvent
 
-Defined in: [lib/control.ts:1159](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1159)
+Defined in: [lib/control.ts:1200](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1200)
 
 ## Properties
 
@@ -16773,7 +17988,7 @@ Defined in: [lib/control.ts:1159](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1160](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1160)
+Defined in: [lib/control.ts:1201](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1201)
 
 #### arrow
 
@@ -16798,7 +18013,7 @@ lib/control/interfaces/IGreatlistRemoveEvent.md
 
 # Interface: IGreatlistRemoveEvent
 
-Defined in: [lib/control.ts:1137](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1137)
+Defined in: [lib/control.ts:1178](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1178)
 
 Custom Event
 
@@ -16812,7 +18027,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1138](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1138)
+Defined in: [lib/control.ts:1179](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1179)
 
 #### index
 
@@ -16828,7 +18043,7 @@ Defined in: [lib/control.ts:1138](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16840,7 +18055,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -16861,7 +18076,7 @@ lib/control/interfaces/IGreatselectAddEvent.md
 
 # Interface: IGreatselectAddEvent
 
-Defined in: [lib/control.ts:1187](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1187)
+Defined in: [lib/control.ts:1228](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1228)
 
 Custom Event
 
@@ -16875,7 +18090,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1188](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1188)
+Defined in: [lib/control.ts:1229](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1229)
 
 #### value
 
@@ -16887,7 +18102,7 @@ Defined in: [lib/control.ts:1188](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16899,7 +18114,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -16920,7 +18135,7 @@ lib/control/interfaces/IGreatselectChangedEvent.md
 
 # Interface: IGreatselectChangedEvent
 
-Defined in: [lib/control.ts:1175](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1175)
+Defined in: [lib/control.ts:1216](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1216)
 
 ## Properties
 
@@ -16928,7 +18143,7 @@ Defined in: [lib/control.ts:1175](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1176](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1176)
+Defined in: [lib/control.ts:1217](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1217)
 
 #### value
 
@@ -16945,7 +18160,7 @@ lib/control/interfaces/IGreatselectChangeEvent.md
 
 # Interface: IGreatselectChangeEvent
 
-Defined in: [lib/control.ts:1169](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1169)
+Defined in: [lib/control.ts:1210](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1210)
 
 Custom Event
 
@@ -16959,7 +18174,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1170](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1170)
+Defined in: [lib/control.ts:1211](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1211)
 
 #### value
 
@@ -16971,7 +18186,7 @@ Defined in: [lib/control.ts:1170](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -16983,7 +18198,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17004,7 +18219,7 @@ lib/control/interfaces/IGreatselectRemoveEvent.md
 
 # Interface: IGreatselectRemoveEvent
 
-Defined in: [lib/control.ts:1181](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1181)
+Defined in: [lib/control.ts:1222](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1222)
 
 Custom Event
 
@@ -17018,7 +18233,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1182](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1182)
+Defined in: [lib/control.ts:1223](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1223)
 
 #### value
 
@@ -17030,7 +18245,7 @@ Defined in: [lib/control.ts:1182](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17042,7 +18257,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17063,7 +18278,7 @@ lib/control/interfaces/IIconviewDropEvent.md
 
 # Interface: IIconviewDropEvent
 
-Defined in: [lib/control.ts:1282](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1282)
+Defined in: [lib/control.ts:1323](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1323)
 
 ## Properties
 
@@ -17071,7 +18286,7 @@ Defined in: [lib/control.ts:1282](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1283](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1283)
+Defined in: [lib/control.ts:1324](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1324)
 
 #### event?
 
@@ -17114,7 +18329,7 @@ lib/control/interfaces/IIconviewItemclickedEvent.md
 
 # Interface: IIconviewItemclickedEvent
 
-Defined in: [lib/control.ts:1269](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1269)
+Defined in: [lib/control.ts:1310](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1310)
 
 ## Properties
 
@@ -17122,7 +18337,7 @@ Defined in: [lib/control.ts:1269](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1270](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1270)
+Defined in: [lib/control.ts:1311](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1311)
 
 #### event
 
@@ -17143,7 +18358,7 @@ lib/control/interfaces/IIconviewItem.md
 
 # Interface: IIconviewItem
 
-Defined in: [lib/control.ts:1255](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1255)
+Defined in: [lib/control.ts:1296](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1296)
 
 ## Properties
 
@@ -17151,7 +18366,7 @@ Defined in: [lib/control.ts:1255](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badge?**: `string`
 
-Defined in: [lib/control.ts:1264](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1264)
+Defined in: [lib/control.ts:1305](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1305)
 
 图标角标：内置 'link'（快捷方式箭头）或图片路径/URL
 
@@ -17161,7 +18376,7 @@ Defined in: [lib/control.ts:1264](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badgePosition?**: [`TIconBadgePosition`](../type-aliases/TIconBadgePosition.md)
 
-Defined in: [lib/control.ts:1266](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1266)
+Defined in: [lib/control.ts:1307](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1307)
 
 单项角标位置，缺省沿用控件 badgePosition
 
@@ -17171,7 +18386,7 @@ Defined in: [lib/control.ts:1266](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/control.ts:1261](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1261)
+Defined in: [lib/control.ts:1302](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1302)
 
 ***
 
@@ -17179,7 +18394,7 @@ Defined in: [lib/control.ts:1261](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **id?**: `string`
 
-Defined in: [lib/control.ts:1256](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1256)
+Defined in: [lib/control.ts:1297](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1297)
 
 ***
 
@@ -17187,7 +18402,7 @@ Defined in: [lib/control.ts:1256](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/control.ts:1259](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1259)
+Defined in: [lib/control.ts:1300](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1300)
 
 ***
 
@@ -17195,7 +18410,7 @@ Defined in: [lib/control.ts:1259](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/control.ts:1262](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1262)
+Defined in: [lib/control.ts:1303](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1303)
 
 ***
 
@@ -17203,7 +18418,7 @@ Defined in: [lib/control.ts:1262](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **time?**: `number`
 
-Defined in: [lib/control.ts:1260](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1260)
+Defined in: [lib/control.ts:1301](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1301)
 
 ***
 
@@ -17211,7 +18426,7 @@ Defined in: [lib/control.ts:1260](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **type?**: `0` \| `1` \| `-1`
 
-Defined in: [lib/control.ts:1258](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1258)
+Defined in: [lib/control.ts:1299](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1299)
 
 0: 文件夹, 1: 文件
 
@@ -17226,7 +18441,7 @@ lib/control/interfaces/IIconviewOpenEvent.md
 
 # Interface: IIconviewOpenEvent
 
-Defined in: [lib/control.ts:1276](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1276)
+Defined in: [lib/control.ts:1317](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1317)
 
 ## Properties
 
@@ -17234,7 +18449,7 @@ Defined in: [lib/control.ts:1276](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1277](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1277)
+Defined in: [lib/control.ts:1318](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1318)
 
 #### value
 
@@ -17251,7 +18466,7 @@ lib/control/interfaces/IIconviewSelectEvent.md
 
 # Interface: IIconviewSelectEvent
 
-Defined in: [lib/control.ts:1300](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1300)
+Defined in: [lib/control.ts:1341](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1341)
 
 ## Properties
 
@@ -17259,7 +18474,7 @@ Defined in: [lib/control.ts:1300](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1301](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1301)
+Defined in: [lib/control.ts:1342](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1342)
 
 #### area
 
@@ -17312,7 +18527,7 @@ lib/control/interfaces/ILevelselectLevelEvent.md
 
 # Interface: ILevelselectLevelEvent
 
-Defined in: [lib/control.ts:1400](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1400)
+Defined in: [lib/control.ts:1441](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1441)
 
 ## Properties
 
@@ -17320,7 +18535,7 @@ Defined in: [lib/control.ts:1400](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1401](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1401)
+Defined in: [lib/control.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1442)
 
 #### labels
 
@@ -17345,7 +18560,7 @@ lib/control/interfaces/IListAddEvent.md
 
 # Interface: IListAddEvent
 
-Defined in: [lib/control.ts:1456](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1456)
+Defined in: [lib/control.ts:1497](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1497)
 
 Custom Event
 
@@ -17359,7 +18574,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1457](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1457)
+Defined in: [lib/control.ts:1498](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1498)
 
 #### index
 
@@ -17375,7 +18590,7 @@ Defined in: [lib/control.ts:1457](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17387,7 +18602,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17408,7 +18623,7 @@ lib/control/interfaces/IListChangedEvent.md
 
 # Interface: IListChangedEvent
 
-Defined in: [lib/control.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1443)
+Defined in: [lib/control.ts:1484](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1484)
 
 ## Properties
 
@@ -17416,7 +18631,7 @@ Defined in: [lib/control.ts:1443](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1444)
+Defined in: [lib/control.ts:1485](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1485)
 
 #### value
 
@@ -17433,7 +18648,7 @@ lib/control/interfaces/IListChangeEvent.md
 
 # Interface: IListChangeEvent
 
-Defined in: [lib/control.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1437)
+Defined in: [lib/control.ts:1478](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1478)
 
 Custom Event
 
@@ -17447,7 +18662,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1438)
+Defined in: [lib/control.ts:1479](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1479)
 
 #### value
 
@@ -17459,7 +18674,7 @@ Defined in: [lib/control.ts:1438](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17471,7 +18686,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17492,7 +18707,7 @@ lib/control/interfaces/IListItemclickedEvent.md
 
 # Interface: IListItemclickedEvent
 
-Defined in: [lib/control.ts:1463](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1463)
+Defined in: [lib/control.ts:1504](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1504)
 
 ## Properties
 
@@ -17500,7 +18715,7 @@ Defined in: [lib/control.ts:1463](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1464](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1464)
+Defined in: [lib/control.ts:1505](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1505)
 
 #### arrow
 
@@ -17525,7 +18740,7 @@ lib/control/interfaces/IListItemdblclickedEvent.md
 
 # Interface: IListItemdblclickedEvent
 
-Defined in: [lib/control.ts:1471](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1471)
+Defined in: [lib/control.ts:1512](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1512)
 
 ## Properties
 
@@ -17533,7 +18748,7 @@ Defined in: [lib/control.ts:1471](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1472](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1472)
+Defined in: [lib/control.ts:1513](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1513)
 
 #### arrow
 
@@ -17558,7 +18773,7 @@ lib/control/interfaces/IListRemoveEvent.md
 
 # Interface: IListRemoveEvent
 
-Defined in: [lib/control.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1449)
+Defined in: [lib/control.ts:1490](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1490)
 
 Custom Event
 
@@ -17572,7 +18787,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1450)
+Defined in: [lib/control.ts:1491](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1491)
 
 #### index
 
@@ -17588,7 +18803,7 @@ Defined in: [lib/control.ts:1450](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17600,7 +18815,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17621,7 +18836,7 @@ lib/control/interfaces/IMdeditorImageOptions.md
 
 # Interface: IMdeditorImageOptions
 
-Defined in: [lib/control.ts:1689](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1689)
+Defined in: [lib/control.ts:1730](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1730)
 
 ## Properties
 
@@ -17629,7 +18844,7 @@ Defined in: [lib/control.ts:1689](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **align?**: `string`
 
-Defined in: [lib/control.ts:1693](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1693)
+Defined in: [lib/control.ts:1734](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1734)
 
 ***
 
@@ -17637,7 +18852,7 @@ Defined in: [lib/control.ts:1693](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **alt?**: `string`
 
-Defined in: [lib/control.ts:1690](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1690)
+Defined in: [lib/control.ts:1731](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1731)
 
 ***
 
@@ -17645,7 +18860,7 @@ Defined in: [lib/control.ts:1690](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **height?**: `number`
 
-Defined in: [lib/control.ts:1692](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1692)
+Defined in: [lib/control.ts:1733](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1733)
 
 ***
 
@@ -17653,7 +18868,7 @@ Defined in: [lib/control.ts:1692](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **width?**: `number`
 
-Defined in: [lib/control.ts:1691](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1691)
+Defined in: [lib/control.ts:1732](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1732)
 
 lib/control/interfaces/IMdeditorImguploadEvent.md
 ---
@@ -17666,7 +18881,7 @@ lib/control/interfaces/IMdeditorImguploadEvent.md
 
 # Interface: IMdeditorImguploadEvent
 
-Defined in: [lib/control.ts:1696](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1696)
+Defined in: [lib/control.ts:1737](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1737)
 
 ## Properties
 
@@ -17674,7 +18889,7 @@ Defined in: [lib/control.ts:1696](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1697](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1697)
+Defined in: [lib/control.ts:1738](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1738)
 
 #### callback
 
@@ -17709,7 +18924,7 @@ lib/control/interfaces/IMenulistItemCheckEvent.md
 
 # Interface: IMenulistItemCheckEvent
 
-Defined in: [lib/control.ts:1026](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1026)
+Defined in: [lib/control.ts:1067](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1067)
 
 Custom Event
 
@@ -17723,7 +18938,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1027](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1027)
+Defined in: [lib/control.ts:1068](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1068)
 
 #### label?
 
@@ -17743,7 +18958,7 @@ radio 模式下，当前项的 label 内容
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17755,7 +18970,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17776,7 +18991,7 @@ lib/control/interfaces/INavItemSelectEvent.md
 
 # Interface: INavItemSelectEvent
 
-Defined in: [lib/control.ts:1493](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1493)
+Defined in: [lib/control.ts:1534](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1534)
 
 Custom Event
 
@@ -17790,7 +19005,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1494](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1494)
+Defined in: [lib/control.ts:1535](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1535)
 
 #### name
 
@@ -17806,7 +19021,7 @@ Defined in: [lib/control.ts:1494](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17818,7 +19033,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17839,7 +19054,7 @@ lib/control/interfaces/INumberBeforeChangeEvent.md
 
 # Interface: INumberBeforeChangeEvent
 
-Defined in: [lib/control.ts:994](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L994)
+Defined in: [lib/control.ts:1035](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1035)
 
 Custom Event
 
@@ -17853,7 +19068,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:995](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L995)
+Defined in: [lib/control.ts:1036](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1036)
 
 #### change?
 
@@ -17869,7 +19084,7 @@ Defined in: [lib/control.ts:995](https://github.com/maiyun/clickgo/blob/master/d
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17881,7 +19096,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17902,7 +19117,7 @@ lib/control/interfaces/INumberMinMaxChangeEvent.md
 
 # Interface: INumberMinMaxChangeEvent
 
-Defined in: [lib/control.ts:1001](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1001)
+Defined in: [lib/control.ts:1042](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1042)
 
 Custom Event
 
@@ -17916,7 +19131,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1002](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1002)
+Defined in: [lib/control.ts:1043](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1043)
 
 #### before
 
@@ -17932,7 +19147,7 @@ Defined in: [lib/control.ts:1002](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -17944,7 +19159,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -17965,7 +19180,7 @@ lib/control/interfaces/IObjviewerContextMenuEvent.md
 
 # Interface: IObjviewerContextMenuEvent
 
-Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1819)
+Defined in: [lib/control.ts:1860](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1860)
 
 节点或分区右键菜单事件
 
@@ -17975,7 +19190,7 @@ Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1820](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1820)
+Defined in: [lib/control.ts:1861](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1861)
 
 #### clientX
 
@@ -18012,7 +19227,7 @@ lib/control/interfaces/IObjviewerEdge.md
 
 # Interface: IObjviewerEdge
 
-Defined in: [lib/control.ts:1784](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1784)
+Defined in: [lib/control.ts:1825](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1825)
 
 按稳定节点或分区 ID 声明的连接，端点暂不存在时不绘制，不保存 DOM 引用
 
@@ -18022,7 +19237,7 @@ Defined in: [lib/control.ts:1784](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **animation?**: `"none"` \| `"dash"` \| `"dots"`
 
-Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1791)
+Defined in: [lib/control.ts:1832](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1832)
 
 默认 none，dash 为流动虚线，dots 为静止底线上的移动圆点
 
@@ -18032,7 +19247,7 @@ Defined in: [lib/control.ts:1791](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **direction?**: `"reverse"` \| `"forward"` \| `"both"`
 
-Defined in: [lib/control.ts:1793](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1793)
+Defined in: [lib/control.ts:1834](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1834)
 
 默认 forward，沿 source 到 target；reverse 反向，both 双向
 
@@ -18042,7 +19257,7 @@ Defined in: [lib/control.ts:1793](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **dotCount?**: `number`
 
-Defined in: [lib/control.ts:1797](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1797)
+Defined in: [lib/control.ts:1838](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1838)
 
 dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
@@ -18052,7 +19267,7 @@ dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
 > `optional` **duration?**: `number`
 
-Defined in: [lib/control.ts:1795](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1795)
+Defined in: [lib/control.ts:1836](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1836)
 
 动画周期，单位秒，默认 3，限制为 0.25–60；dots 为走完整条路径的时间
 
@@ -18062,7 +19277,7 @@ Defined in: [lib/control.ts:1795](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/control.ts:1787](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1787)
+Defined in: [lib/control.ts:1828](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1828)
 
 ***
 
@@ -18070,7 +19285,7 @@ Defined in: [lib/control.ts:1787](https://github.com/maiyun/clickgo/blob/master/
 
 > **source**: `string`
 
-Defined in: [lib/control.ts:1785](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1785)
+Defined in: [lib/control.ts:1826](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1826)
 
 ***
 
@@ -18078,7 +19293,7 @@ Defined in: [lib/control.ts:1785](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: [`TObjviewerStatus`](../type-aliases/TObjviewerStatus.md)
 
-Defined in: [lib/control.ts:1789](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1789)
+Defined in: [lib/control.ts:1830](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1830)
 
 默认 default，连接状态由应用明确提供
 
@@ -18088,7 +19303,7 @@ Defined in: [lib/control.ts:1789](https://github.com/maiyun/clickgo/blob/master/
 
 > **target**: `string`
 
-Defined in: [lib/control.ts:1786](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1786)
+Defined in: [lib/control.ts:1827](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1827)
 
 lib/control/interfaces/IObjviewerGroup.md
 ---
@@ -18101,7 +19316,7 @@ lib/control/interfaces/IObjviewerGroup.md
 
 # Interface: IObjviewerGroup
 
-Defined in: [lib/control.ts:1764](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1764)
+Defined in: [lib/control.ts:1805](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1805)
 
 分区容器声明，由 objviewer 统一按所属节点计算边界并绘制底板
 
@@ -18111,7 +19326,7 @@ Defined in: [lib/control.ts:1764](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **collapsed?**: `boolean`
 
-Defined in: [lib/control.ts:1778](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1778)
+Defined in: [lib/control.ts:1819](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1819)
 
 是否折叠，折叠时仅显示分区头摘要并隐藏内部节点
 
@@ -18121,7 +19336,7 @@ Defined in: [lib/control.ts:1778](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **columns?**: `number`
 
-Defined in: [lib/control.ts:1776](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1776)
+Defined in: [lib/control.ts:1817](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1817)
 
 分区内部自动网格的最大列数，缺省时按子节点数自动计算，限制为 1–8
 
@@ -18131,7 +19346,7 @@ Defined in: [lib/control.ts:1776](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **description?**: `string`
 
-Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1770)
+Defined in: [lib/control.ts:1811](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1811)
 
 分区标题旁的简短说明，如节点数或地域
 
@@ -18141,7 +19356,7 @@ Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **disabled?**: `boolean`
 
-Defined in: [lib/control.ts:1780](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1780)
+Defined in: [lib/control.ts:1821](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1821)
 
 是否禁止选择该分区，默认 false
 
@@ -18151,7 +19366,7 @@ Defined in: [lib/control.ts:1780](https://github.com/maiyun/clickgo/blob/master/
 
 > **id**: `string`
 
-Defined in: [lib/control.ts:1766](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1766)
+Defined in: [lib/control.ts:1807](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1807)
 
 稳定唯一的分区 ID，与节点 ID 共享选择、聚焦与连线引用空间
 
@@ -18161,7 +19376,7 @@ Defined in: [lib/control.ts:1766](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/control.ts:1768](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1768)
+Defined in: [lib/control.ts:1809](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1809)
 
 分区标题，空时显示 id
 
@@ -18171,7 +19386,7 @@ Defined in: [lib/control.ts:1768](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: [`TObjviewerStatus`](../type-aliases/TObjviewerStatus.md)
 
-Defined in: [lib/control.ts:1772](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1772)
+Defined in: [lib/control.ts:1813](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1813)
 
 分区语义状态，默认 default
 
@@ -18181,7 +19396,7 @@ Defined in: [lib/control.ts:1772](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **statusLabel?**: `string`
 
-Defined in: [lib/control.ts:1774](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1774)
+Defined in: [lib/control.ts:1815](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1815)
 
 覆盖默认状态文案
 
@@ -18196,7 +19411,7 @@ lib/control/interfaces/IObjviewerHoverEvent.md
 
 # Interface: IObjviewerHoverEvent
 
-Defined in: [lib/control.ts:1810](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1810)
+Defined in: [lib/control.ts:1851](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1851)
 
 节点或分区悬停事件，离开目标时 nodeId 与 kind 为空串
 
@@ -18206,7 +19421,7 @@ Defined in: [lib/control.ts:1810](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1811](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1811)
+Defined in: [lib/control.ts:1852](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1852)
 
 #### kind
 
@@ -18231,7 +19446,7 @@ lib/control/interfaces/IObjviewerSelectEvent.md
 
 # Interface: IObjviewerSelectEvent
 
-Defined in: [lib/control.ts:1801](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1801)
+Defined in: [lib/control.ts:1842](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1842)
 
 节点或分区选择事件，仅通知选择，不在控件内执行业务跳转
 
@@ -18241,7 +19456,7 @@ Defined in: [lib/control.ts:1801](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1802](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1802)
+Defined in: [lib/control.ts:1843](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1843)
 
 #### kind
 
@@ -18266,7 +19481,7 @@ lib/control/interfaces/IPaletteChangedEvent.md
 
 # Interface: IPaletteChangedEvent
 
-Defined in: [lib/control.ts:1530](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1530)
+Defined in: [lib/control.ts:1571](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1571)
 
 ## Properties
 
@@ -18274,7 +19489,7 @@ Defined in: [lib/control.ts:1530](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1531](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1531)
+Defined in: [lib/control.ts:1572](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1572)
 
 #### hsl?
 
@@ -18335,7 +19550,7 @@ lib/control/interfaces/IPanelGoEvent.md
 
 # Interface: IPanelGoEvent
 
-Defined in: [lib/control.ts:1502](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1502)
+Defined in: [lib/control.ts:1543](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1543)
 
 Custom Event
 
@@ -18349,7 +19564,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1503](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1503)
+Defined in: [lib/control.ts:1544](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1544)
 
 #### from
 
@@ -18365,7 +19580,7 @@ Defined in: [lib/control.ts:1503](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -18377,7 +19592,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -18398,7 +19613,7 @@ lib/control/interfaces/IPanelWentEvent.md
 
 # Interface: IPanelWentEvent
 
-Defined in: [lib/control.ts:1509](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1509)
+Defined in: [lib/control.ts:1550](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1550)
 
 ## Properties
 
@@ -18406,7 +19621,7 @@ Defined in: [lib/control.ts:1509](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1510](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1510)
+Defined in: [lib/control.ts:1551](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1551)
 
 #### from
 
@@ -18431,7 +19646,7 @@ lib/control/interfaces/IPanzoomEditEvent.md
 
 # Interface: IPanzoomEditEvent
 
-Defined in: [lib/control.ts:1219](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1219)
+Defined in: [lib/control.ts:1260](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1260)
 
 编辑事件；editcancel 时 event 可能因主动销毁而不存在
 
@@ -18445,7 +19660,7 @@ Defined in: [lib/control.ts:1219](https://github.com/maiyun/clickgo/blob/master/
 
 > **event**: `Event` \| `undefined`
 
-Defined in: [lib/control.ts:1220](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1220)
+Defined in: [lib/control.ts:1261](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1261)
 
 ***
 
@@ -18453,7 +19668,7 @@ Defined in: [lib/control.ts:1220](https://github.com/maiyun/clickgo/blob/master/
 
 > **inside**: `boolean`
 
-Defined in: [lib/control.ts:1215](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1215)
+Defined in: [lib/control.ts:1256](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1256)
 
 #### Inherited from
 
@@ -18465,7 +19680,7 @@ Defined in: [lib/control.ts:1215](https://github.com/maiyun/clickgo/blob/master/
 
 > **x**: `number`
 
-Defined in: [lib/control.ts:1213](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1213)
+Defined in: [lib/control.ts:1254](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1254)
 
 #### Inherited from
 
@@ -18477,7 +19692,7 @@ Defined in: [lib/control.ts:1213](https://github.com/maiyun/clickgo/blob/master/
 
 > **y**: `number`
 
-Defined in: [lib/control.ts:1214](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1214)
+Defined in: [lib/control.ts:1255](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1255)
 
 #### Inherited from
 
@@ -18494,7 +19709,7 @@ lib/control/interfaces/IPanzoomPoint.md
 
 # Interface: IPanzoomPoint
 
-Defined in: [lib/control.ts:1212](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1212)
+Defined in: [lib/control.ts:1253](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1253)
 
 Panzoom 内容坐标，单位为缩放前的内容像素
 
@@ -18508,7 +19723,7 @@ Panzoom 内容坐标，单位为缩放前的内容像素
 
 > **inside**: `boolean`
 
-Defined in: [lib/control.ts:1215](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1215)
+Defined in: [lib/control.ts:1256](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1256)
 
 ***
 
@@ -18516,7 +19731,7 @@ Defined in: [lib/control.ts:1215](https://github.com/maiyun/clickgo/blob/master/
 
 > **x**: `number`
 
-Defined in: [lib/control.ts:1213](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1213)
+Defined in: [lib/control.ts:1254](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1254)
 
 ***
 
@@ -18524,7 +19739,7 @@ Defined in: [lib/control.ts:1213](https://github.com/maiyun/clickgo/blob/master/
 
 > **y**: `number`
 
-Defined in: [lib/control.ts:1214](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1214)
+Defined in: [lib/control.ts:1255](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1255)
 
 lib/control/interfaces/IPanzoomView.md
 ---
@@ -18537,7 +19752,7 @@ lib/control/interfaces/IPanzoomView.md
 
 # Interface: IPanzoomView
 
-Defined in: [lib/control.ts:1205](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1205)
+Defined in: [lib/control.ts:1246](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1246)
 
 Panzoom 视图状态，偏移单位为视口 CSS 像素
 
@@ -18547,7 +19762,7 @@ Panzoom 视图状态，偏移单位为视口 CSS 像素
 
 > **x**: `number`
 
-Defined in: [lib/control.ts:1207](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1207)
+Defined in: [lib/control.ts:1248](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1248)
 
 ***
 
@@ -18555,7 +19770,7 @@ Defined in: [lib/control.ts:1207](https://github.com/maiyun/clickgo/blob/master/
 
 > **y**: `number`
 
-Defined in: [lib/control.ts:1208](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1208)
+Defined in: [lib/control.ts:1249](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1249)
 
 ***
 
@@ -18563,7 +19778,7 @@ Defined in: [lib/control.ts:1208](https://github.com/maiyun/clickgo/blob/master/
 
 > **zoom**: `number`
 
-Defined in: [lib/control.ts:1206](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1206)
+Defined in: [lib/control.ts:1247](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1247)
 
 lib/control/interfaces/IPdfViewEvent.md
 ---
@@ -18576,7 +19791,7 @@ lib/control/interfaces/IPdfViewEvent.md
 
 # Interface: IPdfViewEvent
 
-Defined in: [lib/control.ts:1225](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1225)
+Defined in: [lib/control.ts:1266](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1266)
 
 ## Properties
 
@@ -18584,7 +19799,7 @@ Defined in: [lib/control.ts:1225](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1226](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1226)
+Defined in: [lib/control.ts:1267](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1267)
 
 #### height
 
@@ -18633,7 +19848,7 @@ lib/control/interfaces/IRadioChangeEvent.md
 
 # Interface: IRadioChangeEvent
 
-Defined in: [lib/control.ts:1519](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1519)
+Defined in: [lib/control.ts:1560](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1560)
 
 Custom Event
 
@@ -18647,7 +19862,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1520](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1520)
+Defined in: [lib/control.ts:1561](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1561)
 
 #### selected
 
@@ -18667,7 +19882,7 @@ Defined in: [lib/control.ts:1520](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -18679,7 +19894,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -18700,7 +19915,7 @@ lib/control/interfaces/ISelectAddedEvent.md
 
 # Interface: ISelectAddedEvent
 
-Defined in: [lib/control.ts:1589](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1589)
+Defined in: [lib/control.ts:1630](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1630)
 
 ## Properties
 
@@ -18708,7 +19923,7 @@ Defined in: [lib/control.ts:1589](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1590](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1590)
+Defined in: [lib/control.ts:1631](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1631)
 
 #### index
 
@@ -18729,7 +19944,7 @@ lib/control/interfaces/ISelectAddEvent.md
 
 # Interface: ISelectAddEvent
 
-Defined in: [lib/control.ts:1574](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1574)
+Defined in: [lib/control.ts:1615](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1615)
 
 Custom Event
 
@@ -18743,7 +19958,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1575](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1575)
+Defined in: [lib/control.ts:1616](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1616)
 
 #### index
 
@@ -18759,7 +19974,7 @@ Defined in: [lib/control.ts:1575](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -18771,7 +19986,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -18792,7 +20007,7 @@ lib/control/interfaces/ISelectChangedEvent.md
 
 # Interface: ISelectChangedEvent
 
-Defined in: [lib/control.ts:1610](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1610)
+Defined in: [lib/control.ts:1651](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1651)
 
 ## Properties
 
@@ -18800,7 +20015,7 @@ Defined in: [lib/control.ts:1610](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1611](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1611)
+Defined in: [lib/control.ts:1652](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1652)
 
 #### before
 
@@ -18821,7 +20036,7 @@ lib/control/interfaces/ISelectChangeEvent.md
 
 # Interface: ISelectChangeEvent
 
-Defined in: [lib/control.ts:1604](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1604)
+Defined in: [lib/control.ts:1645](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1645)
 
 Custom Event
 
@@ -18835,7 +20050,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1605](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1605)
+Defined in: [lib/control.ts:1646](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1646)
 
 #### value
 
@@ -18847,7 +20062,7 @@ Defined in: [lib/control.ts:1605](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -18859,7 +20074,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -18880,7 +20095,7 @@ lib/control/interfaces/ISelectItemclickedEvent.md
 
 # Interface: ISelectItemclickedEvent
 
-Defined in: [lib/control.ts:1632](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1632)
+Defined in: [lib/control.ts:1673](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1673)
 
 ## Properties
 
@@ -18888,7 +20103,7 @@ Defined in: [lib/control.ts:1632](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1633](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1633)
+Defined in: [lib/control.ts:1674](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1674)
 
 #### arrow
 
@@ -18913,7 +20128,7 @@ lib/control/interfaces/ISelectRemoteEvent.md
 
 # Interface: ISelectRemoteEvent
 
-Defined in: [lib/control.ts:1624](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1624)
+Defined in: [lib/control.ts:1665](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1665)
 
 ## Properties
 
@@ -18921,7 +20136,7 @@ Defined in: [lib/control.ts:1624](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1625](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1625)
+Defined in: [lib/control.ts:1666](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1666)
 
 #### callback
 
@@ -18954,7 +20169,7 @@ lib/control/interfaces/ISelectRemovedEvent.md
 
 # Interface: ISelectRemovedEvent
 
-Defined in: [lib/control.ts:1596](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1596)
+Defined in: [lib/control.ts:1637](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1637)
 
 ## Properties
 
@@ -18962,7 +20177,7 @@ Defined in: [lib/control.ts:1596](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1597](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1597)
+Defined in: [lib/control.ts:1638](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1638)
 
 #### index
 
@@ -18987,7 +20202,7 @@ lib/control/interfaces/ISelectRemoveEvent.md
 
 # Interface: ISelectRemoveEvent
 
-Defined in: [lib/control.ts:1581](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1581)
+Defined in: [lib/control.ts:1622](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1622)
 
 Custom Event
 
@@ -19001,7 +20216,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1582](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1582)
+Defined in: [lib/control.ts:1623](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1623)
 
 #### index
 
@@ -19021,7 +20236,7 @@ Defined in: [lib/control.ts:1582](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19033,7 +20248,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19054,7 +20269,7 @@ lib/control/interfaces/ISelectTagclickEvent.md
 
 # Interface: ISelectTagclickEvent
 
-Defined in: [lib/control.ts:1617](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1617)
+Defined in: [lib/control.ts:1658](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1658)
 
 ## Properties
 
@@ -19062,7 +20277,7 @@ Defined in: [lib/control.ts:1617](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1618](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1618)
+Defined in: [lib/control.ts:1659](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1659)
 
 #### index
 
@@ -19083,7 +20298,7 @@ lib/control/interfaces/IStabChangeEvent.md
 
 # Interface: IStabChangeEvent
 
-Defined in: [lib/control.ts:1642](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1642)
+Defined in: [lib/control.ts:1683](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1683)
 
 Custom Event
 
@@ -19097,7 +20312,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1643](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1643)
+Defined in: [lib/control.ts:1684](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1684)
 
 #### value
 
@@ -19109,7 +20324,7 @@ Defined in: [lib/control.ts:1643](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19121,7 +20336,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19142,7 +20357,7 @@ lib/control/interfaces/IStepClickedEvent.md
 
 # Interface: IStepClickedEvent
 
-Defined in: [lib/control.ts:1714](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1714)
+Defined in: [lib/control.ts:1755](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1755)
 
 ## Properties
 
@@ -19150,7 +20365,7 @@ Defined in: [lib/control.ts:1714](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1715](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1715)
+Defined in: [lib/control.ts:1756](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1756)
 
 #### index
 
@@ -19175,7 +20390,7 @@ lib/control/interfaces/ISwitchChangeEvent.md
 
 # Interface: ISwitchChangeEvent
 
-Defined in: [lib/control.ts:1650](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1650)
+Defined in: [lib/control.ts:1691](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1691)
 
 Custom Event
 
@@ -19189,7 +20404,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1651](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1651)
+Defined in: [lib/control.ts:1692](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1692)
 
 #### value
 
@@ -19201,7 +20416,7 @@ Defined in: [lib/control.ts:1651](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19213,7 +20428,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19234,7 +20449,7 @@ lib/control/interfaces/ITabChangedEvent.md
 
 # Interface: ITabChangedEvent
 
-Defined in: [lib/control.ts:1664](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1664)
+Defined in: [lib/control.ts:1705](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1705)
 
 ## Properties
 
@@ -19242,7 +20457,7 @@ Defined in: [lib/control.ts:1664](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1665](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1665)
+Defined in: [lib/control.ts:1706](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1706)
 
 #### value
 
@@ -19259,7 +20474,7 @@ lib/control/interfaces/ITabChangeEvent.md
 
 # Interface: ITabChangeEvent
 
-Defined in: [lib/control.ts:1658](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1658)
+Defined in: [lib/control.ts:1699](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1699)
 
 Custom Event
 
@@ -19273,7 +20488,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1659](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1659)
+Defined in: [lib/control.ts:1700](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1700)
 
 #### value
 
@@ -19285,7 +20500,7 @@ Defined in: [lib/control.ts:1659](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19297,7 +20512,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19318,7 +20533,7 @@ lib/control/interfaces/ITabCloseEvent.md
 
 # Interface: ITabCloseEvent
 
-Defined in: [lib/control.ts:1670](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1670)
+Defined in: [lib/control.ts:1711](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1711)
 
 Custom Event
 
@@ -19332,7 +20547,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1671](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1671)
+Defined in: [lib/control.ts:1712](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1712)
 
 #### index
 
@@ -19348,7 +20563,7 @@ Defined in: [lib/control.ts:1671](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19360,7 +20575,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19381,7 +20596,7 @@ lib/control/interfaces/ITableSortEvent.md
 
 # Interface: ITableSortEvent
 
-Defined in: [lib/control.ts:1679](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1679)
+Defined in: [lib/control.ts:1720](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1720)
 
 Custom Event
 
@@ -19395,7 +20610,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1680](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1680)
+Defined in: [lib/control.ts:1721](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1721)
 
 #### index
 
@@ -19415,7 +20630,7 @@ Defined in: [lib/control.ts:1680](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19427,7 +20642,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19448,7 +20663,7 @@ lib/control/interfaces/ITagDropEvent.md
 
 # Interface: ITagDropEvent
 
-Defined in: [lib/control.ts:1705](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1705)
+Defined in: [lib/control.ts:1746](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1746)
 
 ## Properties
 
@@ -19456,7 +20671,7 @@ Defined in: [lib/control.ts:1705](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1706](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1706)
+Defined in: [lib/control.ts:1747](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1747)
 
 #### after
 
@@ -19477,7 +20692,7 @@ lib/control/interfaces/ITextBeforeChangeEvent.md
 
 # Interface: ITextBeforeChangeEvent
 
-Defined in: [lib/control.ts:1010](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1010)
+Defined in: [lib/control.ts:1051](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1051)
 
 Custom Event
 
@@ -19491,7 +20706,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
+Defined in: [lib/control.ts:1052](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1052)
 
 #### change?
 
@@ -19507,7 +20722,7 @@ Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19519,7 +20734,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19540,7 +20755,7 @@ lib/control/interfaces/ITextMinMaxChangeEvent.md
 
 # Interface: ITextMinMaxChangeEvent
 
-Defined in: [lib/control.ts:1017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1017)
+Defined in: [lib/control.ts:1058](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1058)
 
 Custom Event
 
@@ -19554,7 +20769,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1018](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1018)
+Defined in: [lib/control.ts:1059](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1059)
 
 #### before
 
@@ -19570,7 +20785,7 @@ Defined in: [lib/control.ts:1018](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19582,7 +20797,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19603,7 +20818,7 @@ lib/control/interfaces/IUploaderRemoveEvent.md
 
 # Interface: IUploaderRemoveEvent
 
-Defined in: [lib/control.ts:1244](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1244)
+Defined in: [lib/control.ts:1285](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1285)
 
 Custom Event
 
@@ -19617,7 +20832,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1245](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1245)
+Defined in: [lib/control.ts:1286](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1286)
 
 #### index
 
@@ -19629,7 +20844,7 @@ Defined in: [lib/control.ts:1245](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -19641,7 +20856,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -19664,7 +20879,7 @@ lib/control/type-aliases/IArteditorItem.md
 
 > **IArteditorItem** = [`IArteditorParagraphItem`](../interfaces/IArteditorParagraphItem.md) \| [`IArteditorImageItem`](../interfaces/IArteditorImageItem.md)
 
-Defined in: [lib/control.ts:1876](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1876)
+Defined in: [lib/control.ts:1917](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1917)
 
 文章编辑器内容项
 
@@ -19681,7 +20896,7 @@ lib/control/type-aliases/TControlPackage.md
 
 > **TControlPackage** = `Record`\<`string`, [`IControl`](../interfaces/IControl.md)\>
 
-Defined in: [lib/control.ts:962](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L962)
+Defined in: [lib/control.ts:1003](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1003)
 
 控件文件包
 
@@ -19698,7 +20913,7 @@ lib/control/type-aliases/TDesktopLayoutReason.md
 
 > **TDesktopLayoutReason** = `"data"` \| `"positions"` \| `"resize"` \| `"options"` \| `"arrange"` \| `"drag"`
 
-Defined in: [lib/control.ts:1345](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1345)
+Defined in: [lib/control.ts:1386](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1386)
 
 布局变化的来源
 
@@ -19715,7 +20930,7 @@ lib/control/type-aliases/TDesktopPositions.md
 
 > **TDesktopPositions** = `Record`\<`string`, [`IDesktopPosition`](../interfaces/IDesktopPosition.md)\>
 
-Defined in: [lib/control.ts:1342](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1342)
+Defined in: [lib/control.ts:1383](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1383)
 
 图标 ID 到位置的映射，可独立保存和恢复
 
@@ -19732,7 +20947,7 @@ lib/control/type-aliases/TIconBadgePosition.md
 
 > **TIconBadgePosition** = `"bottom-start"` \| `"bottom-end"` \| `"top-start"` \| `"top-end"`
 
-Defined in: [lib/control.ts:1253](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1253)
+Defined in: [lib/control.ts:1294](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1294)
 
 图标角标定位（逻辑方向，RTL 下自动镜像）
 
@@ -19749,7 +20964,7 @@ lib/control/type-aliases/TObjviewerStatus.md
 
 > **TObjviewerStatus** = `"default"` \| `"online"` \| `"warning"` \| `"offline"`
 
-Defined in: [lib/control.ts:1761](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1761)
+Defined in: [lib/control.ts:1802](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1802)
 
 节点、分区和连接的语义状态，不依赖主题的具体颜色
 
@@ -31283,7 +32498,7 @@ Defined in: [lib/form/types.ts:161](https://github.com/maiyun/clickgo/blob/maste
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -31295,7 +32510,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -31597,7 +32812,7 @@ true 代表确定，false 代表取消
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 #### Inherited from
 
@@ -31609,7 +32824,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 
@@ -32808,7 +34023,7 @@ Defined in: [lib/fs.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 ### type?
 
-`"dir"` \| `"file"` \| `"junction"`
+`"file"` \| `"dir"` \| `"junction"`
 
 选项
 
@@ -33247,7 +34462,7 @@ Defined in: [lib/fs.ts:1360](https://github.com/maiyun/clickgo/blob/master/dist/
 
 ##### type?
 
-`"dir"` \| `"file"` \| `"junction"`
+`"file"` \| `"dir"` \| `"junction"`
 
 #### Returns
 

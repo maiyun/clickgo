@@ -1,0 +1,13 @@
+{
+    "name": "chat",
+    "ver": 1,
+    "version": "0.1",
+    "author": "clickgo",
+
+    "code": "/code",
+    "layout": "/layout",
+    "style": "/style",
+    "controls": [
+        "/clickgo/control/marked"
+    ]
+}

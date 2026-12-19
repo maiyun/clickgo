@@ -28,6 +28,7 @@
                         <button @click="openForm('cbreadcrumb')">Breadcrumb</button>
                         <button @click="openForm('ccalendar')">Calendar</button>
                         <button @click="openForm('ccaptcha')">Captcha</button>
+                        <button @click="openForm('cchat')">Chat</button>
                         <button @click="openForm('ccheck')">Check</button>
                         <button @click="openForm('ccircle')">Circle</button>
                         <button @click="openForm('ccontent')">Content</button>

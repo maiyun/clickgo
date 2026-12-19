@@ -1,0 +1,132 @@
+import * as clickgo from 'clickgo';
+export default class extends clickgo.form.AbstractForm {
+    input = '';
+    showAvatar = true;
+    showName = true;
+    flatPeer = true;
+    toolMode = ['full'];
+    pending = false;
+    pendingAttachments = [];
+    messages = [
+        {
+            'id': 'm_sys_1',
+            'side': 'center',
+            'type': 'system',
+            'content': 'Today 10:00',
+        },
+        {
+            'id': 'm_u_1',
+            'side': 'self',
+            'type': 'text',
+            'sender': { 'name': 'Alex' },
+            'content': 'Check active locator devices across CN and AS data centers.',
+            'time': '10:01',
+            'attachments': [
+                { 'id': 'a1', 'type': 'file', 'name': 'device-filter.json', 'size': 2048 },
+            ],
+        },
+        {
+            'id': 'm_tool_1',
+            'side': 'peer',
+            'type': 'tool',
+            'tools': [
+                {
+                    'id': 'call_demo_1',
+                    'name': 'api_call',
+                    'display': 'Query locator list',
+                    'summary': 'locator/list (dc=cn)',
+                    'status': 'done',
+                    'reasoning': 'Need to query the locator endpoint for CN first.',
+                    'input': '{"endpoint":"locator/list","params":"{\\"dc\\":\\"cn\\",\\"page\\":1}"}',
+                    'output': '{"ok":true,"data":{"total":5,"list":[{"uid":"loc_1","name":"Tracker-01"}]}}',
+                    'token': { 'input': 920, 'cache': 0, 'output': 120, 'reasoning': 42, 'total': 1040 },
+                    'cost': '$0.0002',
+                },
+            ],
+        },
+        {
+            'id': 'm_ai_1',
+            'side': 'peer',
+            'type': 'markdown',
+            'sender': { 'name': 'Assistant', 'tag': 'AI', 'tagType': 'info' },
+            'reasoning': 'Both CN and AS returned 5 devices. Summarize clearly with an in-app link.',
+            'content': 'Found **5 active locators**.\n\nOpen [Locator List](#locatorlist) for details.',
+            'time': '10:01',
+            'token': { 'input': 1200, 'cache': 800, 'output': 90, 'reasoning': 28, 'total': 1290 },
+            'cost': '$0.0003',
+            'requestId': 'resp_demo_001',
+        },
+    ];
+    addAttachment() {
+        const idx = this.pendingAttachments.length + 1;
+        this.pendingAttachments = [
+            ...this.pendingAttachments,
+            { 'id': `att_${Date.now()}_${idx}`, 'type': 'file', 'name': `report-${idx}.log`, 'size': 4096 * idx },
+        ];
+    }
+    simulateHandoff() {
+        this.messages.push({
+            'id': `sys_${Date.now()}`,
+            'side': 'center',
+            'type': 'system',
+            'content': 'Transferred to human support · Jordan joined',
+        }, {
+            'id': `human_${Date.now() + 1}`,
+            'side': 'peer',
+            'type': 'text',
+            'variant': 'bubble',
+            'sender': { 'name': 'Jordan', 'tag': 'Support', 'tagType': 'primary' },
+            'content': 'Hi! I have reviewed the AI history and can help you directly.',
+            'time': '10:03',
+        });
+    }
+    onSend(e) {
+        this.messages.push({
+            'id': `u_${Date.now()}`,
+            'side': 'self',
+            'type': 'text',
+            'sender': { 'name': 'Alex' },
+            'content': e.detail.text,
+            'attachments': e.detail.attachments,
+            'time': 'Now',
+        });
+        this.input = '';
+        this.pendingAttachments = [];
+    }
+    recallMessage(msg) {
+        const idx = this.messages.findIndex(item => item.id === msg.id);
+        if (idx < 0) {
+            return;
+        }
+        const original = msg.content ?? '';
+        this.messages.splice(idx, 1, {
+            'id': msg.id,
+            'side': 'center',
+            'type': 'system',
+            'content': 'You recalled a message',
+            'actions': [{ 'key': 'reedit', 'label': 'Re-edit' }],
+            'data': { 'original': original },
+        });
+    }
+    onSystemAction(e) {
+        if (e.detail.action === 'reedit') {
+            const orig = e.detail.message.data?.['original'];
+            this.input = typeof orig === 'string' ? orig : '';
+        }
+    }
+    copyMessage(msg) {
+        if (msg?.content && navigator.clipboard) {
+            navigator.clipboard.writeText(msg.content).catch(() => undefined);
+        }
+    }
+    onLinkClick(e) {
+        if (e.detail.href.startsWith('#')) {
+            e.preventDefault();
+            clickgo.form.alert(`Intercepted in-app route: ${e.detail.href}`, 'info');
+        }
+    }
+    onAttachmentClick(e) {
+        const att = e.detail.attachment;
+        clickgo.form.alert(`Clicked ${att.type}: ${att.name} (#${e.detail.index})`, 'info');
+    }
+}

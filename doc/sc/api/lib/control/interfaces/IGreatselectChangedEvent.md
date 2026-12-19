@@ -6,7 +6,7 @@
 
 # Interface: IGreatselectChangedEvent
 
-Defined in: [lib/control.ts:1175](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1175)
+Defined in: [lib/control.ts:1216](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1216)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1175](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1176](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1176)
+Defined in: [lib/control.ts:1217](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1217)
 
 #### value
 

@@ -106,3 +106,78 @@ for (const id of [undefined, '/invalid/path.cga', '', 'x'.repeat(129)]) {
     assert.equal(taskApi.getOrigin(legacy).appId, undefined);
 }
 console.log('Fixed App identity survives task restarts, path/name changes and config edits; legacy Apps still start.');
+
+// Control-level config.controls dependency loading: auto-fetch, dedupe, cycles and override order
+const depDefs = new Map([
+    ['/chat.cgc', { name: 'chat', layout: '<div>chat</div>', style: 'chat-css', controls: ['/marked'] }],
+    ['/marked.cgc', { name: 'marked', layout: '<div>base-marked</div>', style: 'base-marked-css' }],
+    ['/override-marked.cgc', { name: 'marked', layout: '<div>custom-marked</div>', style: 'custom-marked-css' }],
+    ['/cyc-a.cgc', { name: 'cyca', layout: '<div>a</div>', style: 'a-css', controls: ['/cyc-b'] }],
+    ['/cyc-b.cgc', { name: 'cycb', layout: '<div>b</div>', style: 'b-css', controls: ['/cyc-a'] }],
+]);
+const depFetches = [];
+const depStyles = [];
+const depProgress = [];
+const depZip = {
+    get: async blob => {
+        const key = await blob.text();
+        const def = depDefs.get(key);
+        return {
+            readDir: path => path === '/' ? [{ name: def.name, isFile: false }] : [
+                { path: `${def.name}/`, name: 'layout.html' },
+                { path: `${def.name}/`, name: 'style.css' },
+            ],
+            getContent: async path => {
+                if (path.endsWith('config.json')) {
+                    return JSON.stringify({ name: def.name, layout: 'layout', style: 'style', controls: def.controls });
+                }
+                return path.endsWith('html') ? def.layout : def.style;
+            },
+        };
+    },
+};
+const depControls = await load('control', {
+    ...common,
+    './fs': {
+        getContent: async (_taskId, path) => {
+            depFetches.push(path);
+            return depDefs.has(path) ? new Blob([path]) : null;
+        },
+    },
+    './dom': { createToStyleList() {}, removeFromStyleList() {}, pushStyle: (_taskId, style) => depStyles.push(style) },
+    './zip': depZip,
+    './task': { getOrigin: tid => depTaskApi.getOrigin(tid) },
+});
+const depTaskApi = await load('task', {
+    ...common,
+    './control': depControls,
+    './theme': { read: async () => ({ name: 't' }), load: async () => {} },
+});
+depTaskApi.initSysId('sys');
+depTaskApi.init();
+
+// 1) Auto-load dependency + preserve later custom override
+const depTask1 = await depTaskApi.run('sys', {
+    type: 'app',
+    config: { id: 'net.example.deps1', name: 'Deps1', controls: ['/chat', '/override-marked'], themes: [] },
+    package: { getContent: async path => path === '/app.js' ? 'app fixture' : null },
+}, { notify: false, progress: (l, t, type, p) => { if (type === 'control') depProgress.push([l, t, p]); } });
+assert.equal(typeof depTask1, 'string');
+assert.deepEqual(depFetches, ['/chat.cgc', '/override-marked.cgc', '/marked.cgc']);
+assert.deepEqual(depStyles, ['chat-css', 'base-marked-css', 'custom-marked-css'], 'auto-loaded dep registers before later override');
+assert.ok(depTaskApi.getOrigin(depTask1).controls.marked.layout.includes('custom-marked'), 'later app override still wins over auto-loaded dep');
+assert.deepEqual(depProgress.at(-1), [3, 3, '/override-marked.cgc']);
+
+// 2) Deduplicate already-listed dependency & survive cyclic dependencies
+depFetches.length = 0;
+depStyles.length = 0;
+const depTask2 = await depTaskApi.run('sys', {
+    type: 'app',
+    config: { id: 'net.example.deps2', name: 'Deps2', controls: ['/marked', '/chat', '/cyc-a'], themes: [] },
+    package: { getContent: async path => path === '/app.js' ? 'app fixture' : null },
+}, { notify: false });
+assert.equal(typeof depTask2, 'string');
+assert.deepEqual(depFetches, ['/marked.cgc', '/chat.cgc', '/cyc-a.cgc', '/cyc-b.cgc'], 'each control package is fetched once even with shared or cyclic deps');
+assert.deepEqual(depStyles, ['base-marked-css', 'chat-css', 'a-css', 'b-css'], 'no duplicate CSS registration');
+assert.ok(depTaskApi.getOrigin(depTask2).controls.cyca && depTaskApi.getOrigin(depTask2).controls.cycb);
+console.log('Control-level config.controls auto-loading, deduplication, cycle safety and override order passed.');

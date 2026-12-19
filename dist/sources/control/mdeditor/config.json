@@ -6,5 +6,9 @@
 
     "code": "/code",
     "layout": "/layout",
-    "style": "/style"
+    "style": "/style",
+    "controls": [
+        "/clickgo/control/monaco",
+        "/clickgo/control/marked"
+    ]
 }

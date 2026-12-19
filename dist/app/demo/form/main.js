@@ -4,6 +4,7 @@ import calayout2Frm from './control/alayout2/alayout2';
 import cgridFrm from './control/grid/grid';
 import cboxFrm from './control/box/box';
 import ccaptchaFrm from './control/captcha/captcha';
+import cchatFrm from './control/chat/chat';
 import cbuttonFrm from './control/button/button';
 import cbreadcrumbFrm from './control/breadcrumb/breadcrumb';
 import ccheckFrm from './control/check/check';
@@ -137,6 +138,10 @@ export default class extends clickgo.form.AbstractForm {
             }
             case 'ccheck': {
                 frm = await clickgo.form.create(this, ccheckFrm);
+                break;
+            }
+            case 'cchat': {
+                frm = await clickgo.form.create(this, cchatFrm);
                 break;
             }
             case 'cdatepanel': {

@@ -6,7 +6,7 @@
 
 # Interface: ICustomEvent
 
-Defined in: [lib/control.ts:969](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L969)
+Defined in: [lib/control.ts:1010](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1010)
 
 Custom Event
 
@@ -44,6 +44,7 @@ Custom Event
 - [`ITabCloseEvent`](ITabCloseEvent.md)
 - [`ITableSortEvent`](ITableSortEvent.md)
 - [`IAccordionBeforeChangeEvent`](IAccordionBeforeChangeEvent.md)
+- [`IChatLinkClickEvent`](IChatLinkClickEvent.md)
 - [`IFormDialogSelectEvent`](../../form/interfaces/IFormDialogSelectEvent.md)
 - [`IFormPromptSelectEvent`](../../form/interfaces/IFormPromptSelectEvent.md)
 
@@ -53,7 +54,7 @@ Custom Event
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L970)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 ***
 
@@ -61,7 +62,7 @@ Defined in: [lib/control.ts:970](https://github.com/maiyun/clickgo/blob/master/d
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:971](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L971)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 #### Returns
 

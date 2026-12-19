@@ -4,15 +4,29 @@
         pointer-events: none;
     }
 
+    .resizer {
+        position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 6px; z-index: 2; cursor: col-resize; outline: none;
+        &::after {
+            content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 2px; background: transparent; transition: var(--g-transition);
+        }
+        &:hover::after,
+        &:focus-visible::after {
+            background: var(--cg);
+        }
+    }
+
     .body {
-        background: var(--face); border-inline-start: solid .5px var(--g-border-color); box-shadow: 0px 15px 30px rgba(0,0,0,.07); display: flex; flex-direction: column; transform: translateX(1500px); transition: all .3s var(--g-cubic); transition-property: transform;
+        background: var(--face); border-inline-start: solid .5px var(--g-border-color); box-shadow: 0px 15px 30px rgba(0,0,0,.07); display: flex; flex-direction: column; transform: translateX(1500px); transition: all .3s var(--g-cubic); transition-property: transform; min-width: 0;
         .header {
-            display: flex; align-items: center;
+            display: flex; align-items: center; gap: var(--g-padding); flex-shrink: 0;
             .title {
-                flex: 1; padding: var(--g-bpadding); font-size: var(--g-size-m);
+                flex: 1; min-width: 0; padding: var(--g-bpadding); padding-inline-end: 0; font-size: var(--g-size-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            }
+            .extra {
+                display: flex; align-items: center; gap: var(--g-padding-s); flex-shrink: 0;
             }
             .close {
-                padding: var(--g-padding); margin-inline-end: var(--g-bpadding); display: flex; align-items: center; transition: var(--g-transition); border-radius: var(--g-radius); border: solid .5px transparent;
+                padding: var(--g-padding); margin-inline-end: var(--g-bpadding); display: flex; align-items: center; flex-shrink: 0; transition: var(--g-transition); border-radius: var(--g-radius); border: solid .5px transparent;
                 svg {
                     width: 16px; height: 16px;
                 }
@@ -25,7 +39,7 @@
             }
         }
         .content {
-            flex: 1; display: flex; height: 0; overflow: hidden;
+            flex: 1; display: flex; height: 0; overflow: hidden; min-width: 0;
             &.padding {
                 padding: var(--g-bpadding); padding-top: 0;
             }
@@ -34,7 +48,7 @@
             }
         }
         .footer {
-            padding: var(--g-bpadding); padding-top: 0; display: flex;
+            padding: var(--g-bpadding); padding-top: 0; display: flex; flex-shrink: 0;
         }
     }
 
@@ -45,13 +59,54 @@
         }
     }
 
+    // --- push 模式（含窄屏退化态）默认无过渡，避免首次挂载与缩放窗体时多余滑动；仅显式开关时启用动画 ---
+    &.mode-push {
+        transition: none;
+        .body {
+            transition: none;
+        }
+        &.animating:not(.push) {
+            transition: background-color .24s var(--g-cubic);
+            .body {
+                transition: transform .24s var(--g-cubic);
+            }
+        }
+    }
+
+    // --- 无遮罩右侧伴随分栏模式 ---
+    &.push {
+        position: relative; left: auto; top: auto; z-index: auto; flex-shrink: 0; height: 100%; background-color: transparent;
+        &.animating:not(.resizing) {
+            transition: width .24s var(--g-cubic);
+        }
+        &.resizing {
+            .resizer::after {
+                background: var(--cg);
+            }
+        }
+        &:not(.show) {
+            pointer-events: none;
+            .body {
+                border-inline-start-color: transparent;
+            }
+        }
+        &.show {
+            background-color: transparent;
+        }
+        .body {
+            width: 100%; height: 100%; box-shadow: none; transform: none;
+        }
+    }
+
     &:dir(rtl) {
         justify-content: flex-start;
-        .body {
-            transform: translateX(-1500px);
-        }
-        &.show .body {
-            transform: translateX(0);
+        &:not(.push) {
+            .body {
+                transform: translateX(-1500px);
+            }
+            &.show .body {
+                transform: translateX(0);
+            }
         }
     }
 }

@@ -159,9 +159,13 @@ export default class extends clickgo.control.AbstractControl {
         if (!this.propBoolean('copy')) {
             return;
         }
-        // --- 点击复制 ---
+        // --- 点击复制（若当前已局部划选或双击选中内容，则保留选区不误触整段复制） ---
         clickgo.modules.pointer.click(e, async (): Promise<void> => {
             if (!navigator.clipboard) {
+                return;
+            }
+            const selection = window.getSelection();
+            if (selection && !selection.isCollapsed && this.element.contains(selection.anchorNode)) {
                 return;
             }
             await navigator.clipboard.writeText(this.props.content ? this.contentComp : this.element.innerText);

@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function loadControlClass(sourceText, clickgoMock, extraGlobals = {}) {
+    const transpiled = ts.transpileModule(sourceText, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: false },
+    }).outputText;
+    const mod = { exports: {} };
+    vm.runInNewContext(transpiled, {
+        exports: mod.exports,
+        module: mod,
+        require: (id) => {
+            if (id === 'clickgo') {
+                return clickgoMock;
+            }
+            throw new Error(`Unexpected require: ${id}`);
+        },
+        setTimeout,
+        clearTimeout,
+        ...extraGlobals,
+    });
+    return mod.exports.default;
+}
+
+class MockAbstractControl {
+    constructor() {
+        this.element = { isConnected: true, dataset: {}, parentElement: null };
+        this.refs = {};
+        this.slots = {};
+        this.locale = 'sc';
+        this._watchers = new Map();
+        this._emitted = [];
+    }
+    propBoolean(key) {
+        const val = this.props[key];
+        return val === true || val === '' || val === 'true';
+    }
+    propNumber(key) {
+        const num = Number(this.props[key]);
+        return Number.isFinite(num) ? num : 0;
+    }
+    l(key) {
+        return this.localeData?.[this.locale]?.[key] ?? this.localeData?.en?.[key] ?? key;
+    }
+    watch(key, cb, opt) {
+        this._watchers.set(key, cb);
+        if (opt?.immediate) {
+            cb(this.props[key]);
+        }
+    }
+    emit(name, payload) {
+        this._emitted.push({ name, payload });
+    }
+}
+
+// --- 1. Test Drawer push companion mode, resize clamping, RTL direction, narrow auto-fallback & cleanup ---
+const drawerSource = await readFile(new URL('../../sources/control/drawer/code.ts', import.meta.url), 'utf8');
+let resizeHandler = null;
+let pointerMoveOpt = null;
+let unwatchedCount = 0;
+let rtlMode = false;
+let timerSeq = 0;
+let lastTimerCb = null;
+const drawerClickgoMock = {
+    control: { AbstractControl: MockAbstractControl },
+    dom: {
+        isRtl: () => rtlMode,
+        watchSizeMulti: (_cur, _el, cb) => {
+            resizeHandler = cb;
+            return true;
+        },
+        unwatchSizeMulti: () => {
+            ++unwatchedCount;
+        },
+    },
+    task: {
+        createTimer: (_cur, cb) => {
+            lastTimerCb = cb;
+            return ++timerSeq;
+        },
+        removeTimer: () => {
+            lastTimerCb = null;
+        },
+    },
+    modules: {
+        pointer: {
+            move: (_ev, opt) => {
+                pointerMoveOpt = opt;
+                return { cancel: () => undefined };
+            },
+        },
+    },
+};
+
+const DrawerControl = loadControlClass(drawerSource, drawerClickgoMock);
+const drawer = new DrawerControl();
+const parentEl = { clientWidth: 1200 };
+drawer.element = {
+    parentElement: parentEl,
+    getBoundingClientRect: () => ({ width: 380 }),
+};
+drawer.props.mode = 'push';
+drawer.props.modelValue = true;
+drawer.props.width = 380;
+drawer.props.resizable = true;
+drawer.props.minWidth = 280;
+drawer.props.maxWidth = 560;
+drawer.props.collapseWidth = 760;
+drawer.onMounted();
+
+assert.equal(drawer.isPushActive, true, 'wide parent activates push companion mode');
+assert.equal(drawer.animating, false, 'initial mount does not trigger slide animation');
+assert.equal(drawer.showResizer, true, 'resizer visible in open push mode');
+assert.equal(drawer.wrapStyle.width, '380px');
+
+// Explicit modelValue toggle enables animation briefly and clears on timer or parent resize
+drawer._watchers.get('modelValue')(false);
+assert.equal(drawer.animating, true, 'explicit toggle activates transition');
+lastTimerCb();
+assert.equal(drawer.animating, false, 'timer finishes transition');
+
+// Drag left in LTR increases width (clientX decreases), clamped at maxWidth=560
+drawer.startResize({ clientX: 800, preventDefault() {}, stopPropagation() {} });
+pointerMoveOpt.move({ clientX: 740 });
+assert.equal(drawer.draggedWidth, 440, 'drag left 60px widens from 380 to 440');
+pointerMoveOpt.move({ clientX: 500 });
+assert.equal(drawer.draggedWidth, 560, 'drag clamps to maxWidth');
+pointerMoveOpt.finish({}, { cancelled: false });
+assert.equal(drawer._emitted.at(-1).name, 'update:width');
+assert.equal(drawer._emitted.at(-1).payload, 560);
+
+// RTL flips drag direction
+rtlMode = true;
+drawer.startResize({ clientX: 500, preventDefault() {}, stopPropagation() {} });
+pointerMoveOpt.move({ clientX: 100 });
+assert.equal(drawer.draggedWidth, 280, 'RTL drag left shrinks width and clamps to minWidth');
+pointerMoveOpt.finish({}, { cancelled: true });
+assert.equal(drawer.draggedWidth, 560, 'cancel restores pre-drag width');
+rtlMode = false;
+
+// Keyboard resize adjusts by 10px
+drawer.onResizerKeydown({ key: 'ArrowRight', preventDefault() {} });
+assert.equal(drawer.draggedWidth, 550);
+
+// Narrow parent falls back to overlay mode without losing state
+parentEl.clientWidth = 600;
+resizeHandler();
+assert.equal(drawer.isPushActive, false, 'narrow parent falls back to overlay mode');
+assert.equal(drawer.showResizer, false, 'resizer hidden in overlay fallback');
+
+// Clicking backdrop in fallback closes drawer
+drawer.click({ target: drawer.element });
+assert.equal(drawer._emitted.at(-1).name, 'changed');
+
+drawer.onBeforeUnmount();
+assert.equal(unwatchedCount, 1, 'unmount unsubscribes parent size watcher');
+
+// --- 2. Test Chat control: per-message styles, long collapse, attachments, tool calls, contextmenu & link-click ---
+const chatSource = await readFile(new URL('../../sources/control/chat/code.ts', import.meta.url), 'utf8');
+let showPopCalls = 0;
+let hidePopCalls = 0;
+let menuCb = null;
+let selectedTextMock = '';
+const chatClickgoMock = {
+    control: { AbstractControl: MockAbstractControl },
+    core: {
+        getModule: async (name) => (name === 'marked' ? {} : null),
+    },
+    form: {
+        showPop: () => {
+            ++showPopCalls;
+        },
+        hidePop: () => {
+            ++hidePopCalls;
+        },
+    },
+    modules: {
+        pointer: {
+            menu: (_e, cb) => {
+                menuCb = cb;
+            },
+        },
+    },
+};
+
+const ChatControl = loadControlClass(chatSource, chatClickgoMock, {
+    window: {
+        getSelection: () => ({ toString: () => selectedTextMock }),
+    },
+});
+const chat = new ChatControl();
+await chat.onMounted();
+assert.equal(chat.markedReady, true);
+
+// Per-message variant / avatar / name override
+chat.props.peerVariant = 'flat';
+const aiFlat = { id: 'm1', side: 'peer', type: 'markdown', sender: { name: 'AI', tag: 'AI' }, content: 'Hello' };
+const humanBubble = { id: 'm2', side: 'peer', type: 'text', variant: 'bubble', showAvatar: true, showName: true, sender: { name: 'Jordan' }, content: 'Hi' };
+assert.equal(chat.resolveVariant(aiFlat), 'flat');
+assert.equal(chat.resolveVariant(humanBubble), 'bubble');
+assert.equal(chat.shouldShowAvatar(aiFlat), false);
+assert.equal(chat.shouldShowAvatar(humanBubble), true);
+assert.equal(chat.senderInitial(humanBubble), 'J');
+
+// Long user message auto-collapse & toggle
+const longUserMsg = { id: 'm_long', side: 'self', type: 'text', content: Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join('\n') };
+const shortUserMsg = { id: 'm_short', side: 'self', type: 'text', content: 'Short text' };
+assert.equal(chat.isMessageCollapsible(longUserMsg), true);
+assert.equal(chat.isMessageCollapsible(shortUserMsg), false);
+chat.toggleTextExpand(longUserMsg.id);
+assert.equal(chat.isTextExpanded(longUserMsg.id), true);
+
+// Attachments: images vs files + pending remove
+const attMsg = {
+    id: 'm_att',
+    side: 'self',
+    attachments: [
+        { id: 'i1', type: 'image', name: 'a.png', url: 'https://example.com/a.png' },
+        { id: 'f1', type: 'file', name: 'log.txt', size: 2048 },
+    ],
+};
+assert.equal(chat.imageAttachments(attMsg).length, 1);
+assert.equal(chat.fileAttachments(attMsg).length, 1);
+assert.equal(chat.formatSize(2048), '2.0 KB');
+chat.props.attachments = [...attMsg.attachments];
+chat.onRemovePendingAttachment(attMsg.attachments[0], 0);
+assert.equal(chat._emitted.some(e => e.name === 'update:attachments' && e.payload.length === 1), true);
+
+// Tool call formatting (api_call nested params + tall scroll check)
+const tool = {
+    id: 'call_1',
+    name: 'api_call',
+    status: 'done',
+    input: '{"endpoint":"locator/list","params":"{\\"dc\\":\\"cn\\"}"}',
+    output: JSON.stringify({ ok: true, items: Array.from({ length: 20 }, (_, i) => ({ id: i })) }),
+};
+assert.ok(chat.toolInputText(tool).includes('"dc": "cn"'));
+assert.equal(chat.isCodeScrollable(chat.toolInputText(tool)), false);
+assert.equal(chat.isCodeScrollable(chat.toolOutputText(tool)), true);
+assert.equal(chat.toolStatusTagType(tool), 'primary');
+
+// Context menu respects active text selection
+chat.slots = { 'message-menu': () => null };
+chat.refs.msgMenu = {};
+selectedTextMock = 'copied snippet';
+chat.onMessagePointerDown(aiFlat, { pointerType: 'mouse' });
+menuCb({ clientX: 100, clientY: 200 });
+assert.equal(showPopCalls, 0, 'selection suppresses message-level context menu');
+selectedTextMock = '';
+menuCb({ clientX: 100, clientY: 200 });
+assert.equal(showPopCalls, 1, 'empty selection pops message-level context menu');
+
+// Link click interception via preventDefault
+let domPrevented = false;
+chat.emit = (name, payload) => {
+    if (name === 'link-click' && payload.detail.href === '#accountlist') {
+        payload.preventDefault();
+    }
+    chat._emitted.push({ name, payload });
+};
+chat.onContentClick(aiFlat, {
+    target: { closest: () => ({ getAttribute: (k) => (k === 'href' ? '#accountlist' : '_blank') }) },
+    preventDefault: () => {
+        domPrevented = true;
+    },
+});
+assert.equal(domPrevented, true, 'link-click preventDefault cancels native navigation');
+
+// Mixed image + file attachment click emits original msg.attachments index
+const mixedImg = { id: 'a_img', type: 'image', name: 'snap.png', url: 'https://example.com/snap.png' };
+const mixedFile = { id: 'a_file', type: 'file', name: 'filter.json', size: 2048 };
+const mixedMsg = { id: 'm_mix', side: 'self', type: 'text', attachments: [mixedImg, mixedFile] };
+chat._emitted.length = 0;
+chat.onAttachmentClick(mixedMsg, mixedFile, 0);
+assert.equal(chat._emitted[0].name, 'attachment-click');
+assert.equal(chat._emitted[0].payload.detail.index, 1, 'file attachment index should reflect original msg.attachments order');
+
+chat.element.dataset.cgPopOpen = '';
+chat.onBeforeUnmount();
+assert.equal(hidePopCalls, 1, 'unmount hides active message menu');
+
+// Layout & teleport style invariants
+const labelLayout = await readFile(new URL('../../sources/control/label/layout.html', import.meta.url), 'utf8');
+assert.ok(labelLayout.includes(':data-cg-efno="propBoolean(\'copy\') ? \'\' : undefined"'), 'label copy must opt out of eflow drag');
+assert.ok(labelLayout.includes(':data-cg-flow-down-cancel="propBoolean(\'copy\') ? \'\' : undefined"'), 'label copy must opt out of flow drag');
+
+const chatLayout = await readFile(new URL('../../sources/control/chat/layout.html', import.meta.url), 'utf8');
+const codeInnerMatches = chatLayout.match(/<div class="tool-code-inner"[^>]*>/g) ?? [];
+assert.equal(codeInnerMatches.length, 4, 'chat tool detail should have 4 tool-code-inner blocks');
+for (const tag of codeInnerMatches) {
+    assert.ok(tag.includes('data-cg-efno'), `every tool-code-inner must opt out of eflow drag: ${tag}`);
+}
+const chatCss = await readFile(new URL('../../sources/control/chat/style.css', import.meta.url), 'utf8');
+assert.ok(/(?:^|\})\.token-grid\{/.test(chatCss), 'teleported .token-grid must be top-level');
+assert.ok(/(?:^|\})\.pop\{/.test(chatCss), 'teleported .pop must be top-level');
+assert.equal(chatCss.includes('box-shadow:var(--g-pop-shadow)'), false, '.pop must not erase default [data-cg-pop] shadow fallback');
+
+// Control dependency configs replace duplicate bundling in pack.ts
+const chatConfig = JSON.parse(await readFile(new URL('../../sources/control/chat/config.json', import.meta.url), 'utf8'));
+assert.deepEqual(chatConfig.controls, ['/clickgo/control/marked']);
+const mdConfig = JSON.parse(await readFile(new URL('../../sources/control/mdeditor/config.json', import.meta.url), 'utf8'));
+assert.deepEqual(mdConfig.controls, ['/clickgo/control/monaco', '/clickgo/control/marked']);
+
+console.log('Drawer push companion and Chat control tests passed.');

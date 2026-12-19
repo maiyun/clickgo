@@ -1,0 +1,36 @@
+<form width="920" height="680" title="Chat" direction="v">
+    <layout gutter="10" align-v="center" wrap style="padding: 10px 14px; border-bottom: 1px solid var(--g-border-color); flex-shrink: 0;">
+        <check v-model="showAvatar">Avatar</check>
+        <check v-model="showName">Name</check>
+        <check v-model="flatPeer">Flat AI</check>
+        <select v-model="toolMode" :data="['full', 'compact', 'hidden']" style="width: 110px;"></select>
+        <button plain @click="addAttachment()">Add attachment</button>
+        <button plain @click="simulateHandoff()">Handoff to human</button>
+    </layout>
+    <chat
+        ref="chatCtrl"
+        v-model="input"
+        v-model:attachments="pendingAttachments"
+        :messages="messages"
+        :peer-variant="flatPeer ? 'flat' : 'bubble'"
+        :show-avatar="showAvatar"
+        :show-name="showName"
+        :tool-mode="toolMode[0] || 'full'"
+        :pending="pending"
+        :show-cancel="pending"
+        pending-title="AI"
+        style="flex: 1; min-height: 0;"
+        @send="onSend"
+        @cancel="pending = false"
+        @system-action="onSystemAction"
+        @attachment-click="onAttachmentClick"
+        @link-click="onLinkClick"
+    >
+        <template v-slot:message-menu="{ message }">
+            <menulist>
+                <menulist-item @click="copyMessage(message)"><label>Copy</label></menulist-item>
+                <menulist-item v-if="message && message.side === 'self'" @click="recallMessage(message)"><label>Recall</label></menulist-item>
+            </menulist>
+        </template>
+    </chat>
+</form>

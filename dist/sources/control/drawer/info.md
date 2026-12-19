@@ -1,4 +1,4 @@
-侧边滑出的抽屉组件。
+侧边滑出的抽屉组件，支持遮罩覆盖抽屉（`overlay`）与无遮罩右侧伴随分栏（`push`，窄容器自动退化为遮罩抽屉）两种形态。
 
 ### 参数
 
@@ -18,13 +18,43 @@
 
 `number` | `string`
 
-宽度，默认 `35%`。
+宽度，默认 `35%`。支持 `v-model:width` 同步拖拽后的像素宽度。
 
 #### padding
 
 `boolean` | `string`
 
 主内容区是否保留默认内边距，默认 true；不影响标题和 footer 的内边距。设为 false 后，由插槽内容自行安排留白。嵌入 Flow 等滚动容器时，将所需留白放在滚动内容内部，为控件焦点描边和阴影保留空间。
+
+#### mode
+
+`'overlay'` | `'push'`
+
+展示模式，默认 `'overlay'`（带遮罩的覆盖式抽屉）；设为 `'push'` 时作为无遮罩右侧伴随栏与主内容区并排展示，切换主区 Panel 不销毁内容，父容器宽度小于 `collapseWidth` 时自动退化为覆盖抽屉。
+
+#### resizable
+
+`boolean` | `string`
+
+是否允许在 `push` 伴随模式下拖拽左侧分隔条调整宽度，默认 false。聚焦分隔条时支持左右方向键每次微调 `10px`。
+
+#### minWidth
+
+`number` | `string`
+
+拖拽调整宽度的下限（像素），默认 `260`。
+
+#### maxWidth
+
+`number` | `string`
+
+拖拽调整宽度的上限（像素），默认 `0`（自动不超过父容器宽度的 80%）。
+
+#### collapseWidth
+
+`number` | `string`
+
+`push` 模式下父容器宽度小于该阈值（像素）时自动退化为 `overlay` 覆盖抽屉，默认 `760`。
 
 #### direction
 
@@ -56,6 +86,20 @@
 
 点击遮罩层是否关闭，默认 false。
 
+### 插槽
+
+#### default
+
+主内容区。
+
+#### header-extra
+
+可选，头部标题栏右侧、关闭按钮左侧的附加操作区（如新对话、全屏按钮）。
+
+#### footer
+
+可选，底部固定操作区。
+
 ### 事件
 
 #### changed
@@ -66,11 +110,7 @@
 
 ### 样式
 
-使用固定定位，从右侧滑出显示。抽屉具有标题栏和内容区域，标题栏包含标题文本和关闭按钮。
-
-抽屉打开时背景显示半透明遮罩。具有平滑的滑入/滑出动画效果。
-
-内容区域使用 flex 布局，支持自定义布局方向、对齐方式和间距。
+`overlay` 模式使用固定覆盖定位与半透明遮罩从侧边滑出；`push` 模式作为 Flex 伴随列位于右侧，无遮罩且不阻挡主工作区交互，支持拖拽分隔条调整宽度并自动适配明暗主题与 RTL 方向。
 
 ### 示例
 
@@ -78,15 +118,13 @@
 <drawer v-model="show" title="Drawer Title">Content</drawer>
 ```
 
-自定义滚动内容的内边距：
+无遮罩右侧伴随栏（可拖拽调宽，窄屏自动转覆盖抽屉）：
 
 ```xml
-<drawer v-model="show" title="Filters" direction="v" :padding="false">
-    <flow direction="v" style="flex: 1; min-height: 0">
-        <layout direction="v" gutter="10" style="padding: 20px; flex-shrink: 0">
-            <text placeholder="Keyword" />
-            <select :data="['All', 'Enabled', 'Disabled']" />
-        </layout>
-    </flow>
+<drawer v-model:width="asideWidth" v-model="asideOpen" mode="push" title="Assistant" resizable :padding="false" direction="v">
+    <template v-slot:header-extra>
+        <button plain @click="reset()">New</button>
+    </template>
+    <chat style="flex: 1; min-height: 0"></chat>
 </drawer>
 ```

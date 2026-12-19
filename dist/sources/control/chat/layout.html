@@ -1,0 +1,323 @@
+<div class="wrap" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
+    <!-- 可选顶部栏插槽 -->
+    <div v-if="slots['header']" class="header">
+        <slot name="header"></slot>
+    </div>
+
+    <!-- 消息主滚动区 -->
+    <div class="body">
+        <cg-eflow ref="flow" direction="v" :auto-bottom="true" class="flow">
+            <div class="stream" :style="streamStyle">
+                <!-- 加载更早历史消息 -->
+                <div v-if="propBoolean('hasMore') || propBoolean('loadingMore')" class="load-more">
+                    <cg-link v-if="!propBoolean('loadingMore')" @click="triggerLoadMore()">{{l('loadMore')}}</cg-link>
+                    <cg-label v-else mode="tip">{{l('loadingMore')}}</cg-label>
+                </div>
+
+                <!-- 首屏加载与空态 -->
+                <div v-if="propBoolean('loading') && !messages.length" class="empty">
+                    <cg-label mode="tip">{{l('loading')}}</cg-label>
+                </div>
+                <div v-else-if="!messages.length && !propBoolean('pending')" class="empty">
+                    <slot name="empty">
+                        <cg-label mode="tip">{{emptyMessageText}}</cg-label>
+                    </slot>
+                </div>
+
+                <!-- 消息流 -->
+                <div v-for="msg in messages" :key="msg.id" class="turn" :class="[msg.type === 'tool' && 'turn-tool']" @pointerdown="onMessagePointerDown(msg, $event)">
+                    <!-- 居中系统消息（时间/转人工/撤回等） -->
+                    <div v-if="isSystemMessage(msg)" class="system-row">
+                        <div class="system-pill">
+                            <cg-label mode="tip" class="system-text">{{msg.content}}</cg-label>
+                            <cg-link v-for="act in (msg.actions || [])" :key="act.key" class="system-action" @click="triggerSystemAction(msg, act.key)">{{act.label}}</cg-link>
+                        </div>
+                    </div>
+
+                    <!-- 独立思考过程块 -->
+                    <div v-else-if="msg.type === 'reasoning'" class="reasoning-box">
+                        <div class="reasoning-head">
+                            <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
+                            <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
+                        </div>
+                        <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
+                            <cg-marked v-if="markedReady" :modelValue="msg.content || ''" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                            <cg-label v-else mode="tip" class="plain-text">{{msg.content}}</cg-label>
+                        </div>
+                    </div>
+
+                    <!-- 错误 / 审核拦截诊断块 -->
+                    <div v-else-if="msg.type === 'error'" class="error-box" :class="msg.error?.moderated && 'moderated'">
+                        <div class="error-head">
+                            <cg-tag :type="msg.error?.moderated ? 'warning' : 'danger'" plain>{{msg.error?.label || (msg.error?.moderated ? l('moderated') : l('callFailed'))}}</cg-tag>
+                            <cg-label v-if="msg.error?.status" mode="tip">HTTP {{msg.error.status}}</cg-label>
+                            <cg-label v-if="msg.error?.code" mode="tip" copy>{{msg.error.code}}</cg-label>
+                            <cg-label v-if="msg.error?.model" mode="tip">{{msg.error.model}}</cg-label>
+                            <cg-label v-if="hasTime(msg) && isNumericTime(msg)" mode="date" zone class="time-text" :content="msg.time"></cg-label>
+                            <cg-label v-else-if="hasTime(msg)" mode="tip" class="time-text">{{msg.time}}</cg-label>
+                        </div>
+                        <cg-label class="error-msg" copy>{{msg.error?.message || msg.content || l('callFailed')}}</cg-label>
+                        <div v-if="msg.error?.requestId || msg.requestId" class="error-req">
+                            <cg-label mode="tip">Request ID:</cg-label>
+                            <cg-label mode="tip" copy>{{msg.error?.requestId || msg.requestId}}</cg-label>
+                        </div>
+                    </div>
+
+                    <!-- 独立工具调用消息块（含前置思考过程 + 配对提交/返回卡片） -->
+                    <div v-else-if="msg.type === 'tool'" class="tool-group">
+                        <template v-if="toolMode !== 'hidden'">
+                            <div v-if="propBoolean('showReasoning') && msg.reasoning" class="reasoning-box">
+                                <div class="reasoning-head">
+                                    <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
+                                    <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
+                                </div>
+                                <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
+                                    <cg-marked v-if="markedReady" :modelValue="msg.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else mode="tip" class="plain-text">{{msg.reasoning}}</cg-label>
+                                </div>
+                            </div>
+                            <div v-for="tool in (msg.tools || [])" :key="tool.id" class="tool-item-wrap">
+                                <div v-if="propBoolean('showReasoning') && tool.reasoning" class="reasoning-box">
+                                    <div class="reasoning-head">
+                                        <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(tool.token)}}</cg-label>
+                                        <cg-link class="toggle-link" @click="toggleReasoning('t_' + tool.id)">{{isReasoningOpen('t_' + tool.id) ? l('collapse') : l('expand')}}</cg-link>
+                                    </div>
+                                    <div v-if="isReasoningOpen('t_' + tool.id)" class="reasoning-body">
+                                        <cg-marked v-if="markedReady" :modelValue="tool.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                        <cg-label v-else mode="tip" class="plain-text">{{tool.reasoning}}</cg-label>
+                                    </div>
+                                </div>
+
+                                <!-- compact 简洁态（面向终端用户） -->
+                                <div v-if="toolMode === 'compact'" class="tool-compact">
+                                    <cg-tag :type="toolStatusTagType(tool)" size="xs" plain>{{toolStatusText(tool)}}</cg-tag>
+                                    <cg-label mode="tip" class="tool-compact-name">{{tool.display || tool.name}}</cg-label>
+                                </div>
+
+                                <!-- full 完整诊断态（管理员/研发排障） -->
+                                <div v-else class="tool-card">
+                                    <div class="tool-bar">
+                                        <cg-tag :type="toolStatusTagType(tool)" plain>{{toolStatusText(tool)}}</cg-tag>
+                                        <cg-label bold class="tool-name">{{tool.name}}</cg-label>
+                                        <cg-label v-if="tool.summary" mode="tip" class="tool-summary">{{tool.summary}}</cg-label>
+                                        <cg-link class="toggle-link" @click="toggleTool(tool.id)">{{isToolOpen(tool.id) ? l('hideDetail') : l('viewDetail')}}</cg-link>
+                                        <cg-tip v-if="propBoolean('showMeta') && hasToken(tool.token)" direction="top" plain>
+                                            <template v-slot:content>
+                                                <div class="token-grid">
+                                                    <div class="token-row"><span class="token-k">{{l('tokenInput')}}</span><span class="token-v">{{tool.token?.input ?? 0}}</span></div>
+                                                    <div class="token-row"><span class="token-k">{{l('tokenCache')}}</span><span class="token-v">{{tool.token?.cache ?? 0}}</span></div>
+                                                    <div class="token-row"><span class="token-k">{{l('tokenOutput')}}</span><span class="token-v">{{tool.token?.output ?? 0}}</span></div>
+                                                    <div class="token-row"><span class="token-k">{{l('tokenReasoning')}}</span><span class="token-v">{{tool.token?.reasoning ?? 0}}</span></div>
+                                                    <div class="token-row"><span class="token-k">{{l('tokenTotal')}}</span><span class="token-v">{{tool.token?.total ?? 0}}</span></div>
+                                                    <div v-if="tool.cost" class="token-row"><span class="token-k">{{l('tokenCost')}}</span><span class="token-v">{{tool.cost}}</span></div>
+                                                </div>
+                                            </template>
+                                            <cg-label mode="tip" class="meta-token">Token {{tokenTotal(tool.token)}}{{!tool.reasoning && tokenReasoning(tool.token) > 0 ? ' · ' + l('tokenReasoning') + ' ' + tokenReasoning(tool.token) : ''}}</cg-label>
+                                        </cg-tip>
+                                    </div>
+                                    <div v-if="isToolOpen(tool.id)" class="tool-detail">
+                                        <!-- 提交参数区 -->
+                                        <div class="tool-section">
+                                            <div class="tool-section-head">
+                                                <cg-tag type="info" size="xs" plain>{{l('submit')}}</cg-tag>
+                                                <cg-label mode="tip" class="tool-section-title">{{l('requestParams')}}</cg-label>
+                                                <cg-label v-if="tool.id" mode="tip" class="tool-section-id" copy>{{tool.id}}</cg-label>
+                                            </div>
+                                            <cg-eflow v-if="isCodeScrollable(toolInputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
+                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                    <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                                </div>
+                                            </cg-eflow>
+                                            <div v-else class="tool-code-box">
+                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                    <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- 返回结果区 -->
+                                        <div v-if="!tool.builtin && tool.status !== 'builtin'" class="tool-section">
+                                            <div class="tool-section-head">
+                                                <cg-tag :type="toolResultTagType(tool)" size="xs" plain>{{l('response')}}</cg-tag>
+                                                <cg-label mode="tip" class="tool-section-title">{{toolResultStatusText(tool)}}</cg-label>
+                                            </div>
+                                            <cg-eflow v-if="tool.output !== undefined && isCodeScrollable(toolOutputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
+                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                    <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
+                                                </div>
+                                            </cg-eflow>
+                                            <div v-else-if="tool.output !== undefined" class="tool-code-box">
+                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                    <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
+                                                </div>
+                                            </div>
+                                            <cg-label v-else mode="tip" class="tool-section-empty">{{toolResultStatusText(tool)}}</cg-label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- 普通/富文本/自定义消息（self 右侧、peer 左侧，支持 bubble/flat、头像、昵称、附件、超长折叠、思考过程） -->
+                    <div v-else class="msg-row" :class="['msg-' + msg.side, 'variant-' + resolveVariant(msg)]">
+                        <!-- 可选头像 -->
+                        <div v-if="shouldShowAvatar(msg)" class="avatar">
+                            <img v-if="msg.sender?.avatar" :src="msg.sender.avatar" alt="" class="avatar-img" draggable="false" />
+                            <span v-else>{{senderInitial(msg)}}</span>
+                        </div>
+
+                        <div class="msg-main">
+                            <!-- 发送方昵称/标签/时间头（flat 模式或开启 showName 时展示） -->
+                            <div v-if="shouldShowName(msg) || (resolveVariant(msg) === 'flat' && hasTime(msg))" class="msg-head">
+                                <cg-label v-if="msg.sender?.name" bold class="sender-name">{{msg.sender.name}}</cg-label>
+                                <cg-tag v-if="msg.sender?.tag" :type="msg.sender.tagType || 'info'" size="xs" plain>{{msg.sender.tag}}</cg-tag>
+                                <cg-label v-if="resolveVariant(msg) === 'flat' && hasTime(msg) && isNumericTime(msg)" mode="date" zone class="time-text" :content="msg.time"></cg-label>
+                                <cg-label v-else-if="resolveVariant(msg) === 'flat' && hasTime(msg)" mode="tip" class="time-text">{{msg.time}}</cg-label>
+                            </div>
+
+                            <!-- 附着思考过程 -->
+                            <div v-if="propBoolean('showReasoning') && msg.reasoning" class="reasoning-box">
+                                <div class="reasoning-head">
+                                    <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
+                                    <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
+                                </div>
+                                <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
+                                    <cg-marked v-if="markedReady" :modelValue="msg.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else mode="tip" class="plain-text">{{msg.reasoning}}</cg-label>
+                                </div>
+                            </div>
+
+                            <!-- 消息内容主体（气泡或宽幅扁平） -->
+                            <div class="msg-surface" :class="resolveVariant(msg) === 'bubble' ? 'bubble' : 'flat'" @click="onContentClick(msg, $event)">
+                                <!-- 自定义业务卡片插槽 -->
+                                <slot v-if="msg.type === 'custom'" name="message" :message="msg"></slot>
+
+                                <!-- Markdown 富文本 -->
+                                <template v-else-if="msg.type === 'markdown'">
+                                    <cg-marked v-if="markedReady && msg.content" class="md-body" :modelValue="msg.content" :css="markedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else-if="msg.content" class="plain-text">{{msg.content}}</cg-label>
+                                </template>
+
+                                <!-- 纯文本（支持本人超长消息默认折叠展开与可选中复制） -->
+                                <template v-else-if="msg.content">
+                                    <div class="text-wrap" :class="[isMessageCollapsible(msg) && !isTextExpanded(msg.id) && 'collapsed']">
+                                        <cg-label class="plain-text" :class="propBoolean('selectable') && 'selectable'" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined">{{msg.content}}</cg-label>
+                                        <div v-if="isMessageCollapsible(msg) && !isTextExpanded(msg.id)" class="text-fade"></div>
+                                    </div>
+                                    <div v-if="isMessageCollapsible(msg)" class="text-toggle">
+                                        <cg-link class="toggle-link" @click="toggleTextExpand(msg.id)">{{isTextExpanded(msg.id) ? l('collapse') : l('expandAll')}}</cg-link>
+                                    </div>
+                                </template>
+
+                                <!-- 附带图片与文件附件 -->
+                                <div v-if="msg.attachments && msg.attachments.length" class="attachments">
+                                    <div v-if="msg.attachments.length > 1" class="attach-count">
+                                        <cg-label mode="tip">{{msg.attachments.length}} {{l('attachmentsUnit')}}</cg-label>
+                                    </div>
+                                    <div v-if="imageAttachments(msg).length" class="attach-images" :class="imageAttachments(msg).length === 1 && 'single'">
+                                        <div v-for="att in imageAttachments(msg)" :key="att.id" class="attach-img-card" @click="onAttachmentClick(msg, att)">
+                                            <img v-if="att.url" :src="att.url" :alt="att.name" class="attach-img" loading="lazy" />
+                                            <div v-else class="attach-img-fallback">{{att.name}}</div>
+                                        </div>
+                                    </div>
+                                    <div v-if="fileAttachments(msg).length" class="attach-files">
+                                        <div v-for="att in fileAttachments(msg)" :key="att.id" class="attach-file-card" @click="onAttachmentClick(msg, att)">
+                                            <svg class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
+                                            <div class="attach-file-info">
+                                                <cg-label class="attach-file-name">{{att.name}}</cg-label>
+                                                <cg-label v-if="att.size !== undefined" mode="tip" class="attach-file-size">{{formatSize(att.size)}}</cg-label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 截断提示标签 -->
+                            <div v-if="msg.incomplete" class="incomplete-row">
+                                <cg-tag :type="msg.incomplete.type || 'warning'" plain>{{msg.incomplete.label}}</cg-tag>
+                            </div>
+
+                            <!-- 消息状态、时间与元数据栏 -->
+                            <div v-if="msg.status === 'sending' || msg.status === 'failed' || (resolveVariant(msg) === 'bubble' && hasTime(msg)) || (propBoolean('showMeta') && (hasToken(msg.token) || msg.requestId))" class="msg-foot">
+                                <cg-label v-if="msg.status === 'sending'" mode="tip" class="status-text">{{l('sending')}}</cg-label>
+                                <template v-else-if="msg.status === 'failed'">
+                                    <cg-tag type="danger" size="xs" plain>{{l('sendFailed')}}</cg-tag>
+                                    <cg-link class="toggle-link" @click="triggerRetry(msg)">{{l('retry')}}</cg-link>
+                                </template>
+                                <cg-label v-if="resolveVariant(msg) === 'bubble' && hasTime(msg) && isNumericTime(msg)" mode="date" zone class="time-text" :content="msg.time"></cg-label>
+                                <cg-label v-else-if="resolveVariant(msg) === 'bubble' && hasTime(msg)" mode="tip" class="time-text">{{msg.time}}</cg-label>
+                                <cg-tip v-if="propBoolean('showMeta') && hasToken(msg.token)" direction="top" plain>
+                                    <template v-slot:content>
+                                        <div class="token-grid">
+                                            <div class="token-row"><span class="token-k">{{l('tokenInput')}}</span><span class="token-v">{{msg.token?.input ?? 0}}</span></div>
+                                            <div class="token-row"><span class="token-k">{{l('tokenCache')}}</span><span class="token-v">{{msg.token?.cache ?? 0}}</span></div>
+                                            <div class="token-row"><span class="token-k">{{l('tokenOutput')}}</span><span class="token-v">{{msg.token?.output ?? 0}}</span></div>
+                                            <div class="token-row"><span class="token-k">{{l('tokenReasoning')}}</span><span class="token-v">{{msg.token?.reasoning ?? 0}}</span></div>
+                                            <div class="token-row"><span class="token-k">{{l('tokenTotal')}}</span><span class="token-v">{{msg.token?.total ?? 0}}</span></div>
+                                            <div v-if="msg.cost" class="token-row"><span class="token-k">{{l('tokenCost')}}</span><span class="token-v">{{msg.cost}}</span></div>
+                                        </div>
+                                    </template>
+                                    <cg-label mode="tip" class="meta-token">Token {{tokenTotal(msg.token)}}{{!msg.reasoning && tokenReasoning(msg.token) > 0 ? ' · ' + l('tokenReasoning') + ' ' + tokenReasoning(msg.token) : ''}}{{msg.cost ? ' · ' + msg.cost : ''}}</cg-label>
+                                </cg-tip>
+                                <cg-label v-if="propBoolean('showMeta') && msg.requestId" mode="tip" class="meta-req" copy>{{msg.requestId}}</cg-label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 生成中 / 对方正在输入提示 -->
+                <div v-if="propBoolean('pending')" class="pending-block">
+                    <cg-label v-if="pendingTitle" bold class="sender-name">{{pendingTitle}}</cg-label>
+                    <div class="pending-line">
+                        <cg-label mode="tip">{{pendingText || l('pendingDefault')}}</cg-label>
+                        <span class="pending-dot">·</span>
+                        <span class="pending-dot dot-2">·</span>
+                        <span class="pending-dot dot-3">·</span>
+                    </div>
+                </div>
+            </div>
+        </cg-eflow>
+    </div>
+
+    <!-- 底部输入区 -->
+    <div v-if="!propBoolean('readonly')" class="footer" @dragover.prevent @drop="onComposerDrop">
+        <div class="composer-wrap" :style="streamStyle">
+            <div v-if="slots['composer-top']" class="composer-top">
+                <slot name="composer-top"></slot>
+            </div>
+
+            <!-- 待发送附件/图片预览条 -->
+            <div v-if="attachments && attachments.length" class="pending-attachments">
+                <cg-label mode="tip" class="pending-attach-count">{{attachments.length}} {{l('attachmentsUnit')}}</cg-label>
+                <div class="pending-attach-list">
+                    <div v-for="(att, idx) in attachments" :key="att.id" class="pending-attach-chip">
+                        <img v-if="att.type === 'image' && att.url" :src="att.url" :alt="att.name" class="pending-thumb" />
+                        <svg v-else class="attach-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5C5.84 3.5 4.5 4.84 4.5 6.5V9.5"/><path d="M4.5 13V17.5C4.5 19.16 5.84 20.5 7.5 20.5H16.5C18.16 20.5 19.5 19.16 19.5 17.5V9L14 3.5Z"/><path d="M14 3.5V9H19.5"/></svg>
+                        <span class="pending-attach-name">{{att.name}}</span>
+                        <cg-label v-if="att.status === 'uploading'" mode="tip" class="pending-attach-state">{{l('uploading')}}</cg-label>
+                        <cg-label v-else-if="att.status === 'error'" mode="tip" class="pending-attach-state err">{{l('uploadError')}}</cg-label>
+                        <button type="button" class="pending-attach-remove" :aria-label="l('removeAttachment')" @click="onRemovePendingAttachment(att, idx)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10"/><path d="M17 7L7 17"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="composer-row">
+                <div v-if="slots['composer-tools']" class="composer-tools">
+                    <slot name="composer-tools"></slot>
+                </div>
+                <cg-text :modelValue="modelValue" @update:modelValue="onInputUpdate" type="multi" class="composer-input" :disabled="propBoolean('disabled')" :placeholder="composerPlaceholder" @keydown="onInputKeydown" @paste="onInputPaste"></cg-text>
+                <cg-button v-if="propBoolean('showCancel')" type="danger" class="composer-btn" :disabled="propBoolean('cancelling')" @click="triggerCancel()">{{propBoolean('cancelling') ? l('cancelling') : l('cancel')}}</cg-button>
+                <cg-button v-else type="cg" class="composer-btn" :disabled="!canSend" @click="triggerSend()">{{propBoolean('sending') ? l('sending') : l('send')}}</cg-button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 可选消息右键菜单浮层 -->
+    <teleport v-if="slots['message-menu']" to="system">
+        <div ref="msgMenu" class="pop" @mousedown.prevent>
+            <slot name="message-menu" :message="activeMenuMessage"></slot>
+        </div>
+    </teleport>
+</div>
