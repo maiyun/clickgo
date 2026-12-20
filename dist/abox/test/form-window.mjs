@@ -36,6 +36,7 @@ function addForm(taskId, id, flags = {}) {
 }
 const dependencies = {
     '../core': { trigger: async (...event) => { events.push(event); } },
+    '../sound': { play() { return false; } },
     '../task': { getOrigin: id => tasks[id], getRuntime: (_sys, id) => runtimes[id],
         getFocus: async () => { ++asynchronousFocusReads; return focusTask; },
         setFocus: id => { focusTask = id; }, checkPermission: async () => [true], systemTaskInfo: {} },

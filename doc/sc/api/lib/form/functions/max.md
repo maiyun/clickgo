@@ -8,7 +8,7 @@
 
 > **max**(`formId`): `boolean`
 
-Defined in: [lib/form/window.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L51)
+Defined in: [lib/form/window.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L52)
 
 最大化某个窗体
 

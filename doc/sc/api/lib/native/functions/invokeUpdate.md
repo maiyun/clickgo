@@ -20,7 +20,7 @@ Defined in: [lib/native.ts:1093](https://github.com/maiyun/clickgo/blob/master/d
 
 ### action
 
-`"check"` \| `"download"` \| `"install"` \| `"state"`
+`"state"` \| `"check"` \| `"download"` \| `"install"`
 
 ## Returns
 

@@ -8,6 +8,6 @@
 
 > **launcherRoot**: [`IVue`](../../core/interfaces/IVue.md)
 
-Defined in: [lib/form/system.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L65)
+Defined in: [lib/form/system.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L69)
 
 启动器的 Vue 根实例

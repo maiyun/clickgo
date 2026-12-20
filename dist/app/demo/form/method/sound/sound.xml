@@ -1,0 +1,29 @@
+<form width="420" height="580" title="Library sound" padding="10">
+    <flow direction="v" gutter="10" style="flex: 1;">
+        <!-- 全局音量与静音控制 -->
+        <group title="Global Volume (core.config['sound.volume'])" direction="v" gutter="10">
+            <label>Web Audio supported: {{supported}}, volume: {{volume}}</label>
+            <slider v-model="volume" :min="0" :max="1" :step="0.05" :show-value="true" label="Global sound volume"></slider>
+            <layout gutter="10">
+                <button @click="setVolume(0)" style="flex: 1;">Mute (0)</button>
+                <button @click="setVolume(0.5)" style="flex: 1;">50%</button>
+                <button @click="setVolume(0.8)" style="flex: 1;">Default (0.8)</button>
+                <button @click="setVolume(1)" style="flex: 1;">Max (1)</button>
+            </layout>
+        </group>
+
+        <!-- 内置声音预设 -->
+        <group title="Built-in Presets" direction="v" gutter="10">
+            <button @click="play('warning')">play('warning') — System warning</button>
+            <button @click="play('blocked')">play('blocked') — Operation blocked</button>
+            <button type="cg" @click="play('brand')">play('brand') — ClickGo brand chime</button>
+            <button @click="stop">stop()</button>
+        </group>
+
+        <!-- 自定义音符序列与模态联动测试 -->
+        <group title="Custom & Modal Integration" direction="v" gutter="10">
+            <button @click="playCustom">playTone(...) — Custom soft chime</button>
+            <button @click="openModal">Open modal dialog (test blocked sound)</button>
+        </group>
+    </flow>
+</form>

@@ -548,6 +548,21 @@
                 }
             }
         }
+
+        &.cg-flash {
+            animation: cg-confirm-flash .2s linear 2;
+        }
+    }
+}
+
+@keyframes cg-confirm-flash {
+    0%, 50% {
+        border-color: var(--system-border-color-hover);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .55), 0 0 0 2px var(--system-border-color-hover);
+    }
+    51%, 100% {
+        border-color: var(--system-border-color);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .42);
     }
 }
 

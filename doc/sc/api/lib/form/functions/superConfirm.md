@@ -8,7 +8,7 @@
 
 > **superConfirm**(`current`, `html`, `opt?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/system.ts:557](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L557)
+Defined in: [lib/form/system.ts:579](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L579)
 
 显示最高级别系统询问框（权限申请、卸载、清空及 AI 高危操作共用）
 

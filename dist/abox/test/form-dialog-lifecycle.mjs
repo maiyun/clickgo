@@ -22,7 +22,7 @@ const coreApi = { trigger: async (name, ...args) => { if (name === 'formFocused'
 const taskApi = { getOrigin: id => id === 'task' ? task : id === 'other-task' ? otherTask : undefined,
     getRuntime: (_sys, id) => id === 'task' ? runtime : id === 'other-task' ? otherRuntime : undefined,
     setFocus: noop, checkPermission: async () => [true], systemTaskInfo: {}, end: async () => {} };
-const common = { '../core': coreApi, '../task': taskApi,
+const common = { '../core': coreApi, '../sound': { play: () => false }, '../task': taskApi,
     '../command': { clearOwner: noop }, '../control': { clearComponents: noop },
     '../native': { clear: noop }, '../dom': { is: {}, removeStyle: noop, clearWatchStyle: noop,
         clearWatchProperty: noop, clearWatchPosition: noop, pruneDetachedWatchers: noop }, './system': { elements },

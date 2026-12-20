@@ -1,4 +1,5 @@
 import * as lCore from '../core';
+import * as lSound from '../sound';
 import * as lTask from '../task';
 import * as lDom from '../dom';
 import type {
@@ -595,6 +596,9 @@ export async function changeFocus(formId: string = '', mode: 'activate' | 'resto
         lCore.trigger('formFocused', taskId, targetId).catch(() => {});
     }
     if (targetId !== formId) {
+        if (mode === 'activate') {
+            lSound.play('blocked');
+        }
         await flash(taskId, targetId);
     }
 }

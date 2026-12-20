@@ -8,7 +8,7 @@
 
 > **hideLauncher**(): `void`
 
-Defined in: [lib/form/system.ts:710](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L710)
+Defined in: [lib/form/system.ts:735](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L735)
 
 隐藏 launcher 界面；重复关闭不重复通知或安排清理
 

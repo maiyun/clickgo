@@ -8,7 +8,7 @@
 
 > **hashBack**(`formId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/window.ts:453](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L453)
+Defined in: [lib/form/window.ts:454](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L454)
 
 将窗体的 hash 退回上一个
 

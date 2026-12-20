@@ -8,7 +8,7 @@
 
 > **refreshLocaleDirection**(`taskId?`, `targetWraps?`): `void`
 
-Defined in: [lib/form/system.ts:525](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L525)
+Defined in: [lib/form/system.ts:547](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L547)
 
 刷新系统根节点及任务窗体的语言方向
 

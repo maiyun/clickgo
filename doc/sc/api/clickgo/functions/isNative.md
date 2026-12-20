@@ -8,7 +8,7 @@
 
 > **isNative**(): `boolean`
 
-Defined in: [clickgo.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L85)
+Defined in: [clickgo.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L86)
 
 是否是 native 环境
 

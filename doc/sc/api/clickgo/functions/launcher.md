@@ -8,7 +8,7 @@
 
 > **launcher**(`boot`): `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:513](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L513)
+Defined in: [clickgo.ts:514](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L514)
 
 启动 ClickGo
 

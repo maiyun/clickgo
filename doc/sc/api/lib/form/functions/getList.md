@@ -8,7 +8,7 @@
 
 > **getList**(`taskId`): `Record`\<`string`, [`IFormInfo`](../interfaces/IFormInfo.md)\>
 
-Defined in: [lib/form/window.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L248)
+Defined in: [lib/form/window.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L249)
 
 获取 form list 的简略情况
 

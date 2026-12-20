@@ -8,7 +8,7 @@
 
 > **getCdn**(): `string`
 
-Defined in: [clickgo.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L116)
+Defined in: [clickgo.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L117)
 
 获取当前 cdn 前缀
 

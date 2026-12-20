@@ -16,6 +16,7 @@
 import * as clickgo from '../../clickgo';
 import * as lCore from '../core';
 import * as lDom from '../dom';
+import * as lSound from '../sound';
 import * as lTask from '../task';
 import * as lTool from '../tool';
 import { refreshNotifyPosition } from './notification';
@@ -39,6 +40,9 @@ export interface ISuperConfirmOptions {
 
 /** --- 系统询问框当前等待中的关闭回调 --- */
 let superConfirmClose: ((result: boolean) => void) | undefined;
+
+/** --- 系统询问框遮罩点击闪烁定时器 --- */
+let superConfirmFlashTimer: number | undefined;
 
 /** --- 虚拟键盘关闭动画定时器 --- */
 let keyboardHideTimer: number | undefined;
@@ -348,6 +352,24 @@ export const elements: ISystemElements = {
                 });
             }
         }
+        this.confirm.addEventListener('pointerdown', (e) => {
+            if (e.target !== this.confirm || superConfirmClose === undefined) {
+                return;
+            }
+            lSound.play('blocked');
+            const box = this.confirm.querySelector<HTMLElement>('.cg-confirm-box');
+            if (!box) {
+                return;
+            }
+            clearTimeout(superConfirmFlashTimer);
+            box.classList.remove('cg-flash');
+            void box.offsetWidth;
+            box.classList.add('cg-flash');
+            superConfirmFlashTimer = window.setTimeout(() => {
+                superConfirmFlashTimer = undefined;
+                box.classList.remove('cg-flash');
+            }, 420);
+        });
 
         this.keyboard.id = 'cg-keyboard';
         this.keyboard.dir = 'ltr';
@@ -609,9 +631,11 @@ export function superConfirm(
                 superConfirmClose = undefined;
             }
             opt.signal?.removeEventListener('abort', onAbort);
+            clearTimeout(superConfirmFlashTimer);
+            superConfirmFlashTimer = undefined;
             elements.confirm.style.display = 'none';
             if (box) {
-                box.classList.remove('cg-danger');
+                box.classList.remove('cg-danger', 'cg-flash');
             }
             changeFocusMaxZIndex().catch(() => {});
             resolve(result);
@@ -623,6 +647,7 @@ export function superConfirm(
         superConfirmClose = finish;
         opt.signal?.addEventListener('abort', onAbort, { 'once': true });
         elements.confirm.style.display = 'flex';
+        lSound.play('warning');
         cancelEl?.focus();
     });
 }

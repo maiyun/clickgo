@@ -1,0 +1,27 @@
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / setVolume
+
+# Function: setVolume()
+
+> **setVolume**(`volume`): `number`
+
+Defined in: lib/sound.ts:217
+
+设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
+
+## Parameters
+
+### volume
+
+`number`
+
+目标音量（0 - 1）
+
+## Returns
+
+`number`
+
+归一化后的实际音量

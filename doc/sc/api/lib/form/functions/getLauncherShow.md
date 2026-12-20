@@ -8,7 +8,7 @@
 
 > **getLauncherShow**(): `boolean`
 
-Defined in: [lib/form/system.ts:682](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L682)
+Defined in: [lib/form/system.ts:707](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L707)
 
 查询 Launcher 当前显示状态，供首次挂载时同步
 

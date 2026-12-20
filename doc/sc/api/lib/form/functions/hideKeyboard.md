@@ -8,7 +8,7 @@
 
 > **hideKeyboard**(): `void`
 
-Defined in: [lib/form/system.ts:663](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L663)
+Defined in: [lib/form/system.ts:688](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L688)
 
 隐藏系统级虚拟键盘
 

@@ -15,6 +15,7 @@
 - [lib/form](lib/form/index.md)
 - [lib/fs](lib/fs/index.md)
 - [lib/native](lib/native/index.md)
+- [lib/sound](lib/sound/index.md)
 - [lib/storage](lib/storage/index.md)
 - [lib/task](lib/task/index.md)
 - [lib/theme](lib/theme/index.md)

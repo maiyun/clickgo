@@ -8,7 +8,7 @@
 
 > **trigger**(`name`, `taskId?`, `formId?`, `param1?`, `param2?`, `param3?`): `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:378](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L378)
+Defined in: [lib/core.ts:380](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L380)
 
 主动触发系统级事件，用 this.trigger 替代
 
@@ -24,7 +24,7 @@ Defined in: [lib/core.ts:378](https://github.com/maiyun/clickgo/blob/master/dist
 
 ### formId?
 
-`string` \| `boolean` \| `Record`\<`string`, `any`\> \| `null`
+`string` \| `number` \| `boolean` \| `Record`\<`string`, `any`\> \| `null`
 
 ### param1?
 

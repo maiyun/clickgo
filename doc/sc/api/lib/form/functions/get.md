@@ -8,7 +8,7 @@
 
 > **get**(`formId`): [`IFormInfo`](../interfaces/IFormInfo.md) \| `null`
 
-Defined in: [lib/form/window.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L201)
+Defined in: [lib/form/window.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L202)
 
 获取窗体信息
 

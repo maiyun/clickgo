@@ -8,7 +8,7 @@
 
 > **getHash**(`formId`): `string`
 
-Defined in: [lib/form/window.ts:434](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L434)
+Defined in: [lib/form/window.ts:435](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L435)
 
 获取窗体的 hash
 

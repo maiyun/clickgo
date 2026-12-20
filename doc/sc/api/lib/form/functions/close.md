@@ -8,7 +8,7 @@
 
 > **close**(`formId`): `boolean`
 
-Defined in: [lib/form/window.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L59)
+Defined in: [lib/form/window.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L60)
 
 关闭一个窗体
 

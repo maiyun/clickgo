@@ -8,7 +8,7 @@
 
 > **getMaxZIndexID**(`current`, `out?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/form/window.ts:643](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L643)
+Defined in: [lib/form/window.ts:647](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L647)
 
 获取可见且未置底的窗体中 z-index 最大的 form id
 

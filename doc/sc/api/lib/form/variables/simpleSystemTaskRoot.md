@@ -8,6 +8,6 @@
 
 > **simpleSystemTaskRoot**: [`IVue`](../../core/interfaces/IVue.md)
 
-Defined in: [lib/form/system.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L62)
+Defined in: [lib/form/system.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L66)
 
 系统任务栏的 Vue 根实例

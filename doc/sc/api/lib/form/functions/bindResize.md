@@ -8,7 +8,7 @@
 
 > **bindResize**(`e`, `border`): `void`
 
-Defined in: [lib/form/window.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L68)
+Defined in: [lib/form/window.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L69)
 
 绑定窗体拖动大小事件，在 pointerdown 中绑定
 

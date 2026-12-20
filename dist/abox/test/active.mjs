@@ -90,6 +90,7 @@ const tasks = {
     second: { class: receiver('app2'), forms: { three: { vroot: receiver('form3') } } },
 };
 const formWindow = await load('../../lib/form/window.ts', {
+    '../sound': { play() { return false; } },
     '../task': { getOrigin: id => tasks[id] },
 });
 const panel1 = receiver('panel1');
@@ -102,6 +103,7 @@ assert.equal(formWindow.setActivePanel('first', 'one', 'p1'), true);
 assert.equal(formWindow.setActivePanel('second', 'three', 'p3'), true);
 
 const core = await load('../../lib/core.ts', {
+    './sound': { DEFAULT_VOLUME: 0.8, normalizeVolume: v => v, syncVolume() {} },
     './task': { getOriginList: async () => tasks, getRuntime: () => ({ permissions: [] }) },
     './form/window': formWindow,
 });

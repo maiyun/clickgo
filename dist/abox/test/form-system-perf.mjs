@@ -11,6 +11,7 @@ const modules = {
     '../../clickgo': { modules: { vue: { createApp(value) { options.push(value); return { mount() {} }; } } } },
     '../core': { config },
     '../dom': {},
+    '../sound': { play() { return false; } },
     '../task': {},
     '../tool': { lang: { getTag: v => v, getDirection: () => 'ltr' } },
     './notification': { refreshNotifyPosition() {} },

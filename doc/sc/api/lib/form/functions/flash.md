@@ -8,7 +8,7 @@
 
 > **flash**(`current`, `formId`): `Promise`\<`void`\>
 
-Defined in: [lib/form/window.ts:742](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L742)
+Defined in: [lib/form/window.ts:746](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L746)
 
 让窗体闪烁
 

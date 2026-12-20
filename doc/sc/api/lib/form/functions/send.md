@@ -8,7 +8,7 @@
 
 > **send**(`formId`, `obj`): `void`
 
-Defined in: [lib/form/window.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L231)
+Defined in: [lib/form/window.ts:232](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L232)
 
 给一个窗体发送一个对象，不会知道成功与失败状态，用 this.send 替代
 

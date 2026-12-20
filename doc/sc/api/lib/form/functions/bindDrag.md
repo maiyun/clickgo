@@ -8,7 +8,7 @@
 
 > **bindDrag**(`e`): `void`
 
-Defined in: [lib/form/window.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L89)
+Defined in: [lib/form/window.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L90)
 
 绑定窗体拖动事件，在 pointerdown 中绑定
 

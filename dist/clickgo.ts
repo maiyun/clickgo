@@ -23,6 +23,7 @@ import * as lForm from './lib/form';
 import * as lFs from './lib/fs';
 import * as lNative from './lib/native';
 import type * as lNativeEvents from './lib/native/events';
+import * as lSound from './lib/sound';
 import * as lStorage from './lib/storage';
 import * as lTask from './lib/task';
 import * as lTheme from './lib/theme';
@@ -552,6 +553,7 @@ export async function launcher(boot: AbstractBoot): Promise<void> {
     // --- 初始化各个模块 ---
     lForm.init();
     lCore.init();
+    lSound.init();
     checkBrowserColorSupport();
     lDom.init();
     lTask.init();
@@ -569,6 +571,6 @@ export async function launcher(boot: AbstractBoot): Promise<void> {
 
 export {
     lAutomation as automation, lCommand as command, lControl as control, lCore as core, lDom as dom,
-    lForm as form, lFs as fs, lNative as native, lStorage as storage,
+    lForm as form, lFs as fs, lNative as native, lSound as sound, lStorage as storage,
     lTask as task, lTheme as theme, lTool as tool, lZip as zip
 };

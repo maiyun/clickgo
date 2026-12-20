@@ -77,6 +77,12 @@ Renames and re-exports [lib/native](../lib/native/index.md)
 
 ***
 
+### sound
+
+Renames and re-exports [lib/sound](../lib/sound/index.md)
+
+***
+
 ### storage
 
 Renames and re-exports [lib/storage](../lib/storage/index.md)

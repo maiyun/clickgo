@@ -99,6 +99,7 @@ import mdomFrm from './method/dom/dom';
 import mformFrm from './method/form/form';
 import mfsFrm from './method/fs/fs';
 import mnativeFrm from './method/native/native';
+import msoundFrm from './method/sound/sound';
 import mstorageFrm from './method/storage/storage';
 import msystemFrm from './method/system/system';
 import mtaskFrm from './method/task/task';
@@ -541,6 +542,10 @@ export default class extends clickgo.form.AbstractForm {
             }
             case 'mnative': {
                 frm = await clickgo.form.create(this, mnativeFrm);
+                break;
+            }
+            case 'msound': {
+                frm = await clickgo.form.create(this, msoundFrm);
                 break;
             }
             case 'mstorage': {

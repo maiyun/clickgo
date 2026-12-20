@@ -2,6 +2,7 @@ import * as clickgo from '../clickgo';
 import * as lFs from './fs';
 import * as lForm from './form';
 import { getActivePanelRoots } from './form/window';
+import * as lSound from './sound';
 import * as lTask from './task';
 import * as lTool from './tool';
 import { createPackage } from './core/package.js';
@@ -29,6 +30,7 @@ const configOrigin = {
     'desktop.wallpaper': null,
     'desktop.path': null,
     'launcher.list': [],
+    'sound.volume': lSound.DEFAULT_VOLUME,
 };
 /** --- Config 配置对象 --- */
 export let config;
@@ -1085,6 +1087,7 @@ export function init() {
         'desktop.wallpaper': null,
         'desktop.path': null,
         'launcher.list': [],
+        'sound.volume': lSound.DEFAULT_VOLUME,
     });
     clickgo.modules.vue.watch(config, async function () {
         // --- 检测有没有缺少的 config key ---
@@ -1122,6 +1125,18 @@ export function init() {
                     configOrigin['task.pin'][path] = config['task.pin'][path];
                 }
                 await trigger('configChanged', 'task.pin', config['task.pin']);
+            }
+            else if (key === 'sound.volume') {
+                const normalized = lSound.normalizeVolume(config['sound.volume']);
+                if (config['sound.volume'] !== normalized) {
+                    config['sound.volume'] = normalized;
+                }
+                if (normalized === configOrigin['sound.volume']) {
+                    continue;
+                }
+                configOrigin['sound.volume'] = normalized;
+                lSound.syncVolume(normalized);
+                await trigger('configChanged', 'sound.volume', normalized);
             }
             else {
                 // --- 别的要判断值是否和比对组一样 ---

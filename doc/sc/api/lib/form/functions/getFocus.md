@@ -8,7 +8,7 @@
 
 > **getFocus**(): `string` \| `null`
 
-Defined in: [lib/form/window.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L276)
+Defined in: [lib/form/window.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L277)
 
 获取当前有焦点的窗体 form id
 

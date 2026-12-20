@@ -38,6 +38,7 @@ function loadSystem(deps, scopeExtra) {
         '../../clickgo': deps.clickgo,
         '../core': deps.lCore,
         '../dom': deps.lDom,
+        '../sound': { play() { return false; } },
         '../task': deps.lTask,
         '../tool': deps.lTool,
         './notification': { refreshNotifyPosition: deps.refreshNotifyPosition },

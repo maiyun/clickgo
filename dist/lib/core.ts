@@ -19,6 +19,7 @@ import * as clickgo from '../clickgo';
 import * as lFs from './fs';
 import * as lForm from './form';
 import { getActivePanelRoots } from './form/window';
+import * as lSound from './sound';
 import * as lTask from './task';
 import * as lTool from './tool';
 import * as lControl from './control';
@@ -53,6 +54,7 @@ const configOrigin: IConfig = {
     'desktop.wallpaper': null,
     'desktop.path': null,
     'launcher.list': [],
+    'sound.volume': lSound.DEFAULT_VOLUME,
 };
 
 /** --- Config 配置对象 --- */
@@ -375,7 +377,7 @@ const globalEvents = {
 /**
  * --- 主动触发系统级事件，用 this.trigger 替代 ---
  */
-export async function trigger(name: TGlobalEvent, taskId: string | boolean | KeyboardEvent = '', formId: string | boolean | Record<string, any> | null = '', param1: boolean | Error | string = '', param2: string | Record<string, any> = '', param3: boolean = true): Promise<void> {
+export async function trigger(name: TGlobalEvent, taskId: string | boolean | KeyboardEvent = '', formId: string | number | boolean | Record<string, any> | null = '', param1: boolean | Error | string = '', param2: string | Record<string, any> = '', param3: boolean = true): Promise<void> {
     const taskList = await lTask.getOriginList(sysId);
     const eventName = 'on' + name[0].toUpperCase() + name.slice(1);
     switch (name) {
@@ -1318,6 +1320,7 @@ export function init(): void {
         'desktop.wallpaper': null,
         'desktop.path': null,
         'launcher.list': [],
+        'sound.volume': lSound.DEFAULT_VOLUME,
     });
     clickgo.modules.vue.watch(config, async function() {
         // --- 检测有没有缺少的 config key ---
@@ -1355,6 +1358,18 @@ export function init(): void {
                     configOrigin['task.pin'][path] = config['task.pin'][path];
                 }
                 await trigger('configChanged', 'task.pin', config['task.pin']);
+            }
+            else if (key === 'sound.volume') {
+                const normalized = lSound.normalizeVolume(config['sound.volume']);
+                if (config['sound.volume'] !== normalized) {
+                    config['sound.volume'] = normalized;
+                }
+                if (normalized === configOrigin['sound.volume']) {
+                    continue;
+                }
+                configOrigin['sound.volume'] = normalized;
+                lSound.syncVolume(normalized);
+                await trigger('configChanged', 'sound.volume', normalized);
             }
             else {
                 // --- 别的要判断值是否和比对组一样 ---
@@ -1402,6 +1417,8 @@ export interface IConfig {
     ['desktop.wallpaper']: string | null;
     ['desktop.path']: string | null;
     ['launcher.list']: IConfigLauncherItem[];
+    /** --- 全局声音音量（0 - 1，0 为静音关闭） --- */
+    ['sound.volume']: number;
 }
 
 /** --- Launcher 的 item 对象 --- */
