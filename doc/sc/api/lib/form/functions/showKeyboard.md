@@ -8,7 +8,7 @@
 
 > **showKeyboard**(): `void`
 
-Defined in: [lib/form/system.ts:573](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L573)
+Defined in: [lib/form/system.ts:642](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L642)
 
 显示系统级虚拟键盘
 

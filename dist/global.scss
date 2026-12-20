@@ -478,28 +478,70 @@
 }
 
 #cg-confirm {
-    z-index: 20020008; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: var(--system-background); -webkit-backdrop-filter: blur(150px) saturate(1.5); backdrop-filter: blur(150px) saturate(1.5); justify-content: center; align-items: center;
+    z-index: 2147483645; position: fixed; inset: 0; display: none; justify-content: center; align-items: center; background: oklch(0 0 0 / .45); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
 
     .cg-confirm-box {
-        background: var(--system-background); width: 60%; max-width: 600px; box-shadow: 0px 15px 30px rgba(0,0,0,.07); font-size: 14px; border-radius: 10px; overflow: hidden; color: var(--system-color);
+        width: min(460px, calc(100% - 32px)); border-radius: 10px; border: 1px solid var(--system-border-color); background: var(--system-background); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); color: var(--system-color); box-shadow: 0 20px 50px rgba(0, 0, 0, .42); overflow: hidden; font-size: 14px;
+
+        #cg-confirm-title {
+            display: none; padding: 16px 20px 12px; font-size: 15px; font-weight: 700; color: var(--system-color); border-bottom: 1px solid var(--system-border-color);
+        }
 
         #cg-confirm-content {
-            padding: 25px; line-height: 1.5;
+            padding: 18px 20px; line-height: 1.6; word-break: break-word; color: var(--system-color);
+
+            .cg-confirm-msg {
+                line-height: 1.6; word-break: break-word;
+            }
+
+            .cg-confirm-meta {
+                margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--system-border-color); background: var(--system-control-background); color: var(--system-color-note); font-size: 12px; line-height: 1.6;
+            }
         }
 
         .cg-confirm-controls {
-            border-top: solid .5px var(--system-border-color); display: flex;
+            display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--system-border-color); background: oklch(1 0 0 / .03);
 
-            > div {
-                padding: 20px; flex: 1; text-align: center;
-                &:last-child {
-                    border-inline-start: solid .5px var(--system-border-color);
+            .cg-confirm-btn {
+                padding: 7px 16px; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 600; cursor: default;
+
+                &.cg-cancel {
+                    border: 1px solid var(--system-border-color-hover); background: var(--system-control-background); color: var(--system-color);
+
+                    &:hover {
+                        background: var(--system-background-hover);
+                    }
+                    &:active {
+                        background: var(--system-background-active);
+                    }
                 }
+
+                &.cg-ok {
+                    border: 1px solid #2563eb; background: #2563eb; color: #ffffff;
+
+                    &:hover {
+                        background: #3b82f6;
+                    }
+                    &:active {
+                        background: #1d4ed8;
+                    }
+                }
+            }
+        }
+
+        &.cg-danger {
+            #cg-confirm-title {
+                color: #f87171;
+            }
+
+            .cg-confirm-controls .cg-confirm-btn.cg-ok {
+                border-color: #dc2626; background: #dc2626; color: #ffffff;
+
                 &:hover {
-                    background: var(--system-background-hover);
+                    background: #ef4444;
                 }
                 &:active {
-                    background: var(--system-background-active);
+                    background: #b91c1c;
                 }
             }
         }
@@ -533,5 +575,80 @@
     }
     &:focus-visible {
         outline: solid 2px #93c5fd; outline-offset: 2px;
+    }
+}
+
+// --- Automation Overlay (virtual pointer, highlight ring & status bar) ---
+
+#cg-automation-layer {
+    position: fixed; inset: 0; z-index: 2147483640; pointer-events: none; opacity: 0; transition: opacity .2s ease;
+
+    &.cg-show {
+        opacity: 1;
+    }
+}
+
+.cg-automation-highlight {
+    position: fixed; box-sizing: border-box; border: 2px solid var(--cg, #2563eb); border-radius: var(--g-radius, 6px); background: color-mix(in srgb, var(--cg, #2563eb) 10%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cg, #2563eb) 18%, transparent); opacity: 0; transition: left .18s var(--g-cubic), top .18s var(--g-cubic), width .18s var(--g-cubic), height .18s var(--g-cubic), opacity .18s ease, border-color .18s ease; pointer-events: none;
+
+    &.cg-danger {
+        border-color: var(--danger, #dc2626); background: color-mix(in srgb, var(--danger, #dc2626) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger, #dc2626) 24%, transparent);
+    }
+}
+
+.cg-automation-cursor {
+    position: fixed; left: 0; top: 0; width: 24px; height: 24px; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .28));
+
+    > svg {
+        display: block; width: 24px; height: 24px;
+    }
+}
+
+.cg-automation-cursor-label {
+    position: absolute; left: 22px; top: 18px; display: none; padding: 3px 8px; border-radius: 999px; background: var(--cg, #2563eb); color: #fff; font-size: 12px; font-weight: 500; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+}
+
+.cg-automation-ripple {
+    position: fixed; width: 12px; height: 12px; margin-left: -6px; margin-top: -6px; border-radius: 50%; border: 2px solid var(--cg, #2563eb); opacity: 0; transform: scale(.4); pointer-events: none;
+
+    &.cg-danger {
+        border-color: var(--danger, #dc2626);
+    }
+
+    &.cg-active {
+        animation: cg-automation-ripple-anim .36s ease-out forwards;
+    }
+}
+
+@keyframes cg-automation-ripple-anim {
+    0% {
+        opacity: .9; transform: scale(.4);
+    }
+    100% {
+        opacity: 0; transform: scale(3.2);
+    }
+}
+
+.cg-automation-status {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--system-border-color); background: var(--system-background); color: var(--system-color); box-shadow: 0 8px 28px rgba(0, 0, 0, .14); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); font-size: 13px; pointer-events: auto;
+}
+
+.cg-automation-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--cg, #2563eb); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cg, #2563eb) 28%, transparent);
+}
+
+.cg-automation-status-text {
+    font-weight: 600;
+}
+
+.cg-automation-status-hint {
+    color: var(--system-color-note); font-size: 12px;
+}
+
+.cg-automation-stop {
+    padding: 3px 10px; border: 1px solid var(--danger, #dc2626); border-radius: 999px; background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent); color: var(--danger, #dc2626); font: inherit; font-size: 12px; font-weight: 600; cursor: default;
+
+    &:hover {
+        background: var(--danger, #dc2626); color: #fff;
     }
 }

@@ -6,7 +6,7 @@
 
 # Interface: IAccordionChangedEvent
 
-Defined in: [lib/control.ts:1886](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1886)
+Defined in: [lib/control.ts:1933](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1933)
 
 用户切换折叠面板后的通知
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1886](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1887](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1887)
+Defined in: [lib/control.ts:1934](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1934)
 
 #### expanded
 

@@ -114,6 +114,7 @@
             </flow>
             <flow v-else-if="ntab === 'method'" class="inner" direction="v">
                 <layout gutter="10" direction="v">
+                    <button @click="openForm('mautomation')">Library automation</button>
                     <button @click="openForm('mcommand')">Library command</button>
                     <button @click="openForm('mcore')">Library core</button>
                     <button @click="openForm('mdom')">Library dom</button>
@@ -145,6 +146,7 @@
                     <button @click="openForm('shue')">Hue</button>
                     <button @click="openForm('scomponent')">Local component + Dock + Slider + Statusbar</button>
                     <button @click="openForm('sdesktop')">Desktop workspace</button>
+                    <button @click="openForm('mautomation')">UI Automation (Virtual Cursor + Panel)</button>
                 </layout>
             </flow>
         </tab>

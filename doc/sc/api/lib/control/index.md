@@ -133,6 +133,8 @@
 
 - [buildComponents](functions/buildComponents.md)
 - [clearComponents](functions/clearComponents.md)
+- [getControlInstance](functions/getControlInstance.md)
 - [init](functions/init.md)
 - [initSysId](functions/initSysId.md)
 - [read](functions/read.md)
+- [setSemanticMountHandler](functions/setSemanticMountHandler.md)

@@ -28,6 +28,7 @@
 - [INotifyContentOptions](interfaces/INotifyContentOptions.md)
 - [INotifyOptions](interfaces/INotifyOptions.md)
 - [IShowPopOptions](interfaces/IShowPopOptions.md)
+- [ISuperConfirmOptions](interfaces/ISuperConfirmOptions.md)
 - [ISystemElements](interfaces/ISystemElements.md)
 
 ## Variables

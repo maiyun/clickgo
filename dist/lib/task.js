@@ -1217,7 +1217,8 @@ export async function checkPermission(taskId, vals, apply = false, applyHandler)
                 '<div style="color: hsl(0,0%,60%);">' + lTool.escapeHTML(item) + '</div>' +
                 '</div>';
         }
-        if (await lForm.superConfirm(sysId, html)) {
+        const isHighRisk = applyList.some(item => item === 'root' || (item.startsWith('fs.') && item.endsWith('w')));
+        if (await lForm.superConfirm(sysId, html, { 'danger': isHighRisk })) {
             // --- 所有 false 变成 true ---
             for (let i = 0; i < rtn.length; ++i) {
                 if (rtn[i]) {

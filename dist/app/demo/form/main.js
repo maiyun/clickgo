@@ -92,6 +92,7 @@ import escreenFrm from './event/screen/screen';
 import etaskFrm from './event/task/task';
 import aformFrm from './method/aform/aform';
 import acontrolFrm from './method/acontrol/acontrol';
+import mautomationFrm from './method/automation/automation';
 import mcoreFrm from './method/core/core';
 import mcommandFrm from './method/command/command';
 import mdomFrm from './method/dom/dom';
@@ -512,6 +513,10 @@ export default class extends clickgo.form.AbstractForm {
             }
             case 'acontrol': {
                 frm = await clickgo.form.create(this, acontrolFrm);
+                break;
+            }
+            case 'mautomation': {
+                frm = await clickgo.form.create(this, mautomationFrm);
                 break;
             }
             case 'mcore': {

@@ -8,7 +8,7 @@
 
 > **clearComponents**(`taskId`, `formId?`): `void`
 
-Defined in: [lib/control.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L47)
+Defined in: [lib/control.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L84)
 
 清理控件组件定义缓存
 

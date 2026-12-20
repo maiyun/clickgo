@@ -21,8 +21,8 @@ import * as lTool from '../tool';
 import { refreshNotifyPosition } from './notification';
 import { state, info } from './state';
 import { changeFocus, changeFocusMaxZIndex } from './window';
-/** --- 系统询问框当前等待中的回调 --- */
-let superConfirmHandler;
+/** --- 系统询问框当前等待中的关闭回调 --- */
+let superConfirmClose;
 /** --- 虚拟键盘关闭动画定时器 --- */
 let keyboardHideTimer;
 /** --- 虚拟键盘显隐代数，用于在快速切换时跳过过期回调 --- */
@@ -303,12 +303,14 @@ export const elements = {
         };
         waiting();
         this.confirm.id = 'cg-confirm';
+        this.confirm.setAttribute('data-cg-automation-ignore', '');
         this.wrap.appendChild(this.confirm);
-        this.confirm.innerHTML = '<div class="cg-confirm-box">' +
+        this.confirm.innerHTML = '<div class="cg-confirm-box" role="alertdialog" aria-modal="true">' +
+            '<div id="cg-confirm-title"></div>' +
             '<div id="cg-confirm-content"></div>' +
             '<div class="cg-confirm-controls">' +
-            '<div id="cg-confirm-cancel"></div>' +
-            '<div id="cg-confirm-ok"></div>' +
+            '<button type="button" id="cg-confirm-cancel" class="cg-confirm-btn cg-cancel"></button>' +
+            '<button type="button" id="cg-confirm-ok" class="cg-confirm-btn cg-ok"></button>' +
             '</div>' +
             '</div>';
         this.confirm.style.display = 'none';
@@ -316,10 +318,7 @@ export const elements = {
             const btn = document.getElementById(`cg-confirm-${choice}`);
             if (btn) {
                 btn.addEventListener('click', () => {
-                    superConfirmHandler?.(choice === 'ok');
-                    superConfirmHandler = undefined;
-                    this.confirm.style.display = 'none';
-                    changeFocusMaxZIndex().catch(() => { });
+                    superConfirmClose?.(choice === 'ok');
                 });
             }
         }
@@ -511,26 +510,75 @@ export function refreshLocaleDirection(taskId) {
     }
 }
 /**
- * --- 显示系统级询问框 ---
+ * --- 显示最高级别系统询问框（权限申请、卸载、清空及 AI 高危操作共用） ---
  * @param current 系统级 ID
- * @param html 询问框内容
- * @returns 用户选择；ID 不匹配或已有询问框时返回 false
+ * @param html 询问框内容 HTML（动态内容由调用方先 escapeHTML）
+ * @param opt 可选标题、按钮文案、高危样式与取消信号
+ * @returns 用户选择；ID 不匹配、已有询问框或信号中止时返回 false
  */
-export function superConfirm(current, html) {
+export function superConfirm(current, html, opt = {}) {
     return new Promise((resolve) => {
-        if (current !== state.sysId) {
+        if (current !== state.sysId || opt.signal?.aborted) {
             resolve(false);
             return;
         }
-        if (superConfirmHandler !== undefined) {
+        if (superConfirmClose !== undefined) {
             resolve(false);
             return;
         }
+        const box = elements.confirm.querySelector('.cg-confirm-box');
+        const titleEl = document.getElementById('cg-confirm-title');
+        const contentEl = document.getElementById('cg-confirm-content');
+        const cancelEl = document.getElementById('cg-confirm-cancel');
+        const okEl = document.getElementById('cg-confirm-ok');
+        if (box) {
+            box.classList.toggle('cg-danger', Boolean(opt.danger));
+        }
+        if (titleEl) {
+            if (opt.title) {
+                titleEl.textContent = opt.title;
+                titleEl.style.display = 'block';
+            }
+            else {
+                titleEl.textContent = '';
+                titleEl.style.display = 'none';
+            }
+        }
+        if (contentEl) {
+            contentEl.innerHTML = html;
+        }
+        const loc = info.locale[lCore.config.locale] ?? info.locale['en'];
+        if (cancelEl) {
+            cancelEl.textContent = opt.cancelText ?? loc.cancel;
+        }
+        if (okEl) {
+            okEl.textContent = opt.okText ?? loc.ok;
+        }
+        let settled = false;
+        let onAbort = () => { };
+        const finish = (result) => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            if (superConfirmClose === finish) {
+                superConfirmClose = undefined;
+            }
+            opt.signal?.removeEventListener('abort', onAbort);
+            elements.confirm.style.display = 'none';
+            if (box) {
+                box.classList.remove('cg-danger');
+            }
+            changeFocusMaxZIndex().catch(() => { });
+            resolve(result);
+        };
+        onAbort = () => {
+            finish(false);
+        };
+        superConfirmClose = finish;
+        opt.signal?.addEventListener('abort', onAbort, { 'once': true });
         elements.confirm.style.display = 'flex';
-        document.getElementById('cg-confirm-content').innerHTML = html;
-        document.getElementById('cg-confirm-cancel').innerHTML = info.locale[lCore.config.locale]?.cancel ?? info.locale['en'].cancel;
-        document.getElementById('cg-confirm-ok').innerHTML = info.locale[lCore.config.locale]?.ok ?? info.locale['en'].ok;
-        superConfirmHandler = resolve;
+        cancelEl?.focus();
     });
 }
 /**

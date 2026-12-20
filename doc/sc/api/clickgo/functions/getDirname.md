@@ -8,7 +8,7 @@
 
 > **getDirname**(): `string`
 
-Defined in: [clickgo.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L89)
+Defined in: [clickgo.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L91)
 
 获取当前 ClickGo 所在的目录，不以 / 结尾
 

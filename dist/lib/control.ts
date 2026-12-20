@@ -28,6 +28,43 @@ let sysId = '';
 /** --- task -> form -> path 的控件组件定义缓存；组件定义由用户控件动态生成，无法使用固定结构类型 --- */
 const componentCache = new Map<string, Map<string, Map<string, Record<string, any>>>>();
 
+/** --- 控件根 DOM 到当前活跃 AbstractControl 实例的弱引用索引，供自动化与诊断按元素反查 --- */
+const controlInstances = new WeakMap<HTMLElement, AbstractControl>();
+
+/** --- 语义控件（带 ai-name / data-cg-ai-name）首次挂载时的框架级通知钩子 --- */
+let semanticMountHandler: ((taskId: string) => void) | null = null;
+
+/**
+ * --- 按控件根 DOM 获取对应的活跃 AbstractControl 实例 ---
+ * @param el 控件根元素
+ * @returns 控件实例或 null
+ */
+export function getControlInstance(el: HTMLElement): AbstractControl | null {
+    return controlInstances.get(el) ?? null;
+}
+
+/** --- 记录已挂载控件实例并触发语义控件挂载通知 --- */
+function trackMountedControl(vue: lCore.IVue): void {
+    const element = vue.element;
+    if (!element) {
+        return;
+    }
+    controlInstances.set(element, vue as unknown as AbstractControl);
+    if (semanticMountHandler && (element.hasAttribute('ai-name') || element.hasAttribute('data-cg-ai-name'))) {
+        semanticMountHandler(vue.taskId);
+    }
+}
+
+/**
+ * --- 注册语义控件挂载通知回调（供 automation 自动挂接保留命令使用） ---
+ * @internal
+ * @param handler 回调或 null
+ * @returns 无返回值
+ */
+export function setSemanticMountHandler(handler: ((taskId: string) => void) | null): void {
+    semanticMountHandler = handler;
+}
+
 /**
  * --- 初始化系统级 ID，仅能设置一次 ---
  * @param id 系统级 ID
@@ -933,6 +970,7 @@ export function buildComponents(
             },
             beforeMount: hasBeforeMount ? control.methods.onBeforeMount : undefined,
             mounted: hasMounted ? async function(this: lCore.IVue) {
+                trackMountedControl(this);
                 const element = this.element;
                 if (element?.dataset?.cgRootcontrol !== undefined) {
                     const rc = this.parentByAccess('cgPCMap', element.dataset.cgRootcontrol);
@@ -943,6 +981,7 @@ export function buildComponents(
                 await this.$nextTick();
                 await this.onMounted();
             } : function(this: lCore.IVue) {
+                trackMountedControl(this);
                 const element = this.element;
                 if (element?.dataset?.cgRootcontrol === undefined) {
                     return;
@@ -957,7 +996,15 @@ export function buildComponents(
                 await this.$nextTick();
                 this.onUpdated();
             } : undefined,
-            beforeUnmount: hasBeforeUnmount ? control.methods.onBeforeUnmount : undefined,
+            beforeUnmount: function(this: lCore.IVue) {
+                if (this.element) {
+                    controlInstances.delete(this.element);
+                }
+                if (hasBeforeUnmount) {
+                    return control.methods.onBeforeUnmount.call(this);
+                }
+                return undefined;
+            },
             unmounted: hasUnmounted ? async function(this: lCore.IVue) {
                 await this.$nextTick();
                 this.onUnmounted();

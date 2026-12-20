@@ -8,7 +8,7 @@
 
 > **showLauncher**(): `void`
 
-Defined in: [lib/form/system.ts:629](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L629)
+Defined in: [lib/form/system.ts:698](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L698)
 
 显示 launcher 界面；状态变化时通知所有应用与窗体
 

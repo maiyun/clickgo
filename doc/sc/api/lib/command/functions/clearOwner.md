@@ -8,7 +8,7 @@
 
 > **clearOwner**(`taskId`, `formId?`, `panelId?`): `void`
 
-Defined in: [lib/command.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L148)
+Defined in: [lib/command.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L178)
 
 **`Internal`**
 

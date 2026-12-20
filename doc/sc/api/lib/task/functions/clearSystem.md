@@ -8,7 +8,7 @@
 
 > **clearSystem**(`taskId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1717](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1717)
+Defined in: [lib/task.ts:1718](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1718)
 
 清除系统任务设定
 

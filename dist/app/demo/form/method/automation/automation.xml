@@ -1,0 +1,93 @@
+<form title="Library automation (Virtual Cursor & Semantic UI)" width="980" height="680" min-width="760" min-height="520" direction="v">
+    <layout direction="v" style="flex: 1; width: 100%; height: 100%; min-height: 0; min-width: 0;">
+        <!-- Top Action Bar -->
+        <layout class="auto-toolbar" gutter="8" align-v="center" wrap>
+            <button type="cg" :disabled="running" @click="runScriptedDemo()">{{ running ? 'Running Script...' : 'Run Scripted Demo (No AI)' }}</button>
+            <button plain @click="inspectSnapshot()">Snapshot UI</button>
+            <button plain @click="captureScreen()">Capture Screenshot</button>
+            <button plain @click="inspectCommands()">Inspect MCP Commands</button>
+            <button plain :disabled="running" @click="resetAll()">Reset</button>
+        </layout>
+
+        <!-- Main Split Workspace -->
+        <layout class="auto-body" gutter="14" style="flex: 1; width: 100%; min-height: 0; min-width: 0;">
+            <!-- Left: Interactive Target Workspace -->
+            <flow direction="v" style="flex: 1.15; width: 0; min-width: 0;">
+                <layout direction="v" gutter="12" class="auto-pane">
+                    <group title="Annotated Form Controls" :padding="12">
+                        <layout direction="v" gutter="10" style="width: 100%; min-width: 0;">
+                            <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
+                                <label mode="tip">Keyword Search (text)</label>
+                                <text v-model="keyword" ai-name="Keyword Search" ai-desc="Filter nodes by name or tag" placeholder="Type search keyword..."></text>
+                            </layout>
+
+                            <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
+                                <label mode="tip">API Secret Token (password — automatically masked in snapshots & screenshots)</label>
+                                <text v-model="secretToken" type="password" ai-name="API Secret Token" placeholder="Secret value"></text>
+                            </layout>
+
+                            <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
+                                <label mode="tip">Region Filter (select — semantic option matching without pixel scrolling)</label>
+                                <select v-model="region" :data="regionOptions" search clearbtn ai-name="Region Filter" placeholder="Choose region"></select>
+                            </layout>
+
+                            <layout gutter="16" align-v="center" wrap style="width: 100%; min-width: 0;">
+                                <layout gutter="6" align-v="center">
+                                    <label>Auto Sync</label>
+                                    <switch v-model="autoSync" ai-name="Auto Sync"></switch>
+                                </layout>
+                                <check v-model="includeArchived" ai-name="Include Archived">Include Archived</check>
+                            </layout>
+
+                            <layout gutter="8" align-v="center" wrap style="width: 100%; min-width: 0;">
+                                <button type="primary" ai-name="Apply Filter" @click="applyFilter()">Apply Filter</button>
+                                <button type="danger" plain ai-name="Purge Cache" ai-danger="This high-risk action will purge all cached entries for the selected region. Confirm to proceed." @click="purgeCache()">Purge Cache (High-Risk)</button>
+                            </layout>
+                            <label mode="tip" ai-name="Filter Result Summary" class="auto-summary-line">{{ filterSummary }}</label>
+                        </layout>
+                    </group>
+
+                    <group title="Nested Panel Penetration" :padding="12">
+                        <layout direction="v" gutter="10" style="width: 100%; min-width: 0;">
+                            <layout gutter="8" align-v="center" style="width: 100%; min-width: 0;">
+                                <button size="s" :type="activePanelKey === 'overview' ? 'cg' : 'default'" plain @click="switchPanel('overview')">Overview</button>
+                                <button size="s" :type="activePanelKey === 'settings' ? 'cg' : 'default'" plain @click="switchPanel('settings')">Settings</button>
+                                <label mode="tip" style="margin-inline-start: auto;">Active: {{ activePanelKey }}</label>
+                            </layout>
+                            <panel ref="subPanel" v-model="activePanelKey" :map="panelMap" class="auto-subpanel"></panel>
+                        </layout>
+                    </group>
+                </layout>
+            </flow>
+
+            <!-- Right: Live Inspector (Logs, Snapshot JSON, Screenshot Preview) -->
+            <flow direction="v" style="flex: 0.85; width: 0; min-width: 0;">
+                <layout direction="v" gutter="12" class="auto-pane">
+                    <group title="Execution Log" :padding="10">
+                        <eflow direction="v" :auto-bottom="true" class="auto-log-flow">
+                            <layout direction="v" gutter="4" class="auto-log-list">
+                                <label v-if="!logs.length" mode="tip" class="auto-log-line">Click "Run Scripted Demo" to watch the virtual pointer drive controls step-by-step (press Esc anytime to take over).</label>
+                                <label v-for="(line, idx) in logs" :key="idx" class="auto-log-line">{{ line }}</label>
+                            </layout>
+                        </eflow>
+                    </group>
+
+                    <group v-if="screenshotUrl" title="Screenshot Preview" :padding="10">
+                        <layout direction="v" gutter="6" style="width: 100%; min-width: 0;">
+                            <label mode="tip">{{ screenshotMeta }}</label>
+                            <img :src="screenshotUrl" mode="contain" class="auto-shot-img" />
+                        </layout>
+                    </group>
+
+                    <group title="Inspector Output (Snapshot / MCP Commands)" :padding="10">
+                        <eflow direction="v" class="auto-json-flow">
+                            <div class="auto-json-wrap" data-cg-efno data-cg-flow-down-cancel>
+                                <label copy class="auto-json">{{ inspectorText || 'Click "Snapshot UI" or "Inspect MCP Commands" to inspect live metadata.' }}</label>
+                            </div>
+                        </eflow>
+                    </group>
+                </layout>
+            </flow>
+        </layout>
+    </layout>
+</form>

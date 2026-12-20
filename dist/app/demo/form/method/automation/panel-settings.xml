@@ -1,0 +1,16 @@
+<panel direction="v" gutter="10" style="padding: 12px; box-sizing: border-box;">
+    <layout align-v="center" gutter="8" wrap>
+        <tag type="primary" plain>Active Panel: Settings</tag>
+        <label ai-name="Settings Status" mode="tip">{{ endpoint || 'No endpoint configured' }} · strict={{ strictMode ? 'ON' : 'OFF' }}</label>
+    </layout>
+    <layout direction="v" gutter="8">
+        <text v-model="endpoint" ai-name="Panel Endpoint" placeholder="Enter target endpoint URL"></text>
+        <layout align-v="center" gutter="10" wrap>
+            <layout align-v="center" gutter="6">
+                <label>Strict Mode</label>
+                <switch v-model="strictMode" ai-name="Panel Strict Mode"></switch>
+            </layout>
+            <button plain ai-name="Back to Overview Panel" @click="goOverview()">Back to Overview</button>
+        </layout>
+    </layout>
+</panel>

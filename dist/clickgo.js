@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import * as lTool from './lib/tool';
+import * as lAutomation from './lib/automation';
 import * as lCommand from './lib/command';
 import * as lControl from './lib/control';
 import * as lCore from './lib/core';
@@ -38,6 +39,7 @@ lFs.initSysId(sysId);
 lStorage.initSysId(sysId);
 lTheme.initSysId(sysId);
 lNative.initSysId(sysId);
+lAutomation.initSysId(sysId);
 /** --- 原生模块 --- */
 export const modules = {
     'clickgo': clickgo,
@@ -356,4 +358,4 @@ export async function launcher(boot) {
     await boot.main();
     lNative.ready(sysId);
 }
-export { lCommand as command, lControl as control, lCore as core, lDom as dom, lForm as form, lFs as fs, lNative as native, lStorage as storage, lTask as task, lTheme as theme, lTool as tool, lZip as zip };
+export { lAutomation as automation, lCommand as command, lControl as control, lCore as core, lDom as dom, lForm as form, lFs as fs, lNative as native, lStorage as storage, lTask as task, lTheme as theme, lTool as tool, lZip as zip };

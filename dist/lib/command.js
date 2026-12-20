@@ -53,6 +53,29 @@ export function failure(code, message) {
 export function releaseFile(current, fileId) {
     return lFile.release(owner(current), fileId);
 }
+/** --- 清理所属范围时的框架级扩展回调集合（如 automation 会话与缓存回收） --- */
+const clearListeners = new Set();
+/** --- 框架保留 UI 命令前缀，禁止业务代码占用 --- */
+const RESERVED_UI_PREFIX = 'clickgo.ui.';
+/**
+ * --- 注册所属范围清理监听（供框架内部模块随 Form/Panel/Task 销毁联动回收） ---
+ * @internal
+ * @param listener 清理回调
+ * @returns 无返回值
+ */
+export function onClearOwner(listener) {
+    clearListeners.add(listener);
+}
+/**
+ * --- 注册框架保留系统命令（如 clickgo.ui.* 自动化命令），与业务命令共用校验、权限、WebMCP 与 Native MCP ---
+ * @internal
+ * @param current 所属任务或范围
+ * @param definition 保留命令定义
+ * @returns 是否注册成功
+ */
+export function registerSystemCommand(current, definition) {
+    return registerDefinition(current, definition);
+}
 /**
  * --- 注册命令；重复名称、不支持的 schema 或已销毁的实例返回 false ---
  * @param current 所属任务/Form/Panel；销毁时自动移除其命令
@@ -60,7 +83,7 @@ export function releaseFile(current, fileId) {
  * @returns 是否注册成功
  */
 export function register(current, definition) {
-    if (definition?.name === lFile.READ_COMMAND) {
+    if (definition?.name === lFile.READ_COMMAND || definition?.name?.startsWith(RESERVED_UI_PREFIX)) {
         return false;
     }
     return registerDefinition(current, definition);
@@ -117,6 +140,9 @@ export function clearOwner(taskId, formId = '', panelId = '') {
     }
     if (!formId) {
         disconnectWebMcp(taskId);
+    }
+    for (const listener of clearListeners) {
+        listener(taskId, formId, panelId);
     }
 }
 /**

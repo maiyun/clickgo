@@ -29,6 +29,12 @@
 
 ## References
 
+### automation
+
+Renames and re-exports [lib/automation](../lib/automation/index.md)
+
+***
+
 ### command
 
 Renames and re-exports [lib/command](../lib/command/index.md)

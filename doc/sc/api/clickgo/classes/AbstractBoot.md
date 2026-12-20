@@ -6,7 +6,7 @@
 
 # Abstract Class: AbstractBoot
 
-Defined in: [clickgo.ts:173](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L173)
+Defined in: [clickgo.ts:175](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L175)
 
 全局类
 
@@ -16,7 +16,7 @@ Defined in: [clickgo.ts:173](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **new AbstractBoot**(`opt?`): `AbstractBoot`
 
-Defined in: [clickgo.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L214)
+Defined in: [clickgo.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L216)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [clickgo.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `protected` **\_sysId**: `string` = `''`
 
-Defined in: [clickgo.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L200)
+Defined in: [clickgo.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L202)
 
 切勿传给 App
 
@@ -46,7 +46,7 @@ Defined in: [clickgo.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDebug**(): `boolean`
 
-Defined in: [clickgo.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L210)
+Defined in: [clickgo.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L212)
 
 判断当前是否是 debug 模式
 
@@ -60,7 +60,7 @@ Defined in: [clickgo.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `abstract` **main**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L223)
+Defined in: [clickgo.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L225)
 
 入口方法
 
@@ -74,7 +74,7 @@ Defined in: [clickgo.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:236](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L236)
+Defined in: [clickgo.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L238)
 
 宿主活跃状态改变时广播；初始化不通知，内部切换 Form 不触发
 
@@ -98,7 +98,7 @@ Defined in: [clickgo.ts:236](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onConfigChanged**\<`T`, `TK`\>(`n`, `v`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L248)
+Defined in: [clickgo.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L250)
 
 系统配置变更事件
 
@@ -132,7 +132,7 @@ Defined in: [clickgo.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onError**(`taskId`, `formId`, `error`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L226)
+Defined in: [clickgo.ts:228](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L228)
 
 全局错误事件
 
@@ -164,7 +164,7 @@ Defined in: [clickgo.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormBlurred**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:304](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L304)
+Defined in: [clickgo.ts:306](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L306)
 
 窗体丢失焦点事件
 
@@ -188,7 +188,7 @@ Defined in: [clickgo.ts:304](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormCreated**(`taskId`, `formId`, `title`, `icon`, `showInSystemTask`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L254)
+Defined in: [clickgo.ts:256](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L256)
 
 窗体创建事件
 
@@ -224,7 +224,7 @@ Defined in: [clickgo.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormFlash**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L310)
+Defined in: [clickgo.ts:312](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L312)
 
 窗体闪烁事件
 
@@ -248,7 +248,7 @@ Defined in: [clickgo.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormFocused**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:298](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L298)
+Defined in: [clickgo.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L300)
 
 窗体获得焦点事件
 
@@ -272,7 +272,7 @@ Defined in: [clickgo.ts:298](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormHashChange**(`taskId`, `formId`, `value`, `data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:322](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L322)
+Defined in: [clickgo.ts:324](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L324)
 
 窗体的 formHash 改变事件
 
@@ -304,7 +304,7 @@ Defined in: [clickgo.ts:322](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormIconChanged**(`taskId`, `formId`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L274)
+Defined in: [clickgo.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L276)
 
 窗体图标改变事件
 
@@ -332,7 +332,7 @@ Defined in: [clickgo.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormRemoved**(`taskId`, `formId`, `title`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:262](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L262)
+Defined in: [clickgo.ts:264](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L264)
 
 窗体销毁事件
 
@@ -364,7 +364,7 @@ Defined in: [clickgo.ts:262](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormShowChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:292](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L292)
+Defined in: [clickgo.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L294)
 
 窗体显示状态改变事件
 
@@ -392,7 +392,7 @@ Defined in: [clickgo.ts:292](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormShowInSystemTaskChange**(`taskId`, `formId`, `value`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:316](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L316)
+Defined in: [clickgo.ts:318](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L318)
 
 窗体是否显示在任务栏属性改变事件
 
@@ -420,7 +420,7 @@ Defined in: [clickgo.ts:316](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormStateMaxChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:286](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L286)
+Defined in: [clickgo.ts:288](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L288)
 
 窗体最大化状态改变事件
 
@@ -448,7 +448,7 @@ Defined in: [clickgo.ts:286](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormStateMinChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:280](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L280)
+Defined in: [clickgo.ts:282](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L282)
 
 窗体最小化状态改变事件
 
@@ -476,7 +476,7 @@ Defined in: [clickgo.ts:280](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormTitleChanged**(`taskId`, `formId`, `title`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L268)
+Defined in: [clickgo.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L270)
 
 窗体标题改变事件
 
@@ -504,7 +504,7 @@ Defined in: [clickgo.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onHashChanged**(`hash`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L401)
+Defined in: [clickgo.ts:403](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L403)
 
 location hash 改变事件
 
@@ -524,7 +524,7 @@ location hash 改变事件
 
 > **onKeydown**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:407](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L407)
+Defined in: [clickgo.ts:409](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L409)
 
 键盘按下事件
 
@@ -544,7 +544,7 @@ Defined in: [clickgo.ts:407](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onKeyup**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:413](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L413)
+Defined in: [clickgo.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L415)
 
 键盘弹起事件
 
@@ -564,7 +564,7 @@ Defined in: [clickgo.ts:413](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onLauncherFolderNameChanged**(`id`, `name`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:395](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L395)
+Defined in: [clickgo.ts:397](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L397)
 
 launcher 文件夹名称修改事件
 
@@ -588,7 +588,7 @@ launcher 文件夹名称修改事件
 
 > **onLauncherShowChanged**(`state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L389)
+Defined in: [clickgo.ts:391](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L391)
 
 Launcher 显示状态改变事件
 
@@ -612,7 +612,7 @@ Launcher 显示状态改变事件
 
 > **onNativeLaunch**(`event`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L180)
+Defined in: [clickgo.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L182)
 
 Native 普通启动及再次启动事件；网页不触发，App/Form 要求 root
 
@@ -636,7 +636,7 @@ Native 普通启动及再次启动事件；网页不触发，App/Form 要求 roo
 
 > **onNativeOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:191](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L191)
+Defined in: [clickgo.ts:193](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L193)
 
 Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root
 
@@ -666,7 +666,7 @@ startup、second-instance、association 或 drop 来源及请求 ID
 
 > **onRuntimeFileLoad**(`url`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:419](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L419)
+Defined in: [clickgo.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L421)
 
 环境文件准备加载时的事件
 
@@ -686,7 +686,7 @@ Defined in: [clickgo.ts:419](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onRuntimeFileLoaded**(`url`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:425](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L425)
+Defined in: [clickgo.ts:427](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L427)
 
 环境文件加载完成的事件
 
@@ -710,7 +710,7 @@ Defined in: [clickgo.ts:425](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onScreenResize**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L242)
+Defined in: [clickgo.ts:244](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L244)
 
 屏幕大小改变事件
 
@@ -724,7 +724,7 @@ Defined in: [clickgo.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTaskEnded**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:369](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L369)
+Defined in: [clickgo.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L371)
 
 任务结束事件
 
@@ -744,7 +744,7 @@ Defined in: [clickgo.ts:369](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTaskStarted**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:363](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L363)
+Defined in: [clickgo.ts:365](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L365)
 
 任务开始事件
 
@@ -764,7 +764,7 @@ Defined in: [clickgo.ts:363](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayChanged**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:346](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L346)
+Defined in: [clickgo.ts:348](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L348)
 
 托盘数据变更通知
 
@@ -794,7 +794,7 @@ Defined in: [clickgo.ts:346](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayCreated**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:335](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L335)
+Defined in: [clickgo.ts:337](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L337)
 
 托盘注册通知；通过 task.getTrayList(this) 读取快照
 
@@ -824,7 +824,7 @@ Defined in: [clickgo.ts:335](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayRemoved**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:357](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L357)
+Defined in: [clickgo.ts:359](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L359)
 
 托盘删除通知
 
@@ -854,7 +854,7 @@ Defined in: [clickgo.ts:357](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onWebMcpStatusChanged**(`status`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:379](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L379)
+Defined in: [clickgo.ts:381](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L381)
 
 页面级 WebMCP 接入状态变化，独立于各 App 的工具发布
 
@@ -878,7 +878,7 @@ Defined in: [clickgo.ts:379](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **setSysId**(`sysId`): `void`
 
-Defined in: [clickgo.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L202)
+Defined in: [clickgo.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L204)
 
 #### Parameters
 

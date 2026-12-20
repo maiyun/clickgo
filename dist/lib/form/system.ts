@@ -23,8 +23,22 @@ import { state, info } from './state';
 import type { ISystemElements } from './system.types';
 import { changeFocus, changeFocusMaxZIndex } from './window';
 
-/** --- 系统询问框当前等待中的回调 --- */
-let superConfirmHandler: ((result: boolean) => void) | undefined;
+/** --- 系统级高危询问框的可选配置（全部省略时与旧签名完全兼容） --- */
+export interface ISuperConfirmOptions {
+    /** --- 可选标题栏文本，省略时隐藏标题栏 --- */
+    'title'?: string;
+    /** --- 可选确认按钮文案，省略时沿用当前语种默认 ok 文案 --- */
+    'okText'?: string;
+    /** --- 可选取消按钮文案，省略时沿用当前语种默认 cancel 文案 --- */
+    'cancelText'?: string;
+    /** --- 是否按高危警示态渲染标题与确认按钮 --- */
+    'danger'?: boolean;
+    /** --- 外部取消信号，触发时立即关闭弹窗并返回 false --- */
+    'signal'?: AbortSignal;
+}
+
+/** --- 系统询问框当前等待中的关闭回调 --- */
+let superConfirmClose: ((result: boolean) => void) | undefined;
 
 /** --- 虚拟键盘关闭动画定时器 --- */
 let keyboardHideTimer: number | undefined;
@@ -331,13 +345,15 @@ export const elements: ISystemElements = {
         waiting();
 
         this.confirm.id = 'cg-confirm';
+        this.confirm.setAttribute('data-cg-automation-ignore', '');
         this.wrap.appendChild(this.confirm);
 
-        this.confirm.innerHTML = '<div class="cg-confirm-box">' +
+        this.confirm.innerHTML = '<div class="cg-confirm-box" role="alertdialog" aria-modal="true">' +
+            '<div id="cg-confirm-title"></div>' +
             '<div id="cg-confirm-content"></div>' +
             '<div class="cg-confirm-controls">' +
-                '<div id="cg-confirm-cancel"></div>' +
-                '<div id="cg-confirm-ok"></div>' +
+                '<button type="button" id="cg-confirm-cancel" class="cg-confirm-btn cg-cancel"></button>' +
+                '<button type="button" id="cg-confirm-ok" class="cg-confirm-btn cg-ok"></button>' +
             '</div>' +
         '</div>';
         this.confirm.style.display = 'none';
@@ -345,10 +361,7 @@ export const elements: ISystemElements = {
             const btn = document.getElementById(`cg-confirm-${choice}`);
             if (btn) {
                 btn.addEventListener('click', () => {
-                    superConfirmHandler?.(choice === 'ok');
-                    superConfirmHandler = undefined;
-                    this.confirm.style.display = 'none';
-                    changeFocusMaxZIndex().catch(() => {});
+                    superConfirmClose?.(choice === 'ok');
                 });
             }
         }
@@ -543,26 +556,82 @@ export function refreshLocaleDirection(taskId?: string): void {
 }
 
 /**
- * --- 显示系统级询问框 ---
+ * --- 显示最高级别系统询问框（权限申请、卸载、清空及 AI 高危操作共用） ---
  * @param current 系统级 ID
- * @param html 询问框内容
- * @returns 用户选择；ID 不匹配或已有询问框时返回 false
+ * @param html 询问框内容 HTML（动态内容由调用方先 escapeHTML）
+ * @param opt 可选标题、按钮文案、高危样式与取消信号
+ * @returns 用户选择；ID 不匹配、已有询问框或信号中止时返回 false
  */
-export function superConfirm(current: string, html: string): Promise<boolean> {
+export function superConfirm(
+    current: string,
+    html: string,
+    opt: ISuperConfirmOptions = {}
+): Promise<boolean> {
     return new Promise((resolve) => {
-        if (current !== state.sysId) {
+        if (current !== state.sysId || opt.signal?.aborted) {
             resolve(false);
             return;
         }
-        if (superConfirmHandler !== undefined) {
+        if (superConfirmClose !== undefined) {
             resolve(false);
             return;
         }
+        const box = elements.confirm.querySelector<HTMLElement>('.cg-confirm-box');
+        const titleEl = document.getElementById('cg-confirm-title');
+        const contentEl = document.getElementById('cg-confirm-content');
+        const cancelEl = document.getElementById('cg-confirm-cancel');
+        const okEl = document.getElementById('cg-confirm-ok');
+
+        if (box) {
+            box.classList.toggle('cg-danger', Boolean(opt.danger));
+        }
+        if (titleEl) {
+            if (opt.title) {
+                titleEl.textContent = opt.title;
+                titleEl.style.display = 'block';
+            }
+            else {
+                titleEl.textContent = '';
+                titleEl.style.display = 'none';
+            }
+        }
+        if (contentEl) {
+            contentEl.innerHTML = html;
+        }
+        const loc = info.locale[lCore.config.locale] ?? info.locale['en'];
+        if (cancelEl) {
+            cancelEl.textContent = opt.cancelText ?? loc.cancel;
+        }
+        if (okEl) {
+            okEl.textContent = opt.okText ?? loc.ok;
+        }
+
+        let settled = false;
+        let onAbort: () => void = (): void => {};
+        const finish = (result: boolean): void => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            if (superConfirmClose === finish) {
+                superConfirmClose = undefined;
+            }
+            opt.signal?.removeEventListener('abort', onAbort);
+            elements.confirm.style.display = 'none';
+            if (box) {
+                box.classList.remove('cg-danger');
+            }
+            changeFocusMaxZIndex().catch(() => {});
+            resolve(result);
+        };
+        onAbort = (): void => {
+            finish(false);
+        };
+
+        superConfirmClose = finish;
+        opt.signal?.addEventListener('abort', onAbort, { 'once': true });
         elements.confirm.style.display = 'flex';
-        document.getElementById('cg-confirm-content')!.innerHTML = html;
-        document.getElementById('cg-confirm-cancel')!.innerHTML = info.locale[lCore.config.locale]?.cancel ?? info.locale['en'].cancel;
-        document.getElementById('cg-confirm-ok')!.innerHTML = info.locale[lCore.config.locale]?.ok ?? info.locale['en'].ok;
-        superConfirmHandler = resolve;
+        cancelEl?.focus();
     });
 }
 

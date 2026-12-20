@@ -6,7 +6,7 @@
 
 # Interface: IChatSendEvent
 
-Defined in: [lib/control.ts:2048](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2048)
+Defined in: [lib/control.ts:2095](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2095)
 
 聊天发送事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2048](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2049](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2049)
+Defined in: [lib/control.ts:2096](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2096)
 
 #### attachments
 

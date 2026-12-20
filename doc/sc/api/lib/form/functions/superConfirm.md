@@ -6,11 +6,11 @@
 
 # Function: superConfirm()
 
-> **superConfirm**(`current`, `html`): `Promise`\<`boolean`\>
+> **superConfirm**(`current`, `html`, `opt?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/system.ts:551](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L551)
+Defined in: [lib/form/system.ts:565](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L565)
 
-显示系统级询问框
+显示最高级别系统询问框（权限申请、卸载、清空及 AI 高危操作共用）
 
 ## Parameters
 
@@ -24,10 +24,16 @@ Defined in: [lib/form/system.ts:551](https://github.com/maiyun/clickgo/blob/mast
 
 `string`
 
-询问框内容
+询问框内容 HTML（动态内容由调用方先 escapeHTML）
+
+### opt?
+
+[`ISuperConfirmOptions`](../interfaces/ISuperConfirmOptions.md) = `{}`
+
+可选标题、按钮文案、高危样式与取消信号
 
 ## Returns
 
 `Promise`\<`boolean`\>
 
-用户选择；ID 不匹配或已有询问框时返回 false
+用户选择；ID 不匹配、已有询问框或信号中止时返回 false

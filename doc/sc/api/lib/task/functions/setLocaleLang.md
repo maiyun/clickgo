@@ -8,7 +8,7 @@
 
 > **setLocaleLang**(`current`, `lang`): `void`
 
-Defined in: [lib/task.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1532)
+Defined in: [lib/task.ts:1533](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1533)
 
 设置本 task 的语言 name
 

@@ -8,7 +8,7 @@
 
 > **getPlatform**(): `Platform` \| `"web"`
 
-Defined in: [clickgo.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L124)
+Defined in: [clickgo.ts:126](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L126)
 
 获取当前平台（web 则只返回 web）
 

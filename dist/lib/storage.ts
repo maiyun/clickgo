@@ -237,7 +237,7 @@ export async function clear(path: string): Promise<number> {
         return 0;
     }
     const loc = localeData[lCore.config.locale]?.['sure-clear'] ?? localeData['en']['sure-clear'];
-    if (!await lForm.superConfirm(sysId, loc.replace('?', lTool.escapeHTML(path)))) {
+    if (!await lForm.superConfirm(sysId, loc.replace('?', lTool.escapeHTML(path)), { 'danger': true })) {
         return 0;
     }
     let count = 0;

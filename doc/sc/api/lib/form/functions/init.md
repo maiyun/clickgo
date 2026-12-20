@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/form/system.ts:670](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L670)
+Defined in: [lib/form/system.ts:739](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/system.ts#L739)
 
 初始化系统宿主，多次调用仅执行一次
 

@@ -1,0 +1,9 @@
+<panel direction="v" gutter="10" style="padding: 12px; box-sizing: border-box;">
+    <layout align-v="center" gutter="8" wrap>
+        <tag type="info" plain>Active Panel: Overview</tag>
+        <label ai-name="Panel Summary" mode="tip">Overview panel mounted. Controls inside inactive panels are automatically excluded from snapshots.</label>
+    </layout>
+    <layout gutter="8" align-v="center" wrap>
+        <button plain ai-name="Open Settings Panel" @click="goSettings()">Switch to Settings Panel</button>
+    </layout>
+</panel>
