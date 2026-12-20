@@ -8,7 +8,7 @@
 
 > **normalizeVolume**(`volume`): `number`
 
-Defined in: lib/sound.ts:188
+Defined in: [lib/sound.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L271)
 
 将音量值归一化到 0 - 1 区间；非有限数字回退为默认音量
 

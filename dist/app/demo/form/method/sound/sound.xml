@@ -1,4 +1,4 @@
-<form width="420" height="580" title="Library sound" padding="10">
+<form width="440" height="650" title="Library sound" padding="10">
     <flow direction="v" gutter="10" style="flex: 1;">
         <!-- 全局音量与静音控制 -->
         <group title="Global Volume (core.config['sound.volume'])" direction="v" gutter="10">
@@ -7,8 +7,7 @@
             <layout gutter="10">
                 <button @click="setVolume(0)" style="flex: 1;">Mute (0)</button>
                 <button @click="setVolume(0.5)" style="flex: 1;">50%</button>
-                <button @click="setVolume(0.8)" style="flex: 1;">Default (0.8)</button>
-                <button @click="setVolume(1)" style="flex: 1;">Max (1)</button>
+                <button @click="setVolume(1)" style="flex: 1;">Default (1)</button>
             </layout>
         </group>
 
@@ -20,9 +19,11 @@
             <button @click="stop">stop()</button>
         </group>
 
-        <!-- 自定义音符序列与模态联动测试 -->
-        <group title="Custom & Modal Integration" direction="v" gutter="10">
-            <button @click="playCustom">playTone(...) — Custom soft chime</button>
+        <!-- 和弦、自定义音符序列与模态联动测试 -->
+        <group title="Chords, Custom & Modal Integration" direction="v" gutter="10">
+            <button @click="playChordSync">playChord(['C5','E5','G5','B5']) — Block chord</button>
+            <button @click="playChordStrum">playChord(..., strum: 0.035) — Soft strummed chord</button>
+            <button @click="playCustom">playTone(...) — Custom chime + chord</button>
             <button @click="openModal">Open modal dialog (test blocked sound)</button>
         </group>
     </flow>

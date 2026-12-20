@@ -18,7 +18,7 @@ import * as lCore from './core';
 // --- 内部常量状态 ---
 // ====================
 /** --- 全局声音默认音量 --- */
-export const DEFAULT_VOLUME = 0.8;
+export const DEFAULT_VOLUME = 1;
 /** --- 柔和输出总衰减系数，避免满音量时刺耳或削波 --- */
 const MASTER_HEADROOM = 0.42;
 /** --- 默认低通滤波截止频率（Hz） --- */
@@ -27,6 +27,18 @@ const DEFAULT_CUTOFF = 2400;
 const MIN_GAIN = 0.0001;
 /** --- 暂停上下文恢复超时阈值（毫秒），超时说明被自动播放策略拦下，不补播过期声音 --- */
 const RESUME_EXPIRE_MS = 150;
+/** --- 十二平均律音名到半音偏移表（以 C 为 0） --- */
+const NOTE_SEMITONES = {
+    'C': 0,
+    'D': 2,
+    'E': 4,
+    'F': 5,
+    'G': 7,
+    'A': 9,
+    'B': 11,
+};
+/** --- 标准音名匹配正则（如 C5、F#4、Bb3） --- */
+const NOTE_NAME_REGEX = /^([A-Ga-g])([#b]?)(-?\d)$/;
 /** --- 内置预设音色表 --- */
 const PRESETS = {
     // --- 温和清晰的双音下降提示（G5 -> E5），带低八度柔润三角波衬底 ---
@@ -35,10 +47,10 @@ const PRESETS = {
         'cooldownMs': 80,
         'interrupt': true,
         'notes': [
-            { 'frequency': 783.99, 'delay': 0, 'duration': 0.2, 'gain': 0.56, 'wave': 'sine', 'attack': 0.01, 'release': 0.16 },
-            { 'frequency': 392, 'delay': 0, 'duration': 0.18, 'gain': 0.16, 'wave': 'triangle', 'attack': 0.012, 'release': 0.14 },
-            { 'frequency': 659.25, 'delay': 0.12, 'duration': 0.34, 'gain': 0.6, 'wave': 'sine', 'attack': 0.012, 'release': 0.28 },
-            { 'frequency': 329.63, 'delay': 0.12, 'duration': 0.28, 'gain': 0.15, 'wave': 'triangle', 'attack': 0.014, 'release': 0.22 },
+            { 'frequency': 'G5', 'delay': 0, 'duration': 0.2, 'gain': 0.56, 'wave': 'sine', 'attack': 0.01, 'release': 0.16 },
+            { 'frequency': 'G4', 'delay': 0, 'duration': 0.18, 'gain': 0.16, 'wave': 'triangle', 'attack': 0.012, 'release': 0.14 },
+            { 'frequency': 'E5', 'delay': 0.12, 'duration': 0.34, 'gain': 0.6, 'wave': 'sine', 'attack': 0.012, 'release': 0.28 },
+            { 'frequency': 'E4', 'delay': 0.12, 'duration': 0.28, 'gain': 0.15, 'wave': 'triangle', 'attack': 0.014, 'release': 0.22 },
         ],
     },
     // --- 低沉圆润的短闷击（平滑下滑正弦 + 柔和木质感泛音），不刺耳 ---
@@ -51,21 +63,19 @@ const PRESETS = {
             { 'frequency': 308, 'frequencyEnd': 210, 'delay': 0, 'duration': 0.075, 'gain': 0.22, 'wave': 'triangle', 'attack': 0.005, 'release': 0.06 },
         ],
     },
-    // --- ClickGo 品牌短乐句：轻快通透的 C5 -> E5 -> G5 -> D6 上行分解，落入柔和 Cmaj9 余韵 ---
+    // --- ClickGo 品牌短乐句：轻快通透的 C5 -> E5 -> G5 上行，落入柔和 Cmaj9 和弦余韵 ---
     'brand': {
         'cutoff': 3200,
         'cooldownMs': 120,
         'interrupt': true,
         'notes': [
-            { 'frequency': 523.25, 'delay': 0, 'duration': 0.26, 'gain': 0.44, 'wave': 'sine', 'attack': 0.01, 'release': 0.22 },
-            { 'frequency': 1046.5, 'delay': 0, 'duration': 0.16, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
-            { 'frequency': 659.25, 'delay': 0.105, 'duration': 0.28, 'gain': 0.48, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
-            { 'frequency': 1318.51, 'delay': 0.105, 'duration': 0.17, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
-            { 'frequency': 783.99, 'delay': 0.21, 'duration': 0.32, 'gain': 0.5, 'wave': 'sine', 'attack': 0.01, 'release': 0.27 },
-            { 'frequency': 1567.98, 'delay': 0.21, 'duration': 0.19, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.15 },
-            { 'frequency': 1174.66, 'delay': 0.33, 'duration': 0.62, 'gain': 0.42, 'wave': 'sine', 'attack': 0.016, 'release': 0.54 },
-            { 'frequency': 987.77, 'delay': 0.34, 'duration': 0.58, 'gain': 0.22, 'wave': 'sine', 'attack': 0.02, 'release': 0.5 },
-            { 'frequency': 261.63, 'delay': 0.33, 'duration': 0.6, 'gain': 0.24, 'wave': 'sine', 'attack': 0.02, 'release': 0.52 },
+            { 'frequency': 'C5', 'delay': 0, 'duration': 0.26, 'gain': 0.44, 'wave': 'sine', 'attack': 0.01, 'release': 0.22 },
+            { 'frequency': 'C6', 'delay': 0, 'duration': 0.16, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
+            { 'frequency': 'E5', 'delay': 0.105, 'duration': 0.28, 'gain': 0.48, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
+            { 'frequency': 'E6', 'delay': 0.105, 'duration': 0.17, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
+            { 'frequency': 'G5', 'delay': 0.21, 'duration': 0.32, 'gain': 0.5, 'wave': 'sine', 'attack': 0.01, 'release': 0.27 },
+            { 'frequency': 'G6', 'delay': 0.21, 'duration': 0.19, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.15 },
+            { 'frequency': ['C4', 'B5', 'D6'], 'delay': 0.33, 'duration': 0.62, 'gain': 0.62, 'wave': 'sine', 'attack': 0.018, 'release': 0.54, 'strum': 0.012, 'detune': 4 },
         ],
     },
 };
@@ -102,6 +112,38 @@ export function init() {
  */
 export function isSupported() {
     return getAudioContextConstructor() !== null;
+}
+/**
+ * --- 将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率 ---
+ * @param pitch 频率数值或标准音名
+ * @returns 20 - 20000 Hz 范围内的频率值；无效返回 null
+ */
+export function noteToFrequency(pitch) {
+    if (typeof pitch === 'number') {
+        if (!Number.isFinite(pitch) || pitch < 20 || pitch > 20000) {
+            return null;
+        }
+        return pitch;
+    }
+    if (typeof pitch !== 'string') {
+        return null;
+    }
+    const match = NOTE_NAME_REGEX.exec(pitch.trim());
+    if (!match) {
+        return null;
+    }
+    const base = NOTE_SEMITONES[match[1].toUpperCase()];
+    if (base === undefined) {
+        return null;
+    }
+    const accidental = match[2] === '#' ? 1 : (match[2] === 'b' ? -1 : 0);
+    const octave = parseInt(match[3], 10);
+    const midi = (octave + 1) * 12 + base + accidental;
+    const hz = 440 * Math.pow(2, (midi - 69) / 12);
+    if (!Number.isFinite(hz) || hz < 20 || hz > 20000) {
+        return null;
+    }
+    return Math.round(hz * 100) / 100;
 }
 /**
  * --- 将音量值归一化到 0 - 1 区间；非有限数字回退为默认音量 ---
@@ -190,8 +232,33 @@ export function play(preset, options = {}) {
     });
 }
 /**
- * --- 播放自定义柔和音符或音符序列，受全局 sound.volume 约束 ---
- * @param notes 单个音符或音符数组
+ * --- 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波 ---
+ * @param pitches 和弦音高数组（支持 Hz 数值或标准音名，如 ['C5', 'E5', 'G5', 'B5']）
+ * @param options 可选时长、扫弦间隔 strum、波形、微失谐与音量选项
+ * @returns 已受理并尝试播放返回 true；静音、音高无效或环境不支持返回 false
+ */
+export function playChord(pitches, options = {}) {
+    if (!Array.isArray(pitches) || !pitches.length) {
+        return false;
+    }
+    return playTone({
+        'frequency': pitches,
+        'duration': options.duration ?? 0.55,
+        'gain': options.gain ?? 0.65,
+        'wave': options.wave ?? 'sine',
+        'attack': options.attack ?? 0.015,
+        'release': options.release,
+        'strum': options.strum ?? 0,
+        'detune': options.detune ?? 4,
+    }, {
+        'volume': options.volume,
+        'cutoff': options.cutoff ?? 2800,
+        'interrupt': options.interrupt,
+    });
+}
+/**
+ * --- 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束 ---
+ * @param notes 单个音符/和弦对象或其数组
  * @param options 可选相对音量、低通截止频率与打断配置
  * @returns 已受理并尝试播放返回 true；静音、音符无效或环境不支持返回 false
  */
@@ -205,8 +272,8 @@ export function playTone(notes, options = {}) {
         return false;
     }
     const list = Array.isArray(notes) ? notes : [notes];
-    const validNotes = list.filter(isValidNote);
-    if (!validNotes.length) {
+    const voices = resolveVoices(list);
+    if (!voices.length) {
         return false;
     }
     const ctx = ensureContext();
@@ -216,7 +283,7 @@ export function playTone(notes, options = {}) {
     const cutoff = clampNumber(options.cutoff ?? DEFAULT_CUTOFF, 120, 12000);
     const interrupt = Boolean(options.interrupt);
     if (ctx.state === 'running') {
-        schedulePlayback(ctx, validNotes, globalVolume, noteScale, cutoff, interrupt);
+        schedulePlayback(ctx, voices, globalVolume, noteScale, cutoff, interrupt);
         return true;
     }
     // --- 挂起时尝试立即恢复，仅在本次交互内短时恢复成功才播放，避免过期积压 ---
@@ -231,7 +298,7 @@ export function playTone(notes, options = {}) {
             if (latestVolume <= 0 || ctx.state !== 'running') {
                 return;
             }
-            schedulePlayback(ctx, validNotes, latestVolume, noteScale, cutoff, interrupt);
+            schedulePlayback(ctx, voices, latestVolume, noteScale, cutoff, interrupt);
         }).catch(() => { });
     }
     catch {
@@ -325,21 +392,68 @@ function removeUnlockListeners() {
     window.removeEventListener('keydown', handleGestureUnlock, true);
 }
 /**
- * --- 校验单条音符定义是否具备有效频率与时长 ---
- * @param note 音符对象
- * @returns 有效返回 true
+ * --- 将音符或和弦定义展开为可调度的单声部列表，多声部自动按平方根均衡增益 ---
+ * @param notes 音符或和弦数组
+ * @returns 已校验并规范化的声部数组
  */
-function isValidNote(note) {
-    if (!note || typeof note !== 'object') {
-        return false;
+function resolveVoices(notes) {
+    const result = [];
+    for (const note of notes) {
+        if (!note || typeof note !== 'object') {
+            continue;
+        }
+        if (typeof note.duration !== 'number' || !Number.isFinite(note.duration) || note.duration <= 0) {
+            continue;
+        }
+        const rawPitches = Array.isArray(note.frequency) ? note.frequency : [note.frequency];
+        const rawEnds = note.frequencyEnd === undefined
+            ? []
+            : (Array.isArray(note.frequencyEnd) ? note.frequencyEnd : [note.frequencyEnd]);
+        const validPairs = [];
+        for (let i = 0; i < rawPitches.length; ++i) {
+            const startHz = noteToFrequency(rawPitches[i]);
+            if (startHz === null) {
+                continue;
+            }
+            const endRaw = rawEnds.length > 1 ? rawEnds[i] : rawEnds[0];
+            const endHz = endRaw !== undefined ? noteToFrequency(endRaw) : null;
+            validPairs.push({
+                'start': startHz,
+                'end': endHz ?? undefined,
+            });
+        }
+        if (!validPairs.length) {
+            continue;
+        }
+        const count = validPairs.length;
+        const duration = clampNumber(note.duration, 0.02, 5);
+        const attack = clampNumber(note.attack ?? 0.012, 0.003, duration * 0.45);
+        const defaultRelease = Math.max(0.03, duration - attack);
+        const release = clampNumber(note.release ?? defaultRelease, 0.01, duration - attack + 0.001);
+        const baseDelay = Math.max(0, note.delay ?? 0);
+        const strum = clampNumber(note.strum ?? 0, 0, 0.5);
+        const detuneRange = clampNumber(note.detune ?? 0, 0, 25);
+        // --- 多声部和弦按平方根衰减单声部增益，避免叠加响度突增或削波 ---
+        const perVoiceGain = clampNumber(note.gain ?? 0.5, 0, 1) / Math.sqrt(count);
+        const wave = note.wave ?? 'sine';
+        for (let i = 0; i < count; ++i) {
+            const detune = count > 1 && detuneRange > 0
+                ? ((i / (count - 1)) * 2 - 1) * detuneRange
+                : 0;
+            result.push({
+                'frequency': validPairs[i].start,
+                'frequencyEnd': validPairs[i].end,
+                'delay': baseDelay + strum * i,
+                'duration': duration,
+                'gain': perVoiceGain,
+                'wave': wave,
+                'attack': attack,
+                'release': release,
+                'detune': detune,
+            });
+        }
     }
-    if (typeof note.frequency !== 'number' || !Number.isFinite(note.frequency) || note.frequency < 20 || note.frequency > 20000) {
-        return false;
-    }
-    if (typeof note.duration !== 'number' || !Number.isFinite(note.duration) || note.duration <= 0) {
-        return false;
-    }
-    return true;
+    return result;
 }
 /**
  * --- 将数值限制在给定闭区间内 ---
@@ -361,16 +475,16 @@ function clampNumber(value, min, max) {
     return value;
 }
 /**
- * --- 在已运行的 AudioContext 上调度一组音符的柔和包络与低通滤波 ---
+ * --- 在已运行的 AudioContext 上调度一组声部的柔和包络与低通滤波 ---
  * @param ctx 音频上下文
- * @param notes 已校验音符数组
+ * @param voices 已展开声部数组
  * @param globalVolume 当前全局音量（0 - 1）
  * @param noteScale 本次播放相对音量倍率（0 - 1）
  * @param cutoff 低通截止频率（Hz）
  * @param interrupt 是否先中止当前活动音符
  * @returns 无返回值
  */
-function schedulePlayback(ctx, notes, globalVolume, noteScale, cutoff, interrupt) {
+function schedulePlayback(ctx, voices, globalVolume, noteScale, cutoff, interrupt) {
     if (!masterGainNode) {
         return;
     }
@@ -384,25 +498,23 @@ function schedulePlayback(ctx, notes, globalVolume, noteScale, cutoff, interrupt
     catch {
         // --- 保持已有增益 ---
     }
-    for (const note of notes) {
+    for (const item of voices) {
         try {
-            const delay = Math.max(0, note.delay ?? 0);
-            const duration = clampNumber(note.duration, 0.02, 5);
-            const startTime = baseTime + delay;
-            const endTime = startTime + duration;
-            const attack = clampNumber(note.attack ?? 0.012, 0.003, duration * 0.45);
-            const defaultRelease = Math.max(0.03, duration - attack);
-            const release = clampNumber(note.release ?? defaultRelease, 0.01, duration - attack + 0.001);
-            const attackEnd = startTime + attack;
-            const releaseStart = Math.max(attackEnd, endTime - release);
-            const peak = Math.max(MIN_GAIN, clampNumber(note.gain ?? 0.5, 0, 1) * noteScale);
+            const startTime = baseTime + item.delay;
+            const endTime = startTime + item.duration;
+            const attackEnd = startTime + item.attack;
+            const releaseStart = Math.max(attackEnd, endTime - item.release);
+            const peak = Math.max(MIN_GAIN, item.gain * noteScale);
             const oscillator = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
-            oscillator.type = note.wave ?? 'sine';
-            oscillator.frequency.setValueAtTime(note.frequency, startTime);
-            if (typeof note.frequencyEnd === 'number' && Number.isFinite(note.frequencyEnd) && note.frequencyEnd >= 20 && note.frequencyEnd <= 20000) {
-                oscillator.frequency.exponentialRampToValueAtTime(note.frequencyEnd, endTime);
+            oscillator.type = item.wave;
+            oscillator.frequency.setValueAtTime(item.frequency, startTime);
+            if (item.detune !== 0 && oscillator.detune) {
+                oscillator.detune.setValueAtTime(item.detune, startTime);
+            }
+            if (item.frequencyEnd !== undefined) {
+                oscillator.frequency.exponentialRampToValueAtTime(item.frequencyEnd, endTime);
             }
             filter.type = 'lowpass';
             filter.frequency.setValueAtTime(cutoff, startTime);

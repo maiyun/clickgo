@@ -8,6 +8,6 @@
 
 > **TSoundPreset** = `"warning"` \| `"blocked"` \| `"brand"`
 
-Defined in: lib/sound.ts:23
+Defined in: [lib/sound.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L23)
 
 框架内置声音预设

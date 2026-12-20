@@ -91,6 +91,7 @@ function createAudioHarness(initialState = 'running') {
             const node = {
                 type: 'sine',
                 frequency: new FakeAudioParam(440),
+                detune: new FakeAudioParam(0),
                 startedAt: null,
                 stoppedAt: null,
                 disconnected: false,
@@ -148,7 +149,7 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     if (webkitAudioCtor) {
         win.webkitAudioContext = webkitAudioCtor;
     }
-    const core = { config: config ?? { 'sound.volume': 0.8 } };
+    const core = { config: config ?? { 'sound.volume': 1 } };
     const exports = {};
     const FakeDate = {
         now() {
@@ -174,8 +175,18 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     assert.equal(unsupported.play('brand'), false);
     assert.equal(unsupported.normalizeVolume(-0.5), 0);
     assert.equal(unsupported.normalizeVolume(1.5), 1);
-    assert.equal(unsupported.normalizeVolume(Number.NaN), 0.8);
+    assert.equal(unsupported.normalizeVolume(Number.NaN), 1);
     assert.equal(unsupported.normalizeVolume(0.35), 0.35);
+    assert.equal(unsupported.DEFAULT_VOLUME, 1);
+
+    // --- 音名解析 ---
+    assert.equal(unsupported.noteToFrequency('A4'), 440);
+    assert.equal(unsupported.noteToFrequency('C5'), 523.25);
+    assert.equal(unsupported.noteToFrequency('F#4'), 369.99);
+    assert.equal(unsupported.noteToFrequency('Bb4'), 466.16);
+    assert.equal(unsupported.noteToFrequency(440), 440);
+    assert.equal(unsupported.noteToFrequency('invalid'), null);
+    assert.equal(unsupported.noteToFrequency(10), null);
 
     const webkitHarness = createAudioHarness();
     const { sound: webkitSound } = loadSound({ webkitAudioCtor: webkitHarness.FakeAudioContext });
@@ -188,7 +199,7 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     const nowRef = { value: 1000 };
     const { sound, core } = loadSound({ audioCtor: harness.FakeAudioContext, nowRef });
 
-    assert.equal(sound.getVolume(), 0.8);
+    assert.equal(sound.getVolume(), 1);
     assert.equal(sound.play('warning'), true);
     assert.equal(harness.oscillators.length, 4, 'warning preset should schedule 4 soft harmonic voices');
     assert.equal(harness.filters[0].type, 'lowpass');
@@ -221,13 +232,27 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     assert.equal(sound.play('brand'), false);
     assert.equal(harness.oscillators.length, 15);
 
-    // --- 恢复音量并测试自定义音符及非法音符过滤 ---
+    // --- 恢复音量并测试自定义音符、和弦与非法音符过滤 ---
     assert.equal(sound.setVolume(0.6), 0.6);
     assert.equal(sound.playTone({ frequency: 5, duration: 0.1 }), false, 'out-of-range frequency rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0 }), false, 'zero duration rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0.1 }, { volume: 0 }), false, 'zero local volume skipped');
     assert.equal(sound.playTone({ frequency: 440, duration: 0.2 }), true);
     assert.equal(harness.oscillators.length, 16);
+
+    // --- 齐奏和弦与扫弦类和弦（含多声部增益均衡与微失谐） ---
+    assert.equal(sound.playChord([]), false);
+    assert.equal(sound.playChord(['C5', 'E5', 'G5', 'B5']), true);
+    assert.equal(harness.oscillators.length, 20);
+    const chordStart = harness.oscillators[16].startedAt;
+    assert.equal(harness.oscillators[19].startedAt, chordStart, 'block chord voices start simultaneously');
+    assert.equal(harness.oscillators[16].detune.value, -4);
+    assert.equal(harness.oscillators[19].detune.value, 4);
+
+    assert.equal(sound.playChord(['C5', 'E5', 'G5'], { strum: 0.04, duration: 0.6 }), true);
+    assert.equal(harness.oscillators.length, 23);
+    assert.ok(Math.abs(harness.oscillators[21].startedAt - harness.oscillators[20].startedAt - 0.04) < 1e-6, 'strum offsets each voice');
+    assert.ok(Math.abs(harness.oscillators[22].startedAt - harness.oscillators[21].startedAt - 0.04) < 1e-6);
 
     // --- onended 正常释放节点 ---
     harness.oscillators[15].onended();

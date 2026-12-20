@@ -8,7 +8,7 @@
 
 > **setVolume**(`volume`): `number`
 
-Defined in: lib/sound.ts:217
+Defined in: [lib/sound.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L300)
 
 设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
 

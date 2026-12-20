@@ -40249,7 +40249,7 @@ lib/sound/functions/getVolume.md
 
 > **getVolume**(): `number`
 
-Defined in: lib/sound.ts:205
+Defined in: [lib/sound.ts:288](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L288)
 
 读取当前生效的全局声音音量（0 表示静音关闭）
 
@@ -40272,7 +40272,7 @@ lib/sound/functions/init.md
 
 > **init**(): `void`
 
-Defined in: lib/sound.ts:166
+Defined in: [lib/sound.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L216)
 
 初始化音频手势解锁监听，由 ClickGo 启动器调用（幂等）
 
@@ -40295,7 +40295,7 @@ lib/sound/functions/isSupported.md
 
 > **isSupported**(): `boolean`
 
-Defined in: lib/sound.ts:179
+Defined in: [lib/sound.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L229)
 
 检测当前运行环境是否支持 Web Audio 合成发声
 
@@ -40318,7 +40318,7 @@ lib/sound/functions/normalizeVolume.md
 
 > **normalizeVolume**(`volume`): `number`
 
-Defined in: lib/sound.ts:188
+Defined in: [lib/sound.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L271)
 
 将音量值归一化到 0 - 1 区间；非有限数字回退为默认音量
 
@@ -40336,6 +40336,74 @@ Defined in: lib/sound.ts:188
 
 限制在 0 - 1 范围内的有效音量
 
+lib/sound/functions/noteToFrequency.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / noteToFrequency
+
+# Function: noteToFrequency()
+
+> **noteToFrequency**(`pitch`): `number` \| `null`
+
+Defined in: [lib/sound.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L238)
+
+将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率
+
+## Parameters
+
+### pitch
+
+[`TSoundPitch`](../type-aliases/TSoundPitch.md)
+
+频率数值或标准音名
+
+## Returns
+
+`number` \| `null`
+
+20 - 20000 Hz 范围内的频率值；无效返回 null
+
+lib/sound/functions/playChord.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / playChord
+
+# Function: playChord()
+
+> **playChord**(`pitches`, `options?`): `boolean`
+
+Defined in: [lib/sound.ts:363](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L363)
+
+快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波
+
+## Parameters
+
+### pitches
+
+readonly [`TSoundPitch`](../type-aliases/TSoundPitch.md)[]
+
+和弦音高数组（支持 Hz 数值或标准音名，如 ['C5', 'E5', 'G5', 'B5']）
+
+### options?
+
+[`ISoundChordOptions`](../interfaces/ISoundChordOptions.md) = `{}`
+
+可选时长、扫弦间隔 strum、波形、微失谐与音量选项
+
+## Returns
+
+`boolean`
+
+已受理并尝试播放返回 true；静音、音高无效或环境不支持返回 false
+
 lib/sound/functions/play.md
 ---
 
@@ -40349,7 +40417,7 @@ lib/sound/functions/play.md
 
 > **play**(`preset`, `options?`): `boolean`
 
-Defined in: lib/sound.ts:256
+Defined in: [lib/sound.ts:339](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L339)
 
 播放框架内置声音预设
 
@@ -40386,9 +40454,9 @@ lib/sound/functions/playTone.md
 
 > **playTone**(`notes`, `options?`): `boolean`
 
-Defined in: lib/sound.ts:280
+Defined in: [lib/sound.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L389)
 
-播放自定义柔和音符或音符序列，受全局 sound.volume 约束
+播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束
 
 ## Parameters
 
@@ -40396,7 +40464,7 @@ Defined in: lib/sound.ts:280
 
 [`ISoundNote`](../interfaces/ISoundNote.md) \| readonly [`ISoundNote`](../interfaces/ISoundNote.md)[]
 
-单个音符或音符数组
+单个音符/和弦对象或其数组
 
 ### options?
 
@@ -40423,7 +40491,7 @@ lib/sound/functions/setVolume.md
 
 > **setVolume**(`volume`): `number`
 
-Defined in: lib/sound.ts:217
+Defined in: [lib/sound.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L300)
 
 设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
 
@@ -40454,7 +40522,7 @@ lib/sound/functions/stop.md
 
 > **stop**(): `void`
 
-Defined in: lib/sound.ts:329
+Defined in: [lib/sound.ts:438](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L438)
 
 柔和中止当前全部正在播放的内置合成音，并使待恢复播放失效
 
@@ -40477,7 +40545,7 @@ lib/sound/functions/syncVolume.md
 
 > **syncVolume**(`volume`): `void`
 
-Defined in: lib/sound.ts:231
+Defined in: [lib/sound.ts:314](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L314)
 
 同步全局音量到当前主增益节点；音量为 0 时立即柔和中止全部发声
 
@@ -40508,11 +40576,13 @@ lib/sound/index.md
 
 ## Interfaces
 
+- [ISoundChordOptions](interfaces/ISoundChordOptions.md)
 - [ISoundNote](interfaces/ISoundNote.md)
 - [ISoundPlayOptions](interfaces/ISoundPlayOptions.md)
 
 ## Type Aliases
 
+- [TSoundPitch](type-aliases/TSoundPitch.md)
 - [TSoundPreset](type-aliases/TSoundPreset.md)
 - [TSoundWave](type-aliases/TSoundWave.md)
 
@@ -40526,11 +40596,144 @@ lib/sound/index.md
 - [init](functions/init.md)
 - [isSupported](functions/isSupported.md)
 - [normalizeVolume](functions/normalizeVolume.md)
+- [noteToFrequency](functions/noteToFrequency.md)
 - [play](functions/play.md)
+- [playChord](functions/playChord.md)
 - [playTone](functions/playTone.md)
 - [setVolume](functions/setVolume.md)
 - [stop](functions/stop.md)
 - [syncVolume](functions/syncVolume.md)
+
+lib/sound/interfaces/ISoundChordOptions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / ISoundChordOptions
+
+# Interface: ISoundChordOptions
+
+Defined in: [lib/sound.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L66)
+
+和弦快捷播放选项
+
+## Extends
+
+- [`ISoundPlayOptions`](ISoundPlayOptions.md)
+
+## Properties
+
+### attack?
+
+> `optional` **attack?**: `number`
+
+Defined in: [lib/sound.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L76)
+
+淡入时长（秒），默认 0.015
+
+***
+
+### cutoff?
+
+> `optional` **cutoff?**: `number`
+
+Defined in: [lib/sound.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L60)
+
+低通滤波截止频率（Hz），用于柔化高频毛刺
+
+#### Inherited from
+
+[`ISoundPlayOptions`](ISoundPlayOptions.md).[`cutoff`](ISoundPlayOptions.md#cutoff)
+
+***
+
+### detune?
+
+> `optional` **detune?**: `number`
+
+Defined in: [lib/sound.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L80)
+
+声部间微失谐幅度（音分，0 - 25），默认 4
+
+***
+
+### duration?
+
+> `optional` **duration?**: `number`
+
+Defined in: [lib/sound.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L68)
+
+和弦持续时间（秒），默认 0.55
+
+***
+
+### gain?
+
+> `optional` **gain?**: `number`
+
+Defined in: [lib/sound.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L74)
+
+整体相对增益（0 - 1），内部会按声部数自动均衡防削波，默认 0.65
+
+***
+
+### interrupt?
+
+> `optional` **interrupt?**: `boolean`
+
+Defined in: [lib/sound.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L62)
+
+是否先柔和中止当前正在播放的内置合成音
+
+#### Inherited from
+
+[`ISoundPlayOptions`](ISoundPlayOptions.md).[`interrupt`](ISoundPlayOptions.md#interrupt)
+
+***
+
+### release?
+
+> `optional` **release?**: `number`
+
+Defined in: [lib/sound.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L78)
+
+淡出时长（秒），未指定时按 duration 自动柔化
+
+***
+
+### strum?
+
+> `optional` **strum?**: `number`
+
+Defined in: [lib/sound.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L70)
+
+各音依次错开的扫弦间隔（秒），0 为齐奏和弦，建议 0.015 - 0.05 营造类和弦感，默认 0
+
+***
+
+### volume?
+
+> `optional` **volume?**: `number`
+
+Defined in: [lib/sound.ts:58](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L58)
+
+单次相对音量倍率（0 - 1），默认 1，最终受全局 sound.volume 约束
+
+#### Inherited from
+
+[`ISoundPlayOptions`](ISoundPlayOptions.md).[`volume`](ISoundPlayOptions.md#volume)
+
+***
+
+### wave?
+
+> `optional` **wave?**: [`TSoundWave`](../type-aliases/TSoundWave.md)
+
+Defined in: [lib/sound.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L72)
+
+波形类型，默认 sine
 
 lib/sound/interfaces/ISoundNote.md
 ---
@@ -40543,9 +40746,9 @@ lib/sound/interfaces/ISoundNote.md
 
 # Interface: ISoundNote
 
-Defined in: lib/sound.ts:29
+Defined in: [lib/sound.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L32)
 
-单个合成音符配置
+单个合成音符或和弦配置
 
 ## Properties
 
@@ -40553,7 +40756,7 @@ Defined in: lib/sound.ts:29
 
 > `optional` **attack?**: `number`
 
-Defined in: lib/sound.ts:43
+Defined in: [lib/sound.ts:46](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L46)
 
 淡入时长（秒），默认 0.012
 
@@ -40563,9 +40766,19 @@ Defined in: lib/sound.ts:43
 
 > `optional` **delay?**: `number`
 
-Defined in: lib/sound.ts:35
+Defined in: [lib/sound.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L38)
 
 相对本次播放起点的延迟（秒），默认 0
+
+***
+
+### detune?
+
+> `optional` **detune?**: `number`
+
+Defined in: [lib/sound.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L52)
+
+和弦声部间的微失谐范围（音分，0 - 25），轻微展宽声场与温暖度
 
 ***
 
@@ -40573,7 +40786,7 @@ Defined in: lib/sound.ts:35
 
 > **duration**: `number`
 
-Defined in: lib/sound.ts:37
+Defined in: [lib/sound.ts:40](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L40)
 
 持续时间（秒，须大于 0）
 
@@ -40581,21 +40794,21 @@ Defined in: lib/sound.ts:37
 
 ### frequency
 
-> **frequency**: `number`
+> **frequency**: [`TSoundPitch`](../type-aliases/TSoundPitch.md) \| readonly [`TSoundPitch`](../type-aliases/TSoundPitch.md)[]
 
-Defined in: lib/sound.ts:31
+Defined in: [lib/sound.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L34)
 
-起始频率（Hz，范围 20 - 20000）
+起始音高：单个频率/音名，或数组（同时发声组成和弦并自动做多声部增益均衡）
 
 ***
 
 ### frequencyEnd?
 
-> `optional` **frequencyEnd?**: `number`
+> `optional` **frequencyEnd?**: [`TSoundPitch`](../type-aliases/TSoundPitch.md) \| readonly [`TSoundPitch`](../type-aliases/TSoundPitch.md)[]
 
-Defined in: lib/sound.ts:33
+Defined in: [lib/sound.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L36)
 
-可选结束频率（Hz），用于平滑滑音
+可选结束音高，用于平滑滑音（数组时按声部下标一一对应）
 
 ***
 
@@ -40603,9 +40816,9 @@ Defined in: lib/sound.ts:33
 
 > `optional` **gain?**: `number`
 
-Defined in: lib/sound.ts:39
+Defined in: [lib/sound.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L42)
 
-单音相对增益（0 - 1），默认 0.5
+单音或整组和弦的相对增益（0 - 1），默认 0.5
 
 ***
 
@@ -40613,9 +40826,19 @@ Defined in: lib/sound.ts:39
 
 > `optional` **release?**: `number`
 
-Defined in: lib/sound.ts:45
+Defined in: [lib/sound.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L48)
 
 淡出时长（秒），未指定时按 duration 自动柔化
+
+***
+
+### strum?
+
+> `optional` **strum?**: `number`
+
+Defined in: [lib/sound.ts:50](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L50)
+
+和弦各声部依次错开的扫弦/琶音间隔（秒），0 为齐奏，建议 0.015 - 0.05 营造柔和类和弦感
 
 ***
 
@@ -40623,7 +40846,7 @@ Defined in: lib/sound.ts:45
 
 > `optional` **wave?**: [`TSoundWave`](../type-aliases/TSoundWave.md)
 
-Defined in: lib/sound.ts:41
+Defined in: [lib/sound.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L44)
 
 波形类型，默认 sine
 
@@ -40638,9 +40861,13 @@ lib/sound/interfaces/ISoundPlayOptions.md
 
 # Interface: ISoundPlayOptions
 
-Defined in: lib/sound.ts:49
+Defined in: [lib/sound.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L56)
 
 声音播放选项
+
+## Extended by
+
+- [`ISoundChordOptions`](ISoundChordOptions.md)
 
 ## Properties
 
@@ -40648,7 +40875,7 @@ Defined in: lib/sound.ts:49
 
 > `optional` **cutoff?**: `number`
 
-Defined in: lib/sound.ts:53
+Defined in: [lib/sound.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L60)
 
 低通滤波截止频率（Hz），用于柔化高频毛刺
 
@@ -40658,7 +40885,7 @@ Defined in: lib/sound.ts:53
 
 > `optional` **interrupt?**: `boolean`
 
-Defined in: lib/sound.ts:55
+Defined in: [lib/sound.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L62)
 
 是否先柔和中止当前正在播放的内置合成音
 
@@ -40668,9 +40895,26 @@ Defined in: lib/sound.ts:55
 
 > `optional` **volume?**: `number`
 
-Defined in: lib/sound.ts:51
+Defined in: [lib/sound.ts:58](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L58)
 
 单次相对音量倍率（0 - 1），默认 1，最终受全局 sound.volume 约束
+
+lib/sound/type-aliases/TSoundPitch.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / TSoundPitch
+
+# Type Alias: TSoundPitch
+
+> **TSoundPitch** = `number` \| `string`
+
+Defined in: [lib/sound.ts:29](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L29)
+
+音高表达：可直接传频率（Hz）或标准音名（如 C5、F#4、Bb4）
 
 lib/sound/type-aliases/TSoundPreset.md
 ---
@@ -40685,7 +40929,7 @@ lib/sound/type-aliases/TSoundPreset.md
 
 > **TSoundPreset** = `"warning"` \| `"blocked"` \| `"brand"`
 
-Defined in: lib/sound.ts:23
+Defined in: [lib/sound.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L23)
 
 框架内置声音预设
 
@@ -40702,7 +40946,7 @@ lib/sound/type-aliases/TSoundWave.md
 
 > **TSoundWave** = `"sine"` \| `"triangle"` \| `"square"` \| `"sawtooth"`
 
-Defined in: lib/sound.ts:26
+Defined in: [lib/sound.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L26)
 
 Web Audio 波形类型
 
@@ -40717,9 +40961,9 @@ lib/sound/variables/DEFAULT_VOLUME.md
 
 # Variable: DEFAULT\_VOLUME
 
-> `const` **DEFAULT\_VOLUME**: `0.8` = `0.8`
+> `const` **DEFAULT\_VOLUME**: `1` = `1`
 
-Defined in: lib/sound.ts:83
+Defined in: [lib/sound.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L121)
 
 全局声音默认音量
 

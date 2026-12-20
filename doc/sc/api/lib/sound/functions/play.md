@@ -8,7 +8,7 @@
 
 > **play**(`preset`, `options?`): `boolean`
 
-Defined in: lib/sound.ts:256
+Defined in: [lib/sound.ts:339](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L339)
 
 播放框架内置声音预设
 

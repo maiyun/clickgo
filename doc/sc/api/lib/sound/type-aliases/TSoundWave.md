@@ -8,6 +8,6 @@
 
 > **TSoundWave** = `"sine"` \| `"triangle"` \| `"square"` \| `"sawtooth"`
 
-Defined in: lib/sound.ts:26
+Defined in: [lib/sound.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L26)
 
 Web Audio 波形类型

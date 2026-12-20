@@ -15,11 +15,27 @@ export default class extends clickgo.form.AbstractForm {
     play(preset) {
         clickgo.sound.play(preset);
     }
+    /** --- 播放齐奏和弦示例（Cmaj7） --- */
+    playChordSync() {
+        clickgo.sound.playChord(['C5', 'E5', 'G5', 'B5'], {
+            'duration': 0.65,
+            'interrupt': true,
+        });
+    }
+    /** --- 播放柔和扫弦类和弦示例（Cmaj9） --- */
+    playChordStrum() {
+        clickgo.sound.playChord(['C4', 'E5', 'G5', 'B5', 'D6'], {
+            'duration': 0.8,
+            'strum': 0.035,
+            'detune': 5,
+            'interrupt': true,
+        });
+    }
     /** --- 播放自定义柔和双音示例 --- */
     playCustom() {
         clickgo.sound.playTone([
-            { 'frequency': 587.33, 'delay': 0, 'duration': 0.16, 'gain': 0.45, 'wave': 'sine' },
-            { 'frequency': 880, 'delay': 0.1, 'duration': 0.28, 'gain': 0.5, 'wave': 'sine' },
+            { 'frequency': 'D5', 'delay': 0, 'duration': 0.16, 'gain': 0.45, 'wave': 'sine' },
+            { 'frequency': ['A5', 'D6'], 'delay': 0.1, 'duration': 0.36, 'gain': 0.55, 'wave': 'sine', 'strum': 0.015 },
         ], {
             'cutoff': 2600,
             'interrupt': true,

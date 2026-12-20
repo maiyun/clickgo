@@ -25,17 +25,20 @@ export type TSoundPreset = 'warning' | 'blocked' | 'brand';
 /** --- Web Audio 波形类型 --- */
 export type TSoundWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 
-/** --- 单个合成音符配置 --- */
+/** --- 音高表达：可直接传频率（Hz）或标准音名（如 C5、F#4、Bb4） --- */
+export type TSoundPitch = number | string;
+
+/** --- 单个合成音符或和弦配置 --- */
 export interface ISoundNote {
-    /** --- 起始频率（Hz，范围 20 - 20000） --- */
-    'frequency': number;
-    /** --- 可选结束频率（Hz），用于平滑滑音 --- */
-    'frequencyEnd'?: number;
+    /** --- 起始音高：单个频率/音名，或数组（同时发声组成和弦并自动做多声部增益均衡） --- */
+    'frequency': TSoundPitch | readonly TSoundPitch[];
+    /** --- 可选结束音高，用于平滑滑音（数组时按声部下标一一对应） --- */
+    'frequencyEnd'?: TSoundPitch | readonly TSoundPitch[];
     /** --- 相对本次播放起点的延迟（秒），默认 0 --- */
     'delay'?: number;
     /** --- 持续时间（秒，须大于 0） --- */
     'duration': number;
-    /** --- 单音相对增益（0 - 1），默认 0.5 --- */
+    /** --- 单音或整组和弦的相对增益（0 - 1），默认 0.5 --- */
     'gain'?: number;
     /** --- 波形类型，默认 sine --- */
     'wave'?: TSoundWave;
@@ -43,6 +46,10 @@ export interface ISoundNote {
     'attack'?: number;
     /** --- 淡出时长（秒），未指定时按 duration 自动柔化 --- */
     'release'?: number;
+    /** --- 和弦各声部依次错开的扫弦/琶音间隔（秒），0 为齐奏，建议 0.015 - 0.05 营造柔和类和弦感 --- */
+    'strum'?: number;
+    /** --- 和弦声部间的微失谐范围（音分，0 - 25），轻微展宽声场与温暖度 --- */
+    'detune'?: number;
 }
 
 /** --- 声音播放选项 --- */
@@ -53,6 +60,24 @@ export interface ISoundPlayOptions {
     'cutoff'?: number;
     /** --- 是否先柔和中止当前正在播放的内置合成音 --- */
     'interrupt'?: boolean;
+}
+
+/** --- 和弦快捷播放选项 --- */
+export interface ISoundChordOptions extends ISoundPlayOptions {
+    /** --- 和弦持续时间（秒），默认 0.55 --- */
+    'duration'?: number;
+    /** --- 各音依次错开的扫弦间隔（秒），0 为齐奏和弦，建议 0.015 - 0.05 营造类和弦感，默认 0 --- */
+    'strum'?: number;
+    /** --- 波形类型，默认 sine --- */
+    'wave'?: TSoundWave;
+    /** --- 整体相对增益（0 - 1），内部会按声部数自动均衡防削波，默认 0.65 --- */
+    'gain'?: number;
+    /** --- 淡入时长（秒），默认 0.015 --- */
+    'attack'?: number;
+    /** --- 淡出时长（秒），未指定时按 duration 自动柔化 --- */
+    'release'?: number;
+    /** --- 声部间微失谐幅度（音分，0 - 25），默认 4 --- */
+    'detune'?: number;
 }
 
 /** --- 兼容旧版 Safari 的 webkitAudioContext 窗口类型 --- */
@@ -68,6 +93,19 @@ interface ISoundPresetSpec {
     'notes': readonly ISoundNote[];
 }
 
+/** --- 展开后的单声部调度项 --- */
+interface IResolvedVoice {
+    'frequency': number;
+    'frequencyEnd'?: number;
+    'delay': number;
+    'duration': number;
+    'gain': number;
+    'wave': TSoundWave;
+    'attack': number;
+    'release': number;
+    'detune': number;
+}
+
 /** --- 活动发声记录，用于统一停止和释放节点 --- */
 interface IActiveVoice {
     'oscillator': OscillatorNode;
@@ -80,7 +118,7 @@ interface IActiveVoice {
 // ====================
 
 /** --- 全局声音默认音量 --- */
-export const DEFAULT_VOLUME = 0.8;
+export const DEFAULT_VOLUME = 1;
 
 /** --- 柔和输出总衰减系数，避免满音量时刺耳或削波 --- */
 const MASTER_HEADROOM = 0.42;
@@ -94,6 +132,20 @@ const MIN_GAIN = 0.0001;
 /** --- 暂停上下文恢复超时阈值（毫秒），超时说明被自动播放策略拦下，不补播过期声音 --- */
 const RESUME_EXPIRE_MS = 150;
 
+/** --- 十二平均律音名到半音偏移表（以 C 为 0） --- */
+const NOTE_SEMITONES: Record<string, number> = {
+    'C': 0,
+    'D': 2,
+    'E': 4,
+    'F': 5,
+    'G': 7,
+    'A': 9,
+    'B': 11,
+};
+
+/** --- 标准音名匹配正则（如 C5、F#4、Bb3） --- */
+const NOTE_NAME_REGEX = /^([A-Ga-g])([#b]?)(-?\d)$/;
+
 /** --- 内置预设音色表 --- */
 const PRESETS: Record<TSoundPreset, ISoundPresetSpec> = {
     // --- 温和清晰的双音下降提示（G5 -> E5），带低八度柔润三角波衬底 ---
@@ -102,10 +154,10 @@ const PRESETS: Record<TSoundPreset, ISoundPresetSpec> = {
         'cooldownMs': 80,
         'interrupt': true,
         'notes': [
-            { 'frequency': 783.99, 'delay': 0, 'duration': 0.2, 'gain': 0.56, 'wave': 'sine', 'attack': 0.01, 'release': 0.16 },
-            { 'frequency': 392, 'delay': 0, 'duration': 0.18, 'gain': 0.16, 'wave': 'triangle', 'attack': 0.012, 'release': 0.14 },
-            { 'frequency': 659.25, 'delay': 0.12, 'duration': 0.34, 'gain': 0.6, 'wave': 'sine', 'attack': 0.012, 'release': 0.28 },
-            { 'frequency': 329.63, 'delay': 0.12, 'duration': 0.28, 'gain': 0.15, 'wave': 'triangle', 'attack': 0.014, 'release': 0.22 },
+            { 'frequency': 'G5', 'delay': 0, 'duration': 0.2, 'gain': 0.56, 'wave': 'sine', 'attack': 0.01, 'release': 0.16 },
+            { 'frequency': 'G4', 'delay': 0, 'duration': 0.18, 'gain': 0.16, 'wave': 'triangle', 'attack': 0.012, 'release': 0.14 },
+            { 'frequency': 'E5', 'delay': 0.12, 'duration': 0.34, 'gain': 0.6, 'wave': 'sine', 'attack': 0.012, 'release': 0.28 },
+            { 'frequency': 'E4', 'delay': 0.12, 'duration': 0.28, 'gain': 0.15, 'wave': 'triangle', 'attack': 0.014, 'release': 0.22 },
         ],
     },
     // --- 低沉圆润的短闷击（平滑下滑正弦 + 柔和木质感泛音），不刺耳 ---
@@ -118,21 +170,19 @@ const PRESETS: Record<TSoundPreset, ISoundPresetSpec> = {
             { 'frequency': 308, 'frequencyEnd': 210, 'delay': 0, 'duration': 0.075, 'gain': 0.22, 'wave': 'triangle', 'attack': 0.005, 'release': 0.06 },
         ],
     },
-    // --- ClickGo 品牌短乐句：轻快通透的 C5 -> E5 -> G5 -> D6 上行分解，落入柔和 Cmaj9 余韵 ---
+    // --- ClickGo 品牌短乐句：轻快通透的 C5 -> E5 -> G5 上行，落入柔和 Cmaj9 和弦余韵 ---
     'brand': {
         'cutoff': 3200,
         'cooldownMs': 120,
         'interrupt': true,
         'notes': [
-            { 'frequency': 523.25, 'delay': 0, 'duration': 0.26, 'gain': 0.44, 'wave': 'sine', 'attack': 0.01, 'release': 0.22 },
-            { 'frequency': 1046.5, 'delay': 0, 'duration': 0.16, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
-            { 'frequency': 659.25, 'delay': 0.105, 'duration': 0.28, 'gain': 0.48, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
-            { 'frequency': 1318.51, 'delay': 0.105, 'duration': 0.17, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
-            { 'frequency': 783.99, 'delay': 0.21, 'duration': 0.32, 'gain': 0.5, 'wave': 'sine', 'attack': 0.01, 'release': 0.27 },
-            { 'frequency': 1567.98, 'delay': 0.21, 'duration': 0.19, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.15 },
-            { 'frequency': 1174.66, 'delay': 0.33, 'duration': 0.62, 'gain': 0.42, 'wave': 'sine', 'attack': 0.016, 'release': 0.54 },
-            { 'frequency': 987.77, 'delay': 0.34, 'duration': 0.58, 'gain': 0.22, 'wave': 'sine', 'attack': 0.02, 'release': 0.5 },
-            { 'frequency': 261.63, 'delay': 0.33, 'duration': 0.6, 'gain': 0.24, 'wave': 'sine', 'attack': 0.02, 'release': 0.52 },
+            { 'frequency': 'C5', 'delay': 0, 'duration': 0.26, 'gain': 0.44, 'wave': 'sine', 'attack': 0.01, 'release': 0.22 },
+            { 'frequency': 'C6', 'delay': 0, 'duration': 0.16, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
+            { 'frequency': 'E5', 'delay': 0.105, 'duration': 0.28, 'gain': 0.48, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
+            { 'frequency': 'E6', 'delay': 0.105, 'duration': 0.17, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
+            { 'frequency': 'G5', 'delay': 0.21, 'duration': 0.32, 'gain': 0.5, 'wave': 'sine', 'attack': 0.01, 'release': 0.27 },
+            { 'frequency': 'G6', 'delay': 0.21, 'duration': 0.19, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.15 },
+            { 'frequency': ['C4', 'B5', 'D6'], 'delay': 0.33, 'duration': 0.62, 'gain': 0.62, 'wave': 'sine', 'attack': 0.018, 'release': 0.54, 'strum': 0.012, 'detune': 4 },
         ],
     },
 };
@@ -178,6 +228,39 @@ export function init(): void {
  */
 export function isSupported(): boolean {
     return getAudioContextConstructor() !== null;
+}
+
+/**
+ * --- 将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率 ---
+ * @param pitch 频率数值或标准音名
+ * @returns 20 - 20000 Hz 范围内的频率值；无效返回 null
+ */
+export function noteToFrequency(pitch: TSoundPitch): number | null {
+    if (typeof pitch === 'number') {
+        if (!Number.isFinite(pitch) || pitch < 20 || pitch > 20000) {
+            return null;
+        }
+        return pitch;
+    }
+    if (typeof pitch !== 'string') {
+        return null;
+    }
+    const match = NOTE_NAME_REGEX.exec(pitch.trim());
+    if (!match) {
+        return null;
+    }
+    const base = NOTE_SEMITONES[match[1].toUpperCase()];
+    if (base === undefined) {
+        return null;
+    }
+    const accidental = match[2] === '#' ? 1 : (match[2] === 'b' ? -1 : 0);
+    const octave = parseInt(match[3], 10);
+    const midi = (octave + 1) * 12 + base + accidental;
+    const hz = 440 * Math.pow(2, (midi - 69) / 12);
+    if (!Number.isFinite(hz) || hz < 20 || hz > 20000) {
+        return null;
+    }
+    return Math.round(hz * 100) / 100;
 }
 
 /**
@@ -272,8 +355,34 @@ export function play(preset: TSoundPreset, options: ISoundPlayOptions = {}): boo
 }
 
 /**
- * --- 播放自定义柔和音符或音符序列，受全局 sound.volume 约束 ---
- * @param notes 单个音符或音符数组
+ * --- 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波 ---
+ * @param pitches 和弦音高数组（支持 Hz 数值或标准音名，如 ['C5', 'E5', 'G5', 'B5']）
+ * @param options 可选时长、扫弦间隔 strum、波形、微失谐与音量选项
+ * @returns 已受理并尝试播放返回 true；静音、音高无效或环境不支持返回 false
+ */
+export function playChord(pitches: readonly TSoundPitch[], options: ISoundChordOptions = {}): boolean {
+    if (!Array.isArray(pitches) || !pitches.length) {
+        return false;
+    }
+    return playTone({
+        'frequency': pitches,
+        'duration': options.duration ?? 0.55,
+        'gain': options.gain ?? 0.65,
+        'wave': options.wave ?? 'sine',
+        'attack': options.attack ?? 0.015,
+        'release': options.release,
+        'strum': options.strum ?? 0,
+        'detune': options.detune ?? 4,
+    }, {
+        'volume': options.volume,
+        'cutoff': options.cutoff ?? 2800,
+        'interrupt': options.interrupt,
+    });
+}
+
+/**
+ * --- 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束 ---
+ * @param notes 单个音符/和弦对象或其数组
  * @param options 可选相对音量、低通截止频率与打断配置
  * @returns 已受理并尝试播放返回 true；静音、音符无效或环境不支持返回 false
  */
@@ -287,8 +396,8 @@ export function playTone(notes: ISoundNote | readonly ISoundNote[], options: ISo
         return false;
     }
     const list = Array.isArray(notes) ? notes : [notes];
-    const validNotes = list.filter(isValidNote);
-    if (!validNotes.length) {
+    const voices = resolveVoices(list);
+    if (!voices.length) {
         return false;
     }
     const ctx = ensureContext();
@@ -298,7 +407,7 @@ export function playTone(notes: ISoundNote | readonly ISoundNote[], options: ISo
     const cutoff = clampNumber(options.cutoff ?? DEFAULT_CUTOFF, 120, 12000);
     const interrupt = Boolean(options.interrupt);
     if (ctx.state === 'running') {
-        schedulePlayback(ctx, validNotes, globalVolume, noteScale, cutoff, interrupt);
+        schedulePlayback(ctx, voices, globalVolume, noteScale, cutoff, interrupt);
         return true;
     }
     // --- 挂起时尝试立即恢复，仅在本次交互内短时恢复成功才播放，避免过期积压 ---
@@ -313,7 +422,7 @@ export function playTone(notes: ISoundNote | readonly ISoundNote[], options: ISo
             if (latestVolume <= 0 || ctx.state !== 'running') {
                 return;
             }
-            schedulePlayback(ctx, validNotes, latestVolume, noteScale, cutoff, interrupt);
+            schedulePlayback(ctx, voices, latestVolume, noteScale, cutoff, interrupt);
         }).catch(() => {});
     }
     catch {
@@ -414,21 +523,69 @@ function removeUnlockListeners(): void {
 }
 
 /**
- * --- 校验单条音符定义是否具备有效频率与时长 ---
- * @param note 音符对象
- * @returns 有效返回 true
+ * --- 将音符或和弦定义展开为可调度的单声部列表，多声部自动按平方根均衡增益 ---
+ * @param notes 音符或和弦数组
+ * @returns 已校验并规范化的声部数组
  */
-function isValidNote(note: ISoundNote): boolean {
-    if (!note || typeof note !== 'object') {
-        return false;
+function resolveVoices(notes: readonly ISoundNote[]): IResolvedVoice[] {
+    const result: IResolvedVoice[] = [];
+    for (const note of notes) {
+        if (!note || typeof note !== 'object') {
+            continue;
+        }
+        if (typeof note.duration !== 'number' || !Number.isFinite(note.duration) || note.duration <= 0) {
+            continue;
+        }
+        const rawPitches = Array.isArray(note.frequency) ? note.frequency : [note.frequency];
+        const rawEnds = note.frequencyEnd === undefined
+            ? []
+            : (Array.isArray(note.frequencyEnd) ? note.frequencyEnd : [note.frequencyEnd]);
+        const validPairs: Array<{ 'start': number; 'end'?: number; }> = [];
+        for (let i = 0; i < rawPitches.length; ++i) {
+            const startHz = noteToFrequency(rawPitches[i]);
+            if (startHz === null) {
+                continue;
+            }
+            const endRaw = rawEnds.length > 1 ? rawEnds[i] : rawEnds[0];
+            const endHz = endRaw !== undefined ? noteToFrequency(endRaw) : null;
+            validPairs.push({
+                'start': startHz,
+                'end': endHz ?? undefined,
+            });
+        }
+        if (!validPairs.length) {
+            continue;
+        }
+        const count = validPairs.length;
+        const duration = clampNumber(note.duration, 0.02, 5);
+        const attack = clampNumber(note.attack ?? 0.012, 0.003, duration * 0.45);
+        const defaultRelease = Math.max(0.03, duration - attack);
+        const release = clampNumber(note.release ?? defaultRelease, 0.01, duration - attack + 0.001);
+        const baseDelay = Math.max(0, note.delay ?? 0);
+        const strum = clampNumber(note.strum ?? 0, 0, 0.5);
+        const detuneRange = clampNumber(note.detune ?? 0, 0, 25);
+        // --- 多声部和弦按平方根衰减单声部增益，避免叠加响度突增或削波 ---
+        const perVoiceGain = clampNumber(note.gain ?? 0.5, 0, 1) / Math.sqrt(count);
+        const wave = note.wave ?? 'sine';
+
+        for (let i = 0; i < count; ++i) {
+            const detune = count > 1 && detuneRange > 0
+                ? ((i / (count - 1)) * 2 - 1) * detuneRange
+                : 0;
+            result.push({
+                'frequency': validPairs[i].start,
+                'frequencyEnd': validPairs[i].end,
+                'delay': baseDelay + strum * i,
+                'duration': duration,
+                'gain': perVoiceGain,
+                'wave': wave,
+                'attack': attack,
+                'release': release,
+                'detune': detune,
+            });
+        }
     }
-    if (typeof note.frequency !== 'number' || !Number.isFinite(note.frequency) || note.frequency < 20 || note.frequency > 20000) {
-        return false;
-    }
-    if (typeof note.duration !== 'number' || !Number.isFinite(note.duration) || note.duration <= 0) {
-        return false;
-    }
-    return true;
+    return result;
 }
 
 /**
@@ -452,9 +609,9 @@ function clampNumber(value: number, min: number, max: number): number {
 }
 
 /**
- * --- 在已运行的 AudioContext 上调度一组音符的柔和包络与低通滤波 ---
+ * --- 在已运行的 AudioContext 上调度一组声部的柔和包络与低通滤波 ---
  * @param ctx 音频上下文
- * @param notes 已校验音符数组
+ * @param voices 已展开声部数组
  * @param globalVolume 当前全局音量（0 - 1）
  * @param noteScale 本次播放相对音量倍率（0 - 1）
  * @param cutoff 低通截止频率（Hz）
@@ -463,7 +620,7 @@ function clampNumber(value: number, min: number, max: number): number {
  */
 function schedulePlayback(
     ctx: AudioContext,
-    notes: readonly ISoundNote[],
+    voices: readonly IResolvedVoice[],
     globalVolume: number,
     noteScale: number,
     cutoff: number,
@@ -483,27 +640,25 @@ function schedulePlayback(
         // --- 保持已有增益 ---
     }
 
-    for (const note of notes) {
+    for (const item of voices) {
         try {
-            const delay = Math.max(0, note.delay ?? 0);
-            const duration = clampNumber(note.duration, 0.02, 5);
-            const startTime = baseTime + delay;
-            const endTime = startTime + duration;
-            const attack = clampNumber(note.attack ?? 0.012, 0.003, duration * 0.45);
-            const defaultRelease = Math.max(0.03, duration - attack);
-            const release = clampNumber(note.release ?? defaultRelease, 0.01, duration - attack + 0.001);
-            const attackEnd = startTime + attack;
-            const releaseStart = Math.max(attackEnd, endTime - release);
-            const peak = Math.max(MIN_GAIN, clampNumber(note.gain ?? 0.5, 0, 1) * noteScale);
+            const startTime = baseTime + item.delay;
+            const endTime = startTime + item.duration;
+            const attackEnd = startTime + item.attack;
+            const releaseStart = Math.max(attackEnd, endTime - item.release);
+            const peak = Math.max(MIN_GAIN, item.gain * noteScale);
 
             const oscillator = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
 
-            oscillator.type = note.wave ?? 'sine';
-            oscillator.frequency.setValueAtTime(note.frequency, startTime);
-            if (typeof note.frequencyEnd === 'number' && Number.isFinite(note.frequencyEnd) && note.frequencyEnd >= 20 && note.frequencyEnd <= 20000) {
-                oscillator.frequency.exponentialRampToValueAtTime(note.frequencyEnd, endTime);
+            oscillator.type = item.wave;
+            oscillator.frequency.setValueAtTime(item.frequency, startTime);
+            if (item.detune !== 0 && oscillator.detune) {
+                oscillator.detune.setValueAtTime(item.detune, startTime);
+            }
+            if (item.frequencyEnd !== undefined) {
+                oscillator.frequency.exponentialRampToValueAtTime(item.frequencyEnd, endTime);
             }
 
             filter.type = 'lowpass';

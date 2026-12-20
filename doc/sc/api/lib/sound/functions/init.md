@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: lib/sound.ts:166
+Defined in: [lib/sound.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L216)
 
 初始化音频手势解锁监听，由 ClickGo 启动器调用（幂等）
 
