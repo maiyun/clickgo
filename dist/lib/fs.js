@@ -82,6 +82,15 @@ function getMountName(path) {
     const io = path.slice(9).indexOf('/');
     return io === -1 ? path.slice(9) : path.slice(9, io + 9);
 }
+/** --- 规范化虚拟文件系统路径，统一斜杠方向 --- */
+function normalizeFsPath(path) {
+    return lTool.urlResolve('/', path.replace(/\\/g, '/'));
+}
+/** --- 将 /storage/ 虚拟路径转为宿主原生路径，Windows 盘符去掉前导斜杠 --- */
+function toStorageNativePath(path) {
+    const raw = path.slice(8);
+    return /^\/[A-Za-z]:(?:\/|$)/.test(raw) ? raw.slice(1) : raw;
+}
 /**
  * --- 挂载到 mounted 目录下 ---
  * @param current 当前任务 id
@@ -136,7 +145,7 @@ export async function getContent(current, path, options) {
     if (current && (typeof current !== 'string')) {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     const fpath = path.slice(8);
     if (typeof options === 'string') {
         options = {
@@ -218,9 +227,9 @@ export async function getContent(current, path, options) {
             delete options.progress;
         }
         if (options.encoding) {
-            return lNative.fs.readText(current || sysId, fpath);
+            return lNative.fs.readText(current || sysId, toStorageNativePath(path));
         }
-        const bytes = await lNative.fs.readBytes(current || sysId, fpath);
+        const bytes = await lNative.fs.readBytes(current || sysId, toStorageNativePath(path));
         if (bytes === null) {
             return null;
         }
@@ -278,7 +287,7 @@ export async function putContent(current, path, data, options = {}) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     const fpath = path.slice(8);
     if (path.startsWith('/clickgo/')) {
         return false;
@@ -298,10 +307,10 @@ export async function putContent(current, path, data, options = {}) {
         }
         // --- storage ---
         if (typeof data === 'string') {
-            return lNative.fs.writeText(current || sysId, fpath, data);
+            return lNative.fs.writeText(current || sysId, toStorageNativePath(path), data);
         }
         const bytes = new Uint8Array(await data.arrayBuffer());
-        return lNative.fs.writeBytes(current || sysId, fpath, bytes);
+        return lNative.fs.writeBytes(current || sysId, toStorageNativePath(path), bytes);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -327,7 +336,7 @@ export async function readLink(current, path, encoding) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     if (path.startsWith('/clickgo/')) {
         return null;
     }
@@ -372,8 +381,8 @@ export async function symlink(current, filePath, linkPath, type) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    filePath = lTool.urlResolve('/', filePath);
-    linkPath = lTool.urlResolve('/', linkPath);
+    filePath = normalizeFsPath(filePath);
+    linkPath = normalizeFsPath(linkPath);
     if (filePath.startsWith('/clickgo/')) {
         return false;
     }
@@ -423,7 +432,7 @@ export async function unlink(current, path) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     const fpath = path.slice(8);
     if (path.startsWith('/clickgo/')) {
         return false;
@@ -442,7 +451,7 @@ export async function unlink(current, path) {
             return hanlder.unlink?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.remove(current || sysId, fpath, false);
+        return lNative.fs.remove(current || sysId, toStorageNativePath(path), false);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -546,7 +555,7 @@ export async function stats(current, path) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     if (path.endsWith('/')) {
         path = path.slice(0, -1);
     }
@@ -615,7 +624,7 @@ export async function stats(current, path) {
         if (!r[0]) {
             return null;
         }
-        const item = await lNative.fs.stat(current || sysId, fpath);
+        const item = await lNative.fs.stat(current || sysId, toStorageNativePath(path));
         if (!item) {
             return null;
         }
@@ -751,7 +760,7 @@ export async function mkdir(current, path, mode = 0o755) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     if (await isDir(current, path)) {
         return true;
     }
@@ -773,7 +782,7 @@ export async function mkdir(current, path, mode = 0o755) {
             return hanlder.mkdir?.(path.slice(9 + name.length), mode) ?? false;
         }
         // --- storage ---
-        return lNative.fs.mkdir(current || sysId, fpath, true);
+        return lNative.fs.mkdir(current || sysId, toStorageNativePath(path), true);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -798,7 +807,7 @@ export async function rmdir(current, path) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     const fpath = path.slice(8);
     if (path.startsWith('/clickgo/')) {
         return false;
@@ -817,7 +826,7 @@ export async function rmdir(current, path) {
             return hanlder.rmdir?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.remove(current || sysId, fpath, true);
+        return lNative.fs.remove(current || sysId, toStorageNativePath(path), true);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -843,7 +852,7 @@ export async function rmdirDeep(current, path) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     if (!path.endsWith('/')) {
         path += '/';
     }
@@ -879,7 +888,7 @@ export async function chmod(current, path, mod) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     const fpath = path.slice(8);
     if (path.startsWith('/clickgo/')) {
         return false;
@@ -924,8 +933,8 @@ export async function rename(current, oldPath, newPath) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    oldPath = lTool.urlResolve('/', oldPath);
-    newPath = lTool.urlResolve('/', newPath);
+    oldPath = normalizeFsPath(oldPath);
+    newPath = normalizeFsPath(newPath);
     if (!oldPath.startsWith(newPath.slice(0, 9))) {
         return false;
     }
@@ -956,7 +965,7 @@ export async function rename(current, oldPath, newPath) {
             return hanlder.rename?.(oldPath.slice(9 + fname.length), newPath.slice(9 + fname.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.rename(current || sysId, ofpath, nfpath);
+        return lNative.fs.rename(current || sysId, toStorageNativePath(oldPath), toStorageNativePath(newPath));
     }
     else if (oldPath.startsWith('/package/')) {
         return false;
@@ -982,7 +991,7 @@ export async function readDir(current, path, encoding) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    path = lTool.urlResolve('/', path);
+    path = normalizeFsPath(path);
     if (path === '/') {
         const list = [
             {
@@ -1134,7 +1143,7 @@ export async function readDir(current, path, encoding) {
             return hanlder.readDir?.(path.slice(9 + name.length), encoding) ?? [];
         }
         // --- storage ---
-        const ls = await lNative.fs.listDir(current || sysId, fpath) ?? [];
+        const ls = await lNative.fs.listDir(current || sysId, toStorageNativePath(path)) ?? [];
         for (const item of ls) {
             list.push({
                 isFile: function () {
@@ -1235,8 +1244,8 @@ export async function copyFile(current, src, dest) {
     if (typeof current !== 'string') {
         current = current.taskId;
     }
-    src = lTool.urlResolve('/', src);
-    dest = lTool.urlResolve('/', dest);
+    src = normalizeFsPath(src);
+    dest = normalizeFsPath(dest);
     if (!src.startsWith(dest.slice(0, 9))) {
         return false;
     }
@@ -1267,7 +1276,7 @@ export async function copyFile(current, src, dest) {
             return hanlder.copyFile?.(src.slice(9 + fname.length), dest.slice(9 + fname.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.copyFile(current || sysId, sfpath, dfpath);
+        return lNative.fs.copyFile(current || sysId, toStorageNativePath(src), toStorageNativePath(dest));
     }
     else if (src.startsWith('/package/')) {
         return false;

@@ -791,7 +791,9 @@ export async function open(options: {
         'directory': Boolean(options.props?.directory),
         'multiple': Boolean(options.props?.multi),
     });
-    return Array.isArray(res) && res.length > 0 ? res : null;
+    return Array.isArray(res) && res.length > 0
+        ? res.filter((item): item is string => typeof item === 'string').map((item) => item.replace(/\\/g, '/'))
+        : null;
 }
 
 /** --- 弹出原生文件保存框，选中路径会自动获得临时单文件写入授权 --- */
@@ -810,7 +812,7 @@ export async function save(options: {
         'path': options.path,
         'filters': options.filters ?? [],
     });
-    return typeof res === 'string' ? res : null;
+    return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
 }
 
 /** --- 弹出系统原生通知 --- */
@@ -1037,7 +1039,7 @@ export async function callPersistence(
                 if (res === undefined) {
                     return false;
                 }
-                return typeof res === 'string' ? res : null;
+                return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
             }
             if (action === 'set') {
                 return await invoke(current, 'secret.set', { 'key': key, 'value': value }) === true;

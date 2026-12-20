@@ -608,7 +608,9 @@ export async function open(options = {}, current = sysId) {
         'directory': Boolean(options.props?.directory),
         'multiple': Boolean(options.props?.multi),
     });
-    return Array.isArray(res) && res.length > 0 ? res : null;
+    return Array.isArray(res) && res.length > 0
+        ? res.filter((item) => typeof item === 'string').map((item) => item.replace(/\\/g, '/'))
+        : null;
 }
 /** --- 弹出原生文件保存框，选中路径会自动获得临时单文件写入授权 --- */
 export async function save(options = {}, current = sysId) {
@@ -621,7 +623,7 @@ export async function save(options = {}, current = sysId) {
         'path': options.path,
         'filters': options.filters ?? [],
     });
-    return typeof res === 'string' ? res : null;
+    return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
 }
 /** --- 弹出系统原生通知 --- */
 export async function notify(current, title, body) {
@@ -778,7 +780,7 @@ export async function callPersistence(current, area, action, key, value) {
                 if (res === undefined) {
                     return false;
                 }
-                return typeof res === 'string' ? res : null;
+                return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
             }
             if (action === 'set') {
                 return await invoke(current, 'secret.set', { 'key': key, 'value': value }) === true;
