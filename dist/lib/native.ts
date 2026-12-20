@@ -195,6 +195,48 @@ function mapHostEventName(name: string): string {
     return name;
 }
 
+/**
+ * --- 将宿主返回的操作系统路径转为 ClickGo 统一路径（Windows 盘符 C:\a\b 转为 /c/a/b） ---
+ * @param rawPath 宿主原生路径
+ * @returns 以 / 开头的 ClickGo 路径（不含 /storage 前缀）
+ */
+export function parsePath(rawPath: string): string {
+    const cleaned = rawPath.replace(/^\\\\\?\\/, '');
+    const norm = cleaned.replace(/\\/g, '/');
+    const winMatch = /^([A-Za-z]):(?:\/(.*))?$/.exec(norm);
+    if (winMatch) {
+        const drive = winMatch[1].toLowerCase();
+        const rest = winMatch[2] ?? '';
+        return rest ? `/${drive}/${rest}` : `/${drive}/`;
+    }
+    return rawPath;
+}
+
+/**
+ * --- 将 ClickGo 统一路径转为宿主操作系统路径（Windows 下 /c/a/b 转为 C:\a\b） ---
+ * @param cgPath ClickGo 路径（不含 /storage 前缀）
+ * @returns 供宿主原生接口使用的系统路径
+ */
+export function formatPath(cgPath: string): string {
+    if (clickgo.getPlatform() !== 'win32') {
+        return cgPath;
+    }
+    if (cgPath === '/') {
+        return cgPath;
+    }
+    const driveColon = /^\/?([A-Za-z]):(?:[\\/](.*))?$/.exec(cgPath);
+    if (driveColon) {
+        const rest = (driveColon[2] ?? '').replace(/\//g, '\\');
+        return `${driveColon[1].toUpperCase()}:\\${rest}`;
+    }
+    const cgDrive = /^\/([A-Za-z])(?:\/(.*))?$/.exec(cgPath);
+    if (cgDrive) {
+        const rest = (cgDrive[2] ?? '').replace(/\//g, '\\');
+        return `${cgDrive[1].toUpperCase()}:\\${rest}`;
+    }
+    return cgPath.replace(/\//g, '\\');
+}
+
 // ================
 // --- 公开 API ---
 // ================
@@ -245,7 +287,7 @@ export function init(): void {
             }
             else if (event.type === 'openFiles') {
                 await lCore.trigger('nativeOpenFiles', sysId, {
-                    'paths': event.paths,
+                    'paths': Array.isArray(event.paths) ? event.paths.map(parsePath) : [],
                     'info': event.info,
                 });
             }
@@ -267,7 +309,7 @@ export function init(): void {
             return;
         }
         void lCore.trigger('nativeOpenFiles', sysId, {
-            'paths': ev.paths,
+            'paths': ev.paths.map(parsePath),
             'info': {
                 'requestId': ev.requestId ?? 0,
                 'source': ev.source ?? 'drop',
@@ -786,13 +828,13 @@ export async function open(options: {
     }
     const res = await invoke(current, 'system.dialog.open', {
         'title': options.title,
-        'path': options.path,
+        'path': options.path ? formatPath(options.path) : undefined,
         'filters': options.filters ?? [],
         'directory': Boolean(options.props?.directory),
         'multiple': Boolean(options.props?.multi),
     });
     return Array.isArray(res) && res.length > 0
-        ? res.filter((item): item is string => typeof item === 'string').map((item) => item.replace(/\\/g, '/'))
+        ? res.filter((item): item is string => typeof item === 'string').map(parsePath)
         : null;
 }
 
@@ -809,10 +851,10 @@ export async function save(options: {
     const res = await invoke(current, 'system.dialog.save', {
         'title': options.title,
         'defaultName': options.defaultName,
-        'path': options.path,
+        'path': options.path ? formatPath(options.path) : undefined,
         'filters': options.filters ?? [],
     });
-    return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
+    return typeof res === 'string' ? parsePath(res) : null;
 }
 
 /** --- 弹出系统原生通知 --- */
@@ -884,23 +926,23 @@ export const tray = {
 /** --- 本地文件系统、哈希与防抖监听 --- */
 export const fs = {
     stat: (current: lCore.TCurrent, path: string): Promise<Record<string, any> | null> =>
-        invoke(current, 'fs.stat', { 'path': path }),
+        invoke(current, 'fs.stat', { 'path': formatPath(path) }),
     readText: (current: lCore.TCurrent, path: string): Promise<string | null> =>
-        invoke(current, 'fs.readText', { 'path': path }),
+        invoke(current, 'fs.readText', { 'path': formatPath(path) }),
     writeText: (
         current: lCore.TCurrent, path: string, content: string, createParents: boolean = true
     ): Promise<boolean> => invoke(current, 'fs.writeText', {
-        'path': path, 'content': content, 'createParents': createParents,
+        'path': formatPath(path), 'content': content, 'createParents': createParents,
     }),
     readBase64: (current: lCore.TCurrent, path: string): Promise<string | null> =>
-        invoke(current, 'fs.readBase64', { 'path': path }),
+        invoke(current, 'fs.readBase64', { 'path': formatPath(path) }),
     writeBase64: (
         current: lCore.TCurrent, path: string, dataBase64: string, createParents: boolean = true
     ): Promise<boolean> => invoke(current, 'fs.writeBase64', {
-        'path': path, 'dataBase64': dataBase64, 'createParents': createParents,
+        'path': formatPath(path), 'dataBase64': dataBase64, 'createParents': createParents,
     }),
     readBytes: async (current: lCore.TCurrent, path: string): Promise<Uint8Array | null> => {
-        const b64 = await invoke(current, 'fs.readBase64', { 'path': path });
+        const b64 = await invoke(current, 'fs.readBase64', { 'path': formatPath(path) });
         return typeof b64 === 'string' ? base64ToBytes(b64) : null;
     },
     writeBytes: (
@@ -911,28 +953,28 @@ export const fs = {
     ): Promise<boolean> => {
         const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
         return invoke(current, 'fs.writeBase64', {
-            'path': path, 'dataBase64': bytesToBase64(bytes), 'createParents': createParents,
+            'path': formatPath(path), 'dataBase64': bytesToBase64(bytes), 'createParents': createParents,
         });
     },
     rename: (current: lCore.TCurrent, from: string, to: string): Promise<boolean> =>
-        invoke(current, 'fs.rename', { 'from': from, 'to': to }),
+        invoke(current, 'fs.rename', { 'from': formatPath(from), 'to': formatPath(to) }),
     copyFile: (current: lCore.TCurrent, from: string, to: string): Promise<boolean> =>
-        invoke(current, 'fs.copyFile', { 'from': from, 'to': to }),
+        invoke(current, 'fs.copyFile', { 'from': formatPath(from), 'to': formatPath(to) }),
     readChunk: (
         current: lCore.TCurrent, path: string, offset: number, length: number
     ): Promise<Record<string, any> | null> => invoke(current, 'fs.readChunk', {
-        'path': path, 'offset': offset, 'length': length,
+        'path': formatPath(path), 'offset': offset, 'length': length,
     }),
     listDir: (current: lCore.TCurrent, path: string): Promise<Array<Record<string, any>> | null> =>
-        invoke(current, 'fs.listDir', { 'path': path }),
+        invoke(current, 'fs.listDir', { 'path': formatPath(path) }),
     mkdir: (current: lCore.TCurrent, path: string, recursive: boolean = true): Promise<boolean> =>
-        invoke(current, 'fs.mkdir', { 'path': path, 'recursive': recursive }),
+        invoke(current, 'fs.mkdir', { 'path': formatPath(path), 'recursive': recursive }),
     remove: (current: lCore.TCurrent, path: string, recursive: boolean = false): Promise<boolean> =>
-        invoke(current, 'fs.remove', { 'path': path, 'recursive': recursive }),
+        invoke(current, 'fs.remove', { 'path': formatPath(path), 'recursive': recursive }),
     hash: (current: lCore.TCurrent, path: string, algorithm: 'blake3' | 'sha256' = 'blake3'): Promise<string | null> =>
-        invoke(current, 'fs.hash', { 'path': path, 'algorithm': algorithm }),
+        invoke(current, 'fs.hash', { 'path': formatPath(path), 'algorithm': algorithm }),
     watch: (current: lCore.TCurrent, opts: { 'path': string; 'recursive'?: boolean; 'debounceMs'?: number; 'ignore'?: string[]; }): Promise<{ 'handleId': string; } | null> =>
-        invoke(current, 'fs.watch', opts),
+        invoke(current, 'fs.watch', { ...opts, 'path': formatPath(opts.path) }),
     unwatch: (current: lCore.TCurrent, handleId: string): Promise<boolean> =>
         invoke(current, 'fs.unwatch', { 'handleId': handleId }),
 };
@@ -942,7 +984,7 @@ export const db = {
     openApp: (current: lCore.TCurrent, name: string = 'default'): Promise<{ 'handleId': string; } | null> =>
         invoke(current, 'db.openApp', { 'name': name }),
     openFile: (current: lCore.TCurrent, path: string): Promise<{ 'handleId': string; } | null> =>
-        invoke(current, 'db.openFile', { 'path': path }),
+        invoke(current, 'db.openFile', { 'path': formatPath(path) }),
     execute: (
         current: lCore.TCurrent, handleId: string, sql: string, params: any[] = []
     ): Promise<Record<string, any> | null> => invoke(current, 'db.execute', {

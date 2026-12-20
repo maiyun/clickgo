@@ -102,6 +102,46 @@ function mapHostEventName(name) {
     }
     return name;
 }
+/**
+ * --- 将宿主返回的操作系统路径转为 ClickGo 统一路径（Windows 盘符 C:\a\b 转为 /c/a/b） ---
+ * @param rawPath 宿主原生路径
+ * @returns 以 / 开头的 ClickGo 路径（不含 /storage 前缀）
+ */
+export function parsePath(rawPath) {
+    const cleaned = rawPath.replace(/^\\\\\?\\/, '');
+    const norm = cleaned.replace(/\\/g, '/');
+    const winMatch = /^([A-Za-z]):(?:\/(.*))?$/.exec(norm);
+    if (winMatch) {
+        const drive = winMatch[1].toLowerCase();
+        const rest = winMatch[2] ?? '';
+        return rest ? `/${drive}/${rest}` : `/${drive}/`;
+    }
+    return rawPath;
+}
+/**
+ * --- 将 ClickGo 统一路径转为宿主操作系统路径（Windows 下 /c/a/b 转为 C:\a\b） ---
+ * @param cgPath ClickGo 路径（不含 /storage 前缀）
+ * @returns 供宿主原生接口使用的系统路径
+ */
+export function formatPath(cgPath) {
+    if (clickgo.getPlatform() !== 'win32') {
+        return cgPath;
+    }
+    if (cgPath === '/') {
+        return cgPath;
+    }
+    const driveColon = /^\/?([A-Za-z]):(?:[\\/](.*))?$/.exec(cgPath);
+    if (driveColon) {
+        const rest = (driveColon[2] ?? '').replace(/\//g, '\\');
+        return `${driveColon[1].toUpperCase()}:\\${rest}`;
+    }
+    const cgDrive = /^\/([A-Za-z])(?:\/(.*))?$/.exec(cgPath);
+    if (cgDrive) {
+        const rest = (cgDrive[2] ?? '').replace(/\//g, '\\');
+        return `${cgDrive[1].toUpperCase()}:\\${rest}`;
+    }
+    return cgPath.replace(/\//g, '\\');
+}
 // ================
 // --- 公开 API ---
 // ================
@@ -150,7 +190,7 @@ export function init() {
             }
             else if (event.type === 'openFiles') {
                 await lCore.trigger('nativeOpenFiles', sysId, {
-                    'paths': event.paths,
+                    'paths': Array.isArray(event.paths) ? event.paths.map(parsePath) : [],
                     'info': event.info,
                 });
             }
@@ -168,7 +208,7 @@ export function init() {
             return;
         }
         void lCore.trigger('nativeOpenFiles', sysId, {
-            'paths': ev.paths,
+            'paths': ev.paths.map(parsePath),
             'info': {
                 'requestId': ev.requestId ?? 0,
                 'source': ev.source ?? 'drop',
@@ -603,13 +643,13 @@ export async function open(options = {}, current = sysId) {
     }
     const res = await invoke(current, 'system.dialog.open', {
         'title': options.title,
-        'path': options.path,
+        'path': options.path ? formatPath(options.path) : undefined,
         'filters': options.filters ?? [],
         'directory': Boolean(options.props?.directory),
         'multiple': Boolean(options.props?.multi),
     });
     return Array.isArray(res) && res.length > 0
-        ? res.filter((item) => typeof item === 'string').map((item) => item.replace(/\\/g, '/'))
+        ? res.filter((item) => typeof item === 'string').map(parsePath)
         : null;
 }
 /** --- 弹出原生文件保存框，选中路径会自动获得临时单文件写入授权 --- */
@@ -620,10 +660,10 @@ export async function save(options = {}, current = sysId) {
     const res = await invoke(current, 'system.dialog.save', {
         'title': options.title,
         'defaultName': options.defaultName,
-        'path': options.path,
+        'path': options.path ? formatPath(options.path) : undefined,
         'filters': options.filters ?? [],
     });
-    return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
+    return typeof res === 'string' ? parsePath(res) : null;
 }
 /** --- 弹出系统原生通知 --- */
 export async function notify(current, title, body) {
@@ -675,41 +715,41 @@ export const tray = {
 };
 /** --- 本地文件系统、哈希与防抖监听 --- */
 export const fs = {
-    stat: (current, path) => invoke(current, 'fs.stat', { 'path': path }),
-    readText: (current, path) => invoke(current, 'fs.readText', { 'path': path }),
+    stat: (current, path) => invoke(current, 'fs.stat', { 'path': formatPath(path) }),
+    readText: (current, path) => invoke(current, 'fs.readText', { 'path': formatPath(path) }),
     writeText: (current, path, content, createParents = true) => invoke(current, 'fs.writeText', {
-        'path': path, 'content': content, 'createParents': createParents,
+        'path': formatPath(path), 'content': content, 'createParents': createParents,
     }),
-    readBase64: (current, path) => invoke(current, 'fs.readBase64', { 'path': path }),
+    readBase64: (current, path) => invoke(current, 'fs.readBase64', { 'path': formatPath(path) }),
     writeBase64: (current, path, dataBase64, createParents = true) => invoke(current, 'fs.writeBase64', {
-        'path': path, 'dataBase64': dataBase64, 'createParents': createParents,
+        'path': formatPath(path), 'dataBase64': dataBase64, 'createParents': createParents,
     }),
     readBytes: async (current, path) => {
-        const b64 = await invoke(current, 'fs.readBase64', { 'path': path });
+        const b64 = await invoke(current, 'fs.readBase64', { 'path': formatPath(path) });
         return typeof b64 === 'string' ? base64ToBytes(b64) : null;
     },
     writeBytes: (current, path, data, createParents = true) => {
         const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
         return invoke(current, 'fs.writeBase64', {
-            'path': path, 'dataBase64': bytesToBase64(bytes), 'createParents': createParents,
+            'path': formatPath(path), 'dataBase64': bytesToBase64(bytes), 'createParents': createParents,
         });
     },
-    rename: (current, from, to) => invoke(current, 'fs.rename', { 'from': from, 'to': to }),
-    copyFile: (current, from, to) => invoke(current, 'fs.copyFile', { 'from': from, 'to': to }),
+    rename: (current, from, to) => invoke(current, 'fs.rename', { 'from': formatPath(from), 'to': formatPath(to) }),
+    copyFile: (current, from, to) => invoke(current, 'fs.copyFile', { 'from': formatPath(from), 'to': formatPath(to) }),
     readChunk: (current, path, offset, length) => invoke(current, 'fs.readChunk', {
-        'path': path, 'offset': offset, 'length': length,
+        'path': formatPath(path), 'offset': offset, 'length': length,
     }),
-    listDir: (current, path) => invoke(current, 'fs.listDir', { 'path': path }),
-    mkdir: (current, path, recursive = true) => invoke(current, 'fs.mkdir', { 'path': path, 'recursive': recursive }),
-    remove: (current, path, recursive = false) => invoke(current, 'fs.remove', { 'path': path, 'recursive': recursive }),
-    hash: (current, path, algorithm = 'blake3') => invoke(current, 'fs.hash', { 'path': path, 'algorithm': algorithm }),
-    watch: (current, opts) => invoke(current, 'fs.watch', opts),
+    listDir: (current, path) => invoke(current, 'fs.listDir', { 'path': formatPath(path) }),
+    mkdir: (current, path, recursive = true) => invoke(current, 'fs.mkdir', { 'path': formatPath(path), 'recursive': recursive }),
+    remove: (current, path, recursive = false) => invoke(current, 'fs.remove', { 'path': formatPath(path), 'recursive': recursive }),
+    hash: (current, path, algorithm = 'blake3') => invoke(current, 'fs.hash', { 'path': formatPath(path), 'algorithm': algorithm }),
+    watch: (current, opts) => invoke(current, 'fs.watch', { ...opts, 'path': formatPath(opts.path) }),
     unwatch: (current, handleId) => invoke(current, 'fs.unwatch', { 'handleId': handleId }),
 };
 /** --- 本地内置 SQLite（支持按 appId 自动隔离与外部文件） --- */
 export const db = {
     openApp: (current, name = 'default') => invoke(current, 'db.openApp', { 'name': name }),
-    openFile: (current, path) => invoke(current, 'db.openFile', { 'path': path }),
+    openFile: (current, path) => invoke(current, 'db.openFile', { 'path': formatPath(path) }),
     execute: (current, handleId, sql, params = []) => invoke(current, 'db.execute', {
         'handleId': handleId, 'sql': sql, 'params': params,
     }),
