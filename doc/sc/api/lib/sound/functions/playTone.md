@@ -8,7 +8,7 @@
 
 > **playTone**(`notes`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L389)
+Defined in: [lib/sound.ts:418](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L418)
 
 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束
 

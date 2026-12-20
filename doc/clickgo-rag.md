@@ -32303,7 +32303,7 @@ lib/form/functions/alert.md
 
 > **alert**(`content`, `type?`): `number`
 
-Defined in: [lib/form/notification.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L89)
+Defined in: [lib/form/notification.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L90)
 
 从下方弹出 alert
 
@@ -33210,7 +33210,7 @@ lib/form/functions/hideNotify.md
 
 > **hideNotify**(`notifyId`): `void`
 
-Defined in: [lib/form/notification.ts:308](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L308)
+Defined in: [lib/form/notification.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L310)
 
 隐藏 notify
 
@@ -33467,7 +33467,7 @@ lib/form/functions/notifyContent.md
 
 > **notifyContent**(`notifyId`, `opt`): `void`
 
-Defined in: [lib/form/notification.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L268)
+Defined in: [lib/form/notification.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L270)
 
 修改 notify 的提示信息
 
@@ -33504,7 +33504,7 @@ lib/form/functions/notify.md
 
 > **notify**(`opt`): `number`
 
-Defined in: [lib/form/notification.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L176)
+Defined in: [lib/form/notification.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L178)
 
 弹出右下角信息框
 
@@ -33535,7 +33535,7 @@ lib/form/functions/notifyProgress.md
 
 > **notifyProgress**(`notifyId`, `per`): `void`
 
-Defined in: [lib/form/notification.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L238)
+Defined in: [lib/form/notification.ts:240](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L240)
 
 修改 notify 的进度条进度
 
@@ -33665,7 +33665,7 @@ lib/form/functions/refreshNotifyPosition.md
 
 > **refreshNotifyPosition**(): `void`
 
-Defined in: [lib/form/notification.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L139)
+Defined in: [lib/form/notification.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L141)
 
 按当前可用区域和实际高度重新排列通知
 
@@ -40249,7 +40249,7 @@ lib/sound/functions/getVolume.md
 
 > **getVolume**(): `number`
 
-Defined in: [lib/sound.ts:288](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L288)
+Defined in: [lib/sound.ts:317](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L317)
 
 读取当前生效的全局声音音量（0 表示静音关闭）
 
@@ -40272,7 +40272,7 @@ lib/sound/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/sound.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L216)
+Defined in: [lib/sound.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L245)
 
 初始化音频手势解锁监听，由 ClickGo 启动器调用（幂等）
 
@@ -40295,7 +40295,7 @@ lib/sound/functions/isSupported.md
 
 > **isSupported**(): `boolean`
 
-Defined in: [lib/sound.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L229)
+Defined in: [lib/sound.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L258)
 
 检测当前运行环境是否支持 Web Audio 合成发声
 
@@ -40318,7 +40318,7 @@ lib/sound/functions/normalizeVolume.md
 
 > **normalizeVolume**(`volume`): `number`
 
-Defined in: [lib/sound.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L271)
+Defined in: [lib/sound.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L300)
 
 将音量值归一化到 0 - 1 区间；非有限数字回退为默认音量
 
@@ -40349,7 +40349,7 @@ lib/sound/functions/noteToFrequency.md
 
 > **noteToFrequency**(`pitch`): `number` \| `null`
 
-Defined in: [lib/sound.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L238)
+Defined in: [lib/sound.ts:267](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L267)
 
 将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率
 
@@ -40380,7 +40380,7 @@ lib/sound/functions/playChord.md
 
 > **playChord**(`pitches`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:363](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L363)
+Defined in: [lib/sound.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L392)
 
 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波
 
@@ -40417,7 +40417,7 @@ lib/sound/functions/play.md
 
 > **play**(`preset`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:339](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L339)
+Defined in: [lib/sound.ts:368](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L368)
 
 播放框架内置声音预设
 
@@ -40427,7 +40427,7 @@ Defined in: [lib/sound.ts:339](https://github.com/maiyun/clickgo/blob/master/dis
 
 [`TSoundPreset`](../type-aliases/TSoundPreset.md)
 
-预设名：warning（系统级警告）、blocked（禁止操作）、brand（ClickGo 品牌音乐）
+预设名：warning（系统级警告）、blocked（禁止操作）、bubble（气泡提示）、brand（ClickGo 品牌音乐）
 
 ### options?
 
@@ -40454,7 +40454,7 @@ lib/sound/functions/playTone.md
 
 > **playTone**(`notes`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L389)
+Defined in: [lib/sound.ts:418](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L418)
 
 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束
 
@@ -40491,7 +40491,7 @@ lib/sound/functions/setVolume.md
 
 > **setVolume**(`volume`): `number`
 
-Defined in: [lib/sound.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L300)
+Defined in: [lib/sound.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L329)
 
 设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
 
@@ -40522,7 +40522,7 @@ lib/sound/functions/stop.md
 
 > **stop**(): `void`
 
-Defined in: [lib/sound.ts:438](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L438)
+Defined in: [lib/sound.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L467)
 
 柔和中止当前全部正在播放的内置合成音，并使待恢复播放失效
 
@@ -40545,7 +40545,7 @@ lib/sound/functions/syncVolume.md
 
 > **syncVolume**(`volume`): `void`
 
-Defined in: [lib/sound.ts:314](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L314)
+Defined in: [lib/sound.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L343)
 
 同步全局音量到当前主增益节点；音量为 0 时立即柔和中止全部发声
 
@@ -40927,7 +40927,7 @@ lib/sound/type-aliases/TSoundPreset.md
 
 # Type Alias: TSoundPreset
 
-> **TSoundPreset** = `"warning"` \| `"blocked"` \| `"brand"`
+> **TSoundPreset** = `"warning"` \| `"blocked"` \| `"bubble"` \| `"brand"`
 
 Defined in: [lib/sound.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L23)
 
@@ -40963,7 +40963,7 @@ lib/sound/variables/DEFAULT_VOLUME.md
 
 > `const` **DEFAULT\_VOLUME**: `1` = `1`
 
-Defined in: [lib/sound.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L121)
+Defined in: [lib/sound.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L122)
 
 全局声音默认音量
 

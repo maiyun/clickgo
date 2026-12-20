@@ -20,7 +20,7 @@ import * as lCore from './core';
 // ====================
 
 /** --- 框架内置声音预设 --- */
-export type TSoundPreset = 'warning' | 'blocked' | 'brand';
+export type TSoundPreset = 'warning' | 'blocked' | 'bubble' | 'brand';
 
 /** --- Web Audio 波形类型 --- */
 export type TSoundWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
@@ -169,6 +169,16 @@ const PRESETS: Record<TSoundPreset, ISoundPresetSpec> = {
         'notes': [
             { 'frequency': 205, 'frequencyEnd': 138, 'delay': 0, 'duration': 0.115, 'gain': 0.72, 'wave': 'sine', 'attack': 0.006, 'release': 0.095 },
             { 'frequency': 308, 'frequencyEnd': 210, 'delay': 0, 'duration': 0.075, 'gain': 0.22, 'wave': 'triangle', 'attack': 0.005, 'release': 0.06 },
+        ],
+    },
+    // --- 轻盈圆润的气泡音（模拟水泡上扬共振滑音 + 微弱晶莹高音点缀，不打断背景音） ---
+    'bubble': {
+        'cutoff': 2600,
+        'cooldownMs': 70,
+        'interrupt': false,
+        'notes': [
+            { 'frequency': 410, 'frequencyEnd': 880, 'delay': 0, 'duration': 0.095, 'gain': 0.56, 'wave': 'sine', 'attack': 0.006, 'release': 0.075 },
+            { 'frequency': 980, 'frequencyEnd': 1360, 'delay': 0.022, 'duration': 0.065, 'gain': 0.16, 'wave': 'sine', 'attack': 0.005, 'release': 0.055 },
         ],
     },
     // --- ClickGo 品牌音乐（约 6 秒，D 大调 Bm7 -> Gmaj9 -> A9sus4 -> Dmaj9 柔和电钢和弦 + 轻快科技感旋律） ---
@@ -351,7 +361,7 @@ export function syncVolume(volume: number): void {
 
 /**
  * --- 播放框架内置声音预设 ---
- * @param preset 预设名：warning（系统级警告）、blocked（禁止操作）、brand（ClickGo 品牌音乐）
+ * @param preset 预设名：warning（系统级警告）、blocked（禁止操作）、bubble（气泡提示）、brand（ClickGo 品牌音乐）
  * @param options 可选相对音量、滤波和打断配置
  * @returns 已受理并尝试播放返回 true；静音、冷却中、预设无效或环境不支持返回 false
  */

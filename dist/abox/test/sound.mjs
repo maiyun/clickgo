@@ -218,6 +218,17 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     assert.ok(blockedOsc.frequency.calls.some(call => call[0] === 'exponentialRampToValueAtTime'));
     assert.equal(harness.filters[4].frequency.value, 880);
 
+    // --- 播放气泡音（向上滑音，不打断前序声音） ---
+    nowRef.value += 200;
+    const prevStoppedAt = blockedOsc.stoppedAt;
+    assert.equal(sound.play('bubble'), true);
+    assert.equal(harness.oscillators.length, 8);
+    const bubbleOsc = harness.oscillators[6];
+    const bubbleStartHz = bubbleOsc.frequency.calls[0][1];
+    const bubbleEndHz = bubbleOsc.frequency.calls[1][1];
+    assert.ok(bubbleEndHz > bubbleStartHz, 'bubble preset should sweep frequency upward');
+    assert.equal(blockedOsc.stoppedAt, prevStoppedAt, 'bubble preset should not interrupt ongoing audio');
+
     // --- 品牌音乐预设（带和弦进行，总时长大于 5 秒） ---
     nowRef.value += 300;
     const beforeBrand = harness.oscillators.length;
@@ -412,4 +423,31 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     dom.window.close();
 }
 
-console.log('Sound library, presets, volume config, superConfirm and modal block tests passed.');
+// --- 6. 底部 form.alert 弹出时触发 bubble 气泡音 ---
+{
+    const notifySource = await readFile(new URL('../../lib/form/notification.ts', import.meta.url), 'utf8');
+    const dom = new JSDOM('<!doctype html><div id="alert"></div><div id="notify"></div>');
+    const played = [];
+    const alertEl = dom.window.document.getElementById('alert');
+    const notifyEl = dom.window.document.getElementById('notify');
+    const modules = {
+        '../core': { config: { locale: 'en' }, getAvailArea: () => ({ left: 0, top: 0, width: 800, height: 600 }) },
+        '../sound': { play: (preset) => { played.push(preset); return true; } },
+        '../tool': { lang: { getDirection: () => 'ltr' }, escapeHTML: v => v },
+        './system': { elements: { alert: alertEl, notify: notifyEl } },
+    };
+    const scope = {
+        exports: {},
+        require: (name) => modules[name],
+        document: dom.window.document,
+        window: dom.window,
+        requestAnimationFrame() {},
+    };
+    vm.runInNewContext(compileCommonJS(notifySource), scope);
+    const id = scope.exports.alert('Saved successfully', 'primary');
+    assert.equal(id, 1);
+    assert.deepEqual(played, ['bubble']);
+    dom.window.close();
+}
+
+console.log('Sound library, presets, volume config, superConfirm, modal block and alert bubble tests passed.');

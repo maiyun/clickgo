@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import * as lCore from '../core';
+import * as lSound from '../sound';
 import * as lTool from '../tool';
 import { elements } from './system';
 import type { INotifyOptions, INotifyContentOptions } from './types';
@@ -101,6 +102,7 @@ export function alert(content: string, type?: 'default' | 'primary' | 'info' | '
         `<div>${lTool.escapeHTML(content)}</div>` +
     '</div>';
     elements.alert.appendChild(el);
+    lSound.play('bubble');
     alertBottom -= el.offsetHeight + 10;
     requestAnimationFrame(() => {
         el.style.transform = `translateY(${y}px)`;

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import * as lCore from '../core';
+import * as lSound from '../sound';
 import * as lTool from '../tool';
 import { elements } from './system';
 /** --- 下一个 alert 的纵向偏移，负值表示向上堆叠 --- */
@@ -86,6 +87,7 @@ export function alert(content, type) {
         `<div>${lTool.escapeHTML(content)}</div>` +
         '</div>';
     elements.alert.appendChild(el);
+    lSound.play('bubble');
     alertBottom -= el.offsetHeight + 10;
     requestAnimationFrame(() => {
         el.style.transform = `translateY(${y}px)`;

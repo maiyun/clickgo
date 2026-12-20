@@ -18,6 +18,7 @@ const entries = Array.from({ length: 100 }, (_, i) => {
 });
 const modules = {
     '../core': core,
+    '../sound': { play() { return false; } },
     '../tool': { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' } },
     './system': { elements: { notify: { children: entries } } },
 };

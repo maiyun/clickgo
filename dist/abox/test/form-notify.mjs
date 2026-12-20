@@ -21,6 +21,7 @@ const source = await readFile(new URL('../../lib/form/notification.ts', import.m
 const exports = {};
 const modules = {
     '../core': core,
+    '../sound': { play() { return false; } },
     '../tool': { lang: { getDirection: locale => locale === 'ar' ? 'rtl' : 'ltr' }, escapeHTML: value => value },
     './system': { elements: { notify } },
 };

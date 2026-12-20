@@ -8,7 +8,7 @@
 
 > **noteToFrequency**(`pitch`): `number` \| `null`
 
-Defined in: [lib/sound.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L238)
+Defined in: [lib/sound.ts:267](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L267)
 
 将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率
 

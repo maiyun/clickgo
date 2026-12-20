@@ -8,7 +8,7 @@
 
 > **syncVolume**(`volume`): `void`
 
-Defined in: [lib/sound.ts:314](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L314)
+Defined in: [lib/sound.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L343)
 
 同步全局音量到当前主增益节点；音量为 0 时立即柔和中止全部发声
 

@@ -8,7 +8,7 @@
 
 > **isSupported**(): `boolean`
 
-Defined in: [lib/sound.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L229)
+Defined in: [lib/sound.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L258)
 
 检测当前运行环境是否支持 Web Audio 合成发声
 

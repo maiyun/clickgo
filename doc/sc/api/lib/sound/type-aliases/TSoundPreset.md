@@ -6,7 +6,7 @@
 
 # Type Alias: TSoundPreset
 
-> **TSoundPreset** = `"warning"` \| `"blocked"` \| `"brand"`
+> **TSoundPreset** = `"warning"` \| `"blocked"` \| `"bubble"` \| `"brand"`
 
 Defined in: [lib/sound.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L23)
 

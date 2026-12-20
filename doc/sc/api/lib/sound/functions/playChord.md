@@ -8,7 +8,7 @@
 
 > **playChord**(`pitches`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:363](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L363)
+Defined in: [lib/sound.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L392)
 
 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波
 

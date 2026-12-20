@@ -1,4 +1,4 @@
-<form width="440" height="650" title="Library sound" padding="10">
+<form width="440" height="710" title="Library sound" padding="10">
     <flow direction="v" gutter="10" style="flex: 1;">
         <!-- 全局音量与静音控制 -->
         <group title="Global Volume (core.config['sound.volume'])" direction="v" gutter="10">
@@ -15,6 +15,7 @@
         <group title="Built-in Presets" direction="v" gutter="10">
             <button @click="play('warning')">play('warning') — System warning</button>
             <button @click="play('blocked')">play('blocked') — Operation blocked</button>
+            <button @click="play('bubble')">play('bubble') — Alert bubble pop</button>
             <button type="cg" @click="play('brand')">play('brand') — ClickGo brand chime</button>
             <button @click="stop">stop()</button>
         </group>
@@ -24,6 +25,7 @@
             <button @click="playChordSync">playChord(['C5','E5','G5','B5']) — Block chord</button>
             <button @click="playChordStrum">playChord(..., strum: 0.035) — Soft strummed chord</button>
             <button @click="playCustom">playTone(...) — Custom chime + chord</button>
+            <button @click="showAlert">clickgo.form.alert(...) (test bubble sound)</button>
             <button @click="openModal">Open modal dialog (test blocked sound)</button>
         </group>
     </flow>

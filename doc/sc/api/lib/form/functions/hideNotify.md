@@ -8,7 +8,7 @@
 
 > **hideNotify**(`notifyId`): `void`
 
-Defined in: [lib/form/notification.ts:308](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L308)
+Defined in: [lib/form/notification.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L310)
 
 隐藏 notify
 

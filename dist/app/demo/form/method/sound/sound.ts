@@ -60,6 +60,11 @@ export default class extends clickgo.form.AbstractForm {
         clickgo.sound.setVolume(v);
     }
 
+    /** --- 弹出底部 alert 测试气泡提示音 --- */
+    public showAlert(): void {
+        clickgo.form.alert('Alert popped up with bubble sound.', 'info');
+    }
+
     /** --- 打开模态框用于测试点击外部区域时的禁止操作音 --- */
     public async openModal(): Promise<void> {
         await clickgo.form.dialog(this, {
