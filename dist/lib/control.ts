@@ -29,7 +29,7 @@ let sysId = '';
 const componentCache = new Map<string, Map<string, Map<string, Record<string, any>>>>();
 
 /** --- 控件根 DOM 到当前活跃 AbstractControl 实例的弱引用索引，供自动化与诊断按元素反查 --- */
-const controlInstances = new WeakMap<HTMLElement, AbstractControl>();
+const controlInstances = new WeakMap<Element, AbstractControl>();
 
 /** --- 语义控件（带 ai-name / data-cg-ai-name）首次挂载时的框架级通知钩子 --- */
 let semanticMountHandler: ((taskId: string) => void) | null = null;
@@ -43,10 +43,10 @@ export function getControlInstance(el: HTMLElement): AbstractControl | null {
     return controlInstances.get(el) ?? null;
 }
 
-/** --- 记录已挂载控件实例并触发语义控件挂载通知 --- */
+/** --- 记录已挂载控件实例并触发语义控件挂载通知；多根 Fragment 或 v-if 注释节点跳过 --- */
 function trackMountedControl(vue: lCore.IVue): void {
     const element = vue.element;
-    if (!element) {
+    if (!(element instanceof Element)) {
         return;
     }
     controlInstances.set(element, vue as unknown as AbstractControl);
@@ -997,7 +997,7 @@ export function buildComponents(
                 this.onUpdated();
             } : undefined,
             beforeUnmount: function(this: lCore.IVue) {
-                if (this.element) {
+                if (this.element instanceof Element) {
                     controlInstances.delete(this.element);
                 }
                 if (hasBeforeUnmount) {

@@ -37,10 +37,10 @@ let semanticMountHandler = null;
 export function getControlInstance(el) {
     return controlInstances.get(el) ?? null;
 }
-/** --- 记录已挂载控件实例并触发语义控件挂载通知 --- */
+/** --- 记录已挂载控件实例并触发语义控件挂载通知；多根 Fragment 或 v-if 注释节点跳过 --- */
 function trackMountedControl(vue) {
     const element = vue.element;
-    if (!element) {
+    if (!(element instanceof Element)) {
         return;
     }
     controlInstances.set(element, vue);
@@ -908,7 +908,7 @@ export function buildComponents(taskId, formId, path) {
                 this.onUpdated();
             } : undefined,
             beforeUnmount: function () {
-                if (this.element) {
+                if (this.element instanceof Element) {
                     controlInstances.delete(this.element);
                 }
                 if (hasBeforeUnmount) {
