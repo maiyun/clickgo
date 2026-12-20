@@ -233,6 +233,10 @@
         }
     }
     &.width-auto {
+        width: max-content;
+        &:not(.inside) {
+            max-width: 100vw;
+        }
         > .inner {
             flex: initial; min-width: auto; max-width: 100%;
         }
