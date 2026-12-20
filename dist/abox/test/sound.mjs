@@ -218,45 +218,58 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     assert.ok(blockedOsc.frequency.calls.some(call => call[0] === 'exponentialRampToValueAtTime'));
     assert.equal(harness.filters[4].frequency.value, 880);
 
-    // --- 品牌音乐预设 ---
+    // --- 品牌音乐预设（带和弦进行，总时长大于 5 秒） ---
     nowRef.value += 300;
+    const beforeBrand = harness.oscillators.length;
     assert.equal(sound.play('brand'), true);
-    assert.equal(harness.oscillators.length, 15, 'brand preset should schedule 9 Cmaj9 arpeggio voices');
+    const brandVoices = harness.oscillators.slice(beforeBrand);
+    assert.ok(brandVoices.length >= 25, 'brand preset should layer chord voicings and melody');
+    const brandStart = Math.min(...brandVoices.map(v => v.startedAt));
+    const brandEnd = Math.max(...brandVoices.map(v => v.stoppedAt));
+    assert.ok(brandEnd - brandStart > 5, 'brand jingle should span more than 5 seconds');
 
-    // --- 设为 0（静音）立即柔和停音并阻止后续播放 ---
+    // --- 播放中途设为 0（静音）：已起播声部平滑淡出，未来声部直接断开取消 ---
+    harness.contexts[0].currentTime = 2;
     assert.equal(sound.setVolume(0), 0);
     assert.equal(core.config['sound.volume'], 0);
-    const brandVoice = harness.oscillators[14];
-    assert.equal(brandVoice.stoppedAt, 1.02, 'muting must fade out and stop active voices');
+    const alreadyStarted = brandVoices[0];
+    const futureVoice = brandVoices[brandVoices.length - 1];
+    assert.equal(alreadyStarted.stoppedAt, 2.02, 'already-playing voice fades out smoothly');
+    assert.equal(futureVoice.disconnected, true, 'future scheduled voice disconnects immediately on mute');
+    assert.equal(futureVoice.stoppedAt, futureVoice.startedAt);
     nowRef.value += 500;
+    const countAfterBrand = harness.oscillators.length;
     assert.equal(sound.play('brand'), false);
-    assert.equal(harness.oscillators.length, 15);
+    assert.equal(harness.oscillators.length, countAfterBrand);
 
     // --- 恢复音量并测试自定义音符、和弦与非法音符过滤 ---
     assert.equal(sound.setVolume(0.6), 0.6);
     assert.equal(sound.playTone({ frequency: 5, duration: 0.1 }), false, 'out-of-range frequency rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0 }), false, 'zero duration rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0.1 }, { volume: 0 }), false, 'zero local volume skipped');
+    const singleIdx = harness.oscillators.length;
     assert.equal(sound.playTone({ frequency: 440, duration: 0.2 }), true);
-    assert.equal(harness.oscillators.length, 16);
+    assert.equal(harness.oscillators.length, singleIdx + 1);
 
     // --- 齐奏和弦与扫弦类和弦（含多声部增益均衡与微失谐） ---
     assert.equal(sound.playChord([]), false);
+    const chordIdx = harness.oscillators.length;
     assert.equal(sound.playChord(['C5', 'E5', 'G5', 'B5']), true);
-    assert.equal(harness.oscillators.length, 20);
-    const chordStart = harness.oscillators[16].startedAt;
-    assert.equal(harness.oscillators[19].startedAt, chordStart, 'block chord voices start simultaneously');
-    assert.equal(harness.oscillators[16].detune.value, -4);
-    assert.equal(harness.oscillators[19].detune.value, 4);
+    assert.equal(harness.oscillators.length, chordIdx + 4);
+    const chordStart = harness.oscillators[chordIdx].startedAt;
+    assert.equal(harness.oscillators[chordIdx + 3].startedAt, chordStart, 'block chord voices start simultaneously');
+    assert.equal(harness.oscillators[chordIdx].detune.value, -4);
+    assert.equal(harness.oscillators[chordIdx + 3].detune.value, 4);
 
+    const strumIdx = harness.oscillators.length;
     assert.equal(sound.playChord(['C5', 'E5', 'G5'], { strum: 0.04, duration: 0.6 }), true);
-    assert.equal(harness.oscillators.length, 23);
-    assert.ok(Math.abs(harness.oscillators[21].startedAt - harness.oscillators[20].startedAt - 0.04) < 1e-6, 'strum offsets each voice');
-    assert.ok(Math.abs(harness.oscillators[22].startedAt - harness.oscillators[21].startedAt - 0.04) < 1e-6);
+    assert.equal(harness.oscillators.length, strumIdx + 3);
+    assert.ok(Math.abs(harness.oscillators[strumIdx + 1].startedAt - harness.oscillators[strumIdx].startedAt - 0.04) < 1e-6, 'strum offsets each voice');
+    assert.ok(Math.abs(harness.oscillators[strumIdx + 2].startedAt - harness.oscillators[strumIdx + 1].startedAt - 0.04) < 1e-6);
 
     // --- onended 正常释放节点 ---
-    harness.oscillators[15].onended();
-    assert.equal(harness.oscillators[15].disconnected, true);
+    harness.oscillators[singleIdx].onended();
+    assert.equal(harness.oscillators[singleIdx].disconnected, true);
 }
 
 // --- 3. 挂起上下文恢复与过期丢弃（避免自动播放被拦截后很久才补播旧声音） ---

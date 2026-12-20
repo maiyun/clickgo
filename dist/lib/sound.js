@@ -63,19 +63,37 @@ const PRESETS = {
             { 'frequency': 308, 'frequencyEnd': 210, 'delay': 0, 'duration': 0.075, 'gain': 0.22, 'wave': 'triangle', 'attack': 0.005, 'release': 0.06 },
         ],
     },
-    // --- ClickGo 品牌短乐句：轻快通透的 C5 -> E5 -> G5 上行，落入柔和 Cmaj9 和弦余韵 ---
+    // --- ClickGo 品牌音乐（约 6 秒，D 大调 Bm7 -> Gmaj9 -> A9sus4 -> Dmaj9 柔和电钢和弦 + 轻快科技感旋律） ---
     'brand': {
-        'cutoff': 3200,
-        'cooldownMs': 120,
+        'cutoff': 2800,
+        'cooldownMs': 150,
         'interrupt': true,
         'notes': [
-            { 'frequency': 'C5', 'delay': 0, 'duration': 0.26, 'gain': 0.44, 'wave': 'sine', 'attack': 0.01, 'release': 0.22 },
-            { 'frequency': 'C6', 'delay': 0, 'duration': 0.16, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
-            { 'frequency': 'E5', 'delay': 0.105, 'duration': 0.28, 'gain': 0.48, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
-            { 'frequency': 'E6', 'delay': 0.105, 'duration': 0.17, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
-            { 'frequency': 'G5', 'delay': 0.21, 'duration': 0.32, 'gain': 0.5, 'wave': 'sine', 'attack': 0.01, 'release': 0.27 },
-            { 'frequency': 'G6', 'delay': 0.21, 'duration': 0.19, 'gain': 0.09, 'wave': 'triangle', 'attack': 0.01, 'release': 0.15 },
-            { 'frequency': ['C4', 'B5', 'D6'], 'delay': 0.33, 'duration': 0.62, 'gain': 0.62, 'wave': 'sine', 'attack': 0.018, 'release': 0.54, 'strum': 0.012, 'detune': 4 },
+            // --- 第一乐句：Bm7 和弦铺底 + 轻盈切分起句 ---
+            { 'frequency': ['B2', 'F#3', 'A3', 'D4'], 'delay': 0, 'duration': 1.48, 'gain': 0.42, 'wave': 'sine', 'attack': 0.03, 'release': 1.1, 'strum': 0.028, 'detune': 5 },
+            { 'frequency': 'F#5', 'delay': 0.14, 'duration': 0.42, 'gain': 0.38, 'wave': 'sine', 'attack': 0.012, 'release': 0.34 },
+            { 'frequency': 'F#6', 'delay': 0.14, 'duration': 0.16, 'gain': 0.07, 'wave': 'triangle', 'attack': 0.01, 'release': 0.13 },
+            { 'frequency': 'E5', 'delay': 0.5, 'duration': 0.24, 'gain': 0.34, 'wave': 'sine', 'attack': 0.01, 'release': 0.19 },
+            { 'frequency': 'D5', 'delay': 0.7, 'duration': 0.3, 'gain': 0.36, 'wave': 'sine', 'attack': 0.01, 'release': 0.24 },
+            { 'frequency': 'A4', 'delay': 0.98, 'duration': 0.44, 'gain': 0.34, 'wave': 'sine', 'attack': 0.012, 'release': 0.36 },
+            // --- 展开过渡：Gmaj9 舒展和弦 + 上行舒展高音 ---
+            { 'frequency': ['G2', 'D3', 'F#3', 'A3', 'B3'], 'delay': 1.38, 'duration': 1.38, 'gain': 0.46, 'wave': 'sine', 'attack': 0.032, 'release': 1.05, 'strum': 0.028, 'detune': 5 },
+            { 'frequency': 'B4', 'delay': 1.54, 'duration': 0.26, 'gain': 0.34, 'wave': 'sine', 'attack': 0.01, 'release': 0.2 },
+            { 'frequency': 'D5', 'delay': 1.76, 'duration': 0.26, 'gain': 0.37, 'wave': 'sine', 'attack': 0.01, 'release': 0.2 },
+            { 'frequency': 'F#5', 'delay': 1.98, 'duration': 0.68, 'gain': 0.42, 'wave': 'sine', 'attack': 0.014, 'release': 0.56 },
+            { 'frequency': ['A5', 'D6'], 'delay': 2.02, 'duration': 0.56, 'gain': 0.14, 'wave': 'triangle', 'attack': 0.018, 'release': 0.48, 'strum': 0.02, 'detune': 4 },
+            // --- 扬升回应：A9sus4 悬浮感 + 跃升亮点 ---
+            { 'frequency': ['A2', 'E3', 'G3', 'B3', 'D4'], 'delay': 2.64, 'duration': 1.24, 'gain': 0.46, 'wave': 'sine', 'attack': 0.03, 'release': 0.95, 'strum': 0.025, 'detune': 4 },
+            { 'frequency': 'E5', 'delay': 2.78, 'duration': 0.24, 'gain': 0.36, 'wave': 'sine', 'attack': 0.01, 'release': 0.19 },
+            { 'frequency': 'F#5', 'delay': 2.98, 'duration': 0.24, 'gain': 0.38, 'wave': 'sine', 'attack': 0.01, 'release': 0.19 },
+            { 'frequency': 'A5', 'delay': 3.18, 'duration': 0.48, 'gain': 0.42, 'wave': 'sine', 'attack': 0.012, 'release': 0.4 },
+            { 'frequency': 'A6', 'delay': 3.18, 'duration': 0.18, 'gain': 0.06, 'wave': 'triangle', 'attack': 0.01, 'release': 0.14 },
+            { 'frequency': 'G5', 'delay': 3.56, 'duration': 0.24, 'gain': 0.34, 'wave': 'sine', 'attack': 0.01, 'release': 0.19 },
+            // --- 温暖落幕：Dmaj9 丰满主和弦 + 晶莹尾韵 ---
+            { 'frequency': ['D3', 'A3', 'C#4', 'E4', 'F#4'], 'delay': 3.78, 'duration': 2.3, 'gain': 0.52, 'wave': 'sine', 'attack': 0.035, 'release': 1.9, 'strum': 0.035, 'detune': 6 },
+            { 'frequency': 'F#5', 'delay': 3.82, 'duration': 0.44, 'gain': 0.4, 'wave': 'sine', 'attack': 0.014, 'release': 0.36 },
+            { 'frequency': 'E5', 'delay': 4.2, 'duration': 0.36, 'gain': 0.35, 'wave': 'sine', 'attack': 0.012, 'release': 0.29 },
+            { 'frequency': ['D5', 'A5', 'F#6'], 'delay': 4.52, 'duration': 1.56, 'gain': 0.44, 'wave': 'sine', 'attack': 0.02, 'release': 1.38, 'strum': 0.045, 'detune': 5 },
         ],
     },
 };
@@ -532,6 +550,7 @@ function schedulePlayback(ctx, voices, globalVolume, noteScale, cutoff, interrup
                 'oscillator': oscillator,
                 'gain': gain,
                 'filter': filter,
+                'startTime': startTime,
             };
             activeVoices.add(voice);
             oscillator.onended = () => {
@@ -567,6 +586,14 @@ function stopActiveVoices() {
     for (const voice of voices) {
         try {
             voice.gain.gain.cancelScheduledValues(now);
+            if (voice.startTime > now) {
+                // --- 尚未起播的未来声部直接断开并取消，兼容各内核避免提前 stop 异常 ---
+                voice.oscillator.disconnect();
+                voice.filter.disconnect();
+                voice.gain.disconnect();
+                voice.oscillator.stop(voice.startTime);
+                continue;
+            }
             voice.gain.gain.setValueAtTime(Math.max(MIN_GAIN, voice.gain.gain.value), now);
             voice.gain.gain.linearRampToValueAtTime(MIN_GAIN, now + 0.015);
             voice.oscillator.stop(now + 0.02);
