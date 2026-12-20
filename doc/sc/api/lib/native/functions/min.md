@@ -8,7 +8,7 @@
 
 > **min**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:671](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L671)
+Defined in: [lib/native.ts:713](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L713)
 
 最小化实体窗体
 

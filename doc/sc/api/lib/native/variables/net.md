@@ -8,7 +8,7 @@
 
 > `const` **net**: `object`
 
-Defined in: [lib/native.ts:959](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L959)
+Defined in: [lib/native.ts:1003](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1003)
 
 原生网络（绕过 CORS 的 HTTP、流式上传下载、WebSocket 与 TCP）
 

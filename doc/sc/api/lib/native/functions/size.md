@@ -8,7 +8,7 @@
 
 > **size**(`current`, `width`, `height`, `center?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L632)
+Defined in: [lib/native.ts:674](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L674)
 
 设置实体窗体逻辑尺寸，可选同时居中
 

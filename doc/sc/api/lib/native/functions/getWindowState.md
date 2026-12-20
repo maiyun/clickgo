@@ -8,7 +8,7 @@
 
 > **getWindowState**(`current`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/native.ts:752](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L752)
+Defined in: [lib/native.ts:794](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L794)
 
 获取实体窗体状态快照（最大化、最小化、可见性与尺寸）
 

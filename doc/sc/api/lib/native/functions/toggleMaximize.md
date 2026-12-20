@@ -8,7 +8,7 @@
 
 > **toggleMaximize**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:698](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L698)
+Defined in: [lib/native.ts:740](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L740)
 
 切换实体窗体最大化状态
 

@@ -8,7 +8,7 @@
 
 > **getHostInfo**(`current`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/native.ts:585](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L585)
+Defined in: [lib/native.ts:627](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L627)
 
 读取宿主及当前会话信息
 

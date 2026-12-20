@@ -8,7 +8,7 @@
 
 > **isMax**(`current?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:757](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L757)
+Defined in: [lib/native.ts:799](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L799)
 
 判断实体窗体当前是否处于最大化状态
 

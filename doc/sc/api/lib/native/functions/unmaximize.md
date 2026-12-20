@@ -8,7 +8,7 @@
 
 > **unmaximize**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:680](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L680)
+Defined in: [lib/native.ts:722](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L722)
 
 取消最大化
 

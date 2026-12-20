@@ -8,7 +8,7 @@
 
 > **on**(`current`, `name`, `handler`, `once?`, `formId?`): `void`
 
-Defined in: [lib/native.ts:456](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L456)
+Defined in: [lib/native.ts:498](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L498)
 
 监听 Rust 宿主推送的事件，按任务 ID 自动隔离
 

@@ -8,7 +8,7 @@
 
 > **getSession**(`current`): `Omit`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md), `"sessionToken"`\> \| `null`
 
-Defined in: [lib/native.ts:372](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L372)
+Defined in: [lib/native.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L414)
 
 读取指定任务已注册的宿主会话信息（不含令牌原文）
 

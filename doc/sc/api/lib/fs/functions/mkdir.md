@@ -8,7 +8,7 @@
 
 > **mkdir**(`current`, `path`, `mode?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:797](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L797)
+Defined in: [lib/fs.ts:802](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L802)
 
 深度创建目录，如果最末目录存在，则自动创建成功
 

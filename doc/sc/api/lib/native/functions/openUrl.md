@@ -8,7 +8,7 @@
 
 > **openUrl**(`current`, `url`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:849](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L849)
+Defined in: [lib/native.ts:893](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L893)
 
 使用系统默认浏览器或关联程序打开 URL
 

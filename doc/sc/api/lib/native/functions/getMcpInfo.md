@@ -8,7 +8,7 @@
 
 > **getMcpInfo**(`current`): `Promise`\<`false` \| [`IMcpInfo`](../interfaces/IMcpInfo.md) \| `null`\>
 
-Defined in: [lib/native.ts:1057](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1057)
+Defined in: [lib/native.ts:1101](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1101)
 
 读取本地 MCP 服务连接设置
 

@@ -8,7 +8,7 @@
 
 > `const` **fs**: `object`
 
-Defined in: [lib/native.ts:883](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L883)
+Defined in: [lib/native.ts:927](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L927)
 
 本地文件系统、哈希与防抖监听
 

@@ -8,7 +8,7 @@
 
 > **registerChildSession**(`current`, `taskId`, `appId`, `permissions?`): `Promise`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md) \| `null`\>
 
-Defined in: [lib/native.ts:347](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L347)
+Defined in: [lib/native.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L389)
 
 派生一个受限子会话（需调用方持有 host.session.register 或 root 权限）
 

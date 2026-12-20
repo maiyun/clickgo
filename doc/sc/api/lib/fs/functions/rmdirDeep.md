@@ -8,7 +8,7 @@
 
 > **rmdirDeep**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:891](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L891)
+Defined in: [lib/fs.ts:896](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L896)
 
 删除一个非空目录
 [ Danger ] [ 危险 ]

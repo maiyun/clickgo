@@ -8,7 +8,7 @@
 
 > **invokeUpdate**(`current`, `action`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
 
-Defined in: [lib/native.ts:1093](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1093)
+Defined in: [lib/native.ts:1137](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1137)
 
 软件更新动作入口（要求 root 权限，走宿主 update.* 协议）
 
