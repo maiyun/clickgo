@@ -232,6 +232,11 @@
             }
         }
     }
+    &.width-auto {
+        > .inner {
+            flex: initial; min-width: auto; max-width: 100%;
+        }
+    }
     &.height-auto {
         > .inner > .content {
             flex: initial; height: initial;

@@ -1,5 +1,5 @@
 .wrap {
-    word-break: break-all; display: flex; flex-direction: column;
+    word-break: normal; overflow-wrap: anywhere; display: flex; flex-direction: column;
     &.minmax {
         min-width: 200px; max-width: 400px;
     }
@@ -17,7 +17,7 @@
     }
     
     .controls {
-        padding: 10px 10px 10px 70px; border-top: solid .5px var(--g-border-color);
+        padding-block: 10px; padding-inline: 70px 10px; border-top: solid .5px var(--g-border-color); flex-wrap: wrap;
     
         cg-button {
             min-width: 80px;
