@@ -6,7 +6,7 @@
                 <label>{{d.item}}</label>
             </template>
             <template v-if="customBadge" v-slot:badge="d">
-                <span v-if="d.item.badge" style="padding: 1px 4px; font-size: 10px; line-height: 1.2; border-radius: 999px; background: var(--cg); color: #fff;">{{d.item.badge === 'link' ? 'LINK' : 'IMG'}}</span>
+                <block v-if="d.item.badge" style="padding: 1px 4px; font-size: 10px; line-height: 1.2; border-radius: 999px; background: var(--cg); color: #fff;">{{d.item.badge === 'link' ? 'LINK' : 'IMG'}}</block>
             </template>
             <template v-slot:pop>
                 <menulist>

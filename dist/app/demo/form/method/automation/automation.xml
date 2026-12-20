@@ -81,9 +81,9 @@
 
                     <group title="Inspector Output (Snapshot / MCP Commands)" :padding="10">
                         <eflow direction="v" class="auto-json-flow">
-                            <div class="auto-json-wrap" data-cg-efno data-cg-flow-down-cancel>
+                            <block class="auto-json-wrap" data-cg-efno data-cg-flow-down-cancel>
                                 <label copy class="auto-json">{{ inspectorText || 'Click "Snapshot UI" or "Inspect MCP Commands" to inspect live metadata.' }}</label>
-                            </div>
+                            </block>
                         </eflow>
                     </group>
                 </layout>
