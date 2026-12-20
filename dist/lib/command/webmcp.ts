@@ -86,10 +86,12 @@ export interface IPublisher<T extends ICommand> {
  */
 export function create<T extends ICommand>(runtime: IRuntime<T>): IPublisher<T> {
     const publications = new Map<string, IPublication<T>>();
+    const scheduledRefreshes = new Set<string>();
 
     function disconnect(taskId: string): void {
         const publication = publications.get(taskId);
         publications.delete(taskId);
+        scheduledRefreshes.delete(taskId);
         for (const controller of publication?.tools.values() ?? []) {
             controller.abort();
         }
@@ -101,8 +103,13 @@ export function create<T extends ICommand>(runtime: IRuntime<T>): IPublisher<T> 
         if (!publication) {
             return;
         }
+        if (scheduledRefreshes.has(taskId)) {
+            return;
+        }
+        scheduledRefreshes.add(taskId);
         publication.status = 'registering';
         const pending: Promise<boolean> = publication.pending.then(async () => {
+            scheduledRefreshes.delete(taskId);
             if (publications.get(taskId) !== publication) {
                 return false;
             }

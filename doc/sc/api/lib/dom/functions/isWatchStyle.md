@@ -8,7 +8,7 @@
 
 > **isWatchStyle**(`el`): `boolean`
 
-Defined in: [lib/dom.ts:1255](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1255)
+Defined in: [lib/dom.ts:1341](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1341)
 
 检测一个标签是否正在被 watchStyle
 

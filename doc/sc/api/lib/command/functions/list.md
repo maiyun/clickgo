@@ -8,7 +8,7 @@
 
 > **list**(`current`): [`IInfo`](../interfaces/IInfo.md)[]
 
-Defined in: [lib/command.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L199)
+Defined in: [lib/command.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L214)
 
 获取独立元数据和当前状态，不导出业务函数
 

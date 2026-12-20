@@ -8,7 +8,7 @@
 
 > **setGlobalTransition**(`enable`): `void`
 
-Defined in: [lib/dom.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L231)
+Defined in: [lib/dom.ts:287](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L287)
 
 启用/禁用全局 transition
 

@@ -109,6 +109,26 @@ export default class extends clickgo.control.AbstractControl {
         // --- 固定列仍使用公开的物理 left/right 语义判断阴影 ---
         this.scrollLeft = clickgo.dom.getScrollLeft(this.refs.header);
     }
+    /** --- 是否已安排合并刷新表头 --- */
+    _refreshHeaderPending = false;
+    /** --- 是否已卸载 --- */
+    _unmounted = false;
+    /** --- 合并同一批次内的多次表头刷新请求 --- */
+    scheduleRefreshHeader() {
+        if (this._refreshHeaderPending || this._unmounted) {
+            return;
+        }
+        this._refreshHeaderPending = true;
+        this.nextTick().then(() => {
+            this._refreshHeaderPending = false;
+            if (this._unmounted) {
+                return;
+            }
+            this.refreshHeader();
+        }).catch(() => {
+            this._refreshHeaderPending = false;
+        });
+    }
     /** --- 从行插槽更新列定义，保留相同列的手动宽度 --- */
     refreshHeader() {
         const items = [];
@@ -290,5 +310,9 @@ export default class extends clickgo.control.AbstractControl {
                 this.widthMap = this.items.map(item => item.width);
             }
         });
+    }
+    onBeforeUnmount() {
+        this._unmounted = true;
+        this._refreshHeaderPending = false;
     }
 }

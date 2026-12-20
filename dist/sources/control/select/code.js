@@ -1025,7 +1025,7 @@ export default class extends clickgo.control.AbstractControl {
                 }
             });
         }
-        this.watch(() => JSON.stringify(this.props.data), async () => {
+        this.watch(() => this.props.data, async () => {
             if (this.propBoolean('search') && !this.propBoolean('remote')) {
                 await this._search();
             }
@@ -1036,13 +1036,13 @@ export default class extends clickgo.control.AbstractControl {
                 return;
             }
             this._refreshSelection();
+        }, {
+            'deep': true
         });
         this.watch(() => this.refs.list.dataGl, () => {
             if (!this._unmounted) {
                 this._refreshLabels();
             }
-        }, {
-            'deep': true
         });
         this.watch(() => [this.props.map, this.props.disabledList], async () => {
             await this.nextTick();

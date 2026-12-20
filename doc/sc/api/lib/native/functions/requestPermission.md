@@ -8,7 +8,7 @@
 
 > **requestPermission**(`current`, `rules`, `reason?`): `Promise`\<\{ `approved`: `boolean`; `granted?`: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]; \} \| `null`\>
 
-Defined in: [lib/native.ts:585](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L585)
+Defined in: [lib/native.ts:598](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L598)
 
 弹窗向用户动态申请额外权限
 

@@ -6,7 +6,7 @@
 
 # Interface: IPanzoomEditEvent
 
-Defined in: [lib/control.ts:1307](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1307)
+Defined in: [lib/control.ts:1296](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1296)
 
 编辑事件；editcancel 时 event 可能因主动销毁而不存在
 
@@ -20,7 +20,7 @@ Defined in: [lib/control.ts:1307](https://github.com/maiyun/clickgo/blob/master/
 
 > **event**: `Event` \| `undefined`
 
-Defined in: [lib/control.ts:1308](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1308)
+Defined in: [lib/control.ts:1297](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1297)
 
 ***
 
@@ -28,7 +28,7 @@ Defined in: [lib/control.ts:1308](https://github.com/maiyun/clickgo/blob/master/
 
 > **inside**: `boolean`
 
-Defined in: [lib/control.ts:1303](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1303)
+Defined in: [lib/control.ts:1292](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1292)
 
 #### Inherited from
 
@@ -40,7 +40,7 @@ Defined in: [lib/control.ts:1303](https://github.com/maiyun/clickgo/blob/master/
 
 > **x**: `number`
 
-Defined in: [lib/control.ts:1301](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1301)
+Defined in: [lib/control.ts:1290](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1290)
 
 #### Inherited from
 
@@ -52,7 +52,7 @@ Defined in: [lib/control.ts:1301](https://github.com/maiyun/clickgo/blob/master/
 
 > **y**: `number`
 
-Defined in: [lib/control.ts:1302](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1302)
+Defined in: [lib/control.ts:1291](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1291)
 
 #### Inherited from
 

@@ -8,6 +8,6 @@
 
 > `const` **MAX\_BATCH\_STEPS**: `20` = `20`
 
-Defined in: lib/automation.ts:26
+Defined in: [lib/automation.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L26)
 
 单次批量顺序执行允许的最大指令步数

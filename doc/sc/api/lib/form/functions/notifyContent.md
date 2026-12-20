@@ -8,7 +8,7 @@
 
 > **notifyContent**(`notifyId`, `opt`): `void`
 
-Defined in: [lib/form/notification.ts:220](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L220)
+Defined in: [lib/form/notification.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L268)
 
 修改 notify 的提示信息
 

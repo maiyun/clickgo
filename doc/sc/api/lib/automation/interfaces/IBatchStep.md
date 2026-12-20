@@ -6,7 +6,7 @@
 
 # Interface: IBatchStep
 
-Defined in: lib/automation/types.ts:148
+Defined in: [lib/automation/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L148)
 
 批量顺序执行的单条指令（支持普通控件动作或 wait 等待目标出现）
 
@@ -20,7 +20,7 @@ Defined in: lib/automation/types.ts:148
 
 > `optional` **action?**: [`TAction`](../type-aliases/TAction.md) \| `"wait"`
 
-Defined in: lib/automation/types.ts:150
+Defined in: [lib/automation/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L150)
 
 动作类型；传 'wait' 时等待指定 name 的控件在视图中出现
 
@@ -30,7 +30,7 @@ Defined in: lib/automation/types.ts:150
 
 > `optional` **clear?**: `boolean`
 
-Defined in: lib/automation/types.ts:119
+Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L119)
 
 下拉选择时是否先清空当前已选项
 
@@ -44,7 +44,7 @@ Defined in: lib/automation/types.ts:119
 
 > `optional` **duration?**: `number`
 
-Defined in: lib/automation/types.ts:125
+Defined in: [lib/automation/types.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L125)
 
 指针移动动画时长（毫秒），0 表示瞬间完成，默认 420
 
@@ -58,7 +58,7 @@ Defined in: lib/automation/types.ts:125
 
 > `optional` **label?**: `string`
 
-Defined in: lib/automation/types.ts:117
+Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L117)
 
 下拉选择或页签切换时按展示标签匹配
 
@@ -72,7 +72,7 @@ Defined in: lib/automation/types.ts:117
 
 > `optional` **name?**: `string`
 
-Defined in: lib/automation/types.ts:113
+Defined in: [lib/automation/types.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L113)
 
 控件语义名称（ai-name），与 ref 二选一
 
@@ -86,7 +86,7 @@ Defined in: lib/automation/types.ts:113
 
 > `optional` **reason?**: `string`
 
-Defined in: lib/automation/types.ts:129
+Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L129)
 
 高危操作的自定义确认说明（不能覆盖/取消控件本身的 ai-danger 拦截）
 
@@ -100,7 +100,7 @@ Defined in: lib/automation/types.ts:129
 
 > `optional` **ref?**: `string`
 
-Defined in: lib/automation/types.ts:111
+Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L111)
 
 快照分配的引用（如 "e1"），与 name 二选一
 
@@ -114,7 +114,7 @@ Defined in: lib/automation/types.ts:111
 
 > `optional` **scrollDirection?**: [`TScrollDirection`](../type-aliases/TScrollDirection.md)
 
-Defined in: lib/automation/types.ts:121
+Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L121)
 
 滚动方向（action='scroll' 时生效，默认 'down'）
 
@@ -128,7 +128,7 @@ Defined in: lib/automation/types.ts:121
 
 > `optional` **scrollDistance?**: `number`
 
-Defined in: lib/automation/types.ts:123
+Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L123)
 
 滚动像素距离（action='scroll' 时生效，默认 240）
 
@@ -142,7 +142,7 @@ Defined in: lib/automation/types.ts:123
 
 > `optional` **showPointer?**: `boolean`
 
-Defined in: lib/automation/types.ts:127
+Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L127)
 
 是否启用虚拟指针与高亮视觉反馈，默认 true
 
@@ -156,7 +156,7 @@ Defined in: lib/automation/types.ts:127
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: lib/automation/types.ts:131
+Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L131)
 
 取消信号
 
@@ -170,7 +170,7 @@ Defined in: lib/automation/types.ts:131
 
 > `optional` **timeout?**: `number`
 
-Defined in: lib/automation/types.ts:152
+Defined in: [lib/automation/types.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L152)
 
 action='wait' 时的等待超时毫秒数，默认 5000
 
@@ -180,7 +180,7 @@ action='wait' 时的等待超时毫秒数，默认 5000
 
 > `optional` **value?**: `string` \| `boolean` \| `string`[]
 
-Defined in: lib/automation/types.ts:115
+Defined in: [lib/automation/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L115)
 
 输入文本、下拉选值、多选值数组或开关目标布尔值
 

@@ -8,4 +8,4 @@
 
 > `const` **dpi**: `number`
 
-Defined in: [lib/dom.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L203)
+Defined in: [lib/dom.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L233)

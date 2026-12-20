@@ -6,7 +6,7 @@
 
 # Interface: ICustomEvent
 
-Defined in: [lib/control.ts:1057](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1057)
+Defined in: [lib/control.ts:1046](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1046)
 
 Custom Event
 
@@ -54,7 +54,7 @@ Custom Event
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:1058](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1058)
+Defined in: [lib/control.ts:1047](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1047)
 
 ***
 
@@ -62,7 +62,7 @@ Defined in: [lib/control.ts:1058](https://github.com/maiyun/clickgo/blob/master/
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:1059](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1059)
+Defined in: [lib/control.ts:1048](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1048)
 
 #### Returns
 

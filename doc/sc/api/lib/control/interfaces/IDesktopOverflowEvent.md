@@ -6,7 +6,7 @@
 
 # Interface: IDesktopOverflowEvent
 
-Defined in: [lib/control.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1461)
+Defined in: [lib/control.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1450)
 
 未放入区域的图标 ID 发生变化；数据和已有位置仍保留
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1461](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1462)
+Defined in: [lib/control.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1451)
 
 #### value
 

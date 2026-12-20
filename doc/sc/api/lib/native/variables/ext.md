@@ -8,7 +8,7 @@
 
 > `const` **ext**: `object`
 
-Defined in: [lib/native.ts:970](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L970)
+Defined in: [lib/native.ts:983](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L983)
 
 开发者自定义 Rust 扩展命令调用入口（ext.<namespace>.<action>）
 

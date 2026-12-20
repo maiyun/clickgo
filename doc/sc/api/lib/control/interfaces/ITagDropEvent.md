@@ -6,7 +6,7 @@
 
 # Interface: ITagDropEvent
 
-Defined in: [lib/control.ts:1793](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1793)
+Defined in: [lib/control.ts:1782](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1782)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1793](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1794](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1794)
+Defined in: [lib/control.ts:1783](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1783)
 
 #### after
 

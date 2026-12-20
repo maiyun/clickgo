@@ -28,8 +28,11 @@ export interface IPreparedView {
     'prep': string;
 }
 
-/** --- 按任务、路径、布局与样式源码缓存隔离后的视图结果 --- */
-const preparedViewCache = new WeakMap<lTask.ITask, Map<string, Map<string, Map<string, Promise<IPreparedView>>>>>();
+/** --- 单个任务最多保留的隔离视图缓存条数，防止动态弹窗文案无限累积 --- */
+const PREPARED_VIEW_CACHE_LIMIT = 200;
+
+/** --- 按任务、路径、布局与样式源码缓存隔离后的视图结果（LRU 有界） --- */
+const preparedViewCache = new WeakMap<lTask.ITask, Map<string, Promise<IPreparedView>>>();
 
 /**
  * --- 隔离视图布局与样式，按任务和源码复用结果 ---
@@ -40,24 +43,16 @@ const preparedViewCache = new WeakMap<lTask.ITask, Map<string, Map<string, Map<s
  * @returns 隔离后的布局、样式和前缀；处理失败时拒绝
  */
 export function prepareView(task: lTask.ITask, path: string, layout: string, style: string): Promise<IPreparedView> {
-    const styleKey = style;
     let taskCache = preparedViewCache.get(task);
     if (!taskCache) {
         taskCache = new Map();
         preparedViewCache.set(task, taskCache);
     }
-    let pathCache = taskCache.get(path);
-    if (!pathCache) {
-        pathCache = new Map();
-        taskCache.set(path, pathCache);
-    }
-    let layoutCache = pathCache.get(layout);
-    if (!layoutCache) {
-        layoutCache = new Map();
-        pathCache.set(layout, layoutCache);
-    }
-    const cached = layoutCache.get(styleKey);
+    const cacheKey = `${path}\0${layout}\0${style}`;
+    const cached = taskCache.get(cacheKey);
     if (cached) {
+        taskCache.delete(cacheKey);
+        taskCache.set(cacheKey, cached);
         return cached;
     }
     const preparing = (async (): Promise<IPreparedView> => {
@@ -89,10 +84,16 @@ export function prepareView(task: lTask.ITask, path: string, layout: string, sty
             'prep': prep,
         };
     })();
-    layoutCache.set(styleKey, preparing);
+    if (taskCache.size >= PREPARED_VIEW_CACHE_LIMIT) {
+        const oldestKey = taskCache.keys().next().value;
+        if (oldestKey !== undefined) {
+            taskCache.delete(oldestKey);
+        }
+    }
+    taskCache.set(cacheKey, preparing);
     return preparing.catch((err: unknown) => {
-        if (layoutCache.get(styleKey) === preparing) {
-            layoutCache.delete(styleKey);
+        if (taskCache.get(cacheKey) === preparing) {
+            taskCache.delete(cacheKey);
         }
         return Promise.reject(err instanceof Error ? err : new Error(String(err)));
     });
@@ -116,8 +117,19 @@ export async function buildLocalComponents(
     panelId?: string,
     chain: Array<new () => AbstractComponent> = []
 ): Promise<Record<string, any>> {
-    const rtn: Record<string, any> = {};
-    for (const name in componentClasses) {
+    const names = Object.keys(componentClasses);
+    if (!names.length) {
+        return {};
+    }
+    // --- 先做同步合法性与环引用检查，再并行读取各局部组件资源 ---
+    const preparedList: Array<{
+        'name': string;
+        'cls': new () => AbstractComponent;
+        'component': AbstractComponent;
+        'filename': string;
+        'path': string;
+    }> = [];
+    for (const name of names) {
         if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(name)) {
             return Promise.reject(
                 new Error(`The component name must be lowercase kebab-case and contain "-".\nName: ${name}`)
@@ -136,12 +148,23 @@ export async function buildLocalComponents(
         if (!filename) {
             return Promise.reject(new Error(`The component filename is empty.\nName: ${name}`));
         }
-        const path = filename.slice(0, filename.lastIndexOf('/'));
-        const layoutSource = await task.app.package.getContent(`${filename.slice(0, -2)}xml`);
+        preparedList.push({
+            'name': name,
+            'cls': cls,
+            'component': component,
+            'filename': filename,
+            'path': filename.slice(0, filename.lastIndexOf('/')),
+        });
+    }
+    const builtEntries = await Promise.all(preparedList.map(async (entry) => {
+        const { name, cls, component, filename, path } = entry;
+        const [layoutSource, styleSource] = await Promise.all([
+            task.app.package.getContent(`${filename.slice(0, -2)}xml`),
+            task.app.package.getContent(`${filename.slice(0, -2)}css`),
+        ]);
         if (typeof layoutSource !== 'string') {
             return Promise.reject(new Error(`The component layout was not found.\nFile: ${filename.slice(0, -2)}xml`));
         }
-        const styleSource = await task.app.package.getContent(`${filename.slice(0, -2)}css`);
         const prepared = await prepareView(
             task,
             path,
@@ -150,7 +173,7 @@ export async function buildLocalComponents(
         );
         let layout = prepared.layout;
         if (layout.includes('<teleport')) {
-            layout = lTool.teleportGlue(layout, formId);
+            layout = lTool.teleportGlue(layout);
             if (panelId) {
                 layout = layout.replaceAll(
                     ' data-cg-pop data-cg-pop-none',
@@ -161,8 +184,8 @@ export async function buildLocalComponents(
         if (prepared.style) {
             lDom.pushStyle(task.id, prepared.style, 'form', formId, panelId);
         }
-        const controls = lControl.buildComponents(task.id, formId, path);
-        if (!controls) {
+        const baseControls = lControl.buildComponents(task.id, path);
+        if (!baseControls) {
             return Promise.reject(new Error(`Build controls failed.\nComponent: ${name}`));
         }
         const childComponents = await buildLocalComponents(
@@ -173,13 +196,18 @@ export async function buildLocalComponents(
             panelId,
             [...chain, cls]
         );
-        for (const childName in childComponents) {
-            if (controls[childName]) {
-                return Promise.reject(
-                    new Error(`The component name conflicts with a control.\nName: ${childName.slice(3)}`)
-                );
+        const childNames = Object.keys(childComponents);
+        let controls = baseControls;
+        if (childNames.length) {
+            controls = { ...baseControls };
+            for (const childName of childNames) {
+                if (controls[childName]) {
+                    return Promise.reject(
+                        new Error(`The component name conflicts with a control.\nName: ${childName.slice(3)}`)
+                    );
+                }
+                controls[childName] = childComponents[childName];
             }
-            controls[childName] = childComponents[childName];
         }
 
         const props: Record<string, { 'default': unknown; }> = {};
@@ -219,43 +247,50 @@ export async function buildLocalComponents(
         const hasUpdated = methods.onUpdated !== AbstractComponent.prototype.onUpdated;
         const hasBeforeUnmount = methods.onBeforeUnmount !== AbstractComponent.prototype.onBeforeUnmount;
         const hasUnmounted = methods.onUnmounted !== AbstractComponent.prototype.onUnmounted;
-        rtn[`cg-${name}`] = {
-            'template': layout,
-            'components': controls,
-            'props': props,
-            'emits': component.emits,
-            data: function(): Record<string, unknown> {
-                return lTool.clone(idata);
+        return {
+            'key': `cg-${name}`,
+            'definition': {
+                'template': layout,
+                'components': controls,
+                'props': props,
+                'emits': component.emits,
+                data: function(): Record<string, unknown> {
+                    return lTool.clone(idata);
+                },
+                'methods': methods,
+                'computed': computed,
+                'beforeCreate': hasBeforeCreate ? methods.onBeforeCreate : undefined,
+                created: function(this: lCore.IVue): void {
+                    this.props = this.$props;
+                    this.slots = this.$slots;
+                    if (access) {
+                        this.access = lTool.clone(access);
+                    }
+                    if (hasCreated) {
+                        this.onCreated();
+                    }
+                },
+                'beforeMount': hasBeforeMount ? methods.onBeforeMount : undefined,
+                'mounted': hasMounted ? async function(this: lCore.IVue): Promise<void> {
+                    await this.$nextTick();
+                    await this.onMounted();
+                } : undefined,
+                'beforeUpdate': hasBeforeUpdate ? methods.onBeforeUpdate : undefined,
+                'updated': hasUpdated ? async function(this: lCore.IVue): Promise<void> {
+                    await this.$nextTick();
+                    await this.onUpdated();
+                } : undefined,
+                'beforeUnmount': hasBeforeUnmount ? methods.onBeforeUnmount : undefined,
+                'unmounted': hasUnmounted ? async function(this: lCore.IVue): Promise<void> {
+                    await this.$nextTick();
+                    await this.onUnmounted();
+                } : undefined,
             },
-            'methods': methods,
-            'computed': computed,
-            'beforeCreate': hasBeforeCreate ? methods.onBeforeCreate : undefined,
-            created: function(this: lCore.IVue): void {
-                this.props = this.$props;
-                this.slots = this.$slots;
-                if (access) {
-                    this.access = lTool.clone(access);
-                }
-                if (hasCreated) {
-                    this.onCreated();
-                }
-            },
-            'beforeMount': hasBeforeMount ? methods.onBeforeMount : undefined,
-            'mounted': hasMounted ? async function(this: lCore.IVue): Promise<void> {
-                await this.$nextTick();
-                await this.onMounted();
-            } : undefined,
-            'beforeUpdate': hasBeforeUpdate ? methods.onBeforeUpdate : undefined,
-            'updated': hasUpdated ? async function(this: lCore.IVue): Promise<void> {
-                await this.$nextTick();
-                await this.onUpdated();
-            } : undefined,
-            'beforeUnmount': hasBeforeUnmount ? methods.onBeforeUnmount : undefined,
-            'unmounted': hasUnmounted ? async function(this: lCore.IVue): Promise<void> {
-                await this.$nextTick();
-                await this.onUnmounted();
-            } : undefined,
         };
+    }));
+    const rtn: Record<string, any> = {};
+    for (const item of builtEntries) {
+        rtn[item.key] = item.definition;
     }
     return rtn;
 }

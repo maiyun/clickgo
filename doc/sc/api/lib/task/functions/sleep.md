@@ -8,7 +8,7 @@
 
 > **sleep**(`current`, `fun`, `delay`): `number`
 
-Defined in: [lib/task.ts:1658](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1658)
+Defined in: [lib/task.ts:1660](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1660)
 
 暂停一小段时间
 

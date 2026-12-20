@@ -8,7 +8,7 @@
 
 > **hash**(`formId`, `hash`): `boolean`
 
-Defined in: [lib/form/window.ts:362](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L362)
+Defined in: [lib/form/window.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L414)
 
 修改窗体 hash
 

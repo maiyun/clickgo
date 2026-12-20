@@ -215,24 +215,33 @@ function encodeGb(text: string): Uint8Array<ArrayBuffer> | false {
     const decoder = new TextDecoder('gb18030', { 'fatal': true });
     if (!gbPairs) {
         const pairs = new Map<number, number>();
-        const bytes = new Uint8Array(2);
+        // --- 一次性批量解码全部 23,940 组双字节候选，避免逐对跨边界调用与异常捕获 ---
+        const total = (0xfe - 0x81 + 1) * (0xfe - 0x40);
+        const batch = new Uint8Array(total * 3);
+        const codes = new Uint16Array(total);
+        let idx = 0;
         for (let first = 0x81; first <= 0xfe; ++first) {
-            bytes[0] = first;
             for (let second = 0x40; second <= 0xfe; ++second) {
                 if (second === 0x7f) {
                     continue;
                 }
-                bytes[1] = second;
-                try {
-                    const value = decoder.decode(bytes);
-                    const code = value.codePointAt(0);
-                    if (code !== undefined && value.length === (code > 0xffff ? 2 : 1) && !pairs.has(code)) {
-                        pairs.set(code, (first << 8) | second);
-                    }
-                }
-                catch {
-                    // --- 跳过未定义的 GB18030 双字节组合 ---
-                }
+                const off = idx * 3;
+                batch[off] = first;
+                batch[off + 1] = second;
+                batch[off + 2] = 0x00;
+                codes[idx] = (first << 8) | second;
+                ++idx;
+            }
+        }
+        const segments = new TextDecoder('gb18030', { 'fatal': false }).decode(batch).split('\0');
+        for (let i = 0; i < total; ++i) {
+            const value = segments[i];
+            if (!value || value.includes('\ufffd')) {
+                continue;
+            }
+            const code = value.codePointAt(0);
+            if (code !== undefined && value.length === (code > 0xffff ? 2 : 1) && !pairs.has(code)) {
+                pairs.set(code, codes[i]);
             }
         }
         gbPairs = pairs;

@@ -6,7 +6,7 @@
 
 # Interface: IGetWatchInfoResult
 
-Defined in: [lib/dom.ts:2362](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2362)
+Defined in: [lib/dom.ts:2528](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2528)
 
 获取当前正在监视中的 property、style 和 position 的元素信息
 
@@ -16,7 +16,7 @@ Defined in: [lib/dom.ts:2362](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **default**: `Record`\<`string`, \{ `position`: \{ `count`: `number`; \}; `property`: \{ `count`: `number`; `list`: `string`[]; \}; `style`: \{ `count`: `number`; `list`: `string`[]; \}; \}\>
 
-Defined in: [lib/dom.ts:2364](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2364)
+Defined in: [lib/dom.ts:2530](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2530)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/dom.ts:2364](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **formId**: `string`
 
-Defined in: [lib/dom.ts:2363](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2363)
+Defined in: [lib/dom.ts:2529](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2529)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/dom.ts:2363](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **panels**: `Record`\<`string`, `Record`\<`string`, \{ `position`: \{ `count`: `number`; \}; `property`: \{ `count`: `number`; `list`: `string`[]; \}; `style`: \{ `count`: `number`; `list`: `string`[]; \}; \}\>\>
 
-Defined in: [lib/dom.ts:2377](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2377)
+Defined in: [lib/dom.ts:2543](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2543)

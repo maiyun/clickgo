@@ -8,7 +8,7 @@
 
 > **waitFor**(`target`, `name`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](../interfaces/ISnapshotNode.md)\>\>
 
-Defined in: lib/automation.ts:307
+Defined in: [lib/automation.ts:307](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L307)
 
 等待指定语义名称的控件在当前活动视图中可见
 

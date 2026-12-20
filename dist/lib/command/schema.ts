@@ -2,6 +2,87 @@ import * as lToolHelper from '../tool/helper.js';
 import { buildSample } from './sample';
 import type { ISchema, TJson } from './types';
 
+/** --- 已编译正则缓存上限，防止动态 schema 导致内存无限增长 --- */
+const MAX_PATTERN_CACHE = 512;
+
+/** --- 缓存已编译的 Unicode 正则实例 --- */
+const patternCache = new Map<string, RegExp>();
+
+/**
+ * --- 获取或编译 Unicode 正则对象并缓存 ---
+ * @param pattern 正则源码
+ * @returns 已编译的 RegExp 实例
+ */
+function getPattern(pattern: string): RegExp {
+    let reg = patternCache.get(pattern);
+    if (reg) {
+        return reg;
+    }
+    reg = new RegExp(pattern, 'u');
+    if (patternCache.size >= MAX_PATTERN_CACHE) {
+        const first = patternCache.keys().next();
+        if (!first.done) {
+            patternCache.delete(first.value);
+        }
+    }
+    patternCache.set(pattern, reg);
+    return reg;
+}
+
+/**
+ * --- 零分配统计字符串 Unicode 码点数量，可按上限提前终止 ---
+ * @param value 待统计字符串
+ * @param limit 可选统计上限，超过后立即返回
+ * @returns 码点数量（超过 limit 时返回 limit + 1）
+ */
+function countCodePoints(value: string, limit?: number): number {
+    let count = 0;
+    const len = value.length;
+    for (let i = 0; i < len; ++i) {
+        const code = value.charCodeAt(i);
+        if (code >= 0xd800 && code <= 0xdbff && i + 1 < len) {
+            const next = value.charCodeAt(i + 1);
+            if (next >= 0xdc00 && next <= 0xdfff) {
+                ++i;
+            }
+        }
+        ++count;
+        if (limit !== undefined && count > limit) {
+            return count;
+        }
+    }
+    return count;
+}
+
+/**
+ * --- 检查 JSON 数组中是否存在重复元素（原始值走 Set，对象/数组直接下标比对） ---
+ * @param items 待检查数组
+ * @returns 是否存在重复项
+ */
+function hasDuplicateItems(items: TJson[]): boolean {
+    let primitives: Set<string | number | boolean | null> | undefined;
+    let nonPrimitives: TJson[] | undefined;
+    for (const item of items) {
+        if (item === null || typeof item !== 'object') {
+            primitives ??= new Set();
+            if (primitives.has(item)) {
+                return true;
+            }
+            primitives.add(item);
+        }
+        else {
+            nonPrimitives ??= [];
+            for (const prev of nonPrimitives) {
+                if (equal(prev, item)) {
+                    return true;
+                }
+            }
+            nonPrimitives.push(item);
+        }
+    }
+    return false;
+}
+
 /** --- 命令参数与结果支持的 JSON Schema 2020-12 关键字白名单 --- */
 const KEYWORDS = new Set([
     '$schema', '$ref', '$defs', 'title', 'description', 'default', 'examples', 'type',
@@ -61,7 +142,7 @@ export function check(schema: ISchema | boolean, root?: ISchema, seen = new Set<
     }
     if (schema.pattern !== undefined) {
         try {
-            new RegExp(schema.pattern, 'u');
+            getPattern(schema.pattern);
         }
         catch {
             return 'Invalid pattern';
@@ -90,7 +171,7 @@ export function check(schema: ISchema | boolean, root?: ISchema, seen = new Set<
             return `Invalid ${key}`;
         }
     }
-    if (schema.enum?.some((item, index) => schema.enum!.slice(0, index).some(previous => equal(previous, item)))) {
+    if (schema.enum && hasDuplicateItems(schema.enum)) {
         return 'Duplicate enum value';
     }
     const children: Array<ISchema | boolean> = [];
@@ -157,7 +238,7 @@ export function validate(
     root?: ISchema,
     path = '$',
     depth = 0,
-    ancestors: Array<{ 'schema': ISchema; 'path': string; }> = []
+    ancestors: Map<ISchema, Set<string>> = new Map()
 ): string | null {
     if (schema === true) {
         return null;
@@ -165,101 +246,141 @@ export function validate(
     if (schema === false || depth > 64) {
         return `${path}: value is not allowed`;
     }
-    if (ancestors.some(ancestor => ancestor.schema === schema && ancestor.path === path)) {
+    let visitedPaths = ancestors.get(schema);
+    if (visitedPaths?.has(path)) {
         return `${path}: cyclic schema reference`;
     }
-    const next = [...ancestors, { 'schema': schema, 'path': path }];
-    root ??= schema;
-    if (schema.$ref !== undefined) {
-        const target = reference(root, schema.$ref);
-        if (target === null) {
-            return `${path}: invalid reference`;
-        }
-        const error = validate(value, target, root, path, depth + 1, next);
-        if (error !== null) {
-            return error;
-        }
+    if (!visitedPaths) {
+        visitedPaths = new Set();
+        ancestors.set(schema, visitedPaths);
     }
-    if (schema.type !== undefined) {
-        let type: string = typeof value;
-        if (value === null) {
-            type = 'null';
+    visitedPaths.add(path);
+    try {
+        root ??= schema;
+        if (schema.$ref !== undefined) {
+            const target = reference(root, schema.$ref);
+            if (target === null) {
+                return `${path}: invalid reference`;
+            }
+            const error = validate(value, target, root, path, depth + 1, ancestors);
+            if (error !== null) {
+                return error;
+            }
+        }
+        if (schema.type !== undefined) {
+            let type: string = typeof value;
+            if (value === null) {
+                type = 'null';
+            }
+            else if (Array.isArray(value)) {
+                type = 'array';
+            }
+            if (schema.type === 'integer'
+                ? typeof value !== 'number' || !Number.isInteger(value) : type !== schema.type) {
+                return `${path}: expected ${schema.type}`;
+            }
+        }
+        if (schema.enum && !schema.enum.some(item => equal(item, value)) ||
+            Object.hasOwn(schema, 'const') && !equal(schema.const!, value)) {
+            return `${path}: value is not in the allowed set`;
+        }
+        if (schema.allOf) {
+            for (const part of schema.allOf) {
+                if (validate(value, part, root, path, depth + 1, ancestors) !== null) {
+                    return `${path}: allOf did not match`;
+                }
+            }
+        }
+        if (schema.anyOf) {
+            let matched = false;
+            for (const part of schema.anyOf) {
+                if (validate(value, part, root, path, depth + 1, ancestors) === null) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                return `${path}: anyOf did not match`;
+            }
+        }
+        if (schema.oneOf) {
+            let count = 0;
+            for (const part of schema.oneOf) {
+                if (validate(value, part, root, path, depth + 1, ancestors) === null) {
+                    ++count;
+                    if (count > 1) {
+                        break;
+                    }
+                }
+            }
+            if (count !== 1) {
+                return `${path}: oneOf did not match`;
+            }
+        }
+        if (schema.not !== undefined && validate(value, schema.not, root, path, depth + 1, ancestors) === null) {
+            return `${path}: excluded value`;
+        }
+        if (typeof value === 'number') {
+            if (schema.minimum !== undefined && value < schema.minimum ||
+                schema.maximum !== undefined && value > schema.maximum ||
+                schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum ||
+                schema.exclusiveMaximum !== undefined && value >= schema.exclusiveMaximum) {
+                return `${path}: number is out of range`;
+            }
+        }
+        else if (typeof value === 'string') {
+            if (schema.minLength !== undefined || schema.maxLength !== undefined) {
+                const limit = schema.maxLength ?? schema.minLength;
+                const length = countCodePoints(value, limit);
+                if (schema.minLength !== undefined && length < schema.minLength ||
+                    schema.maxLength !== undefined && length > schema.maxLength) {
+                    return `${path}: string constraint did not match`;
+                }
+            }
+            if (schema.pattern !== undefined && !getPattern(schema.pattern).test(value)) {
+                return `${path}: string constraint did not match`;
+            }
         }
         else if (Array.isArray(value)) {
-            type = 'array';
-        }
-        if (schema.type === 'integer'
-            ? typeof value !== 'number' || !Number.isInteger(value) : type !== schema.type) {
-            return `${path}: expected ${schema.type}`;
-        }
-    }
-    if (schema.enum && !schema.enum.some(item => equal(item, value)) ||
-        Object.hasOwn(schema, 'const') && !equal(schema.const!, value)) {
-        return `${path}: value is not in the allowed set`;
-    }
-    for (const key of ['allOf', 'anyOf', 'oneOf'] as const) {
-        const parts = schema[key];
-        if (!parts) {
-            continue;
-        }
-        const count = parts.filter(part => validate(value, part, root, path, depth + 1, next) === null).length;
-        if (key === 'allOf' && count !== parts.length || key === 'anyOf' && !count || key === 'oneOf' && count !== 1) {
-            return `${path}: ${key} did not match`;
-        }
-    }
-    if (schema.not !== undefined && validate(value, schema.not, root, path, depth + 1, next) === null) {
-        return `${path}: excluded value`;
-    }
-    if (typeof value === 'number') {
-        if (schema.minimum !== undefined && value < schema.minimum ||
-            schema.maximum !== undefined && value > schema.maximum ||
-            schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum ||
-            schema.exclusiveMaximum !== undefined && value >= schema.exclusiveMaximum) {
-            return `${path}: number is out of range`;
-        }
-    }
-    else if (typeof value === 'string') {
-        const length = [...value].length;
-        if (schema.minLength !== undefined && length < schema.minLength ||
-            schema.maxLength !== undefined && length > schema.maxLength ||
-            schema.pattern !== undefined && !new RegExp(schema.pattern, 'u').test(value)) {
-            return `${path}: string constraint did not match`;
-        }
-    }
-    else if (Array.isArray(value)) {
-        if (schema.minItems !== undefined && value.length < schema.minItems ||
-            schema.maxItems !== undefined && value.length > schema.maxItems ||
-            schema.uniqueItems && value.some((item, index) =>
-                value.slice(0, index).some(previous => equal(previous, item)))) {
-            return `${path}: array constraint did not match`;
-        }
-        if (schema.items !== undefined) {
-            for (const [index, item] of value.entries()) {
-                const error = validate(item, schema.items, root, `${path}/${index}`, depth + 1, next);
-                if (error !== null) {
-                    return error;
+            if (schema.minItems !== undefined && value.length < schema.minItems ||
+                schema.maxItems !== undefined && value.length > schema.maxItems ||
+                schema.uniqueItems && hasDuplicateItems(value)) {
+                return `${path}: array constraint did not match`;
+            }
+            if (schema.items !== undefined) {
+                for (let index = 0; index < value.length; ++index) {
+                    const error = validate(value[index], schema.items, root, `${path}/${index}`, depth + 1, ancestors);
+                    if (error !== null) {
+                        return error;
+                    }
                 }
             }
         }
-    }
-    else if (value && typeof value === 'object') {
-        for (const key of schema.required ?? []) {
-            if (!Object.hasOwn(value, key)) {
-                return `${path}/${key}: required`;
+        else if (value && typeof value === 'object') {
+            for (const key of schema.required ?? []) {
+                if (!Object.hasOwn(value, key)) {
+                    return `${path}/${key}: required`;
+                }
             }
-        }
-        for (const [key, item] of Object.entries(value)) {
-            const child = schema.properties && Object.hasOwn(schema.properties, key)
-                ? schema.properties[key] : schema.additionalProperties;
-            if (child !== undefined) {
-                const error = validate(item, child, root, `${path}/${key}`, depth + 1, next);
-                if (error !== null) {
-                    return error;
+            for (const [key, item] of Object.entries(value)) {
+                const child = schema.properties && Object.hasOwn(schema.properties, key)
+                    ? schema.properties[key] : schema.additionalProperties;
+                if (child !== undefined) {
+                    const error = validate(item, child, root, `${path}/${key}`, depth + 1, ancestors);
+                    if (error !== null) {
+                        return error;
+                    }
                 }
             }
         }
+        return null;
     }
-    return null;
+    finally {
+        visitedPaths.delete(path);
+        if (!visitedPaths.size) {
+            ancestors.delete(schema);
+        }
+    }
 }
 
 /**

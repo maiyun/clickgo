@@ -8,7 +8,7 @@
 
 > **unregisterTaskSession**(`current`, `taskId`): `Promise`\<`void`\>
 
-Defined in: [lib/native.ts:378](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L378)
+Defined in: [lib/native.ts:391](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L391)
 
 注销结束任务的宿主会话并自动释放其名下全部句柄
 

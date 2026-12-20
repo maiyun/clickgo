@@ -10,7 +10,7 @@
 
 > **act**(`target`, `options`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IActResult`](../interfaces/IActResult.md)\>\>
 
-Defined in: lib/automation.ts:162
+Defined in: [lib/automation.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L162)
 
 执行单个语义控件操作（自动驱动虚拟指针、高亮边框并在命中 ai-danger 时强制人工确认）
 
@@ -38,7 +38,7 @@ Defined in: lib/automation.ts:162
 
 > **act**(`target`, `steps`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IBatchResult`](../interfaces/IBatchResult.md)\>\>
 
-Defined in: lib/automation.ts:170
+Defined in: [lib/automation.ts:170](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L170)
 
 顺序执行一组语义指令（支持连续动画/操作与 wait 等待，遇错/取消/Esc 即停）
 

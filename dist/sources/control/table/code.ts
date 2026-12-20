@@ -174,6 +174,29 @@ export default class extends clickgo.control.AbstractControl {
         this.scrollLeft = clickgo.dom.getScrollLeft(this.refs.header);
     }
 
+    /** --- 是否已安排合并刷新表头 --- */
+    private _refreshHeaderPending: boolean = false;
+
+    /** --- 是否已卸载 --- */
+    private _unmounted: boolean = false;
+
+    /** --- 合并同一批次内的多次表头刷新请求 --- */
+    public scheduleRefreshHeader(): void {
+        if (this._refreshHeaderPending || this._unmounted) {
+            return;
+        }
+        this._refreshHeaderPending = true;
+        this.nextTick().then(() => {
+            this._refreshHeaderPending = false;
+            if (this._unmounted) {
+                return;
+            }
+            this.refreshHeader();
+        }).catch(() => {
+            this._refreshHeaderPending = false;
+        });
+    }
+
     /** --- 从行插槽更新列定义，保留相同列的手动宽度 --- */
     public refreshHeader(): void {
         const items: typeof this.items = [];
@@ -363,6 +386,11 @@ export default class extends clickgo.control.AbstractControl {
                 this.widthMap = this.items.map(item => item.width);
             }
         });
+    }
+
+    public onBeforeUnmount(): void {
+        this._unmounted = true;
+        this._refreshHeaderPending = false;
     }
 
 }

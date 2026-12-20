@@ -8,7 +8,7 @@
 
 > **startDragging**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:694](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L694)
+Defined in: [lib/native.ts:707](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L707)
 
 触发操作系统原生无边框窗口拖拽
 

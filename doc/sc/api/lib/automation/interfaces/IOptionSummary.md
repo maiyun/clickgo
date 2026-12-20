@@ -6,7 +6,7 @@
 
 # Interface: IOptionSummary
 
-Defined in: lib/automation/types.ts:22
+Defined in: [lib/automation/types.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L22)
 
 Select / Tab 等选项摘要
 
@@ -16,7 +16,7 @@ Select / Tab 等选项摘要
 
 > `optional` **disabled?**: `boolean`
 
-Defined in: lib/automation/types.ts:25
+Defined in: [lib/automation/types.ts:25](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L25)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/automation/types.ts:25
 
 > **label**: `string`
 
-Defined in: lib/automation/types.ts:24
+Defined in: [lib/automation/types.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L24)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: lib/automation/types.ts:24
 
 > **value**: `string`
 
-Defined in: lib/automation/types.ts:23
+Defined in: [lib/automation/types.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L23)

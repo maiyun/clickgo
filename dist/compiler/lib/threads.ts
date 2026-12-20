@@ -9,6 +9,9 @@ import { parseAst } from 'rollup/parseAst';
  * @returns 标记线程类后的代码
  */
 export function protectThreads(code: string): string {
+    if (!code.includes('AbstractThread')) {
+        return code;
+    }
     const positions: Array<{ 'position': number; 'text': string; }> = [];
     const visit = (value: unknown): void => {
         if (!value || typeof value !== 'object') {
@@ -38,9 +41,21 @@ export function protectThreads(code: string): string {
         }
     };
     visit(parseAst(code));
-    positions.sort((a, b) => b.position - a.position);
-    for (const item of positions) {
-        code = code.slice(0, item.position) + item.text + code.slice(item.position);
+    if (!positions.length) {
+        return code;
     }
-    return code;
+    positions.sort((a, b) => a.position - b.position);
+    const parts: string[] = [];
+    let last = 0;
+    for (const item of positions) {
+        if (item.position > last) {
+            parts.push(code.slice(last, item.position));
+        }
+        parts.push(item.text);
+        last = item.position;
+    }
+    if (last < code.length) {
+        parts.push(code.slice(last));
+    }
+    return parts.join('');
 }

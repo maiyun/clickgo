@@ -6,7 +6,7 @@
 
 # Interface: IMdeditorImageOptions
 
-Defined in: [lib/control.ts:1777](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1777)
+Defined in: [lib/control.ts:1766](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1766)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1777](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **align?**: `string`
 
-Defined in: [lib/control.ts:1781](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1781)
+Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1770)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [lib/control.ts:1781](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **alt?**: `string`
 
-Defined in: [lib/control.ts:1778](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1778)
+Defined in: [lib/control.ts:1767](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1767)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [lib/control.ts:1778](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **height?**: `number`
 
-Defined in: [lib/control.ts:1780](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1780)
+Defined in: [lib/control.ts:1769](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1769)
 
 ***
 
@@ -38,4 +38,4 @@ Defined in: [lib/control.ts:1780](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **width?**: `number`
 
-Defined in: [lib/control.ts:1779](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1779)
+Defined in: [lib/control.ts:1768](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1768)

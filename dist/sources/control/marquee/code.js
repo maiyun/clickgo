@@ -5,20 +5,40 @@ export default class extends clickgo.control.AbstractControl {
         'speed': 1
     };
     padding = '';
-    left = 0;
-    top = 0;
     client = 0;
     length = 0;
     timer = 0;
     ani = false;
+    /** --- 非响应式逐帧位移与暂停时间戳，避免 60fps 触发 Vue 重渲染与重复定时器 --- */
+    access = {
+        'left': 0,
+        'top': 0,
+        'pauseUntil': 0,
+        'aniUntil': 0
+    };
+    get left() {
+        return this.access.left;
+    }
+    get top() {
+        return this.access.top;
+    }
     get opMargin() {
         return this.padding.replace(/(\w+)/g, '-$1');
     }
     get speedPx() {
         return this.propInt('speed') * 0.8;
     }
+    /** --- 直接写入合成层 transform，避免逐帧走 Vue 响应式更新 --- */
+    _applyTransform() {
+        const inner = this.refs.inner;
+        if (inner) {
+            inner.style.transform = `translate3d(${this.access.left}px, ${this.access.top}px, 0)`;
+        }
+    }
     refresh() {
         this.ani = false;
+        this.access.pauseUntil = 0;
+        this.access.aniUntil = 0;
         if (this.length === 0 || this.client === 0) {
             return;
         }
@@ -29,36 +49,41 @@ export default class extends clickgo.control.AbstractControl {
             }
             switch (this.props.direction) {
                 case 'left': {
-                    this.left = 0;
-                    this.top = 0;
+                    this.access.left = 0;
+                    this.access.top = 0;
                     break;
                 }
                 case 'right': {
-                    this.left = -(this.length - this.client);
-                    this.top = 0;
+                    this.access.left = -(this.length - this.client);
+                    this.access.top = 0;
                     break;
                 }
                 case 'top': {
-                    this.left = 0;
-                    this.top = 0;
+                    this.access.left = 0;
+                    this.access.top = 0;
                     break;
                 }
                 case 'bottom': {
-                    this.left = 0;
-                    this.top = -(this.length - this.client);
+                    this.access.left = 0;
+                    this.access.top = -(this.length - this.client);
                     break;
                 }
             }
+            this._applyTransform();
         }
         else {
             // --- 未超出、无需滚动 ---
             if (this.timer === 0) {
+                this.access.left = 0;
+                this.access.top = 0;
+                this._applyTransform();
                 return;
             }
             clickgo.task.offFrame(this, this.timer);
             this.timer = 0;
-            this.left = 0;
-            this.top = 0;
+            this.access.left = 0;
+            this.access.top = 0;
+            this._applyTransform();
             return;
         }
         clickgo.task.sleep(this, () => {
@@ -69,94 +94,104 @@ export default class extends clickgo.control.AbstractControl {
                 return;
             }
             // --- 没创建的 timer 的现在创建 timer ---
-            this.timer = clickgo.task.onFrame(this, async () => {
+            this.timer = clickgo.task.onFrame(this, () => {
                 if (!clickgo.dom.inPage(this.element)) {
                     clickgo.task.offFrame(this, this.timer);
                     this.timer = 0;
+                    return;
+                }
+                // --- 页面或元素不可见时暂停逐帧计算 ---
+                if (document.hidden || (this.element.offsetWidth === 0 && this.element.offsetHeight === 0)) {
+                    return;
+                }
+                const now = Date.now();
+                if (this.ani && this.access.aniUntil > 0 && now >= this.access.aniUntil) {
+                    this.ani = false;
+                    this.access.aniUntil = 0;
+                }
+                if (now < this.access.pauseUntil) {
                     return;
                 }
                 // --- 超出才滚动 ---
                 const xv = this.length - this.client;
                 switch (this.props.direction) {
                     case 'left': {
-                        if (this.left === -xv) {
-                            this.left = 0;
-                            clickgo.task.sleep(this, () => {
-                                this.ani = false;
-                            }, 150);
-                            await clickgo.tool.sleep(1000);
+                        if (this.access.left === -xv) {
+                            this.access.left = 0;
+                            this.access.aniUntil = now + 150;
+                            this.access.pauseUntil = now + 1000;
                         }
                         else {
-                            this.left -= this.speedPx;
-                            if (this.left < -xv) {
-                                this.left = -xv;
+                            this.access.left -= this.speedPx;
+                            if (this.access.left < -xv) {
+                                this.access.left = -xv;
                                 this.ani = true;
-                                await clickgo.tool.sleep(1000);
+                                this.access.aniUntil = 0;
+                                this.access.pauseUntil = now + 1000;
                             }
                         }
                         break;
                     }
                     case 'right': {
-                        if (this.left === 0) {
-                            this.left = -xv;
-                            clickgo.task.sleep(this, () => {
-                                this.ani = false;
-                            }, 150);
-                            await clickgo.tool.sleep(1000);
+                        if (this.access.left === 0) {
+                            this.access.left = -xv;
+                            this.access.aniUntil = now + 150;
+                            this.access.pauseUntil = now + 1000;
                         }
                         else {
-                            this.left += this.speedPx;
-                            if (this.left > 0) {
-                                this.left = 0;
+                            this.access.left += this.speedPx;
+                            if (this.access.left > 0) {
+                                this.access.left = 0;
                                 this.ani = true;
-                                await clickgo.tool.sleep(1000);
+                                this.access.aniUntil = 0;
+                                this.access.pauseUntil = now + 1000;
                             }
                         }
                         break;
                     }
                     case 'top': {
-                        if (this.top === -xv) {
-                            this.top = 0;
-                            clickgo.task.sleep(this, () => {
-                                this.ani = false;
-                            }, 150);
-                            await clickgo.tool.sleep(1000);
+                        if (this.access.top === -xv) {
+                            this.access.top = 0;
+                            this.access.aniUntil = now + 150;
+                            this.access.pauseUntil = now + 1000;
                         }
                         else {
-                            this.top -= this.speedPx;
-                            if (this.top < -xv) {
-                                this.top = -xv;
+                            this.access.top -= this.speedPx;
+                            if (this.access.top < -xv) {
+                                this.access.top = -xv;
                                 this.ani = true;
-                                await clickgo.tool.sleep(1000);
+                                this.access.aniUntil = 0;
+                                this.access.pauseUntil = now + 1000;
                             }
                         }
                         break;
                     }
                     case 'bottom': {
-                        if (this.top === 0) {
-                            this.top = -xv;
-                            clickgo.task.sleep(this, () => {
-                                this.ani = false;
-                            }, 150);
-                            await clickgo.tool.sleep(1000);
+                        if (this.access.top === 0) {
+                            this.access.top = -xv;
+                            this.access.aniUntil = now + 150;
+                            this.access.pauseUntil = now + 1000;
                         }
                         else {
-                            this.top += this.speedPx;
-                            if (this.top > 0) {
-                                this.top = 0;
+                            this.access.top += this.speedPx;
+                            if (this.access.top > 0) {
+                                this.access.top = 0;
                                 this.ani = true;
-                                await clickgo.tool.sleep(1000);
+                                this.access.aniUntil = 0;
+                                this.access.pauseUntil = now + 1000;
                             }
                         }
                         break;
                     }
                 }
+                this._applyTransform();
             }, {
                 'formId': this.formId
             });
         }, 1000);
     }
     onMounted() {
+        this._applyTransform();
         this.watch('direction', (n, o) => {
             if (this.timer === 0) {
                 return;
@@ -167,11 +202,12 @@ export default class extends clickgo.control.AbstractControl {
                 return;
             }
             if (ndir === 'v') {
-                this.left = 0;
+                this.access.left = 0;
             }
             else {
-                this.top = 0;
+                this.access.top = 0;
             }
+            this._applyTransform();
         });
         clickgo.dom.watchStyle(this.element, 'padding', (n, v) => {
             this.padding = v;
@@ -194,5 +230,14 @@ export default class extends clickgo.control.AbstractControl {
             this.length = length;
             this.refresh();
         }, true);
+    }
+    /** --- 卸载前注销帧监听，避免组件销毁后定时器泄漏 --- */
+    onBeforeUnmount() {
+        if (this.timer > 0) {
+            clickgo.task.offFrame(this, this.timer);
+            this.timer = 0;
+        }
+        this.access.pauseUntil = 0;
+        this.access.aniUntil = 0;
     }
 }

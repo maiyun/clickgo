@@ -104,10 +104,15 @@ export default class extends clickgo.control.AbstractControl {
     /** --- data 变更次数 --- */
     public dataCount: number = 0;
 
+    /** --- 当前选中值的集合，用于 O(1) 成员判断 --- */
+    public get valueSet(): Set<number> {
+        return new Set<number>(this.valueData);
+    }
+
     /** --- 判断值是否处于已经被选中的状态 --- */
     public get isSelected() {
         return (value: number): boolean => {
-            return this.valueData.includes(value);
+            return this.valueSet.has(value);
         };
     }
 
@@ -130,18 +135,17 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 处理后的 data --- */
     public get dataComp(): clickgo.control.IIconviewItem[][] {
         const data: clickgo.control.IIconviewItem[][] = [];
-        let rowNow = this.rowCount;
-        const propData = clickgo.tool.clone(this.props.data);
-        for (const item of propData) {
+        const cols = this.rowCount;
+        let rowNow = cols;
+        for (const item of this.props.data) {
             ++rowNow;
-            if (rowNow === this.rowCount + 1) {
+            if (rowNow === cols + 1) {
                 rowNow = 1;
                 data.push([]);
             }
-            item.type ??= 1;
-            data[data.length - 1].push(item);
+            data[data.length - 1].push(item.type === undefined ? { ...item, 'type': 1 } : item);
         }
-        const remain = this.rowCount - rowNow;
+        const remain = cols - rowNow;
         if (remain > 0) {
             for (let i = 0; i < remain; ++i) {
                 data[data.length - 1].push({
@@ -397,7 +401,7 @@ export default class extends clickgo.control.AbstractControl {
                     }
                     if (
                         (valueData.length !== this.valueData.length)
-                        || !valueData.every((item: number) => this.valueData.includes(item))
+                        || !valueData.every((item: number) => this.valueSet.has(item))
                     ) {
                         change = true;
                         this.valueData = valueData;
@@ -619,165 +623,122 @@ export default class extends clickgo.control.AbstractControl {
     public onBeforeSelect(): void {
         this.isSelectStart = true;
         this.selectValues = [];
-        this.beforeSelectValues = this.valueData;
+        this.beforeSelectValues = [...this.valueData];
         this.emit('beforeselect');
+    }
+
+    /** --- 批量切换多选框选状态，避免逐项触发 modelValue 更新 --- */
+    private _toggleSelectBatch(values: number[]): void {
+        if (!values.length) {
+            return;
+        }
+        const must = this.propBoolean('must');
+        const current = [...this.valueData];
+        const currentSet = new Set<number>(current);
+        let change = false;
+        for (const value of values) {
+            if (currentSet.has(value)) {
+                if (!must || currentSet.size > 1) {
+                    currentSet.delete(value);
+                    this.shiftStart = value;
+                    change = true;
+                }
+            }
+            else if (this.props.data[value]) {
+                currentSet.add(value);
+                this.shiftStart = value;
+                change = true;
+            }
+        }
+        if (change) {
+            this.valueData = [...currentSet];
+            this.emit('update:modelValue', this.valueData);
+        }
     }
 
     public onSelect(area: Record<string, any>): void {
         // --- 判断同行有哪些可能要被选中的 index ---
         /** --- 列宽度 --- */
         const cellw = this.cellWidth;
+        const cols = this.rowCount;
         // --- RTL 从右侧起排，空余宽度在左侧，不能继续按整行均分换算。 ---
         const x = clickgo.dom.isRtl(this.element) ? this.cw - area.x - area.width : area.x;
-        const empty = Boolean(area.empty) || (x >= this.rowCount * cellw) || (x + area.width < 0);
-        const cellStart = Math.min(this.rowCount - 1, Math.max(0, Math.floor(x / cellw)));
-        const cellEnd = Math.min(this.rowCount - 1, Math.max(0, Math.floor((x + area.width) / cellw)));
+        const empty = Boolean(area.empty) || (x >= cols * cellw) || (x + area.width < 0);
+        const cellStart = Math.min(cols - 1, Math.max(0, Math.floor(x / cellw)));
+        const cellEnd = Math.min(cols - 1, Math.max(0, Math.floor((x + area.width) / cellw)));
         if (this.propBoolean('multi')) {
             // --- 多行 ---
             if (area.shift || area.ctrl) {
+                const toggleList: number[] = [];
                 if (empty) {
                     // --- 本次选中的先取消掉 ---
-                    for (const item of this.selectValues) {
-                        this.select(item, false, true);
-                    }
+                    toggleList.push(...this.selectValues);
                     this.selectValues = [];
                 }
-                else if (area.shift) {
-                    // --- 先检查要加的 ---
-                    for (let i = area.start; i <= area.end; ++i) {
-                        const before = i * this.rowCount;
-                        for (let j = cellStart; j <= cellEnd; ++j) {
-                            const v = before + j;
-                            if (!this.props.data[v]) {
-                                continue;
-                            }
-                            if (this.selectValues.includes(v)) {
-                                // --- 已经选中了，不管 ---
-                                continue;
-                            }
-                            if (this.beforeSelectValues.includes(v)) {
-                                // --- 本来就选中状态，不管 ---
-                                continue;
-                            }
-                            // --- 需要选中 ---
-                            this.selectValues.push(v);
-                            this.select(v, false, true);
-                        }
-                    }
-                    // --- 再看有没有要减掉的 ---
-                    for (let i = 0; i < this.selectValues.length; ++i) {
-                        /** --- 当前在第几行 --- */
-                        const row = Math.ceil((this.selectValues[i] + 1) / this.rowCount) - 1;
-                        /** --- 当前在第几列 --- */
-                        const rowNow = this.selectValues[i] % this.rowCount;
-                        if (row >= area.start && row <= area.end) {
-                            // --- 在行之中 ---
-                            if (rowNow >= cellStart && rowNow <= cellEnd) {
-                                // --- 在列之中，OK ---
-                                continue;
-                            }
-                        }
-                        // --- 要剔除 ---
-                        this.select(this.selectValues[i], false, true);
-                        this.selectValues.splice(i, 1);
-                        --i;
-                    }
-                }
                 else {
-                    // --- ctrl ---
+                    const selectSet = new Set<number>(this.selectValues);
+                    const beforeSet = area.shift ? new Set<number>(this.beforeSelectValues) : null;
                     // --- 先检查要加的 ---
                     for (let i = area.start; i <= area.end; ++i) {
-                        const before = i * this.rowCount;
+                        const before = i * cols;
                         for (let j = cellStart; j <= cellEnd; ++j) {
                             const v = before + j;
-                            if (!this.props.data[v]) {
+                            if (!this.props.data[v] || selectSet.has(v)) {
                                 continue;
                             }
-                            if (this.selectValues.includes(v)) {
-                                // --- 已经选中了，不管 ---
+                            if (beforeSet?.has(v)) {
                                 continue;
                             }
-                            if (this.beforeSelectValues.includes(v)) {
-                                // --- 本来是选中状态，则变为不选 ---
-                                this.selectValues.push(v);
-                                this.select(v, false, true);
-                                continue;
-                            }
-                            // --- 需要选中 ---
-                            this.selectValues.push(v);
-                            this.select(v, false, true);
+                            selectSet.add(v);
+                            toggleList.push(v);
                         }
                     }
-                    // --- 再看有没有要减掉的 ---
-                    for (let i = 0; i < this.selectValues.length; ++i) {
-                        /** --- 当前在第几行 --- */
-                        const row = Math.ceil((this.selectValues[i] + 1) / this.rowCount) - 1;
-                        /** --- 当前在第几列 --- */
-                        const rowNow = this.selectValues[i] % this.rowCount;
-                        if (row >= area.start && row <= area.end) {
-                            // --- 在行之中 ---
-                            if (rowNow >= cellStart && rowNow <= cellEnd) {
-                                // --- 在列之中，OK ---
-                                continue;
-                            }
+                    // --- 再看有没有要减掉/还原的 ---
+                    const kept: number[] = [];
+                    for (const v of selectSet) {
+                        const row = Math.floor(v / cols);
+                        const col = v % cols;
+                        if (row >= area.start && row <= area.end && col >= cellStart && col <= cellEnd) {
+                            kept.push(v);
+                            continue;
                         }
-                        // --- 要剔除/还原 ---
-                        this.select(this.selectValues[i], false, true);
-                        this.selectValues.splice(i, 1);
-                        --i;
+                        toggleList.push(v);
                     }
+                    this.selectValues = kept;
                 }
+                this._toggleSelectBatch(toggleList);
             }
             else {
                 // --- 没有 ctrl 和 shift ---
                 if (!empty) {
-                    let change = false;
+                    const selectSet = new Set<number>(this.selectValues);
+                    const nextValues: number[] = [];
+                    const nextSet = new Set<number>();
                     for (let i = area.start; i <= area.end; ++i) {
-                        const before = i * this.rowCount;
+                        const before = i * cols;
                         for (let j = cellStart; j <= cellEnd; ++j) {
                             const v = before + j;
-                            if (!this.props.data[v]) {
+                            if (!this.props.data[v] || nextSet.has(v)) {
                                 continue;
                             }
-                            if (this.selectValues.includes(v)) {
-                                // --- 已经选中了，不管 ---
-                                continue;
-                            }
-                            // --- 需要选中 ---
-                            this.selectValues.push(v);
-                            change = true;
+                            nextSet.add(v);
+                            nextValues.push(v);
                         }
                     }
-                    // --- 再看有没有要减掉的 ---
-                    for (let i = 0; i < this.selectValues.length; ++i) {
-                        /** --- 当前在第几行 --- */
-                        const row = Math.ceil((this.selectValues[i] + 1) / this.rowCount) - 1;
-                        /** --- 当前在第几列 --- */
-                        const rowNow = this.selectValues[i] % this.rowCount;
-                        if (row >= area.start && row <= area.end) {
-                            // --- 在行之中 ---
-                            if (rowNow >= cellStart && rowNow <= cellEnd) {
-                                // --- 在列之中，OK ---
-                                continue;
-                            }
-                        }
-                        // --- 要剔除 ---
-                        if (this.propBoolean('must') && this.selectValues.length === 1) {
-                            break;
-                        }
-                        this.selectValues.splice(i, 1);
-                        --i;
-                        change = true;
+                    if (this.propBoolean('must') && !nextValues.length && this.selectValues.length > 0) {
+                        nextValues.push(this.selectValues[0]);
+                        nextSet.add(this.selectValues[0]);
                     }
-                    if (change) {
-                        this.valueData = this.selectValues;
+                    const changed = (nextValues.length !== selectSet.size)
+                        || nextValues.some(v => !selectSet.has(v));
+                    this.selectValues = nextValues;
+                    if (changed) {
+                        this.valueData = nextValues;
                         this.emit('update:modelValue', this.valueData);
                     }
-                    else {
-                        if (!this.propBoolean('must') && this.selectValues.length === 0 && this.valueData.length > 0) {
-                            this.valueData = [];
-                            this.emit('update:modelValue', this.valueData);
-                        }
+                    else if (!this.propBoolean('must') && nextValues.length === 0 && this.valueData.length > 0) {
+                        this.valueData = [];
+                        this.emit('update:modelValue', this.valueData);
                     }
                 }
                 else {
@@ -790,7 +751,7 @@ export default class extends clickgo.control.AbstractControl {
         else {
             // --- 单行 ---
             if (!empty) {
-                this.select(area.start * this.rowCount + cellStart, area.shift, area.ctrl);
+                this.select(area.start * cols + cellStart, area.shift, area.ctrl);
             }
         }
         const event: clickgo.control.IIconviewSelectEvent = {
@@ -818,7 +779,7 @@ export default class extends clickgo.control.AbstractControl {
 
     /** --- 更新 icon data --- */
     public async refreshIconsData(): Promise<void> {
-        const needIcon: string[] = [];
+        const needIcon = new Set<string>();
         for (const item of this.props.data) {
             const paths = [item.icon, item.badge && item.badge !== 'link' ? item.badge : ''];
             for (const src of paths) {
@@ -829,31 +790,32 @@ export default class extends clickgo.control.AbstractControl {
                 if (pre === 'file:/' || pre === 'http:/' || pre === 'https:' || pre.startsWith('data:')) {
                     continue;
                 }
-                if (!needIcon.includes(src)) {
-                    needIcon.push(src);
-                }
+                needIcon.add(src);
             }
         }
         // --- 剔除不存在的 ---
         for (const path in this.iconsData) {
-            if (needIcon.includes(path)) {
+            if (needIcon.has(path)) {
                 continue;
             }
             delete this.iconsData[path];
         }
         // --- 补充存在的 ---
+        const pending: string[] = [];
         for (const path of needIcon) {
-            if (this.iconsData[path] !== undefined) {
-                continue;
+            if (this.iconsData[path] === undefined) {
+                this.iconsData[path] = '';
             }
-            this.iconsData[path] = '';
+            if (!this.iconsData[path]) {
+                pending.push(path);
+            }
         }
-        // --- 读取 icon ---
+        if (!pending.length) {
+            return;
+        }
+        // --- 并行读取 icon ---
         const count = ++this.dataCount;
-        for (const path in this.iconsData) {
-            if (this.iconsData[path]) {
-                continue;
-            }
+        await Promise.all(pending.map(async (path): Promise<void> => {
             // --- 本 app 包 ---
             const apath = clickgo.tool.urlResolve('/package' + this.path + '/', path);
             const blob = await clickgo.fs.getContent(this, apath);
@@ -862,18 +824,14 @@ export default class extends clickgo.control.AbstractControl {
             }
             if (!blob || typeof blob === 'string') {
                 this.iconsData[path] = '';
-                continue;
+                return;
             }
             const t = await clickgo.tool.blob2DataUrl(blob);
             if (count !== this.dataCount) {
                 return;
             }
-            if (t) {
-                this.iconsData[path] = t;
-                continue;
-            }
-            this.iconsData[path] = '';
-        }
+            this.iconsData[path] = t || '';
+        }));
     }
 
     public onMounted(): void | Promise<void> {
@@ -942,9 +900,10 @@ export default class extends clickgo.control.AbstractControl {
 
         // --- 监听用户设定的值的变更事件 ---
         this.watch('modelValue', (): void => {
+            const modelSet = new Set<number>(this.props.modelValue);
             if (
                 (this.valueData.length === this.props.modelValue.length)
-                && this.valueData.every((item: number) => this.props.modelValue.includes(item))
+                && this.valueData.every((item: number) => modelSet.has(item))
             ) {
                 return;
             }

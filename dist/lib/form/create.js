@@ -26,7 +26,7 @@ import { AbstractForm, setTopMostLayer } from './abstract-form';
 import { AbstractPanel } from './abstract-panel';
 import { state, info } from './state';
 import { elements, refreshLocaleDirection } from './system';
-import { changeFocus, registerPanelRoot } from './window';
+import { changeFocus, registerPanelRoot, registerFormDom, unregisterFormDom, getPopElement } from './window';
 import { notify } from './notification';
 import { confirm } from './dialog';
 import { prepareView, buildLocalComponents } from './view';
@@ -138,24 +138,29 @@ export async function createPanel(rootPanel, cls, opt = {}) {
         layout = prepared.layout;
         style = prepared.style;
         prep = prepared.prep;
-        // --- 给 teleport 做处理 ---
+        // --- 给 teleport 做处理（动态绑定 formId 以复用 Vue 模板编译缓存） ---
         if (layout.includes('<teleport')) {
-            layout = lTool.teleportGlue(layout, formId);
+            layout = lTool.teleportGlue(layout);
             layout = layout.replaceAll(' data-cg-pop data-cg-pop-none', ` data-cg-panel-owner="${panelId}" data-cg-pop data-cg-pop-none`);
         }
-        // --- 获取要定义的控件列表 ---
-        const components = lControl.buildComponents(t.id, formId, path);
-        if (!components) {
+        // --- 获取要定义的控件列表（不修改缓存表，有局部组件时浅拷贝合并） ---
+        const baseComponents = lControl.buildComponents(t.id, path);
+        if (!baseComponents) {
             const err = new Error('form.createPanel: -4');
             lCore.trigger('error', '', '', err, err.message).catch(() => { });
             throw err;
         }
         const localComponents = await buildLocalComponents(t, formId, t.forms[formId].vroot.findex, panel.components, panelId);
-        for (const name in localComponents) {
-            if (components[name]) {
-                throw new Error(`The component name conflicts with a control.\nName: ${name.slice(3)}`);
+        const localNames = Object.keys(localComponents);
+        let components = baseComponents;
+        if (localNames.length) {
+            components = { ...baseComponents };
+            for (const name of localNames) {
+                if (components[name]) {
+                    throw new Error(`The component name conflicts with a control.\nName: ${name.slice(3)}`);
+                }
+                components[name] = localComponents[name];
             }
-            components[name] = localComponents[name];
         }
         /** --- class 对象类的属性列表 --- */
         const idata = {};
@@ -286,6 +291,12 @@ export async function createPanel(rootPanel, cls, opt = {}) {
         const rtn = await new Promise(function (resolve, reject) {
             const vapp = clickgo.modules.vue.createApp({
                 'template': layout.replace(/^<cg-panel([\s\S]+)-panel>$/, '<cg-layout$1-layout>'),
+                'provide': {
+                    '__cgControlScope': {
+                        'formId': formId,
+                        'path': path,
+                    },
+                },
                 'data': function () {
                     return lTool.clone(idata);
                 },
@@ -393,7 +404,7 @@ export async function createPanel(rootPanel, cls, opt = {}) {
         if (panelElement) {
             cleanupPop(panelElement);
         }
-        const formPop = elements.popList.querySelector('[data-form-id="' + formId + '"]');
+        const formPop = getPopElement(formId);
         for (const pop of formPop?.querySelectorAll('[data-cg-panel-owner="' + panelId + '"]') ?? []) {
             cleanupPop(pop);
         }
@@ -510,23 +521,28 @@ export async function create(current, cls, data, opt = {}) {
         layout = prepared.layout;
         style = prepared.style;
         prep = prepared.prep;
-        // --- 给 teleport 做处理 ---
+        // --- 给 teleport 做处理（动态绑定 formId 以复用 Vue 模板编译缓存） ---
         if (layout.includes('<teleport')) {
-            layout = lTool.teleportGlue(layout, formId);
+            layout = lTool.teleportGlue(layout);
         }
-        // --- 获取要定义的控件列表 ---
-        const components = lControl.buildComponents(t.id, formId, path);
-        if (!components) {
+        // --- 获取要定义的控件列表（不修改缓存表，有局部组件时浅拷贝合并） ---
+        const baseComponents = lControl.buildComponents(t.id, path);
+        if (!baseComponents) {
             const err = new Error('form.create: -4');
             lCore.trigger('error', '', '', err, err.message).catch(() => { });
             throw err;
         }
         const localComponents = await buildLocalComponents(t, formId, findex, frm.components);
-        for (const name in localComponents) {
-            if (components[name]) {
-                throw new Error(`The component name conflicts with a control.\nName: ${name.slice(3)}`);
+        const localNames = Object.keys(localComponents);
+        let components = baseComponents;
+        if (localNames.length) {
+            components = { ...baseComponents };
+            for (const name of localNames) {
+                if (components[name]) {
+                    throw new Error(`The component name conflicts with a control.\nName: ${name.slice(3)}`);
+                }
+                components[name] = localComponents[name];
             }
-            components[name] = localComponents[name];
         }
         /** --- class 对象类的属性列表 --- */
         const idata = {};
@@ -747,16 +763,26 @@ export async function create(current, cls, data, opt = {}) {
         // --- 插入 dom ---
         elements.list.insertAdjacentHTML('beforeend', `<div class="cg-form-wrap" data-form-id="${formId}" data-task-id="${t.id}"></div>`);
         elements.popList.insertAdjacentHTML('beforeend', `<div data-form-id="${formId}" data-task-id="${t.id}"></div>`);
-        refreshLocaleDirection(t.id);
+        /** --- form wrap element 对象 --- */
+        const el = elements.list.children.item(elements.list.children.length - 1);
+        /** --- form 浮层宿主对象 --- */
+        const popEl = elements.popList.children.item(elements.popList.children.length - 1);
+        registerFormDom(formId, t.id, el, popEl);
+        refreshLocaleDirection(t.id, [el, popEl]);
         if (style) {
             lDom.pushStyle(t.id, style, 'form', formId);
         }
-        /** --- form wrap element 对象 --- */
-        const el = elements.list.children.item(elements.list.children.length - 1);
+        let nativeResizeListener = null;
         // --- 创建 app 对象 ---
         const rtn = await new Promise(function (resolve, reject) {
             const vapp = clickgo.modules.vue.createApp({
                 'template': layout.replace(/^<cg-form/, '<cg-form ref="form"'),
+                'provide': {
+                    '__cgControlScope': {
+                        'formId': formId,
+                        'path': path,
+                    },
+                },
                 'data': function () {
                     return lTool.clone(idata);
                 },
@@ -807,6 +833,10 @@ export async function create(current, cls, data, opt = {}) {
                     this.onUpdated();
                 },
                 'beforeUnmount': function () {
+                    if (nativeResizeListener) {
+                        window.removeEventListener('resize', nativeResizeListener);
+                        nativeResizeListener = null;
+                    }
                     lCommand.clearOwner(t.id, formId);
                     this.onBeforeUnmount();
                 },
@@ -880,11 +910,12 @@ export async function create(current, cls, data, opt = {}) {
             if (lTask.getOrigin(t.id) !== t || t.ending || t.forms[formId] !== nform || nform.closed) {
                 throw new Error('form.create: form removed');
             }
-            // --- 然后监听外面窗体的大小来设置里面的窗体 ---
-            window.addEventListener('resize', function () {
+            // --- 然后监听外面窗体的大小来设置里面的窗体（随窗体卸载移除，避免泄漏） ---
+            nativeResizeListener = function () {
                 rtn.vroot.$refs.form.setPropData('width', window.innerWidth);
                 rtn.vroot.$refs.form.setPropData('height', window.innerHeight);
-            });
+            };
+            window.addEventListener('resize', nativeResizeListener);
         }
         // --- 完全创建完毕 ---
         rtn.vroot.isReady = true;
@@ -908,8 +939,8 @@ export async function create(current, cls, data, opt = {}) {
             }
         }
         delete t.forms[formId];
-        const formElement = elements.list.querySelector('[data-form-id="' + formId + '"]');
-        const popElement = elements.popList.querySelector('[data-form-id="' + formId + '"]');
+        const formElement = elements.list.querySelector(`:scope > [data-form-id="${formId}"]`);
+        const popElement = getPopElement(formId);
         if (formElement) {
             cleanupPop(formElement);
         }
@@ -922,9 +953,9 @@ export async function create(current, cls, data, opt = {}) {
             }
             catch { /* Mount may not have completed. */ }
         }
-        elements.list.querySelector('[data-form-id="' + formId + '"]')?.remove();
-        elements.popList.querySelector('[data-form-id="' + formId + '"]')?.remove();
-        lControl.clearComponents(t.id, formId);
+        formElement?.remove();
+        popElement?.remove();
+        unregisterFormDom(formId);
         lDom.removeStyle(t.id, 'form', formId);
         lDom.clearWatchStyle(formId);
         lDom.clearWatchProperty(formId);

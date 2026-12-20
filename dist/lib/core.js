@@ -1141,9 +1141,16 @@ export function init() {
     }, {
         'deep': true
     });
-    // --- 绑定 resize 事件 ---
+    // --- 绑定 resize 事件（按帧合并，避免拖拽窗口边缘时高频重算布局） ---
+    let resizeFrame = 0;
     window.addEventListener('resize', function () {
-        // --- 触发 screenResize 事件 ---
-        lTask.refreshSystemPosition(); // --- 会在里面自动触发 screenResize 事件 ---
+        if (resizeFrame) {
+            return;
+        }
+        resizeFrame = requestAnimationFrame(() => {
+            resizeFrame = 0;
+            // --- 触发 screenResize 事件 ---
+            lTask.refreshSystemPosition(); // --- 会在里面自动触发 screenResize 事件 ---
+        });
     });
 }

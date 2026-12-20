@@ -69,7 +69,7 @@ let contents = [];
 const task = { id: 't', forms: {}, app: { package: { getContent: async path => { contents.push(path); return '<cg-panel></cg-panel>'; } } } };
 let currentTask = task;
 let removedStyles = [];
-let componentsCleared = 0;
+let unregisteredForms = 0;
 let failComponents = false;
 let mountMode = 'throw';
 class AbstractForm { components = {}; access = {}; filename = '/form.js'; }
@@ -81,21 +81,23 @@ const form = await load('../../lib/form/create.ts', {
     '../core': core, '../command': cleanup, '../task': { getOrigin: () => currentTask }, '../tool': tool,
     '../dom': { findParentByData: el => el.closest('[data-form-id]'), pushStyle() {}, removeStyle: (...args) => removedStyles.push(args),
         clearWatchStyle() {}, clearWatchProperty() {}, clearWatchPosition() {} },
-    '../control': { buildComponents: () => ({}), clearComponents: () => componentsCleared++ },
+    '../control': { buildComponents: () => ({}) },
     '../fs': {}, '../native': { clear() {} }, './abstract-form': { AbstractForm }, './abstract-panel': { AbstractPanel },
     './state': { state: { index: 0 }, info: {} }, './system': { elements, refreshLocaleDirection() {} },
-    './window': { changeFocus() {} }, './notification': { notify() {} }, './dialog': {}, './popup': { cleanupPop() {} },
+    './window': { changeFocus() {}, registerFormDom() {}, unregisterFormDom: () => unregisteredForms++,
+        getPopElement: id => elements.popList.querySelector(`:scope > [data-form-id="${id}"]`) },
+    './notification': { notify() {} }, './dialog': {}, './popup': { cleanupPop() {} },
     './view': { prepareView: async (_t, _p, layout, style) => ({ layout, style, prep: '' }),
         buildLocalComponents: async () => { if (failComponents) { throw new Error('component failed'); } return {}; } },
 });
 await assert.rejects(form.create('t', AbstractForm, {}, { layout: '<cg-form></cg-form>', style: 'css' }), /mount failed/);
 assert.equal(elements.list.children.length, 0);
 assert.equal(elements.popList.children.length, 0);
-assert.equal(componentsCleared, 1);
+assert.equal(unregisteredForms, 1);
 assert.equal(removedStyles.length, 1);
 failComponents = true;
 await assert.rejects(form.create('t', AbstractForm, {}, { layout: '<cg-form></cg-form>' }), /component failed/);
-assert.equal(componentsCleared, 2, 'component-build failure clears form resources');
+assert.equal(unregisteredForms, 2, 'component-build failure clears form resources');
 failComponents = false;
 const wrap = document.createElement('div'); wrap.dataset.formId = 'f'; wrap.dataset.taskId = 't';
 const host = document.createElement('div'); host.dataset.cgControl = 'panel'; wrap.append(host); elements.list.append(wrap);

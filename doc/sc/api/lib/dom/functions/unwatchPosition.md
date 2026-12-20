@@ -8,7 +8,7 @@
 
 > **unwatchPosition**(`el`): `void`
 
-Defined in: [lib/dom.ts:527](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L527)
+Defined in: [lib/dom.ts:598](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L598)
 
 移除监视 Element 对象位置
 

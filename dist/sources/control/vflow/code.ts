@@ -54,11 +54,29 @@ export default class extends clickgo.control.AbstractControl {
         'end': 0
     };
 
+    /** --- 非响应式运行态缓存，避免海量虚拟项坐标被 Vue 深度代理 --- */
+    public access: {
+        'pos': Array<{
+            'start': number;
+            'end': number;
+        }>;
+        'hasSizeWatch': boolean;
+    } = {
+            'pos': [],
+            'hasSizeWatch': false
+        };
+
+    /** --- 坐标版本号，pos 变更时递增以通知依赖项重算 --- */
+    public posVersion: number = 0;
+
     /** --- 每项的起终像素 --- */
-    public pos: Array<{
+    public get pos(): Array<{
         'start': number;
         'end': number;
-    }> = [];
+    }> {
+        void this.posVersion;
+        return this.access.pos;
+    }
 
     /** --- 未定义像素的对象的胖度（计算 dom 得出） --- */
     public size: number = 0;
@@ -158,7 +176,7 @@ export default class extends clickgo.control.AbstractControl {
      * @param val 项下标
      */
     public getPos(val: number): { 'start': number; 'end': number; } {
-        return this.pos[val];
+        return this.access.pos[val];
     }
 
     /**
@@ -167,7 +185,7 @@ export default class extends clickgo.control.AbstractControl {
      * @param area 区域像素
      */
     public inArea(i: number, area: { 'start': number; 'end': number; }): boolean {
-        const pos = this.pos[i];
+        const pos = this.access.pos[i];
         if (!pos) {
             return false;
         }
@@ -179,135 +197,43 @@ export default class extends clickgo.control.AbstractControl {
 
     /**
      * --- 根据一个旧 pos 和新 area，来获得一个新在 area 当中的 pos 段 ---
-     * @param pos 旧 pos 的 item index 段
+     * @param _pos 旧 pos 的 item index 段
      * @param area 区域的像素段
      * @returns 新 pos 的 item index 段
      */
-    public getNewPos(pos: { 'start': number; 'end': number; }, area: { 'start': number; 'end': number; }): { 'start': number; 'end': number; 'empty': boolean; } {
-        const rtn = { 'start': -1, 'end': -1, 'empty': false };
-        /** --- 起项是否在新 area 区域内 --- */
-        const startShow = this.inArea(pos.start, area);
-        // --- 检测起始 ---
-        if (startShow) {
-            rtn.start = pos.start;
-            // --- 起项在区域内，则往上找，看看上面还有没有显示 ---
-            for (let i = pos.start - 1; i >= 0; --i) {
-                if (this.inArea(i, area)) {
-                    rtn.start = i;
-                    continue;
-                }
-                // --- 一旦碰到没找到的，意味着到底了 ---
-                break;
-            }
+    public getNewPos(_pos: { 'start': number; 'end': number; }, area: { 'start': number; 'end': number; }): { 'start': number; 'end': number; 'empty': boolean; } {
+        const list = this.access.pos;
+        if (!list.length) {
+            return { 'start': 0, 'end': 9, 'empty': true };
         }
-        else {
-            // --- 起项不在区域内 ---
-            let start = this.pos[pos.start];
-            if (!start) {
-                // --- 起项不存在 ---
-                if (pos.start === 0 || !this.pos[0]) {
-                    return { 'start': 0, 'end': 9, 'empty': true };
-                }
-                pos.start = 0;
-                rtn.start = 0;
-                start = this.pos[0];
-            }
-            if (area.start > start.start) {
-                // --- 区域顶部大于原起项的顶部 ---
-                // --- 向下找 ---
-                for (let i = pos.start + 1; i < this.dataFormat.length; ++i) {
-                    if (!this.inArea(i, area)) {
-                        continue;
-                    }
-                    // --- 找到了，直接结束 ---
-                    rtn.start = i;
-                    break;
-                }
-                if (rtn.start === -1) {
-                    // --- 找到最后都没找到，应该是 area 的区域远远大于目前存在的所有项的位置 ---
-                    return { 'start': 0, 'end': 9, 'empty': true };
-                }
+        // --- 二分查找首个 end > area.start 的项 ---
+        let lo = 0;
+        let hi = list.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >>> 1;
+            if (list[mid].end > area.start) {
+                hi = mid;
             }
             else {
-                // --- 区域顶部小于等于原起项的顶部 ---
-                // --- 向上找 ---
-                let found = false;
-                for (let i = pos.start - 1; i >= 0; --i) {
-                    if (!this.inArea(i, area)) {
-                        if (found) {
-                            // --- 找到了后又没找到了意味着到底了 ---
-                            break;
-                        }
-                        continue;
-                    }
-                    // --- 找到了 ---
-                    if (!found) {
-                        found = true;
-                    }
-                    rtn.start = i;
-                    if (rtn.end === -1) {
-                        rtn.end = i;
-                    }
-                }
+                lo = mid + 1;
             }
         }
-        if (rtn.end > -1) {
-            return rtn;
+        if (lo >= list.length || list[lo].start >= area.end) {
+            return { 'start': 0, 'end': 9, 'empty': true };
         }
-        // --- 要找终项 ---
-        if (!this.pos[pos.end]) {
-            // --- 终项不存在，指定为起项 ---
-            pos.end = rtn.start;
-        }
-        const endShow = this.inArea(pos.end, area);
-        if (endShow) {
-            rtn.end = pos.end;
-            // --- 终项在区域内，则往下找，看看下面还有没有显示 ---
-            for (let i = pos.end + 1; i < this.dataFormat.length; ++i) {
-                if (this.inArea(i, area)) {
-                    rtn.end = i;
-                    continue;
-                }
-                // --- 一旦碰到没找到的，意味着到底了 ---
-                break;
-            }
-        }
-        else {
-            // --- 终项不在区域内 ---
-            const end = this.pos[pos.end];
-            if (area.end < end.end) {
-                // --- 区域底部小于终项的底部 ---
-                // --- 向上找 ---
-                for (let i = pos.end - 1; i >= 0; --i) {
-                    if (!this.inArea(i, area)) {
-                        continue;
-                    }
-                    // --- 找到了，直接结束 ---
-                    rtn.end = i;
-                    break;
-                }
+        // --- 二分查找最后一个 start < area.end 的项 ---
+        let endLo = lo;
+        let endHi = list.length - 1;
+        while (endLo < endHi) {
+            const mid = (endLo + endHi + 1) >>> 1;
+            if (list[mid].start < area.end) {
+                endLo = mid;
             }
             else {
-                // --- 区域底部大于等于终项的底部 ---
-                // --- 向下找 ---
-                let found = false;
-                for (let i = pos.end + 1; i < this.dataFormat.length; ++i) {
-                    if (!this.inArea(i, area)) {
-                        if (found) {
-                            // --- 找到了后又没找到了意味着到底了 ---
-                            break;
-                        }
-                        continue;
-                    }
-                    // --- 找到了 ---
-                    if (!found) {
-                        found = true;
-                    }
-                    rtn.end = i;
-                }
+                endHi = mid - 1;
             }
         }
-        return rtn;
+        return { 'start': lo, 'end': endLo, 'empty': false };
     }
 
     /**
@@ -324,36 +250,44 @@ export default class extends clickgo.control.AbstractControl {
                 need = true;
             }
         }
-        if (!force && !need && (this.pos.length === this.dataFormat.length)) {
+        const total = this.dataFormat.length;
+        if (!force && !need && (this.access.pos.length === total)) {
             return;
         }
         // --- 重置所有项的 pos ---
-        this.pos = [];
+        const nextPos: Array<{ 'start': number; 'end': number; }> = [];
         /** --- 已计算的胖度 --- */
-        this.length = 0;
+        let length = 0;
         const padding = this.props.direction === 'h' ? (this.isRtl ? this.padding.right : this.padding.left) : this.padding.top;
-        for (let i = 0; i < this.dataFormat.length; ++i) {
+        for (let i = 0; i < total; ++i) {
             /** --- 当前项的胖度 --- */
             const isize = this.props.sizes[i] ?? this.size;
-            this.pos.push({
-                'start': this.length + padding,
-                'end': this.length + isize + padding
+            nextPos.push({
+                'start': length + padding,
+                'end': length + isize + padding
             });
-            this.length += isize;
+            length += isize;
         }
-        this.reShow();
+        this.access.pos = nextPos;
+        this.length = length;
+        ++this.posVersion;
+        this.reShow(true);
     }
 
     /**
      * --- 根据视图情况决定显示哪些隐藏哪些 ---
      */
-    public reShow(): void {
+    public reShow(force: boolean = false): void {
         const rtn = this.getNewPos(this.showPos, {
             'start': this.scrollComp - 20,
             'end': this.scrollComp + this.client + 20
         });
+        const changed = (this.showPos.start !== rtn.start) || (this.showPos.end !== rtn.end);
         this.showPos.start = rtn.start;
         this.showPos.end = rtn.end;
+        if (!force && !changed && this.access.hasSizeWatch) {
+            return;
+        }
         this.nextTick().then(() => {
             // --- 获取正在监听中的对象 ---
             let el: HTMLElement | null = this.element.querySelector('[data-cg-roindex]');
@@ -362,16 +296,20 @@ export default class extends clickgo.control.AbstractControl {
                 if (el.dataset.cgSize !== 'same') {
                     // --- 移除原监听 ---
                     clickgo.dom.unwatchSize(el);
+                    this.access.hasSizeWatch = false;
                 }
                 else {
+                    this.access.hasSizeWatch = true;
                     return;
                 }
             }
             // --- 重新创建内部监听 ---
             el = this.element.querySelector('[data-cg-size="same"]');
             if (!el) {
+                this.access.hasSizeWatch = false;
                 return;
             }
+            this.access.hasSizeWatch = true;
             clickgo.dom.watchSize(this, el, () => {
                 if (el.dataset.cgSize !== 'same') {
                     // --- 虚拟化后有些 dom 被复用可能已经变了不是 same，此段监听无效 ---
@@ -436,11 +374,9 @@ export default class extends clickgo.control.AbstractControl {
     }
 
     public onMounted(): void {
-        this.watch('dataFormat', async (): Promise<void> => {
+        this.watch(() => [this.dataFormat, this.dataFormat.length], async (): Promise<void> => {
             await this.nextTick();
             this.refreshSize();
-        }, {
-            'deep': true
         });
         this.watch('direction', async (): Promise<void> => {
             await this.nextTick();

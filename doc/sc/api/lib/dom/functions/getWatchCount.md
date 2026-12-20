@@ -8,7 +8,7 @@
 
 > **getWatchCount**(`taskId?`): `number`
 
-Defined in: [lib/dom.ts:875](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L875)
+Defined in: [lib/dom.ts:952](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L952)
 
 获取当前 watch 中的元素总数
 

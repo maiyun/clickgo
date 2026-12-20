@@ -16,6 +16,23 @@ const INLINE_STYLE_PROPS = [
     'white-space', 'word-break', 'text-overflow', 'vertical-align',
 ];
 
+/** --- 非继承且在各标签 UA 样式中均保持默认值的样式属性，命中时可安全省略内联 --- */
+const SAFE_DEFAULT_STYLES: Record<string, string> = {
+    'top': 'auto',
+    'right': 'auto',
+    'bottom': 'auto',
+    'left': 'auto',
+    'inset': 'auto',
+    'max-width': 'none',
+    'max-height': 'none',
+    'grid-template-columns': 'none',
+    'grid-template-rows': 'none',
+    'background-image': 'none',
+    'opacity': '1',
+    'box-shadow': 'none',
+    'text-overflow': 'clip',
+};
+
 /**
  * --- 递归克隆 DOM 并内联计算样式，同时脱敏密码输入与转存 Canvas 像素 ---
  * @param source 源 DOM 节点
@@ -24,14 +41,14 @@ const INLINE_STYLE_PROPS = [
  */
 function copyComputedStyles(source: HTMLElement, target: HTMLElement): void {
     const cs = getComputedStyle(source);
-    const declarations: string[] = [];
+    let styleText = '';
     for (const prop of INLINE_STYLE_PROPS) {
         const val = cs.getPropertyValue(prop);
-        if (val) {
-            declarations.push(`${prop}:${val}`);
+        if (val && SAFE_DEFAULT_STYLES[prop] !== val) {
+            styleText += styleText ? `;${prop}:${val}` : `${prop}:${val}`;
         }
     }
-    target.setAttribute('style', declarations.join(';'));
+    target.setAttribute('style', styleText);
 
     if (source instanceof HTMLInputElement && target instanceof HTMLInputElement) {
         const displayVal = source.type === 'password' ? '•'.repeat(source.value.length) : source.value;
@@ -67,7 +84,7 @@ function copyComputedStyles(source: HTMLElement, target: HTMLElement): void {
     const srcChildren = source.children;
     const dstChildren = target.children;
     const count = Math.min(srcChildren.length, dstChildren.length);
-    for (let i = 0; i < count; ++i) {
+    for (let i = count - 1; i >= 0; --i) {
         const sc = srcChildren[i];
         const dc = dstChildren[i];
         if (sc instanceof HTMLElement && dc instanceof HTMLElement) {
@@ -151,7 +168,7 @@ function drawOverlayOntoCanvas(ctx: CanvasRenderingContext2D, formRect: DOMRect)
  */
 export async function captureForm(
     target: TTarget,
-    options: ICaptureOptions = {}
+    options: ICaptureOptions & { 'includeDataUrl'?: boolean; } = {}
 ): Promise<TAutomationResult<ICaptureResult>> {
     const resolved = resolveForm(target);
     if (!resolved) {
@@ -207,7 +224,7 @@ export async function captureForm(
             drawOverlayOntoCanvas(ctx, rect);
         }
 
-        const dataUrl = canvas.toDataURL(mimeType, quality);
+        const dataUrl = options.includeDataUrl === false ? '' : canvas.toDataURL(mimeType, quality);
         const blob = await new Promise<Blob | null>((resolve) => {
             canvas.toBlob((b) => {
                 resolve(b);

@@ -838,23 +838,25 @@ export async function run(
             }
             return -5;
         }
-        // --- code 用状态机判断敏感函数 ---
+        // --- 仅代码包含 eval 字样时才执行词法状态机校验，避免启动期无谓全量分词 ---
         let goOn = true;
-        lTool.stateMachine(code, 0, (event) => {
-            if (event.state !== lTool.ESTATE.WORD) {
-                return true;
-            }
-            if (event.word !== 'eval') {
-                return true;
-            }
-            lForm.notify({
-                'title': 'Error',
-                'content': `The "${event.word}" is prohibited.\nFile: "${path}".`,
-                'type': 'danger'
+        if (code.includes('eval')) {
+            lTool.stateMachine(code, 0, (event) => {
+                if (event.state !== lTool.ESTATE.WORD) {
+                    return true;
+                }
+                if (event.word !== 'eval') {
+                    return true;
+                }
+                lForm.notify({
+                    'title': 'Error',
+                    'content': `The "${event.word}" is prohibited.\nFile: "${path}".`,
+                    'type': 'danger'
+                });
+                goOn = false;
+                return false;
             });
-            goOn = false;
-            return false;
-        });
+        }
         if (!goOn) {
             if (notifyId) {
                 lForm.notifyContent(notifyId, {
@@ -1705,10 +1707,49 @@ export function setSystem(taskId: lCore.TCurrent, formId: string): boolean {
     releaseSystemSize();
     systemSizeElement = f.vroot.$el;
     systemSizeTaskId = taskId;
-    lDom.watchSizeMulti(taskId, f.vroot.$el, refreshSystemPosition);
+    lDom.watchSizeMulti(taskId, f.vroot.$el, onSystemBarResize);
     lForm.simpleSystemTaskRoot.forms = {};
     refreshSystemPosition();
     return true;
+}
+
+/** --- 记录最近一次已应用的任务栏布局，避免 ResizeObserver 重复触发 screenResize --- */
+let lastSystemLayout: {
+    'taskId': string;
+    'formId': string;
+    'width': number;
+    'height': number;
+    'left': number;
+    'top': number;
+    'innerWidth': number;
+    'innerHeight': number;
+    'position': string;
+    'mode': string;
+    'margin': number;
+} | null = null;
+
+/** --- 任务栏自身尺寸变化回调，仅在实际尺寸、坐标或视口与上次定位不一致时重新排布 --- */
+function onSystemBarResize(): void {
+    const dock = lCore.config['task.mode'] === 'dock';
+    const configuredMargin = Number(lCore.config['task.margin']);
+    const margin = dock && Number.isFinite(configuredMargin) ?
+        Math.max(0, Math.min(configuredMargin, Math.min(window.innerWidth, window.innerHeight) / 4)) : 0;
+    const formControl = list[systemTaskInfo.taskId]?.forms[systemTaskInfo.formId]?.vroot?.$refs?.form;
+    if (lastSystemLayout && systemSizeElement
+        && lastSystemLayout.taskId === systemTaskInfo.taskId
+        && lastSystemLayout.formId === systemTaskInfo.formId
+        && lastSystemLayout.width === systemSizeElement.offsetWidth
+        && lastSystemLayout.height === systemSizeElement.offsetHeight
+        && lastSystemLayout.left === formControl?.leftData
+        && lastSystemLayout.top === formControl?.topData
+        && lastSystemLayout.innerWidth === window.innerWidth
+        && lastSystemLayout.innerHeight === window.innerHeight
+        && lastSystemLayout.position === lCore.config['task.position']
+        && lastSystemLayout.mode === lCore.config['task.mode']
+        && lastSystemLayout.margin === margin) {
+        return;
+    }
+    refreshSystemPosition();
 }
 
 /**
@@ -1808,6 +1849,19 @@ export function refreshSystemPosition(): void {
                     break;
                 }
             }
+            lastSystemLayout = {
+                'taskId': taskId,
+                'formId': formId,
+                'width': width,
+                'height': height,
+                'left': left,
+                'top': top,
+                'innerWidth': window.innerWidth,
+                'innerHeight': window.innerHeight,
+                'position': lCore.config['task.position'],
+                'mode': lCore.config['task.mode'],
+                'margin': margin,
+            };
             form.vroot.$refs.form.setPropData('left', left);
             form.vroot.$refs.form.setPropData('top', top);
             lCore.trigger('screenResize').catch(() => {});
@@ -1824,8 +1878,9 @@ export function refreshSystemPosition(): void {
  */
 function releaseSystemSize(): void {
     ++systemPositionVersion;
+    lastSystemLayout = null;
     if (systemSizeElement) {
-        lDom.unwatchSizeMulti(systemSizeTaskId, systemSizeElement, refreshSystemPosition);
+        lDom.unwatchSizeMulti(systemSizeTaskId, systemSizeElement, onSystemBarResize);
     }
     systemSizeElement = undefined;
     systemSizeTaskId = '';

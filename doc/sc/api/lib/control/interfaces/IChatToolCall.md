@@ -6,7 +6,7 @@
 
 # Interface: IChatToolCall
 
-Defined in: [lib/control.ts:2006](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2006)
+Defined in: [lib/control.ts:1995](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1995)
 
 聊天工具调用配对项（合并提交参数与返回结果）
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2006](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **builtin?**: `boolean`
 
-Defined in: [lib/control.ts:2022](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2022)
+Defined in: [lib/control.ts:2011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2011)
 
 是否为无单独返回结果的内置工具
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:2022](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **cost?**: `string`
 
-Defined in: [lib/control.ts:2028](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2028)
+Defined in: [lib/control.ts:2017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2017)
 
 已格式化的成本文本（如 $0.0003）
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:2028](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **display?**: `string`
 
-Defined in: [lib/control.ts:2012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2012)
+Defined in: [lib/control.ts:2001](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2001)
 
 面向终端用户的简洁展示名（compact 模式优先）
 
@@ -46,7 +46,7 @@ Defined in: [lib/control.ts:2012](https://github.com/maiyun/clickgo/blob/master/
 
 > **id**: `string`
 
-Defined in: [lib/control.ts:2008](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2008)
+Defined in: [lib/control.ts:1997](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1997)
 
 唯一调用 ID（如 call_id）
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:2008](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **input?**: `string`
 
-Defined in: [lib/control.ts:2018](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2018)
+Defined in: [lib/control.ts:2007](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2007)
 
 提交参数原文或 JSON 字符串
 
@@ -66,7 +66,7 @@ Defined in: [lib/control.ts:2018](https://github.com/maiyun/clickgo/blob/master/
 
 > **name**: `string`
 
-Defined in: [lib/control.ts:2010](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2010)
+Defined in: [lib/control.ts:1999](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1999)
 
 工具名称
 
@@ -76,7 +76,7 @@ Defined in: [lib/control.ts:2010](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **output?**: `string`
 
-Defined in: [lib/control.ts:2020](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2020)
+Defined in: [lib/control.ts:2009](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2009)
 
 返回结果原文或 JSON 字符串
 
@@ -86,7 +86,7 @@ Defined in: [lib/control.ts:2020](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **reasoning?**: `string`
 
-Defined in: [lib/control.ts:2024](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2024)
+Defined in: [lib/control.ts:2013](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2013)
 
 可选附着于该工具步前的思考过程
 
@@ -96,7 +96,7 @@ Defined in: [lib/control.ts:2024](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: `"error"` \| `"waiting"` \| `"done"` \| `"running"` \| `"incomplete"` \| `"builtin"`
 
-Defined in: [lib/control.ts:2016](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2016)
+Defined in: [lib/control.ts:2005](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2005)
 
 状态：running 执行中、waiting 等待回传、done 已完成、error 调用失败、incomplete 未返回、builtin 内置工具
 
@@ -106,7 +106,7 @@ Defined in: [lib/control.ts:2016](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **summary?**: `string`
 
-Defined in: [lib/control.ts:2014](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2014)
+Defined in: [lib/control.ts:2003](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2003)
 
 标题栏一行参数摘要（如 locator/list (dc=cn)）
 
@@ -116,6 +116,6 @@ Defined in: [lib/control.ts:2014](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **token?**: [`IChatToken`](IChatToken.md)
 
-Defined in: [lib/control.ts:2026](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2026)
+Defined in: [lib/control.ts:2015](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2015)
 
 该工具步的 Token 统计

@@ -8,7 +8,7 @@
 
 > **getStyleCount**(`taskId`, `type`): `number`
 
-Defined in: [lib/dom.ts:438](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L438)
+Defined in: [lib/dom.ts:508](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L508)
 
 获取任务中子类有几个子元素
 

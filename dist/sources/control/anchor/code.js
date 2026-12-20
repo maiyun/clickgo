@@ -21,6 +21,8 @@ export default class extends clickgo.control.AbstractControl {
         'lockTimer': 0,
         'locked': false,
         'pendingFrame': false,
+        'boundContainer': undefined,
+        'targetCache': undefined,
     };
     /**
      * --- 计算生效的顶部偏移像素 ---
@@ -75,7 +77,7 @@ export default class extends clickgo.control.AbstractControl {
         return scope?.querySelector('[data-cg-scroll]') ?? null;
     }
     /**
-     * --- 在作用域内按分区标识查找目标区块元素 ---
+     * --- 在作用域内按分区标识查找目标区块元素（缓存已连接节点避免滚动帧重复 querySelector） ---
      * @param id 分区标识
      * @returns 目标元素，未找到返回 null
      */
@@ -83,16 +85,25 @@ export default class extends clickgo.control.AbstractControl {
         if (!id) {
             return null;
         }
+        const cache = this.access.targetCache ??= new Map();
+        if (cache.has(id)) {
+            const cached = cache.get(id) ?? null;
+            if (cached?.isConnected) {
+                return cached;
+            }
+            cache.delete(id);
+        }
         const escaped = id.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
         const root = this.access.scroller ?? this._getScopeRoot();
         if (!root) {
             return null;
         }
-        const byAnchor = root.querySelector(`[data-anchor="${escaped}"]`);
-        if (byAnchor) {
-            return byAnchor;
+        const el = root.querySelector(`[data-anchor="${escaped}"]`)
+            ?? root.querySelector(`[id="${escaped}"]`);
+        if (el) {
+            cache.set(id, el);
         }
-        return root.querySelector(`[id="${escaped}"]`);
+        return el;
     }
     /**
      * --- 更新当前激活项并同步外部双向绑定与变更事件 ---
@@ -115,11 +126,13 @@ export default class extends clickgo.control.AbstractControl {
      * @returns 无返回值
      */
     _bindScroller() {
+        this.access.boundContainer = this.props.container;
         const next = this._resolveScroller();
         if (next === this.access.scroller) {
             return;
         }
         this._unbindScroller();
+        this.access.boundContainer = this.props.container;
         if (!next) {
             return;
         }
@@ -147,6 +160,8 @@ export default class extends clickgo.control.AbstractControl {
         }
         this.access.scroller = null;
         this.access.onScroll = null;
+        this.access.boundContainer = undefined;
+        this.access.targetCache?.clear();
     }
     /**
      * --- 根据滚动容器当前位置计算应高亮的分区 ---
@@ -237,6 +252,7 @@ export default class extends clickgo.control.AbstractControl {
      * @returns 无返回值
      */
     refresh() {
+        this.access.targetCache?.clear();
         this._bindScroller();
         this._syncActiveFromScroll();
     }
@@ -254,6 +270,13 @@ export default class extends clickgo.control.AbstractControl {
                 this.active = first.id;
             }
         }
+        this.watch('items', () => {
+            this.access.targetCache?.clear();
+        });
+        this.watch('container', () => {
+            this.access.targetCache?.clear();
+            this._bindScroller();
+        });
         this._bindScroller();
         this._syncActiveFromScroll();
     }
@@ -265,7 +288,10 @@ export default class extends clickgo.control.AbstractControl {
         if (this.props.modelValue && this.props.modelValue !== this.active) {
             this.active = this.props.modelValue;
         }
-        this._bindScroller();
+        const scroller = this.access.scroller;
+        if (this.props.container !== this.access.boundContainer || !scroller?.isConnected) {
+            this._bindScroller();
+        }
     }
     /**
      * --- 卸载前移除滚动监听与定时锁 ---
@@ -277,5 +303,6 @@ export default class extends clickgo.control.AbstractControl {
             this.access.lockTimer = 0;
         }
         this._unbindScroller();
+        this.access.targetCache = undefined;
     }
 }

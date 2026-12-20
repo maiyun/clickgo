@@ -29,6 +29,9 @@ const cgaKeyContext = Buffer.from('ClickGo/Application/Package');
 // --- 插件 ---
 // -----------
 
+/** --- 文件并行读取的默认并发上限 --- */
+const FILE_READ_CONCURRENCY = 8;
+
 /** --- 匹配直接继承 ClickGo 抽象视图类的类声明开头花括号 --- */
 const regExtends = /(?:extends.+?(?:AbstractForm|AbstractPanel|AbstractComponent|AbstractControl|AbstractThread))\s*{/g;
 
@@ -38,6 +41,7 @@ function preTransformPlugin(base: string): rollup.InputPluginOption {
         'name': 'pre-transform',
         transform: function(code, id) {
             id = id.replace(/\\/g, '/');
+            regExtends.lastIndex = 0;
             if (!regExtends.test(code)) {
                 return null;
             }
@@ -414,36 +418,90 @@ interface ICgaRandom {
 }
 
 /**
+ * --- 判断文件名是否属于编译产物中需排除的源码或未打包脚本 ---
+ * @param item 文件名
+ * @returns 是否跳过读取与打包
+ */
+function isExcludedFile(item: string): boolean {
+    if (item.endsWith('.ts') || item.endsWith('.tsx') || item.endsWith('.scss') || (item === 'info.md')) {
+        return true;
+    }
+    if ((item.endsWith('.js') || item.endsWith('.js.map')) && !item.endsWith('.pack.js')) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * --- 按有界并发批量读取目录内的文件，保持调用方按排序顺序消费 ---
+ * @param base 磁盘目录路径
+ * @param names 待读取的文件名列表
+ * @returns 文件名到内容的映射；读取失败的文件省略
+ */
+async function readFilesBounded(base: string, names: string[]): Promise<Map<string, Buffer>> {
+    const result = new Map<string, Buffer>();
+    if (!names.length) {
+        return result;
+    }
+    let cursor = 0;
+    const workerCount = Math.min(FILE_READ_CONCURRENCY, names.length);
+    const workers: Array<Promise<void>> = [];
+    for (let i = 0; i < workerCount; ++i) {
+        workers.push((async () => {
+            while (cursor < names.length) {
+                const name = names[cursor++];
+                try {
+                    const data = await fs.promises.readFile(`${base}/${name}`);
+                    result.set(name, data);
+                }
+                catch {
+                    // --- 跳过读取失败的条目，与原逻辑保持一致 ---
+                }
+            }
+        })());
+    }
+    await Promise.all(workers);
+    return result;
+}
+
+/**
  * --- 收集应用包文件并完成文本预处理 ---
  * @param files 文件列表
  * @param base 当前磁盘目录
  * @param path 当前包内目录
  */
 async function collectAppFiles(files: IAppFile[], base: string, path: string = ''): Promise<void> {
-    const list = await fs.promises.readdir(base);
-    list.sort();
-    for (const item of list) {
+    const entries = await fs.promises.readdir(base, { 'withFileTypes': true });
+    entries.sort((a, b) => a.name < b.name ? -1 : (a.name > b.name ? 1 : 0));
+    const fileNames: string[] = [];
+    for (const entry of entries) {
+        if (!entry.isDirectory() && !isExcludedFile(entry.name)) {
+            fileNames.push(entry.name);
+        }
+    }
+    const fileContents = await readFilesBounded(base, fileNames);
+    for (const entry of entries) {
+        const item = entry.name;
         try {
-            const stat = await fs.promises.lstat(`${base}/${item}`);
-            if (stat.isDirectory()) {
+            if (entry.isDirectory()) {
                 if (item.toLowerCase() === 'abox') {
                     continue;
                 }
                 await collectAppFiles(files, `${base}/${item}`, `${path}/${item}`);
                 continue;
             }
-            if (item.endsWith('.ts') || item.endsWith('.tsx') || item.endsWith('.scss') || (item === 'info.md')) {
+            if (isExcludedFile(item)) {
+                continue;
+            }
+            let data = fileContents.get(item);
+            if (!data) {
                 continue;
             }
             let name = item;
-            let data = await fs.promises.readFile(`${base}/${item}`);
             if (item.endsWith('.html') || item.endsWith('.xml')) {
                 data = Buffer.from(lTool.purify(data.toString()));
             }
-            else if (item.endsWith('.js') || item.endsWith('.js.map')) {
-                if (!item.endsWith('.pack.js')) {
-                    continue;
-                }
+            else if (item.endsWith('.pack.js')) {
                 name = item.slice(0, -7) + 'js';
             }
             else if (item.endsWith('.css')) {
@@ -740,33 +798,40 @@ async function addFile(zipo: zip, base: string = '', path: string = ''): Promise
             'date': new Date(0),
         });
     }
-    const list = await fs.promises.readdir(base);
-    list.sort();
-    for (const item of list) {
+    const entries = await fs.promises.readdir(base, { 'withFileTypes': true });
+    entries.sort((a, b) => a.name < b.name ? -1 : (a.name > b.name ? 1 : 0));
+    const fileNames: string[] = [];
+    for (const entry of entries) {
+        if (!entry.isDirectory() && !isExcludedFile(entry.name)) {
+            fileNames.push(entry.name);
+        }
+    }
+    const fileContents = await readFilesBounded(base, fileNames);
+    for (const entry of entries) {
+        const item = entry.name;
         try {
-            const stat = await fs.promises.lstat(base + '/' + item);
-            if (stat.isDirectory()) {
+            if (entry.isDirectory()) {
                 if (item.toLowerCase() === 'abox') {
                     continue;
                 }
                 await addFile(zipo, base + '/' + item, path + (path ? '/' : '') + item);
                 continue;
             }
-            if (item.endsWith('.ts') || item.endsWith('.tsx') || item.endsWith('.scss') || (item === 'info.md')) {
+            if (isExcludedFile(item)) {
                 continue;
             }
-            const buf = await fs.promises.readFile(base + '/' + item);
+            const buf = fileContents.get(item);
+            if (!buf) {
+                continue;
+            }
             if (item.endsWith('.html') || item.endsWith('.xml')) {
                 // --- 为了去除 html 中的空白和注释 ---
                 zipo.file(path + (path ? '/' : '') + item, lTool.purify(buf.toString()), {
                     'date': new Date(0),
                 });
             }
-            else if (item.endsWith('.js') || item.endsWith('.js.map')) {
-                if (!item.endsWith('.pack.js')) {
-                    continue;
-                }
-                let code = buf.toString();
+            else if (item.endsWith('.pack.js')) {
+                const code = buf.toString();
                 zipo.file(path + (path ? '/' : '') + item.slice(0, -7) + 'js', code, {
                     'date': new Date(0),
                 });

@@ -8,4 +8,4 @@
 
 > **TZipInputFileFormat** = [`IZipInputByType`](../interfaces/IZipInputByType.md)\[keyof [`IZipInputByType`](../interfaces/IZipInputByType.md)\]
 
-Defined in: [lib/zip.ts:481](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L481)
+Defined in: [lib/zip.ts:469](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L469)

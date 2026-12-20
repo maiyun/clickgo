@@ -54,11 +54,30 @@ function estimateVisualLines(text: string, charsPerLine: number): number {
         return 0;
     }
     let lines = 0;
-    for (const seg of text.split('\n')) {
-        lines += Math.max(1, Math.ceil(seg.length / charsPerLine));
+    let start = 0;
+    while (true) {
+        const idx = text.indexOf('\n', start);
+        const len = idx === -1 ? text.length - start : idx - start;
+        lines += len <= charsPerLine ? 1 : Math.ceil(len / charsPerLine);
+        if (idx === -1) {
+            break;
+        }
+        start = idx + 1;
     }
     return lines;
 }
+
+/** --- 空附件分组复用对象，避免无附件消息重复分配数组 --- */
+const EMPTY_ATTACHMENT_SPLIT: {
+    'images': clickgo.control.IChatAttachment[];
+    'files': clickgo.control.IChatAttachment[];
+} = {
+    'images': [],
+    'files': [],
+};
+
+/** --- 工具代码滚动判定缓存上限 --- */
+const MAX_SCROLLABLE_CACHE = 256;
 
 export default class extends clickgo.control.AbstractControl {
 
@@ -951,6 +970,19 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 拖拽嵌套层数计数，避免子节点进出触发遮罩闪烁 --- */
     private _dragDepth: number = 0;
 
+    /** --- 非响应式运行缓存，避免按键或流式输出时重复解析与分配 --- */
+    public access: {
+        'toolInputCache'?: WeakMap<object, { 'raw': string | undefined; 'text': string; }>;
+        'toolOutputCache'?: WeakMap<object, { 'raw': string | undefined; 'text': string; }>;
+        'collapsibleCache'?: WeakMap<object, { 'content': string; 'limit': number; 'value': boolean; }>;
+        'attachmentCache'?: WeakMap<object, {
+            'length': number;
+            'images': clickgo.control.IChatAttachment[];
+            'files': clickgo.control.IChatAttachment[];
+        }>;
+        'scrollableCache'?: Map<string, boolean>;
+    } = {};
+
     /** --- 消息流最大宽度样式 --- */
     public get streamStyle(): Record<string, string> {
         const mw = this.props.maxWidth;
@@ -1056,7 +1088,18 @@ export default class extends clickgo.control.AbstractControl {
         if (limit <= 0) {
             return false;
         }
-        return estimateVisualLines(msg.content ?? '', 44) > limit;
+        const content = msg.content ?? '';
+        const cached = this.access.collapsibleCache?.get(msg);
+        if (cached?.content === content && cached.limit === limit) {
+            return cached.value;
+        }
+        const value = estimateVisualLines(content, 44) > limit;
+        (this.access.collapsibleCache ??= new WeakMap()).set(msg, {
+            'content': content,
+            'limit': limit,
+            'value': value,
+        });
+        return value;
     }
 
     /** --- 单条超长消息是否已展开 --- */
@@ -1069,14 +1112,46 @@ export default class extends clickgo.control.AbstractControl {
         this.textExpanded[id] = !this.textExpanded[id];
     }
 
+    /** --- 按附件数组引用缓存图片与文件分组 --- */
+    private _splitAttachments(msg: clickgo.control.IChatMessage): {
+        'images': clickgo.control.IChatAttachment[];
+        'files': clickgo.control.IChatAttachment[];
+    } {
+        const list = msg.attachments;
+        if (!list?.length) {
+            return EMPTY_ATTACHMENT_SPLIT;
+        }
+        const cached = this.access.attachmentCache?.get(list);
+        if (cached?.length === list.length) {
+            return cached;
+        }
+        const images: clickgo.control.IChatAttachment[] = [];
+        const files: clickgo.control.IChatAttachment[] = [];
+        for (const item of list) {
+            if (item.type === 'image') {
+                images.push(item);
+            }
+            else {
+                files.push(item);
+            }
+        }
+        const entry = {
+            'length': list.length,
+            'images': images,
+            'files': files,
+        };
+        (this.access.attachmentCache ??= new WeakMap()).set(list, entry);
+        return entry;
+    }
+
     /** --- 提取消息中的图片附件 --- */
     public imageAttachments(msg: clickgo.control.IChatMessage): clickgo.control.IChatAttachment[] {
-        return (msg.attachments ?? []).filter(item => item.type === 'image');
+        return this._splitAttachments(msg).images;
     }
 
     /** --- 提取消息中的非图片文件附件 --- */
     public fileAttachments(msg: clickgo.control.IChatMessage): clickgo.control.IChatAttachment[] {
-        return (msg.attachments ?? []).filter(item => item.type !== 'image');
+        return this._splitAttachments(msg).files;
     }
 
     /** --- 格式化附件字节大小为易读文本 --- */
@@ -1213,17 +1288,44 @@ export default class extends clickgo.control.AbstractControl {
 
     /** --- 格式化后的工具提交参数文本 --- */
     public toolInputText(tool: clickgo.control.IChatToolCall): string {
-        return formatCodeText(tool.input) || this.l('noParams');
+        const raw = tool.input;
+        const cached = this.access.toolInputCache?.get(tool);
+        if (cached && cached.raw === raw) {
+            return cached.text || this.l('noParams');
+        }
+        const text = formatCodeText(raw);
+        (this.access.toolInputCache ??= new WeakMap()).set(tool, { 'raw': raw, 'text': text });
+        return text || this.l('noParams');
     }
 
     /** --- 格式化后的工具返回结果文本 --- */
     public toolOutputText(tool: clickgo.control.IChatToolCall): string {
-        return formatCodeText(tool.output) || this.l('emptyResult');
+        const raw = tool.output;
+        const cached = this.access.toolOutputCache?.get(tool);
+        if (cached && cached.raw === raw) {
+            return cached.text || this.l('emptyResult');
+        }
+        const text = formatCodeText(raw);
+        (this.access.toolOutputCache ??= new WeakMap()).set(tool, { 'raw': raw, 'text': text });
+        return text || this.l('emptyResult');
     }
 
     /** --- 判断工具 JSON 文本是否需使用固定高度 eflow 滚动容器 --- */
     public isCodeScrollable(text: string): boolean {
-        return estimateVisualLines(text, 64) >= 14;
+        if (!text) {
+            return false;
+        }
+        const cache = this.access.scrollableCache ??= new Map<string, boolean>();
+        const cached = cache.get(text);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const value = estimateVisualLines(text, 64) >= 14;
+        if (cache.size >= MAX_SCROLLABLE_CACHE) {
+            cache.clear();
+        }
+        cache.set(text, value);
+        return value;
     }
 
     /** --- 输入变更双向同步 --- */
@@ -1505,6 +1607,12 @@ export default class extends clickgo.control.AbstractControl {
 
     public onBeforeUnmount(): void {
         this.closeMenu();
+        this.access.toolInputCache = undefined;
+        this.access.toolOutputCache = undefined;
+        this.access.collapsibleCache = undefined;
+        this.access.attachmentCache = undefined;
+        this.access.scrollableCache?.clear();
+        this.access.scrollableCache = undefined;
     }
 
 }

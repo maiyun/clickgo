@@ -8,7 +8,7 @@
 
 > **setScrollLeft**(`el`, `value`): `void`
 
-Defined in: [lib/dom.ts:154](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L154)
+Defined in: [lib/dom.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L192)
 
 设置标准化后的物理横向滚动位置（距内容物理左侧）
 

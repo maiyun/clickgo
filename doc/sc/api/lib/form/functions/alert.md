@@ -8,7 +8,7 @@
 
 > **alert**(`content`, `type?`): `number`
 
-Defined in: [lib/form/notification.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L42)
+Defined in: [lib/form/notification.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L89)
 
 从下方弹出 alert
 

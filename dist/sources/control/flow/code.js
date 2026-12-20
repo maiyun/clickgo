@@ -22,12 +22,10 @@ export default class extends clickgo.control.AbstractControl {
         'stripe': false,
     };
     access = {
-        /** --- 选框开始时的鼠标坐标原点相对于元素本身 --- */
         'selectionOrigin': { 'x': 0, 'y': 0 },
-        /** --- 当前画选框时的指针坐标相对于屏幕 --- */
         'selectionCurrent': { 'x': 0, 'y': 0, 'quick': false },
-        /** --- 选框的 timer --- */
-        'selectionTimer': 0
+        'selectionTimer': 0,
+        'selectionCache': null
     };
     /** --- 当前框选的部分起终下标 --- */
     selectPos = {
@@ -138,6 +136,7 @@ export default class extends clickgo.control.AbstractControl {
             // --- 鼠标手指只会响应一个，进行建立选区 ---
             clickgo.modules.pointer.down(e, {
                 start: () => {
+                    this.access.selectionCache = null;
                     const rect = this.element.getBoundingClientRect();
                     this.access.selectionOrigin.x = x - rect.left + clickgo.dom.getScrollLeft(this.element);
                     this.access.selectionOrigin.y = y - rect.top + this.element.scrollTop;
@@ -263,6 +262,7 @@ export default class extends clickgo.control.AbstractControl {
                     this.refs.selection.style.height = '1px';
                     clickgo.task.offFrame(this, this.access.selectionTimer);
                     this.access.selectionTimer = 0;
+                    this.access.selectionCache = null;
                     this.emit('afterselect');
                 }
             });
@@ -320,12 +320,58 @@ export default class extends clickgo.control.AbstractControl {
             });
         }
     }
+    /** --- 构建并缓存框选所需的容器尺寸与子项逻辑位置，确保所有布局读取集中在一处 --- */
+    _ensureSelectionCache() {
+        if (this.access.selectionCache) {
+            return this.access.selectionCache;
+        }
+        const rect = this.element.getBoundingClientRect();
+        const scrollWidth = this.element.scrollWidth;
+        const scrollHeight = this.element.scrollHeight;
+        const isRtl = this.props.direction === 'h' && clickgo.dom.isRtl(this.element);
+        const positions = [];
+        const children = this.element.children;
+        for (const child of children) {
+            const el = child;
+            if (el.className.includes('selection')) {
+                break;
+            }
+            if (this.props.direction === 'h') {
+                const left = el.offsetLeft;
+                const right = left + el.offsetWidth;
+                positions.push(isRtl ? {
+                    'start': scrollWidth - right,
+                    'end': scrollWidth - left
+                } : {
+                    'start': left,
+                    'end': right
+                });
+            }
+            else {
+                const top = el.offsetTop;
+                positions.push({
+                    'start': top,
+                    'end': top + el.offsetHeight
+                });
+            }
+        }
+        this.access.selectionCache = {
+            'rect': rect,
+            'scrollWidth': scrollWidth,
+            'scrollHeight': scrollHeight,
+            'isRtl': isRtl,
+            'positions': positions
+        };
+        return this.access.selectionCache;
+    }
     // --- 当 scroll 触发或者手动 move 后，需要刷新 selection area 区域 ---
     refreshSelection(shift = false, ctrl = false) {
         if (!this.access.selectionTimer) {
             return;
         }
-        const rect = this.element.getBoundingClientRect();
+        // --- 先完成全部布局读取与命中计算，最后再写入选框样式，避免强制同步布局 ---
+        const cache = this._ensureSelectionCache();
+        const rect = cache.rect;
         /** --- 相对实际内容的 x 坐标 --- */
         const x = this.access.selectionCurrent.x - rect.left + clickgo.dom.getScrollLeft(this.element);
         /** --- 相对实际内容的 y 坐标 --- */
@@ -346,7 +392,7 @@ export default class extends clickgo.control.AbstractControl {
             // --- 右 ---
             area.x = Math.round(this.access.selectionOrigin.x);
             area.width = Math.round(x - this.access.selectionOrigin.x);
-            const maxWidth = this.maxScrollLeft() + this.element.clientWidth - area.x;
+            const maxWidth = cache.scrollWidth - area.x;
             if (area.width > maxWidth) {
                 area.width = maxWidth;
             }
@@ -364,7 +410,7 @@ export default class extends clickgo.control.AbstractControl {
             // --- 下 ---
             area.y = Math.round(this.access.selectionOrigin.y);
             area.height = Math.round(y - this.access.selectionOrigin.y);
-            const maxHeight = this.maxScrollTop() + this.element.clientHeight - area.y;
+            const maxHeight = cache.scrollHeight - area.y;
             if (area.height > maxHeight) {
                 area.height = maxHeight;
             }
@@ -377,13 +423,8 @@ export default class extends clickgo.control.AbstractControl {
             }
             area.height = Math.round(this.access.selectionOrigin.y - area.y);
         }
-        // --- 更新选框位置和大小 ---
-        this.refs.selection.style.left = area.x.toString() + 'px';
-        this.refs.selection.style.top = area.y.toString() + 'px';
-        this.refs.selection.style.width = area.width.toString() + 'px';
-        this.refs.selection.style.height = area.height.toString() + 'px';
         // --- 查看选中了哪些子项 ---
-        const offset = this.props.direction === 'v' ? area.y : (clickgo.dom.isRtl(this.element) ? this.element.scrollWidth - area.x - area.width : area.x);
+        const offset = this.props.direction === 'v' ? area.y : (cache.isRtl ? cache.scrollWidth - area.x - area.width : area.x);
         const length = this.props.direction === 'v' ? area.height : area.width;
         const rtn = this.getNewPos(this.selectPos, {
             'start': offset,
@@ -394,6 +435,11 @@ export default class extends clickgo.control.AbstractControl {
         area.start = rtn.start;
         area.end = rtn.end;
         area.empty = rtn.empty;
+        // --- 全部读取完毕后再统一写入选框样式 ---
+        this.refs.selection.style.left = area.x.toString() + 'px';
+        this.refs.selection.style.top = area.y.toString() + 'px';
+        this.refs.selection.style.width = area.width.toString() + 'px';
+        this.refs.selection.style.height = area.height.toString() + 'px';
         // --- 响应 select 事件 ---
         this.emit('select', area);
     }
@@ -423,6 +469,9 @@ export default class extends clickgo.control.AbstractControl {
      * @returns 逻辑位置
      */
     getSelectionPos(val) {
+        if (this.access.selectionCache) {
+            return this.access.selectionCache.positions[val];
+        }
         const pos = this.getPos(val);
         if (!pos || this.props.direction !== 'h' || !clickgo.dom.isRtl(this.element)) {
             return pos;
@@ -608,11 +657,13 @@ export default class extends clickgo.control.AbstractControl {
         });
         // --- 大小改变，会影响 scroll offset、client，也会影响 length ---
         clickgo.dom.watchSize(this, this.element, () => {
+            this.access.selectionCache = null;
             this.emit('clientwidth', this.element.clientWidth);
             this.emit('clientheight', this.element.clientHeight);
         }, true);
         // --- 内容改变 ---
         clickgo.dom.watchProperty(this.element, ['scrollWidth', 'scrollHeight'], (name, val) => {
+            this.access.selectionCache = null;
             this.emit(name.toLowerCase(), val);
         }, true);
         // --- 对 scroll 位置进行归位 ---

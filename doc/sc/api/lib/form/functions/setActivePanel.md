@@ -8,7 +8,7 @@
 
 > **setActivePanel**(`current`, `formId`, `panelId`): `boolean`
 
-Defined in: [lib/form/window.ts:335](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L335)
+Defined in: [lib/form/window.ts:387](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L387)
 
 将 form 中某个 panel 设置为活动的
 

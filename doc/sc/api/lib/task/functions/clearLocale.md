@@ -8,7 +8,7 @@
 
 > **clearLocale**(`taskId`): `void`
 
-Defined in: [lib/task.ts:1506](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1506)
+Defined in: [lib/task.ts:1508](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1508)
 
 清除任务的所有加载的语言包
 

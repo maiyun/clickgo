@@ -8,7 +8,7 @@
 
 > **is**: `object`
 
-Defined in: [lib/dom.ts:1702](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1702)
+Defined in: [lib/dom.ts:237](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L237)
 
 相关状态
 

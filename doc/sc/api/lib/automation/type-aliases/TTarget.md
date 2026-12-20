@@ -8,6 +8,6 @@
 
 > **TTarget** = [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-Defined in: lib/automation/types.ts:205
+Defined in: [lib/automation/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L205)
 
 自动化操作目标：支持 Form、Panel、formId、taskId 或 Control

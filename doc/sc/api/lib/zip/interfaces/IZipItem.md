@@ -6,7 +6,7 @@
 
 # Interface: IZipItem
 
-Defined in: [lib/zip.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L441)
+Defined in: [lib/zip.ts:429](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L429)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/zip.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **compressedSize**: `number`
 
-Defined in: [lib/zip.ts:443](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L443)
+Defined in: [lib/zip.ts:431](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L431)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [lib/zip.ts:443](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **date**: `Date`
 
-Defined in: [lib/zip.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L445)
+Defined in: [lib/zip.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L433)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [lib/zip.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**: `boolean`
 
-Defined in: [lib/zip.ts:447](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L447)
+Defined in: [lib/zip.ts:435](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L435)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [lib/zip.ts:447](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**: `boolean`
 
-Defined in: [lib/zip.ts:446](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L446)
+Defined in: [lib/zip.ts:434](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L434)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [lib/zip.ts:446](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **name**: `string`
 
-Defined in: [lib/zip.ts:442](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L442)
+Defined in: [lib/zip.ts:430](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L430)
 
 ***
 
@@ -54,7 +54,7 @@ Defined in: [lib/zip.ts:442](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **path**: `string`
 
-Defined in: [lib/zip.ts:448](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L448)
+Defined in: [lib/zip.ts:436](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L436)
 
 ***
 
@@ -62,4 +62,4 @@ Defined in: [lib/zip.ts:448](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **uncompressedSize**: `number`
 
-Defined in: [lib/zip.ts:444](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L444)
+Defined in: [lib/zip.ts:432](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L432)

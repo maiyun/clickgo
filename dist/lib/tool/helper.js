@@ -293,21 +293,30 @@ export function match(str, regs) {
 }
 export async function styleUrl2DataUrl(path, style, files) {
     const reg = /url\(["']{0,1}(.+?)["']{0,1}\)/ig;
+    const rawUrls = new Set();
     let match = null;
     while ((match = reg.exec(style))) {
-        let realPath = urlResolve(path, match[1]);
+        rawUrls.add(match[1]);
+    }
+    if (!rawUrls.size) {
+        return style;
+    }
+    const resolved = new Map();
+    await Promise.all(Array.from(rawUrls, async (rawUrl) => {
+        let realPath = urlResolve(path, rawUrl);
         if (realPath.startsWith('/package/')) {
             realPath = realPath.slice(8);
         }
         const file = typeof files === 'function' ? await files(realPath) : files[realPath];
-        if (!file) {
-            continue;
+        if (!file || typeof file === 'string') {
+            return;
         }
-        if (typeof file !== 'string') {
-            style = style.replace(match[0], `url('${await blob2DataUrl(file)}')`);
-        }
+        resolved.set(rawUrl, `url('${await blob2DataUrl(file)}')`);
+    }));
+    if (!resolved.size) {
+        return style;
     }
-    return style;
+    return style.replace(reg, (full, rawUrl) => resolved.get(rawUrl) ?? full);
 }
 export function layoutAddTagClassAndReTagName(layout, retagname) {
     const list = [];
@@ -535,8 +544,14 @@ export function teleportGlue(layout, formId) {
         if (v2 !== 'system') {
             return v;
         }
+        if (!formId) {
+            return '<teleport' + v1 + ':to="`#cg-pop-list > [data-form-id=\'${formId}\']`"' + v3 + ' data-cg-pop data-cg-pop-none';
+        }
         return '<teleport' + v1 + 'to="#cg-pop-list > [data-form-id=\'' + formId + '\']"' + v3 + ' data-cg-pop data-cg-pop-none';
     });
+}
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 export function stylePrepend(style, prep = '') {
     if (prep === '') {
@@ -560,30 +575,34 @@ export function stylePrepend(style, prep = '') {
         }) + '{' + t2 + '}';
         return t1;
     });
-    const fontList = [];
+    const fontSet = new Set();
     style = style.replace(/(@font-face[\s\S]+?font-family\s*:\s*["']{0,1})(.+?)(["']{0,1}\s*[;\r\n }])/gi, function (t, t1, t2, t3) {
-        fontList.push(t2);
+        fontSet.add(t2);
         return t1 + prep + t2 + t3;
     });
-    for (const font of fontList) {
-        const reg = new RegExp(`(font.+?[: "'])(${font})`, 'gi');
+    if (fontSet.size) {
+        const escapedFonts = Array.from(fontSet)
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp);
+        // --- 限制在同一 CSS 声明内部匹配，避免单行压缩样式跨规则回溯 ---
+        const reg = new RegExp(`(font[^;{}]*?[: "'])(${escapedFonts.join('|')})`, 'gi');
         style = style.replace(reg, function (t, t1, t2) {
+            if (t1.endsWith(prep)) {
+                return t;
+            }
             return t1 + prep + t2;
         });
     }
-    const keyframeList = [];
+    const keyframeSet = new Set();
     style = style.replace(/([-@]keyframes *["']{0,1})([\w-]+)(["']{0,1}\s*?\{)/gi, function (t, t1, t2, t3) {
-        if (!keyframeList.includes(t2)) {
-            keyframeList.push(t2);
-        }
+        keyframeSet.add(t2);
         return t1 + prep + t2 + t3;
     });
-    for (const keyframe of keyframeList) {
-        let reg = new RegExp(`(animation[ :\\r\\n]+)(${keyframe})([ ;}\\r\\n])`, 'gi');
-        style = style.replace(reg, function (t, t1, t2, t3) {
-            return t1 + prep + t2 + t3;
-        });
-        reg = new RegExp(`(animation-name[ :\\r\\n]+)(${keyframe})([ ;}\\r\\n])`, 'gi');
+    if (keyframeSet.size) {
+        const escapedKeyframes = Array.from(keyframeSet)
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp);
+        const reg = new RegExp(`(animation(?:-name)?[ :\\r\\n]+)(${escapedKeyframes.join('|')})([ ;}\\r\\n])`, 'gi');
         style = style.replace(reg, function (t, t1, t2, t3) {
             return t1 + prep + t2 + t3;
         });

@@ -209,9 +209,9 @@ export function eventsAttrWrap(layout: string): string {
 /**
  * --- 对 layout 的 teleport 做转义处理为 vue 识别的内容 ---
  * @param layout 要处理的窗体或控件的 layout
- * @param formId 要加入的 formId
+ * @param formId 指定静态 formId；留空时生成读取当前实例 formId 的动态绑定
  */
-export function teleportGlue(layout: string, formId: string): string {
+export function teleportGlue(layout: string, formId?: string): string {
     return lToolHelper.teleportGlue(layout, formId);
 }
 

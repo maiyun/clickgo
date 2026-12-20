@@ -124,13 +124,13 @@ export function isRtl(el: Element | null | undefined): boolean {
 }
 
 /**
- * --- 获取标准化后的物理横向滚动位置（距内容物理左侧） ---
+ * --- 按已计算的横向范围与方向获取标准化后的物理横向滚动位置 ---
  * @param el 滚动元素
- * @returns 物理横向滚动位置
+ * @param max 最大可滚动距离
+ * @param rtl 是否 RTL
  */
-export function getScrollLeft(el: HTMLElement): number {
-    const max = Math.max(0, el.scrollWidth - el.clientWidth);
-    if (!isRtl(el) || !max) {
+function getScrollLeftWith(el: HTMLElement, max: number, rtl: boolean): number {
+    if (!rtl || !max) {
         return Math.min(max, Math.max(0, el.scrollLeft));
     }
     switch (getRtlScrollType()) {
@@ -147,14 +147,15 @@ export function getScrollLeft(el: HTMLElement): number {
 }
 
 /**
- * --- 设置标准化后的物理横向滚动位置（距内容物理左侧） ---
+ * --- 按已计算的横向范围与方向设置标准化后的物理横向滚动位置 ---
  * @param el 滚动元素
  * @param value 物理横向滚动位置
+ * @param max 最大可滚动距离
+ * @param rtl 是否 RTL
  */
-export function setScrollLeft(el: HTMLElement, value: number): void {
-    const max = Math.max(0, el.scrollWidth - el.clientWidth);
+function setScrollLeftWith(el: HTMLElement, value: number, max: number, rtl: boolean): void {
     value = Math.min(max, Math.max(0, value));
-    if (!isRtl(el) || !max) {
+    if (!rtl || !max) {
         el.scrollLeft = value;
         return;
     }
@@ -174,14 +175,38 @@ export function setScrollLeft(el: HTMLElement, value: number): void {
 }
 
 /**
+ * --- 获取标准化后的物理横向滚动位置（距内容物理左侧） ---
+ * @param el 滚动元素
+ * @returns 物理横向滚动位置
+ */
+export function getScrollLeft(el: HTMLElement): number {
+    const max = Math.max(0, el.scrollWidth - el.clientWidth);
+    return getScrollLeftWith(el, max, max > 0 && isRtl(el));
+}
+
+/**
+ * --- 设置标准化后的物理横向滚动位置（距内容物理左侧） ---
+ * @param el 滚动元素
+ * @param value 物理横向滚动位置
+ */
+export function setScrollLeft(el: HTMLElement, value: number): void {
+    const max = Math.max(0, el.scrollWidth - el.clientWidth);
+    setScrollLeftWith(el, value, max, max > 0 && isRtl(el));
+}
+
+/**
  * --- 获取标准化后的逻辑 inline 横向滚动位置（距 inline-start） ---
  * @param el 滚动元素
  * @returns 逻辑横向滚动位置
  */
 export function getScrollInlineOffset(el: HTMLElement): number {
     const max = Math.max(0, el.scrollWidth - el.clientWidth);
-    const left = getScrollLeft(el);
-    return isRtl(el) ? max - left : left;
+    if (!max) {
+        return 0;
+    }
+    const rtl = isRtl(el);
+    const left = getScrollLeftWith(el, max, rtl);
+    return rtl ? max - left : left;
 }
 
 /**
@@ -191,8 +216,13 @@ export function getScrollInlineOffset(el: HTMLElement): number {
  */
 export function setScrollInlineOffset(el: HTMLElement, value: number): void {
     const max = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (!max) {
+        el.scrollLeft = 0;
+        return;
+    }
+    const rtl = isRtl(el);
     value = Math.min(max, Math.max(0, value));
-    setScrollLeft(el, isRtl(el) ? max - value : value);
+    setScrollLeftWith(el, rtl ? max - value : value, max, rtl);
 }
 
 // --- 计算 dpi ---
@@ -203,42 +233,82 @@ document.getElementsByTagName('body')[0].appendChild(dpiDiv);
 export const dpi: number = dpiDiv.getBoundingClientRect().width;
 dpiDiv.remove();
 
+/** --- 相关状态 --- */
+export let is: {
+    'move': boolean;
+    'shift': boolean;
+    'ctrl': boolean;
+    'meta': boolean;
+    /** --- 当前是否是全屏 --- */
+    'full': boolean;
+    /** --- 是否是黑暗模式 --- */
+    'dark': boolean;
+    /** --- 虚拟键盘是否正在显示 --- */
+    'keyboard': boolean;
+    /** --- 动画开启状态 --- */
+    'transition': boolean;
+    /** --- 宿主页面当前是否可见且拥有焦点 --- */
+    'active': boolean;
+};
+
 /** --- 全局 cursor 设置的 style 标签 --- */
 let globalCursorStyle: HTMLStyleElement;
+/** --- 上次设置的全局 cursor 值，避免重复改写样式表触发全文档重算 --- */
+let lastGlobalCursor: string = '';
+
 /**
  * --- 设置全局鼠标样式 ---
  * @param type 样式或留空，留空代表取消
  */
 export function setGlobalCursor(type?: string): void {
+    const next = type ?? '';
+    if (next === lastGlobalCursor) {
+        return;
+    }
+    lastGlobalCursor = next;
     if (!globalCursorStyle) {
         globalCursorStyle = document.getElementById('cg-global-cursor') as HTMLStyleElement;
     }
-    if (type) {
-        globalCursorStyle.innerHTML = `*, *::after, *::before {cursor: ${type} !important;}`;
+    if (!globalCursorStyle) {
+        return;
     }
-    else {
-        globalCursorStyle.innerHTML = '';
-    }
+    globalCursorStyle.textContent = next ? `*, *::after, *::before {cursor: ${next} !important;}` : '';
 }
 
 /** --- 全局 transition 设置的 style 标签 --- */
 let globalTransitionStyle: HTMLStyleElement;
+/** --- 上次设置的全局 transition 启用状态 --- */
+let lastGlobalTransition: boolean | null = null;
 
 /**
  * ---启用/禁用全局 transition ---
  * @param enable 是否启用
  */
 export function setGlobalTransition(enable: boolean): void {
+    if (lastGlobalTransition === enable) {
+        if (is) {
+            is.transition = enable;
+        }
+        return;
+    }
+    lastGlobalTransition = enable;
     if (!globalTransitionStyle) {
         globalTransitionStyle = document.getElementById('cg-global-transition') as HTMLStyleElement;
     }
-    if (enable) {
-        globalTransitionStyle.innerHTML = '';
+    if (globalTransitionStyle) {
+        if (!enable && !globalTransitionStyle.textContent) {
+            globalTransitionStyle.textContent = '*, *::after, *::before {transition: none !important;}';
+        }
+        if (globalTransitionStyle.sheet) {
+            globalTransitionStyle.disabled = enable;
+        }
+        else {
+            globalTransitionStyle.textContent = enable ? '' : '*, *::after, *::before {transition: none !important;}';
+        }
     }
-    else {
-        globalTransitionStyle.innerHTML = '*, *::after, *::before {transition: none !important;}';
+    if (is) {
+        is.transition = enable;
     }
-    clickgo.dom.is.transition = enable;
 }
 
 // --- 添加 touchstart 事件，优化点击行为 ---
@@ -517,6 +587,7 @@ export function watchPosition(
     };
     el.dataset.cgPoindex = watchPositionIndex.toString();
     ++watchPositionIndex;
+    ensureWatchTimer();
     return true;
 }
 
@@ -531,6 +602,7 @@ export function unwatchPosition(el: HTMLElement): void {
     }
     const formWrap = findParentByData(el, 'form-id');
     if (!formWrap) {
+        el.removeAttribute('data-cg-poindex');
         return;
     }
     const formId = formWrap.dataset.formId!;
@@ -538,6 +610,9 @@ export function unwatchPosition(el: HTMLElement): void {
     const panelWrap = findParentByData(el, 'panel-id');
     const panelId = panelWrap ? panelWrap.dataset.panelId! : 'default';
     el.removeAttribute('data-cg-poindex');
+    if (!watchPositionObjects[formId]?.[panelId]) {
+        return;
+    }
     delete watchPositionObjects[formId][panelId][index];
     if (Object.keys(watchPositionObjects[formId][panelId]).length) {
         return;
@@ -547,6 +622,7 @@ export function unwatchPosition(el: HTMLElement): void {
         return;
     }
     delete watchPositionObjects[formId];
+    stopWatchTimerIfIdle();
 }
 
 /**
@@ -582,6 +658,7 @@ export function clearWatchPosition(formId: string, panelId?: string): void {
         return;
     }
     delete watchPositionObjects[formId];
+    stopWatchTimerIfIdle();
 }
 
 // -----------------
@@ -1049,7 +1126,10 @@ export function clearWatch(taskId: lCore.TCurrent): void {
 // --- watch 和 watchSize 依靠 cg 去清除元素已经消失但还占用 map 的情况 ---
 // --- style 和 property 因为是我们自己实现的，随时就能知道元素是否已经被移除了 ---
 
-const watchCgTimerHandler = function(): void {
+/**
+ * --- 立即清理已脱离文档的 watchSize 与 watch 监听记录，避免游离 DOM 滞留至后台定时周期 ---
+ */
+export function pruneDetachedWatchers(): void {
     for (const index in watchSizeList) {
         const item = watchSizeList[index];
         if (document.body.contains(item.el)) {
@@ -1068,6 +1148,10 @@ const watchCgTimerHandler = function(): void {
         item.el.removeAttribute('data-cg-moindex');
         delete watchList[index];
     }
+}
+
+const watchCgTimerHandler = function(): void {
+    pruneDetachedWatchers();
     window.setTimeout(watchCgTimerHandler, 1000 * 60 * 7);
 };
 watchCgTimerHandler();
@@ -1142,6 +1226,7 @@ function removeWatchStyleItem(item: IWatchStyleItem): void {
         watchStyleElements.delete(item.el);
         item.el.removeAttribute('data-cg-styleindex');
     }
+    stopWatchTimerIfIdle();
 }
 
 /**
@@ -1191,6 +1276,7 @@ export function watchStyle(
         watchStyleList[formId][panelId][index] = item;
         watchStyleElements.set(el, item);
         el.dataset.cgStyleindex = index;
+        ensureWatchTimer();
     }
     for (const n of name) {
         if (watchStyleElements.get(el) !== item) {
@@ -1455,6 +1541,7 @@ export function watchProperty(
     }
     el.dataset.cgPropertyindex = watchPropertyIndex.toString();
     ++watchPropertyIndex;
+    ensureWatchTimer();
 }
 
 /**
@@ -1490,6 +1577,7 @@ export function clearWatchProperty(formId: string, panelId?: string): void {
         return;
     }
     delete watchPropertyObjects[formId];
+    stopWatchTimerIfIdle();
 }
 
 // -------------------
@@ -1596,9 +1684,173 @@ export function getWatchInfo(): IGetWatchInfoResult {
     return rtn;
 }
 
-/** --- watch style 的 timer --- */
+/** --- 是否已完成 dom.init 初始化 --- */
+let inited = false;
+
+/** --- watch style / property / position 共用的 rAF 调度 ID --- */
 let watchTimer = 0;
+
+/**
+ * --- 判断对象是否包含任意键，避免 Object.keys 临时数组分配 ---
+ * @param obj 目标对象
+ */
+function hasAnyKey(obj: Record<string, unknown>): boolean {
+    for (const key in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * --- 是否存在任意活跃的 rAF 轮询订阅 ---
+ */
+function hasActiveWatchTimer(): boolean {
+    return hasAnyKey(watchStyleList) || hasAnyKey(watchPropertyObjects) || hasAnyKey(watchPositionObjects);
+}
+
+/**
+ * --- 先采集全部属性变化再回调，避免读写交错 ---
+ * @param formId 当前焦点 Form
+ * @param panelIds 当前活跃 Panel 列表
+ */
+function checkWatchProperty(formId: string, panelIds: string[]): void {
+    const panels = watchPropertyObjects[formId];
+    if (!panels) {
+        return;
+    }
+    const pending: Array<{
+        'el': HTMLElement;
+        'name': string;
+        'value': any;
+        'callbacks': Array<(name: string, value: string) => void | Promise<void>>;
+    }> = [];
+    const collect = (panelId: string): void => {
+        const items = panels[panelId];
+        if (!items) {
+            return;
+        }
+        for (const index in items) {
+            const item = items[index];
+            if (!document.body.contains(item.el)) {
+                delete items[index];
+                if (!hasAnyKey(items)) {
+                    delete panels[panelId];
+                }
+                if (!hasAnyKey(panels)) {
+                    delete watchPropertyObjects[formId];
+                }
+                continue;
+            }
+            for (const name in item.names) {
+                const value = (item.el as any)[name];
+                if (value === item.names[name].val) {
+                    continue;
+                }
+                item.names[name].val = value;
+                pending.push({
+                    'el': item.el,
+                    'name': name,
+                    'value': value,
+                    'callbacks': [...item.names[name].cb]
+                });
+            }
+        }
+    };
+    collect('default');
+    for (const id of panelIds) {
+        collect(id.toString());
+    }
+    for (const change of pending) {
+        if (!document.body.contains(change.el)) {
+            continue;
+        }
+        for (const cb of change.callbacks) {
+            try {
+                const r = cb(change.name, change.value);
+                if (r instanceof Promise) {
+                    r.catch(() => {});
+                }
+            }
+            catch {}
+        }
+    }
+}
+
+/**
+ * --- 先批量读取全部元素几何再通知订阅者，消除多浮层同步回流 ---
+ * @param formId 当前焦点 Form
+ * @param panelIds 当前活跃 Panel 列表
+ */
+function checkWatchPosition(formId: string, panelIds: string[]): void {
+    const panels = watchPositionObjects[formId];
+    if (!panels) {
+        return;
+    }
+    const pending: Array<{
+        'item': IWatchPositionItem;
+        'panelId': string;
+        'index': string;
+        'position': boolean;
+        'size': boolean;
+    }> = [];
+    const collect = (panelId: string): void => {
+        const items = panels[panelId];
+        if (!items) {
+            return;
+        }
+        for (const index in items) {
+            const item = items[index];
+            if (!document.body.contains(item.el)) {
+                delete items[index];
+                if (!hasAnyKey(items)) {
+                    delete panels[panelId];
+                }
+                if (!hasAnyKey(panels)) {
+                    delete watchPositionObjects[formId];
+                }
+                continue;
+            }
+            const rect = item.el.getBoundingClientRect();
+            const position = (item.rect.left !== rect.left) || (item.rect.top !== rect.top);
+            const size = (item.rect.width !== rect.width) || (item.rect.height !== rect.height);
+            item.rect = rect;
+            if (position || size) {
+                pending.push({
+                    'item': item,
+                    'panelId': panelId,
+                    'index': index,
+                    'position': position,
+                    'size': size
+                });
+            }
+        }
+    };
+    collect('default');
+    for (const id of panelIds) {
+        collect(id.toString());
+    }
+    for (const change of pending) {
+        const activeItem = watchPositionObjects[formId]?.[change.panelId]?.[change.index];
+        if ((activeItem !== change.item) || !document.body.contains(change.item.el)) {
+            continue;
+        }
+        try {
+            const r = change.item.handler({
+                'position': change.position,
+                'size': change.size
+            });
+            if (r instanceof Promise) {
+                r.catch(() => {});
+            }
+        }
+        catch {}
+    }
+}
+
 const watchTimerHandler = function(): void {
+    watchTimer = 0;
     if (lForm.getFocus) {
         /** --- 获得当前获得焦点的窗体 --- */
         const formId = lForm.getFocus();
@@ -1606,115 +1858,35 @@ const watchTimerHandler = function(): void {
             /** --- 活跃的 panel --- */
             const panelIds = lForm.getActivePanel(formId);
             checkWatchStyle(formId, panelIds);
-            // --- property ---
-            if (watchPropertyObjects[formId]) {
-                // --- property ---
-                const handler = (item: IWatchPropertyItem, panelId: string, index: string): void => {
-                    if (!document.body.contains(item.el)) {
-                        delete watchPropertyObjects[formId][panelId][index];
-                        if (!Object.keys(watchPropertyObjects[formId][panelId]).length) {
-                            delete watchPropertyObjects[formId][panelId];
-                        }
-                        if (!Object.keys(watchPropertyObjects[formId]).length) {
-                            delete watchPropertyObjects[formId];
-                        }
-                        return;
-                    }
-                    // --- 执行 cb ---
-                    for (const name in item.names) {
-                        if ((item.el as any)[name] === item.names[name].val) {
-                            continue;
-                        }
-                        item.names[name].val = (item.el as any)[name];
-                        for (const cb of item.names[name].cb) {
-                            cb(name, (item.el as any)[name]) as any;
-                        }
-                    }
-                };
-                // --- 先执行窗体默认的 ---
-                if (watchPropertyObjects[formId].default) {
-                    for (const index in watchPropertyObjects[formId].default) {
-                        handler(watchPropertyObjects[formId].default[index], 'default', index);
-                    }
-                }
-                // --- 再执行活跃的 panel 的 ---
-                for (const id of panelIds) {
-                    if (watchPropertyObjects[formId][id]) {
-                        for (const index in watchPropertyObjects[formId][id]) {
-                            handler(watchPropertyObjects[formId][id][index], id.toString(), index);
-                        }
-                    }
-                }
-            }
-            // --- position ---
-            if (watchPositionObjects[formId]) {
-                // --- position ---
-                const handler = (item: IWatchPositionItem, panelId: string, index: string): void => {
-                    if (!document.body.contains(item.el)) {
-                        delete watchPositionObjects[formId][panelId][index];
-                        if (!Object.keys(watchPositionObjects[formId][panelId]).length) {
-                            delete watchPositionObjects[formId][panelId];
-                        }
-                        if (!Object.keys(watchPositionObjects[formId]).length) {
-                            delete watchPositionObjects[formId];
-                        }
-                        return;
-                    }
-                    // --- 执行 cb ---
-                    const rect = item.el.getBoundingClientRect();
-                    let position = false;
-                    let size = false;
-                    if (item.rect.left !== rect.left || item.rect.top !== rect.top) {
-                        position = true;
-                    }
-                    if (item.rect.width !== rect.width || item.rect.height !== rect.height) {
-                        size = true;
-                    }
-                    if (position || size) {
-                        item.handler({
-                            'position': position,
-                            'size': size
-                        }) as any;
-                    }
-                    watchPositionObjects[formId][panelId][index].rect = rect;
-                };
-                // --- 先执行窗体默认的 ---
-                if (watchPositionObjects[formId].default) {
-                    for (const index in watchPositionObjects[formId].default) {
-                        handler(watchPositionObjects[formId].default[index], 'default', index);
-                    }
-                }
-                // --- 再执行活跃的 panel 的 ---
-                for (const id of panelIds) {
-                    if (watchPositionObjects[formId][id]) {
-                        for (const index in watchPositionObjects[formId][id]) {
-                            handler(watchPositionObjects[formId][id][index], id.toString(), index);
-                        }
-                    }
-                }
-            }
+            checkWatchProperty(formId, panelIds);
+            checkWatchPosition(formId, panelIds);
         }
     }
-    watchTimer = requestAnimationFrame(watchTimerHandler);
+    if (inited && !document.hidden && hasActiveWatchTimer()) {
+        watchTimer = requestAnimationFrame(watchTimerHandler);
+    }
 };
 
-/** --- 相关状态 --- */
-export let is: {
-    'move': boolean;
-    'shift': boolean;
-    'ctrl': boolean;
-    'meta': boolean;
-    /** --- 当前是否是全屏 --- */
-    'full': boolean;
-    /** --- 是否是黑暗模式 --- */
-    'dark': boolean;
-    /** --- 虚拟键盘是否正在显示 --- */
-    'keyboard': boolean;
-    /** --- 动画开启状态 --- */
-    'transition': boolean;
-    /** --- 宿主页面当前是否可见且拥有焦点 --- */
-    'active': boolean;
-};
+/**
+ * --- 按需启动 rAF 轮询，空闲时保持停止以节省 CPU ---
+ */
+function ensureWatchTimer(): void {
+    if (!inited || document.hidden || watchTimer || !hasActiveWatchTimer()) {
+        return;
+    }
+    watchTimer = requestAnimationFrame(watchTimerHandler);
+}
+
+/**
+ * --- 当所有 rAF 轮询订阅均为空时停止轮询 ---
+ */
+function stopWatchTimerIfIdle(): void {
+    if (!watchTimer || hasActiveWatchTimer()) {
+        return;
+    }
+    cancelAnimationFrame(watchTimer);
+    watchTimer = 0;
+}
 
 /**
  * --- 通过 data 名查找上层所有标签是否存在 ---
@@ -1723,8 +1895,7 @@ export let is: {
  * @param value data 对应的值，留空则代表只要匹配了名就可以
  */
 export function findParentByData(el: HTMLElement, name: string, value?: string): HTMLElement | null {
-    let parent = el.parentNode as HTMLElement;
-    while (parent) {
+    for (let parent = el.parentNode as HTMLElement | null; parent; parent = parent.parentNode as HTMLElement | null) {
         if (!parent.tagName) {
             continue;
         }
@@ -1742,7 +1913,6 @@ export function findParentByData(el: HTMLElement, name: string, value?: string):
             }
             return parent;
         }
-        parent = parent.parentNode as HTMLElement;
     }
     return null;
 }
@@ -1753,8 +1923,7 @@ export function findParentByData(el: HTMLElement, name: string, value?: string):
  * @param name 要查找的 class 名
  */
 export function findParentByClass(el: HTMLElement, name: string): HTMLElement | null {
-    let parent = el.parentNode as HTMLElement;
-    while (parent) {
+    for (let parent = el.parentNode as HTMLElement | null; parent; parent = parent.parentNode as HTMLElement | null) {
         if (!parent.tagName) {
             continue;
         }
@@ -1764,7 +1933,6 @@ export function findParentByClass(el: HTMLElement, name: string): HTMLElement | 
         if (parent.classList.contains(name)) {
             return parent;
         }
-        parent = parent.parentNode as HTMLElement;
     }
     return null;
 }
@@ -1775,8 +1943,7 @@ export function findParentByClass(el: HTMLElement, name: string): HTMLElement | 
  * @param name 要查找的 tagname 名，小写，如 table
  */
 export function findParentByTag(el: HTMLElement, name: string): HTMLElement | null {
-    let parent = el.parentNode as HTMLElement;
-    while (parent) {
+    for (let parent = el.parentNode as HTMLElement | null; parent; parent = parent.parentNode as HTMLElement | null) {
         if (!parent.tagName) {
             continue;
         }
@@ -1787,7 +1954,6 @@ export function findParentByTag(el: HTMLElement, name: string): HTMLElement | nu
         if (tag === name) {
             return parent;
         }
-        parent = parent.parentNode as HTMLElement;
     }
     return null;
 }
@@ -2204,7 +2370,6 @@ export const mic = {
 
 // --- 需要初始化 ---
 
-let inited = false;
 export function init(): void {
     if (inited) {
         return;
@@ -2226,15 +2391,16 @@ export function init(): void {
         is.active = active;
         lCore.trigger('activeChanged', active).catch(() => {});
     });
-    // --- 处理 timer 类，窗体消失时不进行监听 ---
+    // --- 处理 timer 类，窗体消失或无订阅时不进行监听 ---
     document.addEventListener('visibilitychange', function() {
         if (document.hidden) {
-            // --- 隐藏 ---
-            cancelAnimationFrame(watchTimer);
+            if (watchTimer) {
+                cancelAnimationFrame(watchTimer);
+                watchTimer = 0;
+            }
         }
         else {
-            // --- 显示 ---
-            watchTimer = requestAnimationFrame(watchTimerHandler);
+            ensureWatchTimer();
         }
     });
     // --- 监听 fullscreen 情况的变动 ---
@@ -2289,8 +2455,8 @@ export function init(): void {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
         is.dark = e.matches;
     });
-    // --- 启动 timer ---
-    watchTimerHandler();
+    // --- 按需启动 timer（存在订阅时才调度） ---
+    ensureWatchTimer();
 }
 
 // --- 类型 ---

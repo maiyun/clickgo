@@ -6,7 +6,7 @@
 
 # Interface: IZipMetadata
 
-Defined in: [lib/zip.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L483)
+Defined in: [lib/zip.ts:471](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L471)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/zip.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **currentFile**: `string` \| `null`
 
-Defined in: [lib/zip.ts:485](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L485)
+Defined in: [lib/zip.ts:473](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L473)
 
 ***
 
@@ -22,4 +22,4 @@ Defined in: [lib/zip.ts:485](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **percent**: `number`
 
-Defined in: [lib/zip.ts:484](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L484)
+Defined in: [lib/zip.ts:472](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L472)

@@ -6,7 +6,7 @@
 
 # Interface: IWatchItem
 
-Defined in: [lib/dom.ts:2355](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2355)
+Defined in: [lib/dom.ts:2521](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2521)
 
 监视变化中的元素
 
@@ -16,7 +16,7 @@ Defined in: [lib/dom.ts:2355](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2356](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2356)
+Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2522)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/dom.ts:2356](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **mo**: `MutationObserver`
 
-Defined in: [lib/dom.ts:2357](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2357)
+Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2523)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/dom.ts:2357](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **taskId?**: `string`
 
-Defined in: [lib/dom.ts:2358](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2358)
+Defined in: [lib/dom.ts:2524](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2524)

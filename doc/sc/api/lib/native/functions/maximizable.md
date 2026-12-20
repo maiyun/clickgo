@@ -8,7 +8,7 @@
 
 > **maximizable**(`current`, `val`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:712](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L712)
+Defined in: [lib/native.ts:725](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L725)
 
 设置实体窗体是否允许最大化
 

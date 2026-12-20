@@ -6,7 +6,7 @@
 
 # Interface: IObjviewerEdge
 
-Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1872)
+Defined in: [lib/control.ts:1861](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1861)
 
 按稳定节点或分区 ID 声明的连接，端点暂不存在时不绘制，不保存 DOM 引用
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **animation?**: `"none"` \| `"dash"` \| `"dots"`
 
-Defined in: [lib/control.ts:1879](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1879)
+Defined in: [lib/control.ts:1868](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1868)
 
 默认 none，dash 为流动虚线，dots 为静止底线上的移动圆点
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:1879](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **direction?**: `"reverse"` \| `"forward"` \| `"both"`
 
-Defined in: [lib/control.ts:1881](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1881)
+Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1870)
 
 默认 forward，沿 source 到 target；reverse 反向，both 双向
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1881](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **dotCount?**: `number`
 
-Defined in: [lib/control.ts:1885](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1885)
+Defined in: [lib/control.ts:1874](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1874)
 
 dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
@@ -46,7 +46,7 @@ dots 模式每个方向的圆点数，默认 3，取整并限制为 1–8
 
 > `optional` **duration?**: `number`
 
-Defined in: [lib/control.ts:1883](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1883)
+Defined in: [lib/control.ts:1872](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1872)
 
 动画周期，单位秒，默认 3，限制为 0.25–60；dots 为走完整条路径的时间
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:1883](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/control.ts:1875](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1875)
+Defined in: [lib/control.ts:1864](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1864)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/control.ts:1875](https://github.com/maiyun/clickgo/blob/master/
 
 > **source**: `string`
 
-Defined in: [lib/control.ts:1873](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1873)
+Defined in: [lib/control.ts:1862](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1862)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [lib/control.ts:1873](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: [`TObjviewerStatus`](../type-aliases/TObjviewerStatus.md)
 
-Defined in: [lib/control.ts:1877](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1877)
+Defined in: [lib/control.ts:1866](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1866)
 
 默认 default，连接状态由应用明确提供
 
@@ -82,4 +82,4 @@ Defined in: [lib/control.ts:1877](https://github.com/maiyun/clickgo/blob/master/
 
 > **target**: `string`
 
-Defined in: [lib/control.ts:1874](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1874)
+Defined in: [lib/control.ts:1863](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1863)

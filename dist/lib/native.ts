@@ -116,7 +116,17 @@ let inited = false;
 let hostReady = false;
 let resumeEvents: (() => void) | null = null;
 
+const nativeFromBase64 = (Uint8Array as unknown as {
+    'fromBase64'?: (b64: string) => Uint8Array;
+}).fromBase64;
+const nativeToBase64 = (Uint8Array.prototype as unknown as {
+    'toBase64'?: () => string;
+}).toBase64;
+
 function bytesToBase64(bytes: Uint8Array): string {
+    if (typeof nativeToBase64 === 'function') {
+        return nativeToBase64.call(bytes);
+    }
     const chunks: string[] = [];
     const step = 0x8000;
     for (let i = 0; i < bytes.length; i += step) {
@@ -126,6 +136,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 function base64ToBytes(b64: string): Uint8Array {
+    if (typeof nativeFromBase64 === 'function') {
+        return nativeFromBase64.call(Uint8Array, b64);
+    }
     const raw = atob(b64);
     const out = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; ++i) {

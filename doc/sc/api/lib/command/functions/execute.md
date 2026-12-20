@@ -8,7 +8,7 @@
 
 > **execute**(`current`, `name`, `args?`, `options?`): `Promise`\<[`TResult`](../type-aliases/TResult.md)\>
 
-Defined in: [lib/command.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L311)
+Defined in: [lib/command.ts:327](https://github.com/maiyun/clickgo/blob/master/dist/lib/command.ts#L327)
 
 应用界面直接执行已注册的业务命令
 

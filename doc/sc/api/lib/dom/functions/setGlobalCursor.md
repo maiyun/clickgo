@@ -8,7 +8,7 @@
 
 > **setGlobalCursor**(`type?`): `void`
 
-Defined in: [lib/dom.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L212)
+Defined in: [lib/dom.ts:263](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L263)
 
 设置全局鼠标样式
 

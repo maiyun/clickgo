@@ -25,8 +25,8 @@ import * as lFs from './fs';
 /** --- 系统级 ID --- */
 let sysId = '';
 
-/** --- task -> form -> path 的控件组件定义缓存；组件定义由用户控件动态生成，无法使用固定结构类型 --- */
-const componentCache = new Map<string, Map<string, Map<string, Record<string, any>>>>();
+/** --- task -> path 的控件组件定义缓存，跨窗体复用并保留 Vue 模板编译缓存 --- */
+const componentCache = new Map<string, Map<string, Record<string, any>>>();
 
 /** --- 控件根 DOM 到当前活跃 AbstractControl 实例的弱引用索引，供自动化与诊断按元素反查 --- */
 const controlInstances = new WeakMap<Element, AbstractControl>();
@@ -77,23 +77,11 @@ export function initSysId(id: string): void {
 }
 
 /**
- * --- 清理控件组件定义缓存 ---
+ * --- 清理任务的控件组件定义缓存 ---
  * @param taskId 任务 ID
- * @param formId 窗体 ID，不传时清理整个任务
  */
-export function clearComponents(taskId: string, formId?: string): void {
-    if (!formId) {
-        componentCache.delete(taskId);
-        return;
-    }
-    const taskCache = componentCache.get(taskId);
-    if (!taskCache) {
-        return;
-    }
-    taskCache.delete(formId);
-    if (!taskCache.size) {
-        componentCache.delete(taskId);
-    }
+export function clearComponents(taskId: string): void {
+    componentCache.delete(taskId);
 }
 
 /** --- 控件的抽象类 --- */
@@ -702,9 +690,9 @@ export async function init(taskId: string, opt: {
                     }
                     // --- 给 event 增加包裹 ---
                     task.controls[name].layout = lTool.eventsAttrWrap(task.controls[name].layout);
-                    // --- 给 teleport 做处理 ---
+                    // --- 给 teleport 做处理（动态绑定 formId 以跨窗体复用模板编译缓存） ---
                     if (task.controls[name].layout.includes('<teleport')) {
-                        task.controls[name].layout = lTool.teleportGlue(task.controls[name].layout, '{{{formId}}}');
+                        task.controls[name].layout = lTool.teleportGlue(task.controls[name].layout);
                     }
                     // --- @click 在所有窗体中转换结果相同，只需在控件初始化时处理一次 ---
                     if (task.controls[name].layout.includes('@click="')) {
@@ -720,23 +708,25 @@ export async function init(taskId: string, opt: {
                         if (typeof code !== 'string') {
                             return -3;
                         }
-                        // --- code 用状态机判断敏感函数 ---
+                        // --- 仅代码包含 eval 字样时才执行词法状态机校验，避免启动期无谓全量分词 ---
                         let goOn = true;
-                        lTool.stateMachine(code, 0, (event) => {
-                            if (event.state !== lTool.ESTATE.WORD) {
-                                return true;
-                            }
-                            if (event.word !== 'eval') {
-                                return true;
-                            }
-                            lForm.notify({
-                                'title': 'Error',
-                                'content': `The "${event.word}" is prohibited.\nFile: "${path}".`,
-                                'type': 'danger'
+                        if (code.includes('eval')) {
+                            lTool.stateMachine(code, 0, (event) => {
+                                if (event.state !== lTool.ESTATE.WORD) {
+                                    return true;
+                                }
+                                if (event.word !== 'eval') {
+                                    return true;
+                                }
+                                lForm.notify({
+                                    'title': 'Error',
+                                    'content': `The "${event.word}" is prohibited.\nFile: "${path}".`,
+                                    'type': 'danger'
+                                });
+                                goOn = false;
+                                return false;
                             });
-                            goOn = false;
-                            return false;
-                        });
+                        }
                         if (!goOn) {
                             return -6;
                         }
@@ -859,14 +849,12 @@ export async function init(taskId: string, opt: {
 }
 
 /**
- * --- 初始化获取新窗体的控件 component（init 后执行） ---
+ * --- 初始化获取控件 component 定义（按 taskId 与 path 缓存，init 后执行） ---
  * @param taskId 任务 id
- * @param formId 窗体 id
- * @param path 窗体路径基准（包内路径）不以 / 结尾
+ * @param path 窗体或局部组件路径基准（包内路径），不以 / 结尾
  */
 export function buildComponents(
     taskId: string,
-    formId: string,
     path: string
 ): false | Record<string, any> {
     const task = lTask.getOrigin(taskId);
@@ -878,12 +866,7 @@ export function buildComponents(
         taskCache = new Map();
         componentCache.set(taskId, taskCache);
     }
-    let formCache = taskCache.get(formId);
-    if (!formCache) {
-        formCache = new Map();
-        taskCache.set(formId, formCache);
-    }
-    const cached = formCache.get(path);
+    const cached = taskCache.get(path);
     if (cached) {
         return cached;
     }
@@ -899,11 +882,12 @@ export function buildComponents(
         const hasUpdated = control.methods.onUpdated !== AbstractControl.prototype.onUpdated;
         const hasBeforeUnmount = control.methods.onBeforeUnmount !== AbstractControl.prototype.onBeforeUnmount;
         const hasUnmounted = control.methods.onUnmounted !== AbstractControl.prototype.onUnmounted;
-        // --- 准备相关变量 ---
+        // --- 准备相关变量（formId / findex 从所属 Form/Panel 注入读取，避免按窗体重复构建与击穿模板编译缓存） ---
         const computed: Record<string, any> = Object.assign({}, control.computed);
         computed.findex = {
-            get: function(): string {
-                return task.forms[formId].vroot.findex;
+            get: function(this: any): string {
+                const fid = this.__cgControlScope?.formId ?? this.$root?.formId ?? '';
+                return task.forms[fid]?.vroot?.findex ?? '';
             },
             set: function(): void {
                 lForm.notify({
@@ -914,8 +898,8 @@ export function buildComponents(
             }
         };
         computed.formId = {
-            get: function(): string {
-                return formId;
+            get: function(this: any): string {
+                return this.__cgControlScope?.formId ?? this.$root?.formId ?? '';
             },
             set: function(): void {
                 lForm.notify({
@@ -938,7 +922,12 @@ export function buildComponents(
             }
         };
         components['cg-' + name] = {
-            'template': control.layout.replace(/{{{formId}}}/g, formId.toString()),
+            'template': control.layout,
+            'inject': {
+                '__cgControlScope': {
+                    'default': null
+                }
+            },
             // --- Tip 用插槽和 Teleport 组成片段，不能向不存在的根节点自动继承属性。 ---
             'inheritAttrs': name !== 'tip',
             'props': control.props,
@@ -1011,7 +1000,7 @@ export function buildComponents(
             } : undefined
         };
     }
-    formCache.set(path, components);
+    taskCache.set(path, components);
     return components;
 }
 

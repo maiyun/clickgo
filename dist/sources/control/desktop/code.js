@@ -48,7 +48,7 @@ export default class extends clickgo.control.AbstractControl {
     dropPositions = {};
     selectionArea = null;
     /** --- 每个实例自己的会话、监听函数和点击记录 --- */
-    access = { 'positions': {}, 'stop': null, 'resize': null, 'alive': false, 'click': null };
+    access = { 'positions': {}, 'stop': null, 'resize': null, 'alive': false, 'click': null, 'pointMetrics': null };
     /** --- 唯一且非空的图标 ID；重复 ID 只保留第一项 --- */
     get items() {
         const ids = new Set();
@@ -174,9 +174,10 @@ export default class extends clickgo.control.AbstractControl {
     reflow(reason, priority = []) {
         const ids = this.items.map(item => item.id);
         const valid = new Set(ids);
+        const metrics = this.metrics;
         const preferred = copyPositions(ids, this.access.positions);
         const result = this.width && this.height ? resolveLayout(ids, reason === 'drag' ? this.positionsData : preferred, {
-            ...this.metrics, 'arrange': this.propBoolean('autoArrange') || (reason === 'arrange')
+            ...metrics, 'arrange': this.propBoolean('autoArrange') || (reason === 'arrange')
         }, priority) : {
             'positions': copyPositions(ids, this.positionsData),
             'visible': this.visible.filter(id => valid.has(id)),
@@ -186,10 +187,12 @@ export default class extends clickgo.control.AbstractControl {
         const changed = !samePositions(this.positionsData, result.positions) ||
             !sameValues(this.visible, result.visible);
         const overflowChanged = !sameValues(this.overflowData, result.overflow);
-        const overlaps = (a, b) => (a.x < b.x + this.metrics.cellWidth + this.metrics.gap) &&
-            (a.x + this.metrics.cellWidth + this.metrics.gap > b.x) &&
-            (a.y < b.y + this.metrics.cellHeight + this.metrics.gap) &&
-            (a.y + this.metrics.cellHeight + this.metrics.gap > b.y);
+        const stepX = metrics.cellWidth + metrics.gap;
+        const stepY = metrics.cellHeight + metrics.gap;
+        const overlaps = (a, b) => (a.x < b.x + stepX) &&
+            (a.x + stepX > b.x) &&
+            (a.y < b.y + stepY) &&
+            (a.y + stepY > b.y);
         if ((reason === 'arrange') || this.propBoolean('autoArrange')) {
             Object.assign(preferred, result.positions);
         }
@@ -202,17 +205,54 @@ export default class extends clickgo.control.AbstractControl {
                 }
             }
             // --- 主动占用旧锚点时只更新让位项，不把其他临时压缩位置保存下来 ---
+            const prioritySet = new Set(priority);
             const claimed = priority.flatMap(id => Object.hasOwn(preferred, id) ? [preferred[id]] : []);
-            for (const id of ids) {
-                if (!priority.includes(id) && Object.hasOwn(preferred, id) &&
-                    claimed.some(point => overlaps(point, preferred[id]))) {
-                    delete preferred[id];
+            if (claimed.length) {
+                for (const id of ids) {
+                    if (!prioritySet.has(id) && Object.hasOwn(preferred, id) &&
+                        claimed.some(point => overlaps(point, preferred[id]))) {
+                        delete preferred[id];
+                    }
                 }
             }
+            // --- 使用空间网格桶替代 O(N²) 全量扫描，兼容对齐与自由坐标 ---
+            const buckets = new Map();
+            const addBucket = (point) => {
+                const key = `${Math.floor(point.x / stepX)},${Math.floor(point.y / stepY)}`;
+                const list = buckets.get(key);
+                if (list) {
+                    list.push(point);
+                }
+                else {
+                    buckets.set(key, [point]);
+                }
+            };
+            const hasOverlap = (point) => {
+                const bx = Math.floor(point.x / stepX);
+                const by = Math.floor(point.y / stepY);
+                for (let dx = -1; dx <= 1; ++dx) {
+                    for (let dy = -1; dy <= 1; ++dy) {
+                        const list = buckets.get(`${bx + dx},${by + dy}`);
+                        if (!list) {
+                            continue;
+                        }
+                        for (const existing of list) {
+                            if (overlaps(existing, point)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            };
+            for (const id of Object.keys(preferred)) {
+                addBucket(preferred[id]);
+            }
             for (const id of result.visible) {
-                if (!Object.hasOwn(preferred, id) &&
-                    !Object.values(preferred).some(point => overlaps(point, result.positions[id]))) {
-                    preferred[id] = { ...result.positions[id] };
+                if (!Object.hasOwn(preferred, id) && !hasOverlap(result.positions[id])) {
+                    const placed = { ...result.positions[id] };
+                    preferred[id] = placed;
+                    addBucket(placed);
                 }
             }
         }
@@ -222,8 +262,10 @@ export default class extends clickgo.control.AbstractControl {
         this.visible = result.visible;
         this.overflowData = result.overflow;
         this.more = result.more;
-        if (!this.visible.includes(this.active)) {
-            this.active = this.visible.find(id => this.valueData.includes(id)) ?? this.visible[0] ?? '';
+        const visibleSet = new Set(this.visible);
+        if (!visibleSet.has(this.active)) {
+            const valueSet = new Set(this.valueData);
+            this.active = this.visible.find(id => valueSet.has(id)) ?? this.visible[0] ?? '';
         }
         if (!samePositions(this.props.positions, preferred)) {
             this.emit('update:positions', copyPositions(ids, preferred));
@@ -338,16 +380,28 @@ export default class extends clickgo.control.AbstractControl {
         this.element.focus({ 'preventScroll': true });
         return true;
     }
+    /** --- 采集容器位置与缩放比，供拖动与框选会话复用 --- */
+    _capturePointMetrics() {
+        const rect = this.element.getBoundingClientRect();
+        return {
+            'left': rect.left,
+            'top': rect.top,
+            'scaleX': this.element.offsetWidth / (rect.width || 1),
+            'scaleY': this.element.offsetHeight / (rect.height || 1),
+            'clientLeft': this.element.clientLeft,
+            'clientTop': this.element.clientTop
+        };
+    }
     /**
      * --- 相对控件内边缘的物理坐标，兼容祖先缩放 ---
      * @param event 当前指针或鼠标
      * @returns 区域内坐标
      */
     point(event) {
-        const rect = this.element.getBoundingClientRect();
+        const m = this.access.pointMetrics ?? this._capturePointMetrics();
         return {
-            'x': (event.clientX - rect.left) * (this.element.offsetWidth / (rect.width || 1)) - this.element.clientLeft,
-            'y': (event.clientY - rect.top) * (this.element.offsetHeight / (rect.height || 1)) - this.element.clientTop
+            'x': (event.clientX - m.left) * m.scaleX - m.clientLeft,
+            'y': (event.clientY - m.top) * m.scaleY - m.clientTop
         };
     }
     /**
@@ -359,15 +413,20 @@ export default class extends clickgo.control.AbstractControl {
      * @returns 无返回值
      */
     dragItem(event, id, selected, toggle) {
-        const start = this.point(event);
-        const original = copyPositions(this.visible, this.positionsData);
-        const moving = this.valueData.filter(value => this.visible.includes(value) && !this.itemMap[value].locked);
-        let cancelMenu = () => { };
         const target = [...this.element.querySelectorAll('[data-desktop-id]')]
             .find(item => item.dataset.desktopId === id);
         if (!target) {
             return;
         }
+        this.access.pointMetrics = this._capturePointMetrics();
+        const start = this.point(event);
+        const original = copyPositions(this.visible, this.positionsData);
+        const visibleSet = new Set(this.visible);
+        const itemMap = this.itemMap;
+        const moving = this.valueData.filter(value => visibleSet.has(value) && !itemMap[value].locked);
+        const movingSet = new Set(moving);
+        const allIds = this.items.map(item => item.id);
+        let cancelMenu = () => { };
         this.access.stop = clickgo.modules.pointer.drag(event, target, {
             'start': () => {
                 cancelMenu();
@@ -376,16 +435,21 @@ export default class extends clickgo.control.AbstractControl {
                     return false;
                 }
                 this.dragging = true;
+                const idToIndex = new Map();
+                for (let i = 0; i < allIds.length; ++i) {
+                    idToIndex.set(allIds[i], i);
+                }
+                const currentMap = this.itemMap;
                 clickgo.modules.pointer.setDragData({
                     'rand': this.uid, 'type': 'fs',
                     'list': moving.map(value => ({
-                        ...this.itemMap[value], 'index': this.items.findIndex(item => item.id === value),
-                        'type': this.itemMap[value].type ?? 1, 'path': this.itemMap[value].path ?? ''
+                        ...currentMap[value], 'index': idToIndex.get(value) ?? -1,
+                        'type': currentMap[value].type ?? 1, 'path': currentMap[value].path ?? ''
                     }))
                 });
                 // --- 同一拖动组中的文件夹不能成为自己的接收区；无需等待模板刷新 ---
                 for (const item of this.element.querySelectorAll('[data-desktop-id]')) {
-                    if (moving.includes(item.dataset.desktopId ?? '')) {
+                    if (movingSet.has(item.dataset.desktopId ?? '')) {
                         item.removeAttribute('data-drop');
                     }
                 }
@@ -396,9 +460,11 @@ export default class extends clickgo.control.AbstractControl {
                     this.dropPositions = {};
                     return;
                 }
-                const positions = getDragPositions(moving, original, start, this.point(e), this.metrics);
-                const result = resolveLayout(this.items.map(item => item.id), { ...this.positionsData, ...positions }, this.metrics, moving);
-                this.dropPositions = copyPositions(moving.filter(value => result.visible.includes(value)), result.positions);
+                const metrics = this.metrics;
+                const positions = getDragPositions(moving, original, start, this.point(e), metrics);
+                const result = resolveLayout(allIds, { ...this.positionsData, ...positions }, metrics, moving);
+                const resultVisible = new Set(result.visible);
+                this.dropPositions = copyPositions(moving.filter(value => resultVisible.has(value)), result.positions);
             },
             'finish': (e, detail) => {
                 cancelMenu();
@@ -429,6 +495,7 @@ export default class extends clickgo.control.AbstractControl {
                 else {
                     this.access.click = null;
                 }
+                this.access.pointMetrics = null;
             }
         });
         if (clickgo.modules.pointer.isTouch(event)) {
@@ -512,8 +579,10 @@ export default class extends clickgo.control.AbstractControl {
             this.dragItem(event, id, selected, toggle);
             return;
         }
+        this.access.pointMetrics = this._capturePointMetrics();
         const start = this.point(event);
         const before = [...this.valueData];
+        const beforeSet = new Set(before);
         let cancelMenu = () => { };
         const stop = clickgo.modules.pointer.down(event, {
             'threshold': 5,
@@ -533,15 +602,23 @@ export default class extends clickgo.control.AbstractControl {
                         'width': Math.abs(start.x - x), 'height': Math.abs(start.y - y)
                     };
                     const area = this.selectionArea;
-                    const hits = this.visible.filter(value => {
+                    const metrics = this.metrics;
+                    const cellWidth = metrics.cellWidth;
+                    const cellHeight = metrics.cellHeight;
+                    const hits = [];
+                    const hitSet = new Set();
+                    for (const value of this.visible) {
                         const point = this.positionsData[value];
-                        return (point.x < area.x + area.width) &&
-                            (point.x + this.metrics.cellWidth > area.x) &&
-                            (point.y < area.y + area.height) && (point.y + this.metrics.cellHeight > area.y);
-                    });
+                        if ((point.x < area.x + area.width) &&
+                            (point.x + cellWidth > area.x) &&
+                            (point.y < area.y + area.height) && (point.y + cellHeight > area.y)) {
+                            hits.push(value);
+                            hitSet.add(value);
+                        }
+                    }
                     this.valueData = ctrl ? [
-                        ...before.filter(value => !hits.includes(value)),
-                        ...hits.filter(value => !before.includes(value))
+                        ...before.filter(value => !hitSet.has(value)),
+                        ...hits.filter(value => !beforeSet.has(value))
                     ] : event.shiftKey ? [...new Set([...before, ...hits])] : hits;
                     if (!this.propBoolean('multi')) {
                         this.valueData.splice(1);
@@ -551,6 +628,7 @@ export default class extends clickgo.control.AbstractControl {
             'finish': (_e, detail) => {
                 cancelMenu();
                 this.access.stop = null;
+                this.access.pointMetrics = null;
                 if (!detail.cancelled) {
                     if (this.selectionArea) {
                         const values = this.valueData;
@@ -652,6 +730,7 @@ export default class extends clickgo.control.AbstractControl {
         this.positionsData = copyPositions(this.items.map(item => item.id), this.access.positions);
         this.setValue(this.props.modelValue);
         this.access.resize = () => {
+            this.access.pointMetrics = null;
             const width = this.element.clientWidth;
             const height = this.element.clientHeight;
             // --- 隐藏的 Form 没有可用尺寸，不能因此改写用户保存的位置 ---
@@ -727,5 +806,6 @@ export default class extends clickgo.control.AbstractControl {
         }
         this.access.resize = null;
         this.access.click = null;
+        this.access.pointMetrics = null;
     }
 }

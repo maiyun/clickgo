@@ -8,6 +8,6 @@
 
 > `const` **activePanels**: `Record`\<`string`, `string`[]\> = `{}`
 
-Defined in: [lib/form/window.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L231)
+Defined in: [lib/form/window.ts:283](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L283)
 
 当前活跃中的 panelId 列表

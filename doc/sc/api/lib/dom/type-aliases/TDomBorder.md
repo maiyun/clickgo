@@ -8,6 +8,6 @@
 
 > **TDomBorder** = `"lt"` \| `"t"` \| `"tr"` \| `"r"` \| `"rb"` \| `"b"` \| `"bl"` \| `"l"` \| `""`
 
-Defined in: [lib/dom.ts:2299](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2299)
+Defined in: [lib/dom.ts:2465](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2465)
 
 方向类型，从左上开始

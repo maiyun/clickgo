@@ -6,7 +6,7 @@
 
 # Interface: ISelectTagclickEvent
 
-Defined in: [lib/control.ts:1705](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1705)
+Defined in: [lib/control.ts:1694](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1694)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1705](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1706](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1706)
+Defined in: [lib/control.ts:1695](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1695)
 
 #### index
 

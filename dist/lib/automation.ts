@@ -313,6 +313,7 @@ export async function waitFor(
     if (!wanted) {
         return lCommand.failure('invalid-input', 'Control name must not be empty');
     }
+    const wantedLower = wanted.toLowerCase();
     const timeout = Math.max(0, options.timeout ?? 5000);
     const interval = Math.max(30, options.interval ?? 120);
     const signal = options.signal ?? (activeSession?.active ? activeSession.controller.signal : undefined);
@@ -322,12 +323,12 @@ export async function waitFor(
         if (signal?.aborted) {
             return lCommand.failure('user-aborted', 'Wait was aborted');
         }
-        const snap = collectSnapshot(target);
+        const snap = collectSnapshot(target, { 'includeCommands': false });
         if (!snap.ok) {
             return snap;
         }
         const found = snap.data.nodes.find(n => n.name === wanted) ??
-            snap.data.nodes.find(n => n.name.toLowerCase() === wanted.toLowerCase());
+            snap.data.nodes.find(n => n.name.toLowerCase() === wantedLower);
         if (found) {
             touchActiveSession();
             return { 'ok': true, 'data': found };
@@ -633,9 +634,10 @@ export function notifySemanticControl(taskId: string): void {
         'annotations': { 'readOnlyHint': true, 'idempotentHint': true },
         'execute': async (args, context) => {
             const target = typeof args['formId'] === 'string' && args['formId'] ? args['formId'] : taskId;
-            const cap = await capture(target, {
+            const cap = await captureForm(target, {
                 'includePointer': args['includePointer'] === true,
                 'format': 'png',
+                'includeDataUrl': false,
             });
             if (!cap.ok) {
                 return cap;

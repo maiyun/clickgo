@@ -8,7 +8,7 @@
 
 > **getTaskId**(`formId`): `string`
 
-Defined in: [lib/form/window.ts:132](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L132)
+Defined in: [lib/form/window.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/window.ts#L177)
 
 根据窗体 id 获取 task id
 

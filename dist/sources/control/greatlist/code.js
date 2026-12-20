@@ -99,10 +99,14 @@ export default class extends clickgo.control.AbstractControl {
     isSelectStart = false;
     /** --- 右侧的 scroll 是否在显示状态 --- */
     scrollShow = true;
+    /** --- 当前选中值的集合，用于 O(1) 成员判断 --- */
+    get valueSet() {
+        return new Set(this.valueData);
+    }
     /** --- 判断值是否处于已经被选中的状态 --- */
     get isSelected() {
         return (value) => {
-            return this.valueData.includes(value);
+            return this.valueSet.has(value);
         };
     }
     // --- 外面可调用 ---
@@ -540,7 +544,7 @@ export default class extends clickgo.control.AbstractControl {
                         }
                     }
                     if ((valueData.length !== this.valueData.length)
-                        || !valueData.every((item) => this.valueData.includes(item))) {
+                        || !valueData.every((item) => this.valueSet.has(item))) {
                         // --- 比对 ---
                         const rtn = clickgo.tool.compar(this.valueData, valueData);
                         if (rtn.length.add) {
@@ -785,74 +789,119 @@ export default class extends clickgo.control.AbstractControl {
         this.beforeSelectValues = [...this.valueData];
         this.emit('beforeselect');
     }
+    /** --- 批量切换多选框选的增删状态，保留逐项 add/remove 校验并只触发一次 modelValue 更新 --- */
+    _toggleSelectBatch(values) {
+        if (!values.length) {
+            return;
+        }
+        const multi = this.propBoolean('multi');
+        const must = this.propBoolean('must');
+        const disabledKey = this.mapComp.disabled;
+        const controlKey = this.mapComp.control;
+        const canSelect = (i) => {
+            const item = this.props.data[i];
+            return Boolean(item) && !item[disabledKey] && (item[controlKey] !== 'split');
+        };
+        const current = [...this.valueData];
+        const currentSet = new Set(current);
+        let change = false;
+        for (const value of values) {
+            if (currentSet.has(value)) {
+                if (!must || currentSet.size > 1) {
+                    const indexOf = current.indexOf(value);
+                    if (multi) {
+                        const event = {
+                            'go': true,
+                            preventDefault: function () {
+                                this.go = false;
+                            },
+                            'detail': {
+                                'index': indexOf,
+                                'value': value
+                            }
+                        };
+                        this.emit('remove', event);
+                        if (!event.go) {
+                            continue;
+                        }
+                    }
+                    current.splice(indexOf, 1);
+                    currentSet.delete(value);
+                    this.shiftStart = value;
+                    change = true;
+                }
+            }
+            else if (canSelect(value)) {
+                if (multi) {
+                    const event = {
+                        'go': true,
+                        preventDefault: function () {
+                            this.go = false;
+                        },
+                        'detail': {
+                            'index': current.length,
+                            'value': value
+                        }
+                    };
+                    this.emit('add', event);
+                    if (!event.go) {
+                        continue;
+                    }
+                    current.push(value);
+                    currentSet.add(value);
+                }
+                else {
+                    current.length = 0;
+                    current.push(value);
+                    currentSet.clear();
+                    currentSet.add(value);
+                }
+                this.shiftStart = value;
+                change = true;
+            }
+        }
+        if (change) {
+            this.valueData = current;
+            this.emit('update:modelValue', this.valueData);
+        }
+    }
     onSelect(area) {
         if (this.propBoolean('multi')) {
             // --- 多行 ---
             if (area.shift || area.ctrl) {
+                const toggleList = [];
                 if (area.empty) {
                     // --- 本次选中的先取消掉 ---
-                    for (const item of this.selectValues) {
-                        this.select(item, false, true);
-                    }
+                    toggleList.push(...this.selectValues);
                     this.selectValues = [];
                 }
-                else if (area.shift) {
-                    // --- 先检查要加的 ---
-                    for (let i = area.start; i <= area.end; ++i) {
-                        if (this.selectValues.includes(i)) {
-                            // --- 已经选中了，不管 ---
-                            continue;
-                        }
-                        if (this.beforeSelectValues.includes(i)) {
-                            // --- 本来就选中状态，不管 ---
-                            continue;
-                        }
-                        // --- 需要选中 ---
-                        this.selectValues.push(i);
-                        this.select(i, false, true);
-                    }
-                    // --- 再看有没有要减掉的 ---
-                    for (let i = 0; i < this.selectValues.length; ++i) {
-                        if (this.selectValues[i] >= area.start && this.selectValues[i] <= area.end) {
-                            // --- 正常 ---
-                            continue;
-                        }
-                        // --- 要剔除 ---
-                        this.select(this.selectValues[i], false, true);
-                        this.selectValues.splice(i, 1);
-                        --i;
-                    }
-                }
                 else {
-                    // --- ctrl ---
+                    const selectSet = new Set(this.selectValues);
+                    const beforeSet = area.shift ? new Set(this.beforeSelectValues) : null;
                     // --- 先检查要加的 ---
                     for (let i = area.start; i <= area.end; ++i) {
-                        if (this.selectValues.includes(i)) {
-                            // --- 已经选中了，不管 ---
+                        if (selectSet.has(i)) {
                             continue;
                         }
-                        if (this.beforeSelectValues.includes(i)) {
-                            // --- 本来是选中状态，则变为不选 ---
-                            this.selectValues.push(i);
-                            this.select(i, false, true);
+                        if (beforeSet?.has(i)) {
+                            // --- shift 模式下本来就处于选中状态，保持不变 ---
                             continue;
                         }
-                        // --- 需要选中 ---
-                        this.selectValues.push(i);
-                        this.select(i, false, true);
+                        selectSet.add(i);
+                        toggleList.push(i);
                     }
-                    // --- 再看有没有要减掉的 ---
-                    for (let i = 0; i < this.selectValues.length; ++i) {
-                        if (this.selectValues[i] >= area.start && this.selectValues[i] <= area.end) {
-                            // --- 正常 ---
+                    // --- 再看有没有要减掉/还原的 ---
+                    const kept = [];
+                    for (const value of selectSet) {
+                        if (value >= area.start && value <= area.end) {
+                            kept.push(value);
                             continue;
                         }
-                        // --- 要剔除/还原 ---
-                        this.select(this.selectValues[i], false, true);
-                        this.selectValues.splice(i, 1);
-                        --i;
+                        toggleList.push(value);
                     }
+                    this.selectValues = kept;
                 }
+                this._toggleSelectBatch(toggleList);
             }
             else {
                 // --- 没有 ctrl 和 shift ---
@@ -927,11 +976,9 @@ export default class extends clickgo.control.AbstractControl {
             this.refreshOffset();
             // --- 有可能 shiftStart 是正常的，但是 data 数据还没有响应到 vflow 导致获取不到 pos，所以循环尝试几次 ---
         });
-        // --- 监听 data 变动 ---
-        this.watch(() => JSON.stringify(this.props.data), async () => {
+        // --- 监听 data 引用或长度变动，避免 JSON.stringify 深度序列化 ---
+        this.watch(() => [this.props.data, this.props.data.length], async () => {
             await this.checkValue();
-        }, {
-            'deep': true
         });
         // --- 向上更新 scroll top 和 scroll left ---
         this.watch('sl', () => {
@@ -957,8 +1004,9 @@ export default class extends clickgo.control.AbstractControl {
         });
         // --- 监听用户设定的值的变更事件 ---
         this.watch('modelValue', () => {
+            const modelSet = new Set(this.props.modelValue);
             if ((this.valueData.length === this.props.modelValue.length)
-                && this.valueData.every((item) => this.props.modelValue.includes(item))) {
+                && this.valueData.every((item) => modelSet.has(item))) {
                 return;
             }
             this.valueData = this.props.modelValue;

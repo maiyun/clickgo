@@ -6,7 +6,7 @@
 
 # Interface: IActResult
 
-Defined in: lib/automation/types.ts:135
+Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L135)
 
 单次语义动作执行结果
 
@@ -16,7 +16,7 @@ Defined in: lib/automation/types.ts:135
 
 > **action**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: lib/automation/types.ts:139
+Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L139)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/automation/types.ts:139
 
 > `optional` **checked?**: `boolean`
 
-Defined in: lib/automation/types.ts:141
+Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L141)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/automation/types.ts:141
 
 > `optional` **confirmed?**: `boolean`
 
-Defined in: lib/automation/types.ts:144
+Defined in: [lib/automation/types.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L144)
 
 命中 ai-danger 且经用户亲自确认后为 true
 
@@ -42,7 +42,7 @@ Defined in: lib/automation/types.ts:144
 
 > **control**: `string`
 
-Defined in: lib/automation/types.ts:138
+Defined in: [lib/automation/types.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L138)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: lib/automation/types.ts:138
 
 > `optional` **label?**: `string`
 
-Defined in: lib/automation/types.ts:142
+Defined in: [lib/automation/types.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L142)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: lib/automation/types.ts:142
 
 > **name**: `string`
 
-Defined in: lib/automation/types.ts:137
+Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L137)
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: lib/automation/types.ts:137
 
 > **ref**: `string`
 
-Defined in: lib/automation/types.ts:136
+Defined in: [lib/automation/types.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L136)
 
 ***
 
@@ -74,4 +74,4 @@ Defined in: lib/automation/types.ts:136
 
 > `optional` **value?**: `string` \| `string`[]
 
-Defined in: lib/automation/types.ts:140
+Defined in: [lib/automation/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L140)

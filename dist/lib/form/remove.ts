@@ -17,12 +17,10 @@ import * as lCore from '../core';
 import * as lCommand from '../command';
 import * as lTask from '../task';
 import * as lDom from '../dom';
-import * as lControl from '../control';
 import * as lNative from '../native';
 import { state } from './state';
-import { elements } from './system';
 import type { IForm } from './types';
-import { getTaskId, restoreFocusAfterHide, activePanels, unregisterPanelRoot } from './window';
+import { getTaskId, restoreFocusAfterHide, activePanels, unregisterPanelRoot, unregisterFormDom, getPopElement } from './window';
 import { cleanupPop } from './popup';
 
 /**
@@ -38,7 +36,7 @@ export function hideForm(form: IForm, runtime: lTask.IRuntime): void {
     }
     control.isShow = false;
     cleanupPop(form.vapp._container);
-    const pop = elements.popList.querySelector<HTMLElement>('[data-form-id="' + form.id + '"]');
+    const pop = getPopElement(form.id);
     if (pop) {
         cleanupPop(pop);
     }
@@ -95,7 +93,7 @@ export function remove(formId: string): boolean {
             if (!task.forms[formId]) {
                 return;
             }
-            const popElement = elements.popList.querySelector<HTMLElement>('[data-form-id="' + formId + '"]');
+            const popElement = getPopElement(formId);
             const form = task.forms[formId];
             try {
                 form.vapp.unmount();
@@ -106,12 +104,13 @@ export function remove(formId: string): boolean {
             }
             form.vapp._container.remove();
             popElement?.remove();
+            unregisterFormDom(formId);
+            lDom.pruneDetachedWatchers();
             form.dialog?.finish();
             delete task.forms[formId];
             if ((lTask.systemTaskInfo.taskId === taskId) && (lTask.systemTaskInfo.formId === formId)) {
                 await lTask.clearSystem(taskId);
             }
-            lControl.clearComponents(taskId, formId);
             // --- 移除 form 的 style ---
             lDom.removeStyle(taskId, 'form', formId);
             // --- 触发 formRemoved 事件 ---
@@ -151,13 +150,14 @@ export function removePanel(id: string, vapp: lCore.IVApp, el: HTMLElement): boo
         return false;
     }
     cleanupPop(vapp._container);
-    const formPop = elements.popList.querySelector<HTMLElement>('[data-form-id="' + formId + '"]');
+    const formPop = getPopElement(formId);
     for (const pop of formPop?.querySelectorAll<HTMLElement>('[data-cg-panel-owner="' + id + '"]') ?? []) {
         cleanupPop(pop);
     }
     vapp.unmount();
     vapp._container.remove();
     el.querySelector('[data-panel-id="' + id + '"]')?.remove();
+    lDom.pruneDetachedWatchers();
     // --- 移除 form 的 style ---
     lDom.removeStyle(taskId, 'form', formId, id);
     lDom.clearWatchStyle(formId, id);

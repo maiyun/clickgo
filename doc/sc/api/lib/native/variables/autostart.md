@@ -8,7 +8,7 @@
 
 > `const` **autostart**: `object`
 
-Defined in: [lib/native.ts:852](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L852)
+Defined in: [lib/native.ts:865](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L865)
 
 开机自启配置
 

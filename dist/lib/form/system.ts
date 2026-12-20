@@ -81,24 +81,7 @@ export const elements: ISystemElements = {
         this.wrap.id = 'cg-wrap';
         setLocaleAttributes(this.wrap, lCore.config?.locale ?? lTool.lang.getCodeByAccept());
         document.getElementsByTagName('body')[0].appendChild(this.wrap);
-        this.wrap.addEventListener('touchmove', (e): void => {
-            if (e.target && lDom.findParentByData(e.target as HTMLElement, 'cg-scroll')) {
-                return;
-            }
-            if (e.cancelable) {
-                e.preventDefault();
-            }
-        }, {
-            'passive': false,
-        });
-        this.wrap.addEventListener('wheel', (e): void => {
-            if (e.target && ((e.target as HTMLElement).dataset.cgScroll !== undefined || lDom.findParentByData(e.target as HTMLElement, 'cg-scroll'))) {
-                return;
-            }
-            e.preventDefault();
-        }, {
-            'passive': false,
-        });
+        // --- 滚动边界与触摸手势由 global.scss 的 touch-action / overscroll-behavior 在合成线程处理，避免根级非 passive 监听阻塞全站滚动 ---
         this.wrap.addEventListener('contextmenu', (e): void => {
             e.preventDefault();
         });
@@ -536,16 +519,25 @@ export const elements: ISystemElements = {
 /**
  * --- 刷新系统根节点及任务窗体的语言方向 ---
  * @param taskId 仅刷新指定任务，省略时刷新全部任务
+ * @param targetWraps 仅刷新新插入的指定包装节点，避免每次开窗重算全量窗体和通知布局
  * @returns 无返回值
  */
-export function refreshLocaleDirection(taskId?: string): void {
+export function refreshLocaleDirection(taskId?: string, targetWraps?: HTMLElement[]): void {
     const systemLocale = lCore.config?.locale ?? lTool.lang.getCodeByAccept();
+    if (targetWraps) {
+        const task = taskId ? lTask.getOrigin(taskId) : null;
+        const locale = lTool.logicalOr(task?.locale.lang ?? '', systemLocale);
+        for (const wrap of targetWraps) {
+            setLocaleAttributes(wrap, locale);
+        }
+        return;
+    }
     setLocaleAttributes(elements.wrap, systemLocale);
     refreshNotifyPosition();
     const selector = taskId ? `[data-task-id="${taskId}"]` : '[data-task-id]';
     const wraps = [
-        ...elements.list.querySelectorAll<HTMLElement>(`.cg-form-wrap${selector}`),
-        ...elements.popList.querySelectorAll<HTMLElement>(selector),
+        ...elements.list.querySelectorAll<HTMLElement>(`:scope > .cg-form-wrap${selector}`),
+        ...elements.popList.querySelectorAll<HTMLElement>(`:scope > ${selector}`),
     ];
     for (const wrap of wraps) {
         const currentTaskId = wrap.dataset.taskId;

@@ -8,7 +8,7 @@
 
 > **exitFullscreen**(): `Promise`\<`boolean`\>
 
-Defined in: [lib/dom.ts:1871](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1871)
+Defined in: [lib/dom.ts:2037](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2037)
 
 退出全屏
 

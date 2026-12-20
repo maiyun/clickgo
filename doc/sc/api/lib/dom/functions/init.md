@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/dom.ts:2208](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2208)
+Defined in: [lib/dom.ts:2373](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2373)
 
 ## Returns
 

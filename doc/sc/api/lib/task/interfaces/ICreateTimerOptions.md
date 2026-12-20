@@ -6,7 +6,7 @@
 
 # Interface: ICreateTimerOptions
 
-Defined in: [lib/task.ts:2142](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2142)
+Defined in: [lib/task.ts:2197](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2197)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/task.ts:2142](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **count?**: `number`
 
-Defined in: [lib/task.ts:2146](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2146)
+Defined in: [lib/task.ts:2201](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2201)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [lib/task.ts:2146](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **formId?**: `string`
 
-Defined in: [lib/task.ts:2143](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2143)
+Defined in: [lib/task.ts:2198](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2198)
 
 ***
 
@@ -30,4 +30,4 @@ Defined in: [lib/task.ts:2143](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **immediate?**: `boolean`
 
-Defined in: [lib/task.ts:2145](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2145)
+Defined in: [lib/task.ts:2200](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2200)

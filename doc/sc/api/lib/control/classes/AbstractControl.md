@@ -6,7 +6,7 @@
 
 # Abstract Class: AbstractControl
 
-Defined in: [lib/control.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L100)
+Defined in: [lib/control.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L88)
 
 控件的抽象类
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:100](https://github.com/maiyun/clickgo/blob/master/d
 
 > `readonly` **emits**: `Record`\<`string`, `null` \| ((`payload`) => `boolean`)\> = `{}`
 
-Defined in: [lib/control.ts:352](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L352)
+Defined in: [lib/control.ts:340](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L340)
 
 组件参数，由用户定义重写
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:352](https://github.com/maiyun/clickgo/blob/master/d
 
 > `readonly` **packageFiles**: `Record`\<`string`, `Blob` \| `string`\> = `{}`
 
-Defined in: [lib/control.ts:346](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L346)
+Defined in: [lib/control.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L334)
 
 组件内部文件，由系统重写
 
@@ -46,7 +46,7 @@ Defined in: [lib/control.ts:346](https://github.com/maiyun/clickgo/blob/master/d
 
 > `readonly` **props**: `object` = `{}`
 
-Defined in: [lib/control.ts:349](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L349)
+Defined in: [lib/control.ts:337](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L337)
 
 组件参数，由用户定义重写
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:349](https://github.com/maiyun/clickgo/blob/master/d
 
 > `readonly` **slots**: `Record`\<`string`, () => `any`[]\> = `{}`
 
-Defined in: [lib/control.ts:355](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L355)
+Defined in: [lib/control.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L343)
 
 组件的子插槽
 
@@ -68,7 +68,7 @@ Defined in: [lib/control.ts:355](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **alignHComp**(): `string` \| `undefined`
 
-Defined in: [lib/control.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L252)
+Defined in: [lib/control.ts:240](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L240)
 
 获取 alignH 的 css 属性模式，请确保 props.alignH 存在
 
@@ -84,7 +84,7 @@ Defined in: [lib/control.ts:252](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **alignVComp**(): `string` \| `undefined`
 
-Defined in: [lib/control.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L274)
+Defined in: [lib/control.ts:262](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L262)
 
 获取 alignH 的 css 属性模式，请确保 props.alignH 存在
 
@@ -100,7 +100,7 @@ Defined in: [lib/control.ts:274](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **classPrepend**(): (`cla`) => `string`
 
-Defined in: [lib/control.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L238)
+Defined in: [lib/control.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L226)
 
 layout 中 :class 的转义
 
@@ -116,7 +116,7 @@ layout 中 :class 的转义
 
 > **get** **controlName**(): `string`
 
-Defined in: [lib/control.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L117)
+Defined in: [lib/control.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L105)
 
 当前的控件名称
 
@@ -132,7 +132,7 @@ Defined in: [lib/control.ts:117](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **element**(): `HTMLElement`
 
-Defined in: [lib/control.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L147)
+Defined in: [lib/control.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L135)
 
 获取当前的 HTML DOM
 
@@ -148,7 +148,7 @@ Defined in: [lib/control.ts:147](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **filename**(): `string`
 
-Defined in: [lib/control.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L103)
+Defined in: [lib/control.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L91)
 
 当前文件在包内的路径
 
@@ -164,7 +164,7 @@ Defined in: [lib/control.ts:103](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **findex**(): `number`
 
-Defined in: [lib/control.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L111)
+Defined in: [lib/control.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L99)
 
 当前的窗体创建的位数
 
@@ -180,7 +180,7 @@ Defined in: [lib/control.ts:111](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **fl**(): (`key`, `data?`) => `string`
 
-Defined in: [lib/control.ts:228](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L228)
+Defined in: [lib/control.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L216)
 
 获取窗体语言内容
 
@@ -196,7 +196,7 @@ Defined in: [lib/control.ts:228](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **formFocus**(): `boolean`
 
-Defined in: [lib/control.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L184)
+Defined in: [lib/control.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L172)
 
 当前窗体是否有焦点
 
@@ -212,7 +212,7 @@ Defined in: [lib/control.ts:184](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **formId**(): `string`
 
-Defined in: [lib/control.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L129)
+Defined in: [lib/control.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L117)
 
 当前组件所在的窗体 ID
 
@@ -228,7 +228,7 @@ Defined in: [lib/control.ts:129](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **l**(): (`key`, `data?`) => `string`
 
-Defined in: [lib/control.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L207)
+Defined in: [lib/control.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L195)
 
 获取语言内容
 
@@ -244,7 +244,7 @@ Defined in: [lib/control.ts:207](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **locale**(): `string`
 
-Defined in: [lib/control.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L189)
+Defined in: [lib/control.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L177)
 
 获取当前语言名
 
@@ -260,7 +260,7 @@ Defined in: [lib/control.ts:189](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **localeDirection**(): `"ltr"` \| `"rtl"`
 
-Defined in: [lib/control.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L200)
+Defined in: [lib/control.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L188)
 
 当前语言的书写方向
 
@@ -276,7 +276,7 @@ Defined in: [lib/control.ts:200](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **localeTag**(): `string`
 
-Defined in: [lib/control.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L195)
+Defined in: [lib/control.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L183)
 
 当前语言的标准 HTML lang 标签
 
@@ -292,7 +292,7 @@ Defined in: [lib/control.ts:195](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **nextTick**(): () => `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:317](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L317)
+Defined in: [lib/control.ts:305](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L305)
 
 等待渲染
 
@@ -308,7 +308,7 @@ Defined in: [lib/control.ts:317](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **parent**(): `AbstractControl` & [`AbstractForm`](../../form/classes/AbstractForm.md) & `Record`\<`string`, `any`\>
 
-Defined in: [lib/control.ts:420](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L420)
+Defined in: [lib/control.ts:408](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L408)
 
 获取上层控件
 
@@ -324,7 +324,7 @@ Defined in: [lib/control.ts:420](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **parentByAccess**(): (`name`, `val`) => `AbstractControl` & `Record`\<`string`, `any`\> \| `null`
 
-Defined in: [lib/control.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L445)
+Defined in: [lib/control.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L433)
 
 根据 control access 查询上层控件
 
@@ -340,7 +340,7 @@ Defined in: [lib/control.ts:445](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **parentByName**(): (`controlName`) => `AbstractControl` & `Record`\<`string`, `any`\> \| `null`
 
-Defined in: [lib/control.ts:427](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L427)
+Defined in: [lib/control.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L415)
 
 根据 control name 查询上层控件
 
@@ -356,7 +356,7 @@ Defined in: [lib/control.ts:427](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **path**(): `string`
 
-Defined in: [lib/control.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L135)
+Defined in: [lib/control.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L123)
 
 当前控件所在运行窗体的包内路径不以 / 结尾
 
@@ -372,7 +372,7 @@ Defined in: [lib/control.ts:135](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **prep**(): `string`
 
-Defined in: [lib/control.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L141)
+Defined in: [lib/control.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L129)
 
 样式独占前缀
 
@@ -388,7 +388,7 @@ Defined in: [lib/control.ts:141](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **propArray**(): (`name`) => `any`[]
 
-Defined in: [lib/control.ts:402](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L402)
+Defined in: [lib/control.ts:390](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L390)
 
 获取 props 中的 array 类型的值
 
@@ -404,7 +404,7 @@ Defined in: [lib/control.ts:402](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **propBoolean**(): (`name`) => `boolean`
 
-Defined in: [lib/control.ts:381](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L381)
+Defined in: [lib/control.ts:369](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L369)
 
 获取 props 中的 boolean 类型的值
 
@@ -420,7 +420,7 @@ Defined in: [lib/control.ts:381](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **propInt**(): (`name`) => `number`
 
-Defined in: [lib/control.ts:395](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L395)
+Defined in: [lib/control.ts:383](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L383)
 
 获取 props 中的 int 类型的值
 
@@ -436,7 +436,7 @@ Defined in: [lib/control.ts:395](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **propNumber**(): (`name`) => `number`
 
-Defined in: [lib/control.ts:388](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L388)
+Defined in: [lib/control.ts:376](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L376)
 
 获取 props 中的 number 类型的值
 
@@ -452,7 +452,7 @@ Defined in: [lib/control.ts:388](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **refs**(): `Record`\<`string`, `HTMLElement` & `AbstractControl` & `Record`\<`string`, `any`\>\>
 
-Defined in: [lib/control.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L310)
+Defined in: [lib/control.ts:298](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L298)
 
 获取 refs 情况
 
@@ -468,7 +468,7 @@ Defined in: [lib/control.ts:310](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **rootControl**(): `AbstractControl` & `Record`\<`string`, `any`\> \| `null`
 
-Defined in: [lib/control.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L177)
+Defined in: [lib/control.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L165)
 
 当前组件如果在开发控件层面被包裹了，则可以获取到包裹他的组件对象
 
@@ -484,7 +484,7 @@ Defined in: [lib/control.ts:177](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **rootForm**(): [`AbstractForm`](../../form/classes/AbstractForm.md) & `Record`\<`string`, `any`\>
 
-Defined in: [lib/control.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L158)
+Defined in: [lib/control.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L146)
 
 当前控件所在窗体的窗体对象
 
@@ -500,7 +500,7 @@ Defined in: [lib/control.ts:158](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **slotsAll**(): (`name`) => `any`[]
 
-Defined in: [lib/control.ts:358](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L358)
+Defined in: [lib/control.ts:346](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L346)
 
 获取某插槽所有子类
 
@@ -516,7 +516,7 @@ Defined in: [lib/control.ts:358](https://github.com/maiyun/clickgo/blob/master/d
 
 > **get** **taskId**(): `string`
 
-Defined in: [lib/control.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L123)
+Defined in: [lib/control.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L111)
 
 当前组件所在的任务 ID
 
@@ -530,7 +530,7 @@ Defined in: [lib/control.ts:123](https://github.com/maiyun/clickgo/blob/master/d
 
 > **allowEvent**(`e`): `boolean`
 
-Defined in: [lib/control.ts:325](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L325)
+Defined in: [lib/control.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L313)
 
 判断当前事件可否执行
 
@@ -552,7 +552,7 @@ Defined in: [lib/control.ts:325](https://github.com/maiyun/clickgo/blob/master/d
 
 > **emit**(`name`, ...`v`): `void`
 
-Defined in: [lib/control.ts:413](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L413)
+Defined in: [lib/control.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L401)
 
 向上反应事件
 
@@ -580,7 +580,7 @@ Defined in: [lib/control.ts:413](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onBeforeCreate**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:466](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L466)
+Defined in: [lib/control.ts:454](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L454)
 
 #### Returns
 
@@ -592,7 +592,7 @@ Defined in: [lib/control.ts:466](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onBeforeMount**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:474](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L474)
+Defined in: [lib/control.ts:462](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L462)
 
 #### Returns
 
@@ -604,7 +604,7 @@ Defined in: [lib/control.ts:474](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onBeforeUnmount**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:491](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L491)
+Defined in: [lib/control.ts:479](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L479)
 
 #### Returns
 
@@ -616,7 +616,7 @@ Defined in: [lib/control.ts:491](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onBeforeUpdate**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L483)
+Defined in: [lib/control.ts:471](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L471)
 
 #### Returns
 
@@ -628,7 +628,7 @@ Defined in: [lib/control.ts:483](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onCreated**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:470](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L470)
+Defined in: [lib/control.ts:458](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L458)
 
 #### Returns
 
@@ -640,7 +640,7 @@ Defined in: [lib/control.ts:470](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onMounted**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:479](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L479)
+Defined in: [lib/control.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L467)
 
 控件挂载好后触发
 
@@ -654,7 +654,7 @@ Defined in: [lib/control.ts:479](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onUnmounted**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:495](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L495)
+Defined in: [lib/control.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L483)
 
 #### Returns
 
@@ -666,7 +666,7 @@ Defined in: [lib/control.ts:495](https://github.com/maiyun/clickgo/blob/master/d
 
 > **onUpdated**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:487](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L487)
+Defined in: [lib/control.ts:475](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L475)
 
 #### Returns
 
@@ -678,7 +678,7 @@ Defined in: [lib/control.ts:487](https://github.com/maiyun/clickgo/blob/master/d
 
 > **trigger**(`name`, `param1?`, `param2?`): `Promise`\<`void`\>
 
-Defined in: [lib/control.ts:336](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L336)
+Defined in: [lib/control.ts:324](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L324)
 
 触发系统方法
 
@@ -712,7 +712,7 @@ Defined in: [lib/control.ts:336](https://github.com/maiyun/clickgo/blob/master/d
 
 > **watch**\<`T`, `TK`, `TR`\>(`name`, `cb`, `opt?`): () => `void`
 
-Defined in: [lib/control.ts:296](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L296)
+Defined in: [lib/control.ts:284](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L284)
 
 监视变动
 

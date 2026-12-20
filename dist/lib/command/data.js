@@ -104,12 +104,65 @@ export function readResult(result, schema) {
         : { 'ok': true, 'data': copy(result['data']), 'files': copy(files) };
 }
 /**
+ * --- 递归深拷贝 JSON 值，保持与 JSON.parse(JSON.stringify(...)) 一致的语义 ---
+ * @param value 待复制值
+ * @returns 独立 JSON 快照；不可序列化标量返回 undefined
+ */
+function cloneJson(value) {
+    if (value === null) {
+        return null;
+    }
+    const type = typeof value;
+    if (type === 'string' || type === 'boolean') {
+        return value;
+    }
+    if (type === 'number') {
+        return Number.isFinite(value) ? (value === 0 ? 0 : value) : null;
+    }
+    if (type !== 'object') {
+        return undefined;
+    }
+    const toJson = value.toJSON;
+    if (typeof toJson === 'function') {
+        return cloneJson(toJson.call(value));
+    }
+    if (Array.isArray(value)) {
+        const len = value.length;
+        const out = new Array(len);
+        for (let i = 0; i < len; ++i) {
+            const cloned = cloneJson(value[i]);
+            out[i] = cloned === undefined ? null : cloned;
+        }
+        return out;
+    }
+    const out = {};
+    const record = value;
+    for (const key of Object.keys(record)) {
+        const cloned = cloneJson(record[key]);
+        if (cloned === undefined) {
+            continue;
+        }
+        if (key === '__proto__') {
+            Object.defineProperty(out, '__proto__', {
+                'value': cloned,
+                'writable': true,
+                'enumerable': true,
+                'configurable': true,
+            });
+        }
+        else {
+            out[key] = cloned;
+        }
+    }
+    return out;
+}
+/**
  * --- 复制已验证的 JSON，保持 JSON 往返语义，不与注册表共享对象 ---
  * @param value 已通过 JSON 检查的元数据或业务数据
  * @returns 独立快照
  */
 export function copy(value) {
-    return JSON.parse(JSON.stringify(value));
+    return cloneJson(value);
 }
 /**
  * --- 构造标准业务失败结果 ---

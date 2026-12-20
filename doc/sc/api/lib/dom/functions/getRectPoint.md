@@ -8,7 +8,7 @@
 
 > **getRectPoint**(`el`, `wrap`, `pos`): `object`
 
-Defined in: [lib/dom.ts:1913](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1913)
+Defined in: [lib/dom.ts:2079](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2079)
 
 根据角位置获取八角坐标
 

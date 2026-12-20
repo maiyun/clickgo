@@ -8,7 +8,7 @@
 
 > **invoke**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L401)
+Defined in: [lib/native.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L414)
 
 按当前任务的 sessionToken 向 Rust 宿主调用域点分命令
 

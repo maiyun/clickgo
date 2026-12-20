@@ -6,11 +6,11 @@
 
 # Function: buildComponents()
 
-> **buildComponents**(`taskId`, `formId`, `path`): `false` \| `Record`\<`string`, `any`\>
+> **buildComponents**(`taskId`, `path`): `false` \| `Record`\<`string`, `any`\>
 
-Defined in: [lib/control.ts:867](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L867)
+Defined in: [lib/control.ts:856](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L856)
 
-初始化获取新窗体的控件 component（init 后执行）
+初始化获取控件 component 定义（按 taskId 与 path 缓存，init 后执行）
 
 ## Parameters
 
@@ -20,17 +20,11 @@ Defined in: [lib/control.ts:867](https://github.com/maiyun/clickgo/blob/master/d
 
 任务 id
 
-### formId
-
-`string`
-
-窗体 id
-
 ### path
 
 `string`
 
-窗体路径基准（包内路径）不以 / 结尾
+窗体或局部组件路径基准（包内路径），不以 / 结尾
 
 ## Returns
 

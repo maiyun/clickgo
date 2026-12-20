@@ -94,6 +94,34 @@ export default class extends clickgo.control.AbstractControl {
         const dg = this.unpack(this.dataFormat);
         return dg;
     }
+    /** --- 按 value 索引 dataFormat 节点及其祖先链，供 O(1) 查找与自动展开 --- */
+    get formatMap() {
+        const map = new Map();
+        const walk = (nodes, parents) => {
+            for (const item of nodes) {
+                if (!map.has(item.value)) {
+                    map.set(item.value, { 'item': item, 'parents': parents });
+                }
+                if (item.children?.length) {
+                    walk(item.children, [...parents, item]);
+                }
+            }
+        };
+        walk(this.dataFormat, []);
+        return map;
+    }
+    /** --- 按 value 索引 dataGl 下标，供 O(1) 查找 --- */
+    get glIndexMap() {
+        const map = new Map();
+        const list = this.dataGl;
+        for (let i = 0; i < list.length; ++i) {
+            const key = list[i].value;
+            if (!map.has(key)) {
+                map.set(key, i);
+            }
+        }
+        return map;
+    }
     /** --- 初始化后的 map 对象 --- */
     get mapComp() {
         return {
@@ -122,43 +150,63 @@ export default class extends clickgo.control.AbstractControl {
      * --- 在 dataFormat 找 .value 值等于 value 的 item，包含子项，如果是 tree 没展开的将自动展开，用户可调用 ---
      */
     findFormat(value, autoOpen = true, data, level) {
+        if (!data) {
+            const values = Array.isArray(value) ? value : [value];
+            const rtn = {};
+            let found = 0;
+            const map = this.formatMap;
+            for (const item of values) {
+                const key = typeof item === 'string' ? item : item.toString();
+                const entry = map.get(key);
+                if (!entry) {
+                    continue;
+                }
+                rtn[entry.item.value] = entry.item;
+                ++found;
+                if (autoOpen) {
+                    for (const parent of entry.parents) {
+                        if (parent.tree === 0) {
+                            parent.tree = 1;
+                        }
+                    }
+                }
+            }
+            return found ? rtn : null;
+        }
+        const targetSet = new Set();
+        const values = Array.isArray(value) ? value : [value];
+        for (const item of values) {
+            targetSet.add(typeof item === 'string' ? item : item.toString());
+        }
         const rtn = {};
-        level ??= 0;
-        if (!Array.isArray(value)) {
-            value = [value];
-        }
-        else {
-            /** --- 复制一份数组，防止修改原数组 --- */
-            value = [...value];
-        }
-        for (let i = 0; i < value.length; ++i) {
-            if (typeof value[i] === 'string') {
-                continue;
-            }
-            value[i] = value[i].toString();
-        }
-        data ??= this.dataFormat;
-        for (const item of data) {
-            if (value.includes(item.value)) {
-                // --- 找到了 ---
-                rtn[item.value] = item;
-                if (Object.keys(rtn).length === value.length) {
-                    // --- 全部找到 ---
-                    return rtn;
+        let found = 0;
+        const walk = (nodes) => {
+            let matchedHere = false;
+            for (const item of nodes) {
+                if (targetSet.has(item.value)) {
+                    if (rtn[item.value] === undefined) {
+                        ++found;
+                    }
+                    rtn[item.value] = item;
+                    matchedHere = true;
+                    if (found === targetSet.size) {
+                        return true;
+                    }
+                }
+                if (item.children?.length && walk(item.children)) {
+                    if (autoOpen && (item.tree === 0)) {
+                        item.tree = 1;
+                    }
+                    matchedHere = true;
+                    if (found === targetSet.size) {
+                        return true;
+                    }
                 }
             }
-            const result = this.findFormat(value, autoOpen, item.children, level + 1);
-            if (Object.keys(result).length) {
-                if (autoOpen && (item.tree === 0)) {
-                    item.tree = 1;
-                }
-                Object.assign(rtn, result);
-                if (Object.keys(rtn).length === value.length) {
-                    return result;
-                }
-            }
-        }
-        return level ? rtn : (Object.keys(rtn).length ? rtn : null);
+            return matchedHere;
+        };
+        walk(data);
+        return (level ?? 0) ? rtn : (found ? rtn : null);
     }
     arrowUp() {
         this.refs.gl.arrowUp();
@@ -211,10 +259,12 @@ export default class extends clickgo.control.AbstractControl {
         }
         /** --- 最终的返回数据 --- */
         const data = [];
-        // --- oldData 是 format 后的数据，获取当层 values ---
-        const oldValues = [];
+        // --- oldData 是 format 后的数据，用 Map 索引当层旧项避免 O(N^2) indexOf ---
+        const oldMap = new Map();
         for (const item of oldData) {
-            oldValues.push(item.value);
+            if (!oldMap.has(item.value)) {
+                oldMap.set(item.value, item);
+            }
         }
         // --- 遍历新数据 ---
         for (let k = 0; k < nowData.length; ++k) {
@@ -238,7 +288,7 @@ export default class extends clickgo.control.AbstractControl {
                 value = value.toString();
             }
             /** --- 值是否在原来的 oldData 里能找到 --- */
-            const oldIo = oldValues.indexOf(value);
+            const oldItem = oldMap.get(value);
             if (typeof item === 'object') {
                 over.label = item[this.mapComp.label] ?? item[this.mapComp.value] ?? k;
                 over.value = value;
@@ -260,15 +310,15 @@ export default class extends clickgo.control.AbstractControl {
                     over.tree = item.tree;
                 }
                 if (item[this.mapComp.children]?.length > 0) {
-                    over.children = this.formatData(item[this.mapComp.children], oldIo !== -1 ? oldData[oldIo].children : []);
+                    over.children = this.formatData(item[this.mapComp.children], oldItem ? oldItem.children : []);
                 }
             }
             else {
                 over.label = value;
                 over.value = value;
             }
-            if (oldIo !== -1) {
-                over.tree = oldData[oldIo].tree;
+            if (oldItem) {
+                over.tree = oldItem.tree;
             }
             // --- 是不是加载的结果出来了 ---
             if (over.tree === 2) {
@@ -295,14 +345,16 @@ export default class extends clickgo.control.AbstractControl {
      * @param data format 数据
      * @param level 当前层级
      */
-    unpack(data, level = 0) {
-        const result = [];
-        const disabledList = this.propArray('disabledList');
-        const unavailableList = this.propArray('unavailableList');
+    unpack(data, level = 0, result = [], disabledSet, unavailableSet) {
+        const disabled = disabledSet ?? new Set(this.propArray('disabledList'));
+        const unavailable = unavailableSet ?? new Set(this.propArray('unavailableList'));
+        const isAsync = this.propBoolean('async');
+        const isTree = this.propBoolean('tree');
+        const iconDefault = this.props.iconDefault;
         for (const item of data) {
             /** --- -1: 不存在子项, 0: 关闭状态, 1: 存在子项打开状态, 2: 加载状态, */
             let tree = item.tree;
-            if ((item.children.length === 0) && !this.propBoolean('async')) {
+            if ((item.children.length === 0) && !isAsync) {
                 // --- 没有子项，也不是异步加载，则直接 -1 ---
                 tree = -1;
             }
@@ -310,20 +362,20 @@ export default class extends clickgo.control.AbstractControl {
                 'label': item.label,
                 'value': item.value,
                 'title': item.title,
-                'disabled': disabledList.includes(item.value) ? true : item.disabled,
-                'unavailable': unavailableList.includes(item.value) ? true : item.unavailable,
+                'disabled': disabled.has(item.value) ? true : item.disabled,
+                'unavailable': unavailable.has(item.value) ? true : item.unavailable,
                 'leftline': item.leftline,
                 'color': item.color,
                 'control': item.control,
                 'tree': tree,
-                'icon': item.icon ?? this.props.iconDefault,
-                'openicon': item.openicon ?? item.icon ?? this.props.iconDefault,
+                'icon': item.icon ?? iconDefault,
+                'openicon': item.openicon ?? item.icon ?? iconDefault,
                 'level': level,
                 'format': item,
                 'data': item.data,
             });
-            if (!this.propBoolean('tree') || (tree === 1)) {
-                result.push(...this.unpack(item.children, level + 1));
+            if (!isTree || (tree === 1)) {
+                this.unpack(item.children, level + 1, result, disabled, unavailable);
             }
         }
         return result;
@@ -333,13 +385,7 @@ export default class extends clickgo.control.AbstractControl {
      * @param value 要查找的值
      */
     findGl(value) {
-        // --- 在 comp 中找，返回 index ---
-        for (let i = 0; i < this.dataGl.length; ++i) {
-            if (this.dataGl[i].value === value) {
-                return i;
-            }
-        }
-        return null;
+        return this.glIndexMap.get(value) ?? null;
     }
     /** --- tree 标志点击事件 --- */
     treeClick(e, item) {
@@ -471,6 +517,36 @@ export default class extends clickgo.control.AbstractControl {
     // --- 下面是 check 模式 ---
     /** --- 选中的项 --- */
     values = [];
+    /** --- 当前选中值集合，用于 O(1) 勾选判断 --- */
+    get valuesSet() {
+        return new Set(this.values);
+    }
+    /** --- 每个树节点的子树叶子总数与已勾选数缓存 --- */
+    get checkCountMap() {
+        const map = new Map();
+        const selected = this.valuesSet;
+        const walk = (nodes) => {
+            let total = 0;
+            let check = 0;
+            for (const item of nodes) {
+                if (item.children?.length) {
+                    const sub = walk(item.children);
+                    map.set(item, sub);
+                    total += sub.total;
+                    check += sub.check;
+                }
+                else {
+                    ++total;
+                    if (selected.has(item.value)) {
+                        ++check;
+                    }
+                }
+            }
+            return { 'total': total, 'check': check };
+        };
+        walk(this.dataFormat);
+        return map;
+    }
     onCheckChange(e, row) {
         e.preventDefault();
         if (row.format.children.length) {
@@ -500,11 +576,11 @@ export default class extends clickgo.control.AbstractControl {
         return (data) => {
             if (data.format.children.length) {
                 // --- 有下级 ---
-                const r = this.childrenTotal(data);
-                return r.check > 0 ? true : false;
+                const r = this.checkCountMap.get(data.format);
+                return r ? r.check > 0 : false;
             }
             // --- 无下级 ---
-            return this.values.includes(data.value);
+            return this.valuesSet.has(data.value);
         };
     }
     /** --- 是否是半选 --- */
@@ -512,11 +588,11 @@ export default class extends clickgo.control.AbstractControl {
         return (data) => {
             if (data.format.children.length) {
                 // --- 有下级 ---
-                const r = this.childrenTotal(data);
-                if (r.check === 0) {
+                const r = this.checkCountMap.get(data.format);
+                if (!r || r.check === 0) {
                     return false;
                 }
-                return r.check < r.total ? true : false;
+                return r.check < r.total;
             }
             // --- 无下级 ---
             return false;
@@ -529,77 +605,74 @@ export default class extends clickgo.control.AbstractControl {
      */
     get childrenTotal() {
         return (data, opt = {}) => {
+            if (opt.check === undefined && !opt.checkValues && !Array.isArray(data)) {
+                const node = data.format ?? data;
+                const cached = this.checkCountMap.get(node);
+                if (cached) {
+                    return {
+                        'total': cached.total,
+                        'check': cached.check,
+                        'change': false
+                    };
+                }
+            }
+            const waitSet = opt.checkValues ? new Set(opt.checkValues.wait) : null;
+            const currentSet = opt.check !== undefined ? new Set(this.values) : this.valuesSet;
+            const removeSet = opt.check === false ? new Set() : null;
             const rtn = {
                 'total': 0,
                 'check': 0,
                 'change': false
             };
-            if (Array.isArray(data)) {
-                // --- array 模式 ---
-                for (const item of data) {
-                    const r = this.childrenTotal(item, opt);
-                    if (r.change) {
-                        rtn.change = true;
+            const visit = (node) => {
+                if (Array.isArray(node)) {
+                    for (const item of node) {
+                        visit(item);
                     }
+                    return;
                 }
-                return rtn;
-            }
-            if (data.format) {
-                data = data.format;
-            }
-            if (!data.children?.length) {
-                // --- 没有下层，应该不会到这里，那么可能是 root 层 ---
-                if (opt.checkValues) {
-                    const io = opt.checkValues.wait.indexOf(data.value);
-                    if (io > -1) {
-                        opt.checkValues.result.push(opt.checkValues.wait[io]);
+                if (node.format) {
+                    node = node.format;
+                }
+                if (!node.children?.length) {
+                    if (waitSet?.has(node.value)) {
+                        opt.checkValues.result.push(node.value);
                     }
+                    return;
                 }
-                return rtn;
-            }
-            for (const item of data.children) {
-                if (item.children?.length) {
-                    const r = this.childrenTotal(item, opt);
-                    rtn.total += r.total;
-                    rtn.check += r.check;
-                    if (r.change) {
-                        rtn.change = true;
+                for (const item of node.children) {
+                    if (item.children?.length) {
+                        visit(item);
+                        continue;
                     }
-                    continue;
-                }
-                // --- 没有下级 ---
-                if (opt.checkValues) {
-                    const io = opt.checkValues.wait.indexOf(item.value);
-                    if (io > -1) {
-                        opt.checkValues.result.push(opt.checkValues.wait[io]);
+                    if (waitSet?.has(item.value)) {
+                        opt.checkValues.result.push(item.value);
                     }
-                }
-                ++rtn.total;
-                if (opt.check !== undefined) {
-                    if (opt.check) {
-                        // --- 选中 ---
-                        if (!this.values.includes(item.value)) {
-                            this.values.push(item.value);
+                    ++rtn.total;
+                    if (opt.check !== undefined) {
+                        if (opt.check) {
+                            if (!currentSet.has(item.value)) {
+                                currentSet.add(item.value);
+                                this.values.push(item.value);
+                                rtn.change = true;
+                            }
+                            ++rtn.check;
+                        }
+                        else if (currentSet.has(item.value)) {
+                            currentSet.delete(item.value);
+                            removeSet.add(item.value);
                             rtn.change = true;
                         }
+                        continue;
+                    }
+                    if (currentSet.has(item.value)) {
                         ++rtn.check;
                     }
-                    else {
-                        // --- 取消选中 ---
-                        const io = this.values.indexOf(item.value);
-                        if (io > -1) {
-                            this.values.splice(io, 1);
-                            rtn.change = true;
-                        }
-                    }
-                    continue;
                 }
-                if (!this.values.includes(item.value)) {
-                    // --- 未勾选 ---
-                    continue;
-                }
-                // --- 已勾选 ---
-                ++rtn.check;
+            };
+            visit(data);
+            if (removeSet && removeSet.size > 0) {
+                this.values = this.values.filter(item => !removeSet.has(item));
             }
             return rtn;
         };
@@ -608,7 +681,7 @@ export default class extends clickgo.control.AbstractControl {
     refreshCheckValues() {
         const waitingCheck = clickgo.tool.clone(this.values);
         const result = [];
-        this.childrenTotal(this.dataGl, {
+        this.childrenTotal(this.dataFormat, {
             'checkValues': {
                 'wait': waitingCheck,
                 'result': result
@@ -629,18 +702,8 @@ export default class extends clickgo.control.AbstractControl {
             // --- 普通 变 check ---
             this.refreshCheckValues();
         });
-        // --- 监听 data 变动 ---
-        this.watch(() => JSON.stringify(this.props.data), (n, o) => {
-            if (n === o) {
-                // --- 仅仅刷新 tree 为 -1 的问题 ---
-                for (const item of this.dataGl) {
-                    if (item.format.tree !== -1) {
-                        continue;
-                    }
-                    item.format.tree = 0;
-                }
-                return;
-            }
+        // --- 监听 data 变动，避免 JSON.stringify 深度序列化 ---
+        this.watch(() => this.props.data, () => {
             this.dataFormat =
                 (Array.isArray(this.props.data) ? this.props.data.length : Object.keys(this.props.data).length) ?
                     this.formatData(this.props.data, this.dataFormat) : [];
@@ -659,11 +722,13 @@ export default class extends clickgo.control.AbstractControl {
             'deep': true
         });
         this.watch('modelValue', () => {
-            if ((this.values.length === this.propArray('modelValue').length)
-                && this.values.every((item) => this.propArray('modelValue').includes(item))) {
+            const propValues = this.propArray('modelValue');
+            const propSet = new Set(propValues);
+            if ((this.values.length === propValues.length)
+                && this.values.every((item) => propSet.has(item))) {
                 return;
             }
-            this.values = clickgo.tool.clone(this.propArray('modelValue'));
+            this.values = clickgo.tool.clone(propValues);
             if (this.propBoolean('check')) {
                 this.refreshCheckValues();
             }

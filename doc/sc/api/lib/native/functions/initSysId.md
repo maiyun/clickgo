@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/native.ts:193](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L193)
+Defined in: [lib/native.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L206)
 
 初始化系统级 ID，仅能设置一次
 

@@ -113,12 +113,56 @@ export function refreshMaxPosition() {
         vroot.$refs.form.refreshMaxPosition();
     }
 }
+/** --- 窗体 ID 到所属任务与宿主包装节点的 O(1) 索引，避免点击/关闭时深层 DOM 扫描 --- */
+const formDomRegistry = new Map();
+/**
+ * --- 注册窗体包装节点与浮层宿主节点 ---
+ * @param formId 窗体 id
+ * @param taskId 任务 id
+ * @param formEl 窗体包装节点
+ * @param popEl 浮层宿主节点
+ */
+export function registerFormDom(formId, taskId, formEl, popEl) {
+    formDomRegistry.set(formId, {
+        'taskId': taskId,
+        'formEl': formEl,
+        'popEl': popEl,
+    });
+}
+/**
+ * --- 注销窗体包装节点索引 ---
+ * @param formId 窗体 id
+ */
+export function unregisterFormDom(formId) {
+    formDomRegistry.delete(formId);
+}
+/**
+ * --- 按窗体 id 获取浮层宿主节点（优先 O(1) 索引，兜底仅查直接子节点） ---
+ * @param formId 窗体 id
+ */
+export function getPopElement(formId) {
+    const record = formDomRegistry.get(formId);
+    if (record) {
+        if (record.popEl.isConnected) {
+            return record.popEl;
+        }
+        formDomRegistry.delete(formId);
+    }
+    return elements.popList?.querySelector(`:scope > [data-form-id="${formId}"]`) ?? null;
+}
 /**
  * --- 根据窗体 id 获取 task id ---
  * @param formId 窗体 id
  */
 export function getTaskId(formId) {
-    const formElement = elements.list.querySelector(`[data-form-id='${formId}']`);
+    const record = formDomRegistry.get(formId);
+    if (record) {
+        if (record.formEl.isConnected) {
+            return record.taskId;
+        }
+        formDomRegistry.delete(formId);
+    }
+    const formElement = elements.list.querySelector(`:scope > [data-form-id='${formId}']`);
     if (!formElement) {
         return '';
     }

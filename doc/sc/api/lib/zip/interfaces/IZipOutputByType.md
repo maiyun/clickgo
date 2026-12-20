@@ -6,7 +6,7 @@
 
 # Interface: IZipOutputByType
 
-Defined in: [lib/zip.ts:459](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L459)
+Defined in: [lib/zip.ts:447](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L447)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/zip.ts:459](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **array**: `number`[]
 
-Defined in: [lib/zip.ts:462](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L462)
+Defined in: [lib/zip.ts:450](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L450)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [lib/zip.ts:462](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **arraybuffer**: `ArrayBuffer`
 
-Defined in: [lib/zip.ts:464](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L464)
+Defined in: [lib/zip.ts:452](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L452)
 
 ***
 
@@ -30,7 +30,7 @@ Defined in: [lib/zip.ts:464](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **base64**: `string`
 
-Defined in: [lib/zip.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L460)
+Defined in: [lib/zip.ts:448](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L448)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [lib/zip.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **blob**: `Blob`
 
-Defined in: [lib/zip.ts:465](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L465)
+Defined in: [lib/zip.ts:453](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L453)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [lib/zip.ts:465](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **string**: `string`
 
-Defined in: [lib/zip.ts:461](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L461)
+Defined in: [lib/zip.ts:449](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L449)
 
 ***
 
@@ -54,4 +54,4 @@ Defined in: [lib/zip.ts:461](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **uint8array**: `Uint8Array`
 
-Defined in: [lib/zip.ts:463](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L463)
+Defined in: [lib/zip.ts:451](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L451)

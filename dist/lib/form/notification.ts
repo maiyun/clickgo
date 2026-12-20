@@ -33,6 +33,53 @@ const hideTimers = new Map<number, { 'deadline': number; 'timer': number; }>();
 /** --- 监听 notify 高度变化以重新排布位置 --- */
 let notifyResizeObserver: ResizeObserver | undefined;
 
+/** --- notify id 到 DOM 节点的 O(1) 索引 --- */
+const notifyElements = new Map<number, HTMLElement>();
+
+/** --- 同帧待切换为可见的 notify 队列，合并批量弹出的帧内重排 --- */
+const enteringQueue: Array<{
+    'id': number;
+    'el': HTMLElement;
+    'timeout': number;
+}> = [];
+let enteringFrameScheduled = false;
+
+/** --- 按 notifyId 查找通知元素，优先 O(1) 索引 --- */
+function getNotifyElement(notifyId: number): HTMLElement | null {
+    const cached = notifyElements.get(notifyId);
+    if (cached) {
+        if (cached.isConnected) {
+            return cached;
+        }
+        notifyElements.delete(notifyId);
+    }
+    return elements.notify.querySelector<HTMLElement>(`[data-notifyid="${notifyId}"]`);
+}
+
+/** --- 同一动画帧批量提交新通知的入场状态并仅重排一次 --- */
+function flushEnteringQueue(): void {
+    enteringFrameScheduled = false;
+    const batch = enteringQueue.splice(0);
+    let anyVisible = false;
+    for (const item of batch) {
+        if (!item.el.isConnected || item.el.dataset.state === 'leaving') {
+            continue;
+        }
+        item.el.dataset.state = 'visible';
+        anyVisible = true;
+    }
+    if (anyVisible) {
+        refreshNotifyPosition();
+    }
+    for (const item of batch) {
+        if (!item.el.isConnected || item.el.dataset.state === 'leaving') {
+            continue;
+        }
+        item.el.style.opacity = '1';
+        scheduleHide(item.id, item.timeout);
+    }
+}
+
 /**
  * --- 从下方弹出 alert ---
  * @param content 内容
@@ -166,18 +213,19 @@ export function notify(opt: INotifyOptions): number {
         iconEl.style.backgroundSize = '14px';
     }
     elements.notify.appendChild(el);
+    notifyElements.set(nid, el);
     notifyResizeObserver ??= new ResizeObserver(refreshNotifyPosition);
     notifyResizeObserver.observe(el);
     refreshNotifyPosition();
-    requestAnimationFrame(() => {
-        if (!el.isConnected || el.dataset.state === 'leaving') {
-            return;
-        }
-        el.dataset.state = 'visible';
-        refreshNotifyPosition();
-        el.style.opacity = '1';
-        scheduleHide(nid, timeout);
+    enteringQueue.push({
+        'id': nid,
+        'el': el,
+        'timeout': timeout,
     });
+    if (!enteringFrameScheduled) {
+        enteringFrameScheduled = true;
+        requestAnimationFrame(flushEnteringQueue);
+    }
     return nid;
 }
 
@@ -188,7 +236,7 @@ export function notify(opt: INotifyOptions): number {
  * @returns 无返回值
  */
 export function notifyProgress(notifyId: number, per: number): void {
-    const el = elements.notify.querySelector<HTMLElement>(`[data-notifyid="${notifyId}"]`);
+    const el = getNotifyElement(notifyId);
     if (!el) {
         return;
     }
@@ -218,7 +266,7 @@ export function notifyProgress(notifyId: number, per: number): void {
  * @returns 无返回值
  */
 export function notifyContent(notifyId: number, opt: INotifyContentOptions): void {
-    const el = elements.notify.querySelector<HTMLElement>(`[data-notifyid="${notifyId}"]`);
+    const el = getNotifyElement(notifyId);
     if (!el) {
         return;
     }
@@ -258,7 +306,7 @@ export function notifyContent(notifyId: number, opt: INotifyContentOptions): voi
  * @returns 无返回值
  */
 export function hideNotify(notifyId: number): void {
-    const el = elements.notify.querySelector<HTMLElement>(`[data-notifyid="${notifyId}"]`);
+    const el = getNotifyElement(notifyId);
     if (!el || el.dataset.state === 'leaving') {
         return;
     }
@@ -270,6 +318,7 @@ export function hideNotify(notifyId: number): void {
     hideTimers.delete(notifyId);
     el.style.opacity = '0';
     setTimeout(() => {
+        notifyElements.delete(notifyId);
         notifyResizeObserver?.unobserve(el);
         el.remove();
         refreshNotifyPosition();

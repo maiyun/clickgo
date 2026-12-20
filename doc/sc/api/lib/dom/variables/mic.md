@@ -8,7 +8,7 @@
 
 > `const` **mic**: `object`
 
-Defined in: [lib/dom.ts:2074](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2074)
+Defined in: [lib/dom.ts:2240](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2240)
 
 麦克风通过 WebSocket 对讲
 

@@ -6,7 +6,7 @@
 
 # Interface: ICaptureResult
 
-Defined in: lib/automation/types.ts:186
+Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L186)
 
 窗体截屏结果
 
@@ -16,7 +16,7 @@ Defined in: lib/automation/types.ts:186
 
 > **blob**: `Blob`
 
-Defined in: lib/automation/types.ts:187
+Defined in: [lib/automation/types.ts:187](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L187)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/automation/types.ts:187
 
 > **dataUrl**: `string`
 
-Defined in: lib/automation/types.ts:188
+Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L188)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/automation/types.ts:188
 
 > **height**: `number`
 
-Defined in: lib/automation/types.ts:190
+Defined in: [lib/automation/types.ts:190](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L190)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: lib/automation/types.ts:190
 
 > **mimeType**: `string`
 
-Defined in: lib/automation/types.ts:191
+Defined in: [lib/automation/types.ts:191](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L191)
 
 ***
 
@@ -48,4 +48,4 @@ Defined in: lib/automation/types.ts:191
 
 > **width**: `number`
 
-Defined in: lib/automation/types.ts:189
+Defined in: [lib/automation/types.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L189)

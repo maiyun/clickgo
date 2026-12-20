@@ -6,7 +6,7 @@
 
 # Interface: IArteditorParagraphItem
 
-Defined in: [lib/control.ts:1947](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1947)
+Defined in: [lib/control.ts:1936](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1936)
 
 文章编辑器段落项；正文支持简单行内 Markdown（加粗、倾斜、链接）
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1947](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **b?**: `boolean`
 
-Defined in: [lib/control.ts:1951](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1951)
+Defined in: [lib/control.ts:1940](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1940)
 
 整段加粗
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:1951](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **i?**: `boolean`
 
-Defined in: [lib/control.ts:1953](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1953)
+Defined in: [lib/control.ts:1942](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1942)
 
 整段倾斜
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1953](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"p"`
 
-Defined in: [lib/control.ts:1948](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1948)
+Defined in: [lib/control.ts:1937](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1937)
 
 ***
 
@@ -44,4 +44,4 @@ Defined in: [lib/control.ts:1948](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:1949](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1949)
+Defined in: [lib/control.ts:1938](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1938)

@@ -6,11 +6,11 @@
 
 # Function: clearComponents()
 
-> **clearComponents**(`taskId`, `formId?`): `void`
+> **clearComponents**(`taskId`): `void`
 
-Defined in: [lib/control.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L84)
+Defined in: [lib/control.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L83)
 
-清理控件组件定义缓存
+清理任务的控件组件定义缓存
 
 ## Parameters
 
@@ -19,12 +19,6 @@ Defined in: [lib/control.ts:84](https://github.com/maiyun/clickgo/blob/master/di
 `string`
 
 任务 ID
-
-### formId?
-
-`string`
-
-窗体 ID，不传时清理整个任务
 
 ## Returns
 

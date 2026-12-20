@@ -6,7 +6,7 @@
 
 # Function: teleportGlue()
 
-> **teleportGlue**(`layout`, `formId`): `string`
+> **teleportGlue**(`layout`, `formId?`): `string`
 
 Defined in: [lib/tool.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L214)
 
@@ -20,11 +20,11 @@ Defined in: [lib/tool.ts:214](https://github.com/maiyun/clickgo/blob/master/dist
 
 要处理的窗体或控件的 layout
 
-### formId
+### formId?
 
 `string`
 
-要加入的 formId
+指定静态 formId；留空时生成读取当前实例 formId 的动态绑定
 
 ## Returns
 

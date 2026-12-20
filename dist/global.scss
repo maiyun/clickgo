@@ -4,7 +4,7 @@
 }
 
 #cg-wrap {
-    position: fixed; left: 0; top: 0;
+    position: fixed; left: 0; top: 0; touch-action: none; overscroll-behavior: none;
     --g-padding-xs:2px;
     --g-padding-s:4px;
     --g-padding:7px;
@@ -154,6 +154,9 @@
 }
 [data-cg-disabled] {
     cursor: not-allowed;
+}
+#cg-wrap [data-cg-scroll] {
+    touch-action: auto; overscroll-behavior: contain;
 }
 
 #cg-form-list {

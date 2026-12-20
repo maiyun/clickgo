@@ -6,7 +6,7 @@
 
 # Interface: ISnapshotResult
 
-Defined in: lib/automation/types.ts:73
+Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L73)
 
 窗体语义快照结果
 
@@ -16,7 +16,7 @@ Defined in: lib/automation/types.ts:73
 
 > **commands**: `string`[]
 
-Defined in: lib/automation/types.ts:89
+Defined in: [lib/automation/types.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L89)
 
 当前 App 已公开的业务命令名（不含框架保留 UI 命令），有直达命令时建议优先使用
 
@@ -26,7 +26,7 @@ Defined in: lib/automation/types.ts:89
 
 > **formId**: `string`
 
-Defined in: lib/automation/types.ts:79
+Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L79)
 
 目标窗体 ID
 
@@ -36,7 +36,7 @@ Defined in: lib/automation/types.ts:79
 
 > **hash**: `string`
 
-Defined in: lib/automation/types.ts:83
+Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L83)
 
 窗体当前 formHash
 
@@ -46,7 +46,7 @@ Defined in: lib/automation/types.ts:83
 
 > **modal**: `boolean`
 
-Defined in: lib/automation/types.ts:85
+Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L85)
 
 当前是否存在模态遮罩/弹窗锁定
 
@@ -56,7 +56,7 @@ Defined in: lib/automation/types.ts:85
 
 > **nodes**: [`ISnapshotNode`](ISnapshotNode.md)[]
 
-Defined in: lib/automation/types.ts:91
+Defined in: [lib/automation/types.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L91)
 
 当前可见且已声明语义的控件节点列表
 
@@ -66,7 +66,7 @@ Defined in: lib/automation/types.ts:91
 
 > **panels**: [`ISnapshotPanel`](ISnapshotPanel.md)[]
 
-Defined in: lib/automation/types.ts:87
+Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L87)
 
 当前窗体中全部处于激活状态的 Panel 清单
 
@@ -76,7 +76,7 @@ Defined in: lib/automation/types.ts:87
 
 > **taskId**: `string`
 
-Defined in: lib/automation/types.ts:77
+Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L77)
 
 所属 App 任务 ID
 
@@ -86,7 +86,7 @@ Defined in: lib/automation/types.ts:77
 
 > **title**: `string`
 
-Defined in: lib/automation/types.ts:81
+Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L81)
 
 窗体标题
 
@@ -96,6 +96,6 @@ Defined in: lib/automation/types.ts:81
 
 > **version**: `number`
 
-Defined in: lib/automation/types.ts:75
+Defined in: [lib/automation/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L75)
 
 快照递增版本号，用于检测引用陈旧

@@ -8,7 +8,7 @@
 
 > **notify**(`current`, `title`, `body`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:804](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L804)
+Defined in: [lib/native.ts:817](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L817)
 
 弹出系统原生通知
 

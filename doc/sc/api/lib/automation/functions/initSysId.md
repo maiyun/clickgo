@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: lib/automation.ts:57
+Defined in: [lib/automation.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L57)
 
 初始化系统级 ID 并挂载语义控件自动发现钩子（仅初始化一次）
 

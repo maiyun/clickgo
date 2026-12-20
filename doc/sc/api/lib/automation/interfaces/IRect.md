@@ -6,7 +6,7 @@
 
 # Interface: IRect
 
-Defined in: lib/automation/types.ts:14
+Defined in: [lib/automation/types.ts:14](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L14)
 
 可视矩形区域（视口坐标）
 
@@ -16,7 +16,7 @@ Defined in: lib/automation/types.ts:14
 
 > **height**: `number`
 
-Defined in: lib/automation/types.ts:18
+Defined in: [lib/automation/types.ts:18](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L18)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/automation/types.ts:18
 
 > **width**: `number`
 
-Defined in: lib/automation/types.ts:17
+Defined in: [lib/automation/types.ts:17](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L17)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/automation/types.ts:17
 
 > **x**: `number`
 
-Defined in: lib/automation/types.ts:15
+Defined in: [lib/automation/types.ts:15](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L15)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: lib/automation/types.ts:15
 
 > **y**: `number`
 
-Defined in: lib/automation/types.ts:16
+Defined in: [lib/automation/types.ts:16](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L16)

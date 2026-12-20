@@ -6,7 +6,7 @@
 
 # Interface: IStartOptions
 
-Defined in: lib/automation/types.ts:95
+Defined in: [lib/automation/types.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L95)
 
 启动可视化自动化会话选项
 
@@ -16,7 +16,7 @@ Defined in: lib/automation/types.ts:95
 
 > `optional` **idleTimeout?**: `number`
 
-Defined in: lib/automation/types.ts:99
+Defined in: [lib/automation/types.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L99)
 
 无新动作后自动退出并隐藏指针的空闲毫秒数；0 表示不自动超时，默认 0（MCP 自动启动默认 15000）
 
@@ -26,7 +26,7 @@ Defined in: lib/automation/types.ts:99
 
 > `optional` **label?**: `string`
 
-Defined in: lib/automation/types.ts:97
+Defined in: [lib/automation/types.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L97)
 
 顶部状态条显示的场景说明
 
@@ -36,7 +36,7 @@ Defined in: lib/automation/types.ts:97
 
 > `optional` **showStatus?**: `boolean`
 
-Defined in: lib/automation/types.ts:101
+Defined in: [lib/automation/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L101)
 
 是否展示顶部状态条与 Esc 接管按钮，默认 true
 
@@ -46,6 +46,6 @@ Defined in: lib/automation/types.ts:101
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: lib/automation/types.ts:103
+Defined in: [lib/automation/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L103)
 
 外部取消信号

@@ -221,7 +221,9 @@ export class AbstractForm extends AbstractCommon {
         const control = this.refs.form;
         const generation = this._showGeneration;
         const revision = form.dialog ? undefined : beginFocusRequest();
-        if (!control.stateMaxData && (control.left === -1 || control.top === -1)) {
+        const isSystemBar = (lTask.systemTaskInfo.taskId === this.taskId)
+            && (lTask.systemTaskInfo.formId === this.formId);
+        if (!isSystemBar && !control.stateMaxData && (control.left === -1 || control.top === -1)) {
             if (!form.dialog) {
                 // --- 即使布局期间用户激活了其他窗体，本窗体也要占据所属层的位置 ---
                 control.$data.zIndex = nextZIndex(this.topMost, this.bottomMost);

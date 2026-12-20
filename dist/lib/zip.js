@@ -7,7 +7,7 @@ export class Zip {
     _path = '/';
     constructor(zip) {
         this._zip = zip;
-        this._refreshList();
+        this._listDirty = true;
     }
     /**
      * --- 读取完整文件 ---
@@ -40,7 +40,7 @@ export class Zip {
             'binary': options.binary,
             'date': options.date
         });
-        this._refreshList();
+        this._listDirty = true;
     }
     /**
      * --- 删除一个文件/文件夹（深度删除） ---
@@ -49,13 +49,14 @@ export class Zip {
     unlink(path) {
         path = lTool.urlResolve(this._path, path);
         this._zip.remove(path.slice(1));
-        this._refreshList();
+        this._listDirty = true;
     }
     /**
      * --- 获取对象是否存在，存在则返回 stats 对象，否则返回 null ---
      * @param path 对象路径
      */
     stats(path) {
+        this._ensureList();
         path = lTool.urlResolve(this._path, path);
         let dirpath = path.endsWith('/') ? path : path + '/';
         if (!this._list[dirpath]) {
@@ -137,6 +138,7 @@ export class Zip {
      * @param opt 选项
      */
     readDir(path, opt = {}) {
+        this._ensureList();
         opt.hasChildren ??= false;
         opt.hasDir ??= true;
         opt.pathAsKey ??= false;
@@ -169,85 +171,69 @@ export class Zip {
         // --- 定义 list ---
         if (opt.pathAsKey) {
             const list = {};
-            // --- 遍历子项 ---
-            for (const k in this._list[path]) {
-                const item = this._list[path][k];
-                if (item.isFile || opt.hasDir) {
-                    list[item.path + item.name] = item;
-                }
-                if (item.isDirectory) {
-                    Object.assign(list, this._readDir(item, {
-                        'hasDir': opt.hasDir,
-                        'pathAsKey': opt.pathAsKey
-                    }));
-                }
-            }
+            this._collectDirMap(path, opt.hasDir, list);
             return list;
         }
         else {
-            let list = [];
-            // --- 遍历子项 ---
-            for (const k in this._list[path]) {
-                const item = this._list[path][k];
-                if (item.isFile || opt.hasDir) {
-                    list.push(item);
-                }
-                if (item.isDirectory) {
-                    list = list.concat(this._readDir(item, {
-                        'hasDir': opt.hasDir,
-                        'pathAsKey': opt.pathAsKey
-                    }));
-                }
-            }
+            const list = [];
+            this._collectDirList(path, opt.hasDir, list);
             return list;
         }
     }
     /**
-     * --- 根据 item 文件夹读取子层及所有子层项 ---
-     * @param item 文件夹
+     * --- 递归收集子目录到目标路径映射，避免逐层 Object.assign ---
+     * @param dirPath 当前目录路径
+     * @param hasDir 是否包含目录项
+     * @param out 目标映射
      */
-    _readDir(item, opt) {
-        if (opt.pathAsKey) {
-            const list = {};
-            if (!this._list[item.path + item.name + '/']) {
-                return {};
-            }
-            for (const k in this._list[item.path + item.name + '/']) {
-                const it = this._list[item.path + item.name + '/'][k];
-                if (it.isFile || opt.hasDir) {
-                    list[it.path + it.name] = it;
-                }
-                if (it.isDirectory) {
-                    Object.assign(list, this._readDir(it, {
-                        'hasDir': opt.hasDir,
-                        'pathAsKey': opt.pathAsKey
-                    }));
-                }
-            }
-            return list;
+    _collectDirMap(dirPath, hasDir, out) {
+        const dir = this._list[dirPath];
+        if (!dir) {
+            return;
         }
-        else {
-            let list = [];
-            if (!this._list[item.path + item.name + '/']) {
-                return [];
+        for (const k in dir) {
+            const item = dir[k];
+            if (item.isFile || hasDir) {
+                out[item.path + item.name] = item;
             }
-            for (const k in this._list[item.path + item.name + '/']) {
-                const it = this._list[item.path + item.name + '/'][k];
-                if (it.isFile || opt.hasDir) {
-                    list.push(it);
-                }
-                if (it.isDirectory) {
-                    list = list.concat(this._readDir(it, {
-                        'hasDir': opt.hasDir,
-                        'pathAsKey': opt.pathAsKey
-                    }));
-                }
+            if (item.isDirectory) {
+                this._collectDirMap(item.path + item.name + '/', hasDir, out);
             }
-            return list;
+        }
+    }
+    /**
+     * --- 递归收集子目录到共享数组，避免逐层 concat 拷贝 ---
+     * @param dirPath 当前目录路径
+     * @param hasDir 是否包含目录项
+     * @param out 目标数组
+     */
+    _collectDirList(dirPath, hasDir, out) {
+        const dir = this._list[dirPath];
+        if (!dir) {
+            return;
+        }
+        for (const k in dir) {
+            const item = dir[k];
+            if (item.isFile || hasDir) {
+                out.push(item);
+            }
+            if (item.isDirectory) {
+                this._collectDirList(item.path + item.name + '/', hasDir, out);
+            }
         }
     }
     /** --- 目录列表缓存 --- */
     _list = {};
+    /** --- 目录列表是否需要按需重建 --- */
+    _listDirty = true;
+    /**
+     * --- 延迟重建目录列表缓存，避免批量写入/删除触发 O(N²) 重建 ---
+     */
+    _ensureList() {
+        if (this._listDirty) {
+            this._refreshList();
+        }
+    }
     /**
      * --- 重建目录列表缓存 ---
      */
@@ -291,6 +277,7 @@ export class Zip {
             };
         });
         this._list = list;
+        this._listDirty = false;
     }
     /**
      * --- 获取当前目录，末尾不带 / ---

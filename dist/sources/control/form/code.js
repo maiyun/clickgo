@@ -217,12 +217,35 @@ export default class extends clickgo.control.AbstractControl {
         /** --- 当前所处边框 --- */
         let isBorder = '';
         const aa = this.getArea();
+        let moveFrame = 0;
+        let pendingMoveLeft = 0;
+        let pendingMoveTop = 0;
+        let hasPendingMove = false;
+        const flushMove = () => {
+            if (moveFrame) {
+                cancelAnimationFrame(moveFrame);
+                moveFrame = 0;
+            }
+            if (!hasPendingMove) {
+                return;
+            }
+            hasPendingMove = false;
+            if (this.leftData !== pendingMoveLeft) {
+                this.leftData = pendingMoveLeft;
+                this.emit('update:left', this.leftData);
+            }
+            if (this.topData !== pendingMoveTop) {
+                this.topData = pendingMoveTop;
+                this.emit('update:top', this.topData);
+            }
+        };
         clickgo.modules.pointer.move(e, {
             'left': aa.left,
             'top': aa.top,
             'right': aa.left + aa.width,
             'bottom': aa.top + aa.height,
             start: (x, y) => {
+                hasPendingMove = false;
                 if (this.stateMaxData) {
                     // --- 不能用 maxMethod 方法，因为那个获得的形状不能满足拖动还原的形状 ---
                     const event = {
@@ -347,10 +370,16 @@ export default class extends clickgo.control.AbstractControl {
                 }
             },
             move: (e, o) => {
-                this.leftData += o.ox;
-                this.emit('update:left', this.leftData);
-                this.topData += o.oy;
-                this.emit('update:top', this.topData);
+                if (!hasPendingMove) {
+                    pendingMoveLeft = this.leftData;
+                    pendingMoveTop = this.topData;
+                }
+                pendingMoveLeft += o.ox;
+                pendingMoveTop += o.oy;
+                hasPendingMove = true;
+                if (!moveFrame) {
+                    moveFrame = requestAnimationFrame(flushMove);
+                }
                 if (o.border !== '') {
                     if ((o.border === 't' && this.isMax) || (o.border !== 't' && this.isResize)) {
                         if (isBorder === '') {
@@ -358,7 +387,7 @@ export default class extends clickgo.control.AbstractControl {
                             clickgo.form.showCircular(o.x, o.y);
                             clickgo.form.showRectangle(o.x, o.y, clickgo.form.getRectByBorder(o.border, this.getArea()));
                         }
-                        else {
+                        else if (isBorder !== o.border) {
                             isBorder = o.border;
                             clickgo.form.moveRectangle(clickgo.form.getRectByBorder(o.border, this.getArea()));
                         }
@@ -378,6 +407,7 @@ export default class extends clickgo.control.AbstractControl {
                 }
             },
             end: () => {
+                flushMove();
                 if (isBorder !== '') {
                     // --- 贴合了边缘，检测贴合了哪里 ---
                     if (isBorder === 't') {
@@ -763,6 +793,35 @@ export default class extends clickgo.control.AbstractControl {
         else if (border === 'lt' || border === 't' || border === 'tr') {
             maxHeight = top + height - area.top + 1;
         }
+        let resizeFrame = 0;
+        let pendingResize = null;
+        const flushResize = () => {
+            if (resizeFrame) {
+                cancelAnimationFrame(resizeFrame);
+                resizeFrame = 0;
+            }
+            if (!pendingResize) {
+                return;
+            }
+            const next = pendingResize;
+            pendingResize = null;
+            if (this.leftData !== next.left) {
+                this.leftData = next.left;
+                this.emit('update:left', next.left);
+            }
+            if (this.topData !== next.top) {
+                this.topData = next.top;
+                this.emit('update:top', next.top);
+            }
+            if (this.widthData !== next.width) {
+                this.widthData = next.width;
+                this.emit('update:width', next.width);
+            }
+            if (this.heightData !== next.height) {
+                this.heightData = next.height;
+                this.emit('update:height', next.height);
+            }
+        };
         clickgo.modules.pointer.resize(e, {
             'objectLeft': left,
             'objectTop': top,
@@ -774,23 +833,19 @@ export default class extends clickgo.control.AbstractControl {
             'maxHeight': maxHeight,
             'border': border,
             start: () => {
-                /*
-                if (this.stateAbs && changeStateAbs) {
-                    // --- 吸附拖动还原 ---
-                    this.stateAbs = '';
-                }
-                */
+                pendingResize = null;
             },
             move: (left, top, width, height, x, y, nborder) => {
-                // --- 内联窗体不会执行这个 ---
-                this.leftData = left;
-                this.emit('update:left', left);
-                this.topData = top;
-                this.emit('update:top', top);
-                this.widthData = width;
-                this.emit('update:width', width);
-                this.heightData = height;
-                this.emit('update:height', height);
+                // --- 内联窗体不会执行这个；按动画帧合并高频缩放更新 ---
+                pendingResize = {
+                    'left': left,
+                    'top': top,
+                    'width': width,
+                    'height': height,
+                };
+                if (!resizeFrame) {
+                    resizeFrame = requestAnimationFrame(flushResize);
+                }
                 if (nborder !== '') {
                     if (((border === 'lt' || border === 't' || border === 'tr') && (nborder === 'lt' || nborder === 't' || nborder === 'tr')) ||
                         ((border === 'bl' || border === 'b' || border === 'rb') && (nborder === 'bl' || nborder === 'b' || nborder === 'rb'))) {
@@ -833,6 +888,7 @@ export default class extends clickgo.control.AbstractControl {
                 }
             },
             end: () => {
+                flushResize();
                 if (!isBorder) {
                     return;
                 }
@@ -1109,6 +1165,11 @@ export default class extends clickgo.control.AbstractControl {
             this.leftData = area.left + (area.width - this.widthData) / 2;
             this.topData = area.top + (area.height - this.heightData) / 2;
             this.maxMethod();
+        }
+    }
+    onBeforeUnmount() {
+        if (this.element) {
+            clickgo.dom.unwatchSize(this.element);
         }
     }
 }

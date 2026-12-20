@@ -133,13 +133,28 @@ export function clear(current) {
 export function clearOwner(taskId, formId = '', panelId = '') {
     lFile.clear({ 'taskId': taskId, 'formId': formId, 'panelId': panelId });
     const registry = registries.get(taskId);
-    for (const [name, entry] of registry ?? []) {
-        if ((!formId || entry.formId === formId) && (!panelId || entry.panelId === panelId)) {
-            unregister(taskId, name);
+    let removedExposed = false;
+    if (registry) {
+        for (const [name, entry] of registry) {
+            if ((!formId || entry.formId === formId) && (!panelId || entry.panelId === panelId)) {
+                registry.delete(name);
+                for (const controller of entry.controllers) {
+                    controller.abort();
+                }
+                if (entry.exposed) {
+                    removedExposed = true;
+                }
+            }
+        }
+        if (!registry.size) {
+            registries.delete(taskId);
         }
     }
     if (!formId) {
         disconnectWebMcp(taskId);
+    }
+    else if (removedExposed) {
+        webPublisher.refresh(taskId);
     }
     for (const listener of clearListeners) {
         listener(taskId, formId, panelId);
@@ -153,10 +168,11 @@ export function clearOwner(taskId, formId = '', panelId = '') {
 export function list(current) {
     const { taskId } = owner(current);
     const infos = [];
+    const panelCache = new Map();
     for (const entry of registries.get(taskId)?.values() ?? []) {
         let reason;
         try {
-            reason = disabledReason(taskId, entry);
+            reason = disabledReason(taskId, entry, false, panelCache);
         }
         catch {
             reason = 'Availability check failed';
@@ -338,14 +354,22 @@ function owner(current) {
  * @param ignoreRunning 是否忽略并发运行检查
  * @returns 不可用原因，可用时返回空串
  */
-function disabledReason(taskId, entry, ignoreRunning = false) {
+function disabledReason(taskId, entry, ignoreRunning = false, panelCache) {
     const task = lTask.getOrigin(taskId);
     const form = task?.forms[entry.formId];
     if (!task || task.ending || entry.formId && (!form || form.closed)) {
         return 'Owner is no longer available';
     }
-    if (entry.panelId && !form?.vapp._container.querySelector(`[data-panel-id="${entry.panelId}"]`)) {
-        return 'Owner is no longer available';
+    if (entry.panelId) {
+        const cacheKey = `${entry.formId}\0${entry.panelId}`;
+        let panelExists = panelCache?.get(cacheKey);
+        if (panelExists === undefined) {
+            panelExists = Boolean(form?.vapp._container.querySelector(`[data-panel-id="${entry.panelId}"]`));
+            panelCache?.set(cacheKey, panelExists);
+        }
+        if (!panelExists) {
+            return 'Owner is no longer available';
+        }
     }
     if (!ignoreRunning && !entry.concurrent && entry.controllers.size) {
         return 'Command is running';

@@ -8,7 +8,7 @@
 
 > **restore**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:676](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L676)
+Defined in: [lib/native.ts:689](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L689)
 
 从最小化或最大化还原实体窗体
 

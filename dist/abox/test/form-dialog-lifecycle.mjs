@@ -25,7 +25,7 @@ const taskApi = { getOrigin: id => id === 'task' ? task : id === 'other-task' ? 
 const common = { '../core': coreApi, '../task': taskApi,
     '../command': { clearOwner: noop }, '../control': { clearComponents: noop },
     '../native': { clear: noop }, '../dom': { is: {}, removeStyle: noop, clearWatchStyle: noop,
-        clearWatchProperty: noop, clearWatchPosition: noop }, './system': { elements },
+        clearWatchProperty: noop, clearWatchPosition: noop, pruneDetachedWatchers: noop }, './system': { elements },
     './popup': { cleanupPop: element => cleaned.push(element) }, './dialog': {}, './base': { AbstractCommon: class {
         get refs() { return this.$refs; }
         get element() { return this.$el; }

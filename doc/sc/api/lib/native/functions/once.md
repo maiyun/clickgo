@@ -8,7 +8,7 @@
 
 > **once**(`current`, `name`, `handler`, `formId?`): `void`
 
-Defined in: [lib/native.ts:487](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L487)
+Defined in: [lib/native.ts:500](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L500)
 
 监听宿主事件（仅触发一次）
 

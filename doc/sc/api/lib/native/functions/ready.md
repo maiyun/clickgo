@@ -8,7 +8,7 @@
 
 > **ready**(`current`): `void`
 
-Defined in: [lib/native.ts:286](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L286)
+Defined in: [lib/native.ts:299](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L299)
 
 完成宿主业务初始化，预留给 Boot 完成后调用并拉取冷启动暂存事件
 

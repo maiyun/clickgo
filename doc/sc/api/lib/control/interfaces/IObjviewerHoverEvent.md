@@ -6,7 +6,7 @@
 
 # Interface: IObjviewerHoverEvent
 
-Defined in: [lib/control.ts:1898](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1898)
+Defined in: [lib/control.ts:1887](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1887)
 
 节点或分区悬停事件，离开目标时 nodeId 与 kind 为空串
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1898](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1899](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1899)
+Defined in: [lib/control.ts:1888](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1888)
 
 #### kind
 

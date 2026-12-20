@@ -8,7 +8,7 @@
 
 > **off**(`current`, `name`, `formId?`): `void`
 
-Defined in: [lib/native.ts:502](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L502)
+Defined in: [lib/native.ts:515](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L515)
 
 解除宿主事件监听
 

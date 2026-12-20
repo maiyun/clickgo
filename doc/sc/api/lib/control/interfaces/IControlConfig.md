@@ -6,7 +6,7 @@
 
 # Interface: IControlConfig
 
-Defined in: [lib/control.ts:1021](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1021)
+Defined in: [lib/control.ts:1010](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1010)
 
 控件文件包的 config
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1021](https://github.com/maiyun/clickgo/blob/master/
 
 > **author**: `string`
 
-Defined in: [lib/control.ts:1025](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1025)
+Defined in: [lib/control.ts:1014](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1014)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/control.ts:1025](https://github.com/maiyun/clickgo/blob/master/
 
 > **code**: `string`
 
-Defined in: [lib/control.ts:1028](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1028)
+Defined in: [lib/control.ts:1017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1017)
 
 不带扩展名，系统会在末尾添加 .js
 
@@ -34,7 +34,7 @@ Defined in: [lib/control.ts:1028](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **controls?**: `string`[]
 
-Defined in: [lib/control.ts:1037](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1037)
+Defined in: [lib/control.ts:1026](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1026)
 
 依赖的其他控件包路径（自动去重加载，支持绝对路径或相对当前控件包路径）
 
@@ -44,7 +44,7 @@ Defined in: [lib/control.ts:1037](https://github.com/maiyun/clickgo/blob/master/
 
 > **layout**: `string`
 
-Defined in: [lib/control.ts:1030](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1030)
+Defined in: [lib/control.ts:1019](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1019)
 
 不带扩展名，系统会在末尾添加 .html
 
@@ -54,7 +54,7 @@ Defined in: [lib/control.ts:1030](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **modules?**: `string`[]
 
-Defined in: [lib/control.ts:1035](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1035)
+Defined in: [lib/control.ts:1024](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1024)
 
 要提前加载的库名
 
@@ -64,7 +64,7 @@ Defined in: [lib/control.ts:1035](https://github.com/maiyun/clickgo/blob/master/
 
 > **name**: `string`
 
-Defined in: [lib/control.ts:1022](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1022)
+Defined in: [lib/control.ts:1011](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1011)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [lib/control.ts:1022](https://github.com/maiyun/clickgo/blob/master/
 
 > **style**: `string`
 
-Defined in: [lib/control.ts:1032](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1032)
+Defined in: [lib/control.ts:1021](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1021)
 
 不带扩展名，系统会在末尾添加 .css
 
@@ -82,7 +82,7 @@ Defined in: [lib/control.ts:1032](https://github.com/maiyun/clickgo/blob/master/
 
 > **ver**: `number`
 
-Defined in: [lib/control.ts:1023](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1023)
+Defined in: [lib/control.ts:1012](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1012)
 
 ***
 
@@ -90,4 +90,4 @@ Defined in: [lib/control.ts:1023](https://github.com/maiyun/clickgo/blob/master/
 
 > **version**: `string`
 
-Defined in: [lib/control.ts:1024](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1024)
+Defined in: [lib/control.ts:1013](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1013)

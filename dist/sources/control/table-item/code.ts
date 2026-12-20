@@ -85,7 +85,7 @@ export default class extends clickgo.control.AbstractControl {
             return;
         }
         this.index = clickgo.dom.index(this.element);
-        table.refreshHeader();
+        table.scheduleRefreshHeader();
         this.watch('label', (n) => {
             table.setHeaderLabel(this.index, n);
         });
@@ -111,7 +111,7 @@ export default class extends clickgo.control.AbstractControl {
         if (!table) {
             return;
         }
-        table.refreshHeader();
+        table.scheduleRefreshHeader();
     }
 
 }

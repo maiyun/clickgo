@@ -8,7 +8,7 @@
 
 > **ping**(`val`): `Promise`\<`string`\>
 
-Defined in: [lib/native.ts:752](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L752)
+Defined in: [lib/native.ts:765](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L765)
 
 测试与宿主的连通性
 

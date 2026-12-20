@@ -8,7 +8,7 @@
 
 > **removeTimer**(`current`, `timer`): `void`
 
-Defined in: [lib/task.ts:1635](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1635)
+Defined in: [lib/task.ts:1637](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1637)
 
 移除 timer
 

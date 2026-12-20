@@ -6,9 +6,11 @@ import { copy } from './data';
  */
 export function create(runtime) {
     const publications = new Map();
+    const scheduledRefreshes = new Set();
     function disconnect(taskId) {
         const publication = publications.get(taskId);
         publications.delete(taskId);
+        scheduledRefreshes.delete(taskId);
         for (const controller of publication?.tools.values() ?? []) {
             controller.abort();
         }
@@ -19,8 +21,13 @@ export function create(runtime) {
         if (!publication) {
             return;
         }
+        if (scheduledRefreshes.has(taskId)) {
+            return;
+        }
+        scheduledRefreshes.add(taskId);
         publication.status = 'registering';
         const pending = publication.pending.then(async () => {
+            scheduledRefreshes.delete(taskId);
             if (publications.get(taskId) !== publication) {
                 return false;
             }

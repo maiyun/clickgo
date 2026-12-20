@@ -10,10 +10,20 @@ export default class extends clickgo.control.AbstractControl {
         'columns': 2,
         'sizes': {}
     };
+    /** --- 非响应式布局缓存，避免大量定位对象被 Vue 代理 --- */
+    access = {
+        'itemPositions': [],
+        'columnItems': []
+    };
+    /** --- 布局版本号，用于在不代理 itemPositions 的前提下通知模板刷新样式 --- */
+    layoutVersion = 0;
     /** --- 内部记录各列的高度 --- */
     columnHeights = [];
     /** --- 内部记录每个元素的计算位置信息 --- */
-    itemPositions = [];
+    get itemPositions() {
+        void this.layoutVersion;
+        return this.access.itemPositions;
+    }
     /** --- 内容的真实滚动 Top --- */
     scrollTopData = 0;
     /** --- 视口的有效高度 --- */
@@ -51,11 +61,50 @@ export default class extends clickgo.control.AbstractControl {
         const topView = this.scrollTopData;
         const bottomView = topView + this.clientHeight;
         const buffer = this.clientHeight * 0.5;
+        const minTop = topView - buffer;
+        const maxBottom = bottomView + buffer;
+        const positions = this.access.itemPositions;
+        const columnItems = this.access.columnItems;
         const newRenderList = [];
-        for (let i = 0; i < this.itemPositions.length; i++) {
-            const pos = this.itemPositions[i];
-            if (pos.top + pos.height > topView - buffer && pos.top < bottomView + buffer) {
-                newRenderList.push(i);
+        for (const col of columnItems) {
+            if (!col.length) {
+                continue;
+            }
+            // --- 单列内元素的 top 与 bottom 均严格递增，二分定位首个进入缓冲区的元素 ---
+            let lo = 0;
+            let hi = col.length;
+            while (lo < hi) {
+                const mid = (lo + hi) >>> 1;
+                const pos = positions[col[mid]];
+                if (pos.top + pos.height <= minTop) {
+                    lo = mid + 1;
+                }
+                else {
+                    hi = mid;
+                }
+            }
+            for (let k = lo; k < col.length; ++k) {
+                const idx = col[k];
+                const pos = positions[idx];
+                if (pos.top >= maxBottom) {
+                    break;
+                }
+                newRenderList.push(idx);
+            }
+        }
+        if (columnItems.length > 1) {
+            newRenderList.sort((a, b) => a - b);
+        }
+        if (newRenderList.length === this.renderList.length) {
+            let same = true;
+            for (let i = 0; i < newRenderList.length; ++i) {
+                if (newRenderList[i] !== this.renderList[i]) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) {
+                return;
             }
         }
         this.renderList = newRenderList;
@@ -71,50 +120,62 @@ export default class extends clickgo.control.AbstractControl {
         const gap = Number.isFinite(gapRaw) ? Math.max(gapRaw, 0) : 0;
         if (cols <= 0) {
             this.columnHeights = [];
-            this.itemPositions = [];
+            this.access.itemPositions = [];
+            this.access.columnItems = [];
             this.totalHeight = this.padding.top + this.padding.bottom;
-            this.renderList = [];
+            ++this.layoutVersion;
+            if (this.renderList.length > 0) {
+                this.renderList = [];
+            }
             return;
         }
-        this.columnHeights = new Array(cols).fill(0);
-        this.itemPositions = [];
+        const colHeights = new Array(cols).fill(0);
+        const columnItems = Array.from({ 'length': cols }, () => []);
+        const data = this.props.data;
+        const sizes = this.props.sizes;
+        const positions = new Array(data.length);
         const availableWidth = Math.max(0, this.clientWidth - this.padding.left - this.padding.right);
         const itemWidthRaw = (availableWidth - gap * (cols - 1)) / cols;
         const itemWidth = Math.max(itemWidthRaw, 0);
-        for (let i = 0; i < this.props.data.length; i++) {
-            const row = this.props.data[i];
+        for (let i = 0; i < data.length; ++i) {
+            const row = data[i];
             let minColIndex = 0;
-            let minHeight = this.columnHeights[0];
-            for (let j = 1; j < this.columnHeights.length; j++) {
-                if (this.columnHeights[j] < minHeight) {
+            let minHeight = colHeights[0];
+            for (let j = 1; j < cols; ++j) {
+                if (colHeights[j] < minHeight) {
                     minColIndex = j;
-                    minHeight = this.columnHeights[j];
+                    minHeight = colHeights[j];
                 }
             }
             const left = minColIndex * (itemWidth + gap) + this.padding.left;
-            const top = this.columnHeights[minColIndex] + this.padding.top;
+            const top = colHeights[minColIndex] + this.padding.top;
             /** --- 假设预先从 sizes 传入了高度（或者用固定的 100 垫底） --- */
             const rowKey = typeof row === 'object' && row !== null && typeof row.id !== 'undefined' ? String(row.id) : i.toString();
-            const itemHeight = this.props.sizes[rowKey];
+            const itemHeight = sizes[rowKey];
             const h = typeof itemHeight === 'number' && itemHeight > 0 ? itemHeight : 100;
-            this.itemPositions.push({
+            positions[i] = {
                 'left': left,
                 'top': top,
                 'width': itemWidth,
                 'height': h
-            });
-            this.columnHeights[minColIndex] += h + gap;
+            };
+            columnItems[minColIndex].push(i);
+            colHeights[minColIndex] += h + gap;
         }
         let maxHei = 0;
-        for (const ch of this.columnHeights) {
-            if (ch > maxHei) {
-                maxHei = ch;
+        for (let j = 0; j < cols; ++j) {
+            if (colHeights[j] > maxHei) {
+                maxHei = colHeights[j];
             }
         }
-        if (this.props.data.length > 0) {
+        if (data.length > 0) {
             maxHei = Math.max(maxHei - gap, 0);
         }
+        this.columnHeights = colHeights;
+        this.access.itemPositions = positions;
+        this.access.columnItems = columnItems;
         this.totalHeight = maxHei + this.padding.top + this.padding.bottom;
+        ++this.layoutVersion;
         this.updateRenderList();
     }
     /**
@@ -137,8 +198,9 @@ export default class extends clickgo.control.AbstractControl {
         });
         this.watch('data', () => {
             this.computeLayout();
-        }, {
-            'deep': true
+        });
+        this.watch(() => this.props.data.length, () => {
+            this.computeLayout();
         });
         this.watch('sizes', () => {
             this.computeLayout();

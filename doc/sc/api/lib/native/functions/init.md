@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/native.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L204)
+Defined in: [lib/native.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L217)
 
 初始化 Native 桥接并订阅全局系统启动与文件打开事件
 

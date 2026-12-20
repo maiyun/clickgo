@@ -8,7 +8,7 @@
 
 > **watch**(`current`, `el`, `cb`, `mode?`, `immediate?`): `boolean`
 
-Defined in: [lib/dom.ts:899](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L899)
+Defined in: [lib/dom.ts:976](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L976)
 
 添加 DOM 内容变化监视
 

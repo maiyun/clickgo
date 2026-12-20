@@ -8,7 +8,7 @@
 
 > **clearWatchStyle**(`formId`, `panelId?`): `void`
 
-Defined in: [lib/dom.ts:1265](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1265)
+Defined in: [lib/dom.ts:1351](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1351)
 
 清除某个窗体的所有 watch style 监视
 

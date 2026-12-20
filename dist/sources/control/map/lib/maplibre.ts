@@ -57,17 +57,28 @@ export interface IMapLibreOptions {
 /** --- 矢量图形类型 --- */
 type TKind = 'line' | 'polygon';
 
-/** --- 标记或覆盖物条目 --- */
-interface IEntry {
+/** --- 自定义覆盖物条目 --- */
+interface IOverlayEntry {
     'marker': any;
     'element': HTMLElement;
-    'snapshot': string;
+    'lat': number;
+    'lng': number;
+    'html': string;
 }
 
 /** --- 带标题、图标与尺寸切换能力的标记条目 --- */
-interface IMarkerEntry extends IEntry {
+interface IMarkerEntry {
+    'marker': any;
+    'element': HTMLElement;
     'label': HTMLDivElement;
     'anchor': TMarkerAnchor;
+    'lat': number;
+    'lng': number;
+    'title'?: string;
+    'icon'?: string;
+    'width'?: number;
+    'height'?: number;
+    'drag': boolean;
     setIcon(icon?: string): void;
     setSize(width?: number, height?: number): void;
     setAnchor(anchor?: TMarkerAnchor): void;
@@ -77,9 +88,56 @@ interface IMarkerEntry extends IEntry {
 interface IShapeEntry {
     'id': string;
     'shape': IShape;
-    'snapshot': string;
     'handles': any[];
     'listeners': Array<[string, string, (...args: any[]) => void]>;
+}
+
+/** --- 浅拷贝坐标路径数组 --- */
+function clonePath(path: IPoint[]): IPoint[] {
+    const result = new Array<IPoint>(path.length);
+    for (let i = 0; i < path.length; ++i) {
+        result[i] = { 'lat': path[i].lat, 'lng': path[i].lng };
+    }
+    return result;
+}
+
+/** --- 拷贝图形配置及其路径 --- */
+function cloneShape(shape: IShape): IShape {
+    return {
+        'path': clonePath(shape.path),
+        'strokeColor': shape.strokeColor,
+        'strokeOpacity': shape.strokeOpacity,
+        'strokeWeight': shape.strokeWeight,
+        'fillColor': shape.fillColor,
+        'fillOpacity': shape.fillOpacity,
+        'drag': shape.drag,
+        'edit': shape.edit,
+    };
+}
+
+/** --- 按坐标逐点比对两条路径是否一致 --- */
+function samePath(a: IPoint[], b: IPoint[]): boolean {
+    if (a.length !== b.length) {
+        return false;
+    }
+    for (let i = 0; i < a.length; ++i) {
+        if (a[i].lat !== b[i].lat || a[i].lng !== b[i].lng) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** --- 按字段比对两个图形对象是否一致 --- */
+function sameShape(a: IShape, b: IShape): boolean {
+    return a.strokeColor === b.strokeColor
+        && a.strokeOpacity === b.strokeOpacity
+        && a.strokeWeight === b.strokeWeight
+        && a.fillColor === b.fillColor
+        && a.fillOpacity === b.fillOpacity
+        && !!a.drag === !!b.drag
+        && !!a.edit === !!b.edit
+        && samePath(a.path, b.path);
 }
 
 /** --- 整图拖动过程中的临时状态 --- */
@@ -121,7 +179,7 @@ export class MapLibreAdapter {
 
     private readonly _markers = new Map<string, IMarkerEntry>();
 
-    private readonly _overlays = new Map<string, IEntry>();
+    private readonly _overlays = new Map<string, IOverlayEntry>();
 
     private readonly _shapes = new Map<string, IShapeEntry>();
 
@@ -348,20 +406,27 @@ export class MapLibreAdapter {
                 setSize(item.width, item.height);
                 setAnchor(anchor);
                 setIcon(item.icon);
+                const drag = !!item.drag;
                 const marker = new this._options.lib.Marker({
                     'element': element,
                     'anchor': anchor,
-                    'draggable': !!item.drag,
+                    'draggable': drag,
                 }).setLngLat([item.lng, item.lat]).addTo(this.map);
                 entry = {
                     'marker': marker,
                     'element': element,
                     'label': label,
                     'anchor': anchor,
+                    'lat': item.lat,
+                    'lng': item.lng,
+                    'title': item.title,
+                    'icon': item.icon,
+                    'width': item.width,
+                    'height': item.height,
+                    'drag': drag,
                     'setIcon': setIcon,
                     'setSize': setSize,
                     'setAnchor': setAnchor,
-                    'snapshot': JSON.stringify(item),
                 };
                 this._markers.set(key, entry);
                 element.addEventListener('click', (e) => {
@@ -380,33 +445,42 @@ export class MapLibreAdapter {
                     if (!current) {
                         return;
                     }
-                    const previous = JSON.parse(current.snapshot);
-                    previous.lat = Math.round(p.lat * 1e6) / 1e6;
-                    previous.lng = Math.round(p.lng * 1e6) / 1e6;
-                    current.snapshot = JSON.stringify(previous);
-                    this._options.markerChange(key, { 'lat': previous.lat, 'lng': previous.lng });
+                    const lat = Math.round(p.lat * 1e6) / 1e6;
+                    const lng = Math.round(p.lng * 1e6) / 1e6;
+                    current.lat = lat;
+                    current.lng = lng;
+                    this._options.markerChange(key, { 'lat': lat, 'lng': lng });
                     this._options.emit('markerDrag', key);
                 });
                 marker.on('dragend', () => {
                     this._options.emit('markerDragend', key);
                 });
+                continue;
             }
-            const previous = JSON.parse(entry.snapshot);
-            const moved = previous.lat !== item.lat || previous.lng !== item.lng;
+            const moved = entry.lat !== item.lat || entry.lng !== item.lng;
             if (moved) {
+                entry.lat = item.lat;
+                entry.lng = item.lng;
                 entry.marker.setLngLat([item.lng, item.lat]);
             }
-            entry.marker.setDraggable(!!item.drag);
-            if (previous.title !== item.title) {
+            const drag = !!item.drag;
+            if (entry.drag !== drag) {
+                entry.drag = drag;
+                entry.marker.setDraggable(drag);
+            }
+            if (entry.title !== item.title) {
+                entry.title = item.title;
                 entry.label.textContent = item.title ?? '';
             }
-            if (previous.width !== item.width || previous.height !== item.height) {
+            if (entry.width !== item.width || entry.height !== item.height) {
+                entry.width = item.width;
+                entry.height = item.height;
                 entry.setSize(item.width, item.height);
             }
-            if (previous.icon !== item.icon) {
+            if (entry.icon !== item.icon) {
+                entry.icon = item.icon;
                 entry.setIcon(item.icon);
             }
-            entry.snapshot = JSON.stringify(item);
             if (moved) {
                 this._options.markerChange(key, { 'lat': item.lat, 'lng': item.lng });
             }
@@ -443,18 +517,22 @@ export class MapLibreAdapter {
                 entry = {
                     'marker': marker,
                     'element': element,
-                    'snapshot': JSON.stringify(item),
+                    'lat': item.lat,
+                    'lng': item.lng,
+                    'html': item.html,
                 };
                 this._overlays.set(key, entry);
+                continue;
             }
-            const previous = JSON.parse(entry.snapshot);
-            if (previous.lat !== item.lat || previous.lng !== item.lng) {
+            if (entry.lat !== item.lat || entry.lng !== item.lng) {
+                entry.lat = item.lat;
+                entry.lng = item.lng;
                 entry.marker.setLngLat([item.lng, item.lat]);
             }
-            if (previous.html !== item.html) {
+            if (entry.html !== item.html) {
+                entry.html = item.html;
                 entry.element.innerHTML = item.html;
             }
-            entry.snapshot = JSON.stringify(item);
         }
     }
 
@@ -491,14 +569,12 @@ export class MapLibreAdapter {
             if (existing) {
                 const item = items[key];
                 const previous = existing.shape;
-                const snapshot = JSON.stringify(item);
-                if (existing.snapshot === snapshot) {
+                if (sameShape(previous, item)) {
                     continue;
                 }
-                const pathChanged = JSON.stringify(previous.path) !== JSON.stringify(item.path);
+                const pathChanged = !samePath(previous.path, item.path);
                 const editChanged = !!previous.edit !== !!item.edit;
-                existing.shape = JSON.parse(snapshot) as IShape;
-                existing.snapshot = snapshot;
+                existing.shape = cloneShape(item);
                 if (pathChanged) {
                     this._refresh(kind, existing);
                 }
@@ -526,12 +602,11 @@ export class MapLibreAdapter {
                 }
                 continue;
             }
-            const shape = JSON.parse(JSON.stringify(items[key])) as IShape;
+            const shape = cloneShape(items[key]);
             const layer = `cg-shape-${++this._sequence}`;
             const entry: IShapeEntry = {
                 'id': layer,
                 'shape': shape,
-                'snapshot': JSON.stringify(items[key]),
                 'handles': [],
                 'listeners': [],
             };
@@ -579,7 +654,7 @@ export class MapLibreAdapter {
                     'kind': kind,
                     'key': key,
                     'start': { 'lat': e.lngLat.lat, 'lng': e.lngLat.lng },
-                    'path': JSON.parse(JSON.stringify(entry.shape.path)) as IPoint[],
+                    'path': clonePath(entry.shape.path),
                     'moved': false,
                     'panEnabled': this.map.dragPan.isEnabled(),
                 };
@@ -1072,8 +1147,7 @@ export class MapLibreAdapter {
         kind: TKind, key: string, entry: IShapeEntry,
         action: 'update' | 'insert' | 'remove', index?: number, old?: IPoint
     ): void {
-        entry.snapshot = JSON.stringify(entry.shape);
-        const path = JSON.parse(JSON.stringify(entry.shape.path)) as IPoint[];
+        const path = clonePath(entry.shape.path);
         this._options.pathChange(kind, key, path, action, index, old);
     }
 

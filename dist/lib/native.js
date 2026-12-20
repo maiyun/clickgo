@@ -35,7 +35,12 @@ const methods = {};
 let inited = false;
 let hostReady = false;
 let resumeEvents = null;
+const nativeFromBase64 = Uint8Array.fromBase64;
+const nativeToBase64 = Uint8Array.prototype.toBase64;
 function bytesToBase64(bytes) {
+    if (typeof nativeToBase64 === 'function') {
+        return nativeToBase64.call(bytes);
+    }
     const chunks = [];
     const step = 0x8000;
     for (let i = 0; i < bytes.length; i += step) {
@@ -44,6 +49,9 @@ function bytesToBase64(bytes) {
     return btoa(chunks.join(''));
 }
 function base64ToBytes(b64) {
+    if (typeof nativeFromBase64 === 'function') {
+        return nativeFromBase64.call(Uint8Array, b64);
+    }
     const raw = atob(b64);
     const out = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; ++i) {

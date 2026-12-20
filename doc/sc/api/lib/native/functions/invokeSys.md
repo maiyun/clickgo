@@ -8,7 +8,7 @@
 
 > **invokeSys**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:424](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L424)
+Defined in: [lib/native.ts:437](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L437)
 
 向宿主发送系统级指令（仅 sysId 可调用）
 

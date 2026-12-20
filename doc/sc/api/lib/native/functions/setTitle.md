@@ -8,7 +8,7 @@
 
 > **setTitle**(`current`, `title`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:730](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L730)
+Defined in: [lib/native.ts:743](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L743)
 
 设置实体窗体标题
 

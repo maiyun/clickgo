@@ -8,7 +8,7 @@
 
 > **siblings**(`el`): `HTMLElement`[]
 
-Defined in: [lib/dom.ts:1817](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1817)
+Defined in: [lib/dom.ts:1983](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1983)
 
 查找指定 el 的同级所有元素
 

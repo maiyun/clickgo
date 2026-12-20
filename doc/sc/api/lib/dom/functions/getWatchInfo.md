@@ -8,7 +8,7 @@
 
 > **getWatchInfo**(): [`IGetWatchInfoResult`](../interfaces/IGetWatchInfoResult.md)
 
-Defined in: [lib/dom.ts:1499](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1499)
+Defined in: [lib/dom.ts:1587](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L1587)
 
 ## Returns
 

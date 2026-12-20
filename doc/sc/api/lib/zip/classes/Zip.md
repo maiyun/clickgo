@@ -32,7 +32,7 @@ Defined in: [lib/zip.ts:13](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **cd**(`dir`): `string`
 
-Defined in: [lib/zip.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L334)
+Defined in: [lib/zip.ts:322](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L322)
 
 进入一个目录（不存在也能进入，需要自行判断）
 返回进入后的路径值
@@ -55,7 +55,7 @@ Defined in: [lib/zip.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **generate**\<`T`\>(`options?`): `Promise`\<[`IZipOutputByType`](../interfaces/IZipOutputByType.md)\[`T`\]\>
 
-Defined in: [lib/zip.ts:346](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L346)
+Defined in: [lib/zip.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L334)
 
 打包 zip
 
@@ -149,7 +149,7 @@ Defined in: [lib/zip.ts:19](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **getList**(): `Promise`\<`Record`\<`string`, `string` \| `Blob`\>\>
 
-Defined in: [lib/zip.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L371)
+Defined in: [lib/zip.ts:359](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L359)
 
 获取 path 和 string/Blob 对应的文件列表
 
@@ -163,7 +163,7 @@ Defined in: [lib/zip.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDir**(`path`): `false` \| [`IZipStats`](../interfaces/IZipStats.md)
 
-Defined in: [lib/zip.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L130)
+Defined in: [lib/zip.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L131)
 
 判断是否是目录或目录是否存在，是的话返回 stats
 
@@ -185,7 +185,7 @@ Defined in: [lib/zip.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(`path`): `false` \| [`IZipStats`](../interfaces/IZipStats.md)
 
-Defined in: [lib/zip.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L142)
+Defined in: [lib/zip.ts:143](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L143)
 
 判断是否是文件或文件是否存在，是的话返回 stats
 
@@ -257,7 +257,7 @@ Defined in: [lib/zip.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **pwd**(): `string`
 
-Defined in: [lib/zip.ts:325](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L325)
+Defined in: [lib/zip.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L313)
 
 获取当前目录，末尾不带 /
 
@@ -285,7 +285,7 @@ string
 
 > **readDir**(`path?`, `opt?`): [`IZipItem`](../interfaces/IZipItem.md)[]
 
-Defined in: [lib/zip.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L151)
+Defined in: [lib/zip.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L152)
 
 读取目录，hasChildren: false, hasDir: true, pathAsKey: false
 
@@ -317,7 +317,7 @@ Defined in: [lib/zip.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **readDir**(`path?`, `opt?`): `Record`\<`string`, [`IZipItem`](../interfaces/IZipItem.md)\>
 
-Defined in: [lib/zip.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L152)
+Defined in: [lib/zip.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/zip.ts#L153)
 
 读取目录，hasChildren: false, hasDir: true, pathAsKey: false
 

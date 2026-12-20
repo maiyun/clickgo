@@ -8,7 +8,7 @@
 
 > `const` **tray**: `object`
 
-Defined in: [lib/native.ts:864](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L864)
+Defined in: [lib/native.ts:877](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L877)
 
 系统托盘控制
 

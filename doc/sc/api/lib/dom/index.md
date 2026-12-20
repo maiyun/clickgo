@@ -59,6 +59,7 @@
 - [isWatchProperty](functions/isWatchProperty.md)
 - [isWatchSize](functions/isWatchSize.md)
 - [isWatchStyle](functions/isWatchStyle.md)
+- [pruneDetachedWatchers](functions/pruneDetachedWatchers.md)
 - [pushStyle](functions/pushStyle.md)
 - [removeFromStyleList](functions/removeFromStyleList.md)
 - [removeStyle](functions/removeStyle.md)

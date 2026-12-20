@@ -8,7 +8,7 @@
 
 > **isWatchPosition**(`el`): `boolean`
 
-Defined in: [lib/dom.ts:556](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L556)
+Defined in: [lib/dom.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L632)
 
 检测一个标签是否正在被 watchSize
 

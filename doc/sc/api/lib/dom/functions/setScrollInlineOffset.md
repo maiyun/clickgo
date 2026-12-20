@@ -8,7 +8,7 @@
 
 > **setScrollInlineOffset**(`el`, `value`): `void`
 
-Defined in: [lib/dom.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L192)
+Defined in: [lib/dom.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L217)
 
 设置标准化后的逻辑 inline 横向滚动位置（距 inline-start）
 

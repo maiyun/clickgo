@@ -156,26 +156,15 @@ export function getElementRect(el) {
  * @param el 待检查元素
  * @param rootEl 所属窗体根节点
  * @param activePanelIds 当前窗体全部活动 Panel ID 集合
+ * @param nodeVisibleCache 单次快照内复用的节点自身可见性缓存，避免重复调用 getComputedStyle
  * @returns 是否可见且可交互
  */
-export function isElementVisible(el, rootEl, activePanelIds) {
+export function isElementVisible(el, rootEl, activePanelIds, nodeVisibleCache) {
     if (!el.isConnected) {
         return false;
     }
     let cur = el;
     while (cur) {
-        if (cur.hasAttribute('hidden') || cur.getAttribute('aria-hidden') === 'true') {
-            return false;
-        }
-        if (cur.style.display === 'none' || cur.style.visibility === 'hidden') {
-            return false;
-        }
-        if (activePanelIds && activePanelIds.size > 0) {
-            const pid = cur.getAttribute('data-panel-id');
-            if (pid && !activePanelIds.has(pid)) {
-                return false;
-            }
-        }
         // --- 折叠态 nav-item 的子菜单区（非标题行本身）视为不可见 ---
         if (cur !== el && cur.getAttribute('data-cg-control') === 'nav-item') {
             const navCtrl = lControl.getControlInstance(cur);
@@ -186,11 +175,29 @@ export function isElementVisible(el, rootEl, activePanelIds) {
                 }
             }
         }
-        if (typeof getComputedStyle === 'function') {
-            const cs = getComputedStyle(cur);
-            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') {
-                return false;
+        let selfVisible = nodeVisibleCache?.get(cur);
+        if (selfVisible === undefined) {
+            selfVisible = true;
+            if (cur.hasAttribute('hidden') || cur.getAttribute('aria-hidden') === 'true' ||
+                cur.style.display === 'none' || cur.style.visibility === 'hidden') {
+                selfVisible = false;
             }
+            else if (activePanelIds && activePanelIds.size > 0) {
+                const pid = cur.getAttribute('data-panel-id');
+                if (pid && !activePanelIds.has(pid)) {
+                    selfVisible = false;
+                }
+            }
+            if (selfVisible && typeof getComputedStyle === 'function') {
+                const cs = getComputedStyle(cur);
+                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') {
+                    selfVisible = false;
+                }
+            }
+            nodeVisibleCache?.set(cur, selfVisible);
+        }
+        if (!selfVisible) {
+            return false;
         }
         if (cur === rootEl) {
             break;
@@ -268,48 +275,63 @@ export function extractSelectOptions(ctrl) {
  * @returns 导航菜单节点列表
  */
 export function collectNavEntries(navEl) {
-    const items = [...navEl.querySelectorAll('[data-cg-control="nav-item"]')];
+    const items = navEl.querySelectorAll('[data-cg-control="nav-item"]');
     const entries = [];
     const entryByEl = new Map();
+    const metaByEl = new Map();
     for (const itemEl of items) {
-        if (itemEl.hasAttribute('hidden') || itemEl.style.display === 'none') {
-            continue;
+        // --- querySelectorAll 按文档顺序返回，只需上寻最近父级 nav-item 并复用其已计算的祖先链与路径 ---
+        let parentEl = null;
+        let cur = itemEl.parentElement;
+        while (cur && cur !== navEl) {
+            if (cur.getAttribute('data-cg-control') === 'nav-item') {
+                parentEl = cur;
+                break;
+            }
+            cur = cur.parentElement;
+        }
+        const parentMeta = parentEl ? metaByEl.get(parentEl) : undefined;
+        if (parentMeta?.entry && !parentMeta.entry.isGroup) {
+            parentMeta.entry.isGroup = true;
+            parentMeta.entry.expanded = parentMeta.showData;
+            if (!parentMeta.explicitName) {
+                parentMeta.entry.value = parentMeta.entry.fullPath || parentMeta.entry.label;
+            }
         }
         const ctrl = lControl.getControlInstance(itemEl);
         const rec = ctrl;
         const props = rec?.['props'] ?? {};
-        const isGroup = Boolean(rec?.['hasChild']) ||
-            itemEl.querySelector('[data-cg-control="nav-item"]') !== null;
-        const expanded = isGroup ? Boolean(rec?.['showData']) : false;
         const label = toScalarText(props['label']).trim() ||
             (itemEl.firstElementChild?.textContent?.trim() ?? '');
-        // --- 向上收集所属父级 nav-item 链（按从外到内顺序排列，便于逐层展开与可见性判定） ---
-        const ancestors = [];
-        const pathParts = [];
-        let visible = true;
-        let cur = itemEl.parentElement;
-        while (cur && cur !== navEl) {
-            if (cur.getAttribute('data-cg-control') === 'nav-item') {
-                const pCtrl = lControl.getControlInstance(cur);
-                const pRec = pCtrl;
-                const pProps = pRec?.['props'] ?? {};
-                const pLabel = toScalarText(pProps['label']).trim() ||
-                    (cur.firstElementChild?.textContent?.trim() ?? '');
-                if (pRec && !Boolean(pRec['showData'])) {
-                    visible = false;
-                }
-                ancestors.unshift({ 'element': cur, 'control': pCtrl });
-                if (pLabel) {
-                    pathParts.unshift(pLabel);
-                }
-            }
-            cur = cur.parentElement;
-        }
-        if (label) {
-            pathParts.push(label);
-        }
-        const fullPath = pathParts.join(' / ') || label;
+        const hasRec = Boolean(rec);
+        const showData = Boolean(rec?.['showData']);
+        const ancestors = parentMeta
+            ? [...parentMeta.ancestors, { 'element': parentEl, 'control': parentMeta.control }]
+            : [];
+        const pathParts = parentMeta
+            ? (parentMeta.label ? [...parentMeta.pathParts, parentMeta.label] : [...parentMeta.pathParts])
+            : [];
+        const visible = parentMeta
+            ? (parentMeta.visible && (!parentMeta.hasRec || parentMeta.showData))
+            : true;
         const explicitName = toScalarText(rec?.['overName'], toScalarText(props['name'])).trim();
+        const meta = {
+            'control': ctrl,
+            'label': label,
+            'explicitName': explicitName,
+            'showData': showData,
+            'hasRec': hasRec,
+            'ancestors': ancestors,
+            'pathParts': pathParts,
+            'visible': visible,
+        };
+        metaByEl.set(itemEl, meta);
+        if (itemEl.hasAttribute('hidden') || itemEl.style.display === 'none') {
+            continue;
+        }
+        const isGroup = Boolean(rec?.['hasChild']);
+        const expanded = isGroup ? showData : false;
+        const fullPath = (label ? [...pathParts, label] : pathParts).join(' / ') || label;
         const value = explicitName || (isGroup ? fullPath : label);
         if (!value && !label) {
             continue;
@@ -326,6 +348,7 @@ export function collectNavEntries(navEl) {
             'visible': visible,
             'ancestors': ancestors,
         };
+        meta.entry = entry;
         entries.push(entry);
         entryByEl.set(itemEl, entry);
     }
@@ -590,9 +613,10 @@ export function inspectControlNode(el, ctrl, ref, panelInfo) {
 /**
  * --- 采集目标窗体及其所有当前活动 Panel 的语义快照，更新 ref 绑定表 ---
  * @param target 目标窗体、面板或任务
+ * @param options 可选采集开关（如仅解析控件时跳过命令枚举）
  * @returns 结构化快照结果
  */
-export function collectSnapshot(target) {
+export function collectSnapshot(target, options = {}) {
     const resolved = resolveForm(target);
     if (!resolved) {
         return lCommand.failure('unavailable', 'Target form is not available or has been closed');
@@ -639,6 +663,7 @@ export function collectSnapshot(target) {
     const candidates = resolved.rootEl.querySelectorAll('[ai-name], [data-cg-ai-name]');
     const nodes = [];
     const refs = new Map();
+    const nodeVisibleCache = new Map();
     let seq = 0;
     for (const el of candidates) {
         if (el.closest('[data-cg-automation-ignore]')) {
@@ -648,7 +673,7 @@ export function collectSnapshot(target) {
         if (!name) {
             continue;
         }
-        if (!isElementVisible(el, resolved.rootEl, activePanelIds)) {
+        if (!isElementVisible(el, resolved.rootEl, activePanelIds, nodeVisibleCache)) {
             continue;
         }
         const ref = `e${++seq}`;
@@ -666,9 +691,11 @@ export function collectSnapshot(target) {
     const version = ++globalVersion;
     snapshotCache.set(resolved.formId, { 'version': version, 'refs': refs });
     // --- 收集当前 App 已暴露的业务命令名（不含 clickgo.ui.* 保留命令） ---
-    const commands = lCommand.list(resolved.taskId)
-        .filter(info => info.exposed && info.enabled && !info.name.startsWith(UI_COMMAND_PREFIX))
-        .map(info => info.name);
+    const commands = options.includeCommands === false
+        ? []
+        : lCommand.list(resolved.taskId)
+            .filter(info => info.exposed && info.enabled && !info.name.startsWith(UI_COMMAND_PREFIX))
+            .map(info => info.name);
     const formCtrlEl = resolved.rootEl.querySelector('[data-cg-control="form"]');
     const rawFormCtrl = formCtrlEl ? lControl.getControlInstance(formCtrlEl) : null;
     const formCtrl = rawFormCtrl;
@@ -736,7 +763,7 @@ export function resolveBinding(target, ref, name) {
     if (!wanted) {
         return lCommand.failure('invalid-input', 'Either "ref" or "name" must be specified');
     }
-    const snap = collectSnapshot(resolved.formId);
+    const snap = collectSnapshot(resolved.formId, { 'includeCommands': false });
     if (!snap.ok) {
         return snap;
     }
