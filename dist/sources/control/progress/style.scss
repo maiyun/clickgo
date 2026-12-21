@@ -1,5 +1,5 @@
 .wrap {
-    border-radius: var(--g-radius); background: var(--g-plain-background); min-height: 4px; display: flex;
+    border-radius: var(--g-radius); background: var(--g-plain-background); min-height: 4px; display: flex; overflow: hidden;
 
     .block {
         border-radius: var(--g-radius); background: var(--g-plain-border-color); transition: all .3s var(--g-cubic);
