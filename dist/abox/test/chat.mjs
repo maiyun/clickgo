@@ -428,6 +428,38 @@ grouped = chat.displayMessages;
 assert.equal(grouped.length, 3);
 assert.equal(grouped[1].type, 'process');
 assert.equal(grouped[1].process.status, 'done');
+// Multi-step completed process collapses reasoning steps by default and allows manual toggle
+assert.equal(chat.isProcessReasoningOpen(grouped[1], grouped[1].process.steps[0], 0), false);
+chat.toggleProcessReasoning(grouped[1], grouped[1].process.steps[0], 0);
+assert.equal(chat.isProcessReasoningOpen(grouped[1], grouped[1].process.steps[0], 0), true);
+chat.toggleProcessReasoning(grouped[1], grouped[1].process.steps[0], 0);
+assert.equal(chat.isProcessReasoningOpen(grouped[1], grouped[1].process.steps[0], 0), false);
+// Single-step pure reasoning or running last reasoning step defaults open and can still collapse
+const singleReasoningProc = {
+    id: 'proc_single',
+    side: 'peer',
+    type: 'process',
+    process: {
+        status: 'done',
+        steps: [{ id: 'rs_only', type: 'reasoning', content: 'Only reasoning' }],
+    },
+};
+assert.equal(chat.isProcessReasoningOpen(singleReasoningProc, singleReasoningProc.process.steps[0], 0), true);
+chat.toggleProcessReasoning(singleReasoningProc, singleReasoningProc.process.steps[0], 0);
+assert.equal(chat.isProcessReasoningOpen(singleReasoningProc, singleReasoningProc.process.steps[0], 0), false);
+const runningTailProc = {
+    id: 'proc_run_tail',
+    side: 'peer',
+    type: 'process',
+    process: {
+        status: 'running',
+        steps: [
+            { id: 't_prev', type: 'tool', tools: [{ id: 'c_prev', name: 'api_call', status: 'done' }] },
+            { id: 'rs_live', type: 'reasoning', content: 'Streaming tail reasoning' },
+        ],
+    },
+};
+assert.equal(chat.isProcessReasoningOpen(runningTailProc, runningTailProc.process.steps[1], 1), true);
 assert.equal(chat.isProcessOpen(grouped[1]), false, 'completed process auto-collapses');
 chat.toggleProcess(grouped[1]);
 assert.equal(chat.isProcessOpen(grouped[1]), true, 'manual toggle overrides auto-collapse');

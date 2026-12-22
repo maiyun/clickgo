@@ -71,13 +71,14 @@
                             <svg class="process-chevron" :class="isProcessOpen(msg) && 'open'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6"/></svg>
                         </button>
                         <div v-if="msg.type === 'tool' || isProcessOpen(msg)" :class="msg.type === 'process' ? 'process-body' : 'tool-group'">
-                            <template v-for="step in processSteps(msg)" :key="step.id">
-                                <!-- 过程内思考步骤 -->
-                                <div v-if="step.type === 'reasoning'" class="reasoning-box">
+                            <template v-for="(step, idx) in processSteps(msg)" :key="step.id">
+                                <!-- 过程内思考步骤（支持展开/收起：多步历史默认折叠，单步或运行中末步默认展开） -->
+                                <div v-if="step.type === 'reasoning' && propBoolean('showReasoning')" class="reasoning-box">
                                     <div class="reasoning-head">
                                         <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(step.token)}}</cg-label>
+                                        <cg-link class="toggle-link" @click="toggleProcessReasoning(msg, step, idx)">{{isProcessReasoningOpen(msg, step, idx) ? l('collapse') : l('expand')}}</cg-link>
                                     </div>
-                                    <div class="reasoning-body">
+                                    <div v-if="isProcessReasoningOpen(msg, step, idx)" class="reasoning-body">
                                         <cg-marked v-if="markedReady" :modelValue="step.content || ''" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
                                         <cg-label v-else mode="tip" class="plain-text">{{step.content}}</cg-label>
                                     </div>

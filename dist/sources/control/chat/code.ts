@@ -1391,6 +1391,31 @@ export default class extends clickgo.control.AbstractControl {
         this.reasoningOpen[key] = !this.isReasoningOpen(key, msg);
     }
 
+    /** --- 过程内独立思考步骤展开态（单步纯思考或运行中末步默认展开，多步历史默认折叠，手动切换后优先尊重手动状态） --- */
+    public isProcessReasoningOpen(
+        msg: clickgo.control.IChatMessage,
+        step: clickgo.control.IChatProcessStep,
+        idx: number
+    ): boolean {
+        if (this.reasoningOpen[step.id] !== undefined) {
+            return Boolean(this.reasoningOpen[step.id]);
+        }
+        const steps = this.processSteps(msg);
+        if (steps.length <= 1) {
+            return true;
+        }
+        return msg.process?.status === 'running' && idx === steps.length - 1;
+    }
+
+    /** --- 切换过程内独立思考步骤展开态 --- */
+    public toggleProcessReasoning(
+        msg: clickgo.control.IChatMessage,
+        step: clickgo.control.IChatProcessStep,
+        idx: number
+    ): void {
+        this.reasoningOpen[step.id] = !this.isProcessReasoningOpen(msg, step, idx);
+    }
+
     /** --- 经过过程聚合后的展示消息流（开启 collapseProcess 时自动将连续思考与工具步骤归组） --- */
     public get displayMessages(): clickgo.control.IChatMessage[] {
         const list = Array.isArray(this.props.messages) ? this.props.messages : [];
