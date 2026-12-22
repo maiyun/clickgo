@@ -432,31 +432,81 @@ export function getResponseJson(url: string, init?: RequestInit): Promise<any | 
     return lToolHelper.getResponseJson(url, init);
 }
 
-/**
- * --- 发起 JSON 请求并获得文本 SSE 响应 ---
- * @param url 网址
- * @param data 数据
- * @param opts 选项
- * @returns 返回可随时中止的控制器
- */
-export function postResponseEventStream(url: string, data: Record<string, any>, opts: {
+/** --- 标准 SSE 帧结构（遵循 WHATWG Server-Sent Events 协议） --- */
+export interface IEventStreamMessage {
+    /** --- 事件名（对应 event: 字段，未声明时默认 'message'） --- */
+    'event': string;
+    /** --- 拼接后的原始 data 文本（多行 data: 以换行连接） --- */
+    'data': string;
+    /** --- data 为合法 JSON 时的解析结果，非 JSON 为 undefined --- */
+    'json'?: unknown;
+    /** --- 事件 ID（对应 id: 字段，用于断线续传） --- */
+    'id'?: string;
+    /** --- 服务端建议重连毫秒数（对应 retry: 字段） --- */
+    'retry'?: number;
+}
+
+/** --- SSE 请求失败或返回非流式响应时的错误详情 --- */
+export interface IEventStreamError {
+    /** --- HTTP 状态码，网络层异常时为 0 --- */
+    'status': number;
+    /** --- 响应 Content-Type 头部 --- */
+    'contentType': string;
+    /** --- 响应文本正文（如有） --- */
+    'body'?: string;
+    /** --- 响应正文为合法 JSON 时的解析结果（如业务鉴权错误对象） --- */
+    'json'?: unknown;
+    /** --- 原始网络或读取异常（如有） --- */
+    'error'?: unknown;
+}
+
+/** --- SSE 流结束信息 --- */
+export interface IEventStreamEndInfo {
+    /** --- 是否由调用方主动调用 AbortController.abort() 中止 --- */
+    'aborted': boolean;
+    /** --- 流期间收到的最后一条有效事件 ID --- */
+    'lastEventId': string;
+}
+
+/** --- postResponseEventStream 选项 --- */
+export interface IPostEventStreamOptions {
+    /** --- 透传给 fetch 的附加选项（如 headers、credentials、signal）；自定义 headers 会与默认 JSON/SSE 头合并 --- */
     'init'?: RequestInit;
-    /** --- 连接成功建立的回调 --- */
-    onStart?: () => void | Promise<void>;
-    /** --- 初始化回调（不一定会有） --- */
+    /** --- 连接成功建立且响应为 2xx text/event-stream 时回调 --- */
+    onStart?: (res?: Response) => void | Promise<void>;
+    /** --- 通用标准 SSE 帧回调（每次收到完整事件帧时触发，自动忽略注释心跳行） --- */
+    onEvent?: (ev: IEventStreamMessage) => void | Promise<void>;
+    /** --- 非 2xx 或非 text/event-stream 响应、以及网络/读取异常时回调（主动 abort 不触发） --- */
+    onError?: (err: IEventStreamError) => void | Promise<void>;
+    /** --- 兼容旧协议：初始化回调（data 为含 init 字段的 JSON 时触发） --- */
     onInit?: (data: {
         /** --- chat uid --- */
         'uid': string;
         /** --- chat name --- */
         'name': string;
     }) => void | Promise<void>;
-    /** --- 来数据了 --- */
+    /** --- 兼容旧协议：文本数据增量回调 --- */
     onData?: (chunk: string) => void | Promise<void>;
-    /** --- 结束事件回调，主动结束、错误也会回调 --- */
-    onEnd?: () => void | Promise<void>;
-    /** --- 连接失败（onStart 前调用） --- */
+    /** --- 结束事件回调，流自然结束、主动中止或异常均会回调 --- */
+    onEnd?: (info?: IEventStreamEndInfo) => void | Promise<void>;
+    /** --- 连接失败（onStart 前调用，未提供 onError 时非 SSE/非 2xx 也会回退触发） --- */
     onTimeout?: () => void | Promise<void>;
-} = {}): AbortController {
+}
+
+/**
+ * --- 发起 JSON POST 请求并消费标准 SSE 事件流 ---
+ * 正确透传 opts.init（如自定义 X-Session 头、credentials、外部 signal），支持 WHATWG SSE 多行 data、
+ * event/id/retry 字段及注释心跳帧；响应非 2xx 或非 text/event-stream 时触发 onError（兼容回退 onTimeout）。
+ * @param url 请求地址
+ * @param data JSON 请求体对象
+ * @param opts 流事件与请求选项
+ * @returns 返回可随时中止连接的 AbortController
+ */
+export function postResponseEventStream(
+    url: string,
+    data: Record<string, any>,
+    opts: IPostEventStreamOptions = {}
+): AbortController {
     return lToolHelper.postResponseEventStream(url, data, opts);
 }
 

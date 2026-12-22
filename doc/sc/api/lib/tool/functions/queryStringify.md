@@ -8,7 +8,7 @@
 
 > **queryStringify**(`query`, `encode?`): `string`
 
-Defined in: [lib/tool.ts:566](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L566)
+Defined in: [lib/tool.ts:616](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L616)
 
 将对象转换为 query string
 

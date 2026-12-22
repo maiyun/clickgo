@@ -7,7 +7,8 @@ import {
     collectNavEntries, extractSelectOptions, getElementRect, inspectControlNode, resolveBinding,
 } from './snapshot';
 import type {
-    IActOptions, IActResult, TAction, TAutomationResult, TScrollDirection, TTarget,
+    IActOptions, IActResult, IDangerConfirmRequest, TAction,
+    TAutomationResult, TDangerConfirmHandler, TScrollDirection, TTarget,
 } from './types';
 
 /** --- 可取消延时，支持中途接管立即返回 --- */
@@ -555,6 +556,8 @@ export async function executeAction(
         'sysId': string;
         'sessionSignal'?: AbortSignal;
         'touchActivity'?: () => void;
+        'pauseIdle'?: () => void;
+        'confirmDanger'?: TDangerConfirmHandler;
     }
 ): Promise<TAutomationResult<IActResult>> {
     const signal = options.signal ?? hooks.sessionSignal;
@@ -605,32 +608,63 @@ export async function executeAction(
         }
     }
 
-    // --- 高危硬拦截：复用框架最高级 #cg-confirm（superConfirm），强制由真实用户确认 ---
+    // --- 高危硬拦截：优先交由已注册的内联确认处理器（如 <chat> 底部卡片），未承接时回退框架默认确认框 ---
     let confirmed = false;
     if (node.danger && action !== 'read') {
-        lOverlay.setHighlight(getElementRect(element), true);
+        lOverlay.setHighlight(getElementRect(visualEl), true);
         const loc = getLocale(resolved.taskId);
         const warnMsg = (node.dangerMessage && node.dangerMessage.length > 0)
             ? node.dangerMessage
             : loc.dangerDefault;
-        const metaRows = [
-            `<div>${lTool.escapeHTML(loc.dangerTarget)}: ${lTool.escapeHTML(node.name)}</div>`,
-            `<div>${lTool.escapeHTML(loc.dangerAction)}: ${lTool.escapeHTML(actText)}</div>`,
-        ];
-        if (options.reason) {
-            metaRows.push(`<div>${lTool.escapeHTML(options.reason)}</div>`);
-        }
-        const html = `<div class="cg-confirm-msg">${lTool.escapeHTML(warnMsg)}</div>` +
-            `<div class="cg-confirm-meta">${metaRows.join('')}</div>`;
-        const ok = await lFormSystem.superConfirm(hooks.sysId, html, {
+        const confirmReq: IDangerConfirmRequest = {
+            'taskId': resolved.taskId,
+            'formId': resolved.formId,
+            'node': node,
+            'action': action,
+            'actionLabel': actText,
             'title': loc.dangerTitle,
+            'message': warnMsg,
+            ...(options.reason ? { 'reason': options.reason } : {}),
+            ...(options.value !== undefined ? { 'value': options.value } : {}),
             'okText': loc.confirm,
             'cancelText': loc.cancel,
-            'danger': true,
-            'signal': signal,
-        });
-        hooks.touchActivity?.();
-        if (!ok) {
+            ...(signal ? { 'signal': signal } : {}),
+        };
+        hooks.pauseIdle?.();
+        let decision: boolean | null | undefined;
+        try {
+            if (hooks.confirmDanger) {
+                try {
+                    decision = await hooks.confirmDanger(confirmReq);
+                }
+                catch {
+                    // --- 外部确认处理器异常按安全默认拒绝执行 ---
+                    decision = false;
+                }
+            }
+            if (decision === null || decision === undefined) {
+                const metaRows = [
+                    `<div>${lTool.escapeHTML(loc.dangerTarget)}: ${lTool.escapeHTML(node.name)}</div>`,
+                    `<div>${lTool.escapeHTML(loc.dangerAction)}: ${lTool.escapeHTML(actText)}</div>`,
+                ];
+                if (options.reason) {
+                    metaRows.push(`<div>${lTool.escapeHTML(options.reason)}</div>`);
+                }
+                const html = `<div class="cg-confirm-msg">${lTool.escapeHTML(warnMsg)}</div>` +
+                    `<div class="cg-confirm-meta">${metaRows.join('')}</div>`;
+                decision = await lFormSystem.superConfirm(hooks.sysId, html, {
+                    'title': loc.dangerTitle,
+                    'okText': loc.confirm,
+                    'cancelText': loc.cancel,
+                    'danger': true,
+                    'signal': signal,
+                });
+            }
+        }
+        finally {
+            hooks.touchActivity?.();
+        }
+        if (!decision || signal?.aborted) {
             return lCommand.failure(
                 signal?.aborted ? 'user-aborted' : 'user-cancelled',
                 `High-risk action "${actText}" on "${node.name}" was cancelled by user`

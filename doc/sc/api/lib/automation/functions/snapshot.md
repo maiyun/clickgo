@@ -8,7 +8,7 @@
 
 > **snapshot**(`target`): [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](../interfaces/ISnapshotResult.md)\>
 
-Defined in: [lib/automation.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L152)
+Defined in: [lib/automation.ts:232](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L232)
 
 采集目标窗体及其所有当前活动 Panel 的语义快照
 仅包含显式标注了 ai-name / data-cg-ai-name 的可见控件，密码框自动脱敏。

@@ -60,6 +60,47 @@
         display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-inline-start: 2px solid var(--g-border-color); background: var(--chat-card-bg); border-radius: 0 var(--g-radius-l) var(--g-radius-l) 0;
     }
 
+    // --- 聚合过程折叠块（思考 + 工具调用） ---
+    .process-box {
+        display: flex; flex-direction: column; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--chat-card-bg); overflow: hidden;
+        &.running {
+            border-color: color-mix(in srgb, var(--cg) 40%, var(--g-border-color));
+        }
+        &.error {
+            border-color: color-mix(in srgb, var(--danger) 40%, var(--g-border-color));
+        }
+    }
+
+    .process-head {
+        display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; background: transparent; text-align: start; cursor: pointer; transition: var(--g-transition);
+        &:hover {
+            background: var(--g-background-hover);
+        }
+    }
+
+    .process-dot {
+        width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--cg); animation: chat-pending-dot 1.2s infinite ease-in-out;
+    }
+
+    .process-title {
+        flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .process-chevron {
+        width: 14px; height: 14px; flex-shrink: 0; color: var(--g-color-tip); transition: transform .18s var(--g-cubic);
+        &.open {
+            transform: rotate(90deg);
+        }
+    }
+
+    .process-body {
+        display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; border-top: 1px solid color-mix(in srgb, var(--g-border-color) 60%, transparent); padding-top: 10px;
+    }
+
+    .streaming-cursor {
+        display: inline-block; width: 2px; height: 1em; margin-inline-start: 3px; vertical-align: -2px; background: var(--cg); border-radius: 1px; animation: chat-cursor-blink 1s steps(2, start) infinite;
+    }
+
     .reasoning-head {
         display: flex; align-items: center; gap: 8px;
     }
@@ -360,6 +401,158 @@
         display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
     }
 
+    // --- 底部内联交互卡片（确认/分步单选多选输入） ---
+    .interaction-card {
+        display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-xl); background: var(--g-pure); box-shadow: 0 2px 12px oklch(0 0 0 / .06); box-sizing: border-box;
+        &.danger {
+            border-color: color-mix(in srgb, var(--danger) 50%, var(--g-border-color)); background: color-mix(in srgb, var(--danger) 4%, var(--g-pure));
+        }
+    }
+
+    .interaction-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px;
+    }
+
+    .interaction-head-main {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
+    }
+
+    .interaction-title {
+        font-size: 13.5px; color: var(--g-color); line-height: 1.4;
+    }
+
+    .interaction-stepper {
+        display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+
+    .interaction-step-btn {
+        width: 24px; height: 24px; padding: 0; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); background: var(--g-pure); color: var(--g-color); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--g-transition);
+        svg {
+            width: 14px; height: 14px;
+        }
+        &:hover:not(:disabled) {
+            border-color: var(--cg); color: var(--cg); background: var(--g-background-hover);
+        }
+        &:disabled {
+            opacity: .38; cursor: not-allowed;
+        }
+    }
+
+    .interaction-step-count {
+        min-width: 34px; text-align: center; font-size: 12px; color: var(--g-color-tip); font-variant-numeric: tabular-nums;
+    }
+
+    .interaction-desc {
+        font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-top: -2px;
+    }
+
+    .interaction-meta {
+        display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--g-border-color) 70%, transparent); border-radius: var(--g-radius); background: var(--chat-card-bg);
+    }
+
+    .interaction-meta-row {
+        display: flex; align-items: baseline; gap: 8px; font-size: 12px;
+    }
+
+    .interaction-meta-k {
+        flex-shrink: 0; font-size: 12px;
+    }
+
+    .interaction-meta-v {
+        min-width: 0; font-size: 12px; color: var(--g-color); word-break: break-all;
+    }
+
+    .interaction-fields {
+        display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .interaction-field {
+        display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .interaction-field-head {
+        display: flex; align-items: center; gap: 4px;
+    }
+
+    .interaction-field-label {
+        font-size: 13px; color: var(--g-color); line-height: 1.45;
+    }
+
+    .interaction-required {
+        color: var(--danger); font-size: 13px;
+    }
+
+    .interaction-field-desc {
+        font-size: 12px; margin-top: -4px;
+    }
+
+    .interaction-options {
+        display: grid; gap: 8px; align-items: stretch;
+        &.cols-wide {
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        }
+        &.cols-compact {
+            grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+        }
+    }
+
+    .interaction-opt {
+        display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 9px 11px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--chat-card-bg); color: var(--g-color); font-size: 13px; text-align: start; cursor: pointer; box-sizing: border-box; transition: border-color .16s var(--g-cubic), background-color .16s var(--g-cubic);
+        &:hover:not(:disabled) {
+            border-color: color-mix(in srgb, var(--cg) 55%, var(--g-border-color)); background: var(--g-background-hover);
+        }
+        &.active {
+            border-color: var(--cg); background: color-mix(in srgb, var(--cg) 8%, var(--g-pure));
+            .interaction-indicator.radio {
+                border-color: var(--cg); border-width: 4.5px;
+            }
+            .interaction-indicator.check {
+                border-color: var(--cg); background: var(--cg); color: #fff;
+            }
+        }
+        &:disabled {
+            opacity: .5; cursor: not-allowed;
+        }
+    }
+
+    .interaction-indicator {
+        width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; border: 1.5px solid var(--g-border-color); background: var(--g-pure); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; transition: var(--g-transition);
+        &.radio {
+            border-radius: 50%;
+        }
+        &.check {
+            border-radius: 4px;
+            svg {
+                width: 11px; height: 11px;
+            }
+        }
+    }
+
+    .interaction-opt-body {
+        flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+    }
+
+    .interaction-opt-label {
+        font-weight: 500; line-height: 1.4; color: var(--g-color); word-break: break-word;
+    }
+
+    .interaction-opt-desc {
+        font-size: 12px; line-height: 1.4; color: var(--g-color-tip); word-break: break-word;
+    }
+
+    .interaction-text-input,
+    .interaction-custom-input {
+        width: 100%;
+    }
+
+    .interaction-actions {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px;
+    }
+
+    .interaction-actions-right {
+        display: flex; align-items: center; gap: 8px; margin-inline-start: auto;
+    }
+
     .composer-box {
         display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border: 1px solid var(--g-border-color); border-radius: 24px; background: var(--g-pure); box-shadow: 0 2px 10px oklch(0 0 0 / .05); box-sizing: border-box; transition: border-color .18s var(--g-cubic), box-shadow .18s var(--g-cubic);
         &:focus-within {
@@ -524,5 +717,16 @@
 
     40% {
         opacity: 1;
+    }
+}
+
+@keyframes chat-cursor-blink {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0;
     }
 }

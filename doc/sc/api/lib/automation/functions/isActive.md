@@ -8,7 +8,7 @@
 
 > **isActive**(`target?`): `boolean`
 
-Defined in: [lib/automation.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L99)
+Defined in: [lib/automation.ts:179](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L179)
 
 判断当前是否存在运行中的可视化自动化会话
 

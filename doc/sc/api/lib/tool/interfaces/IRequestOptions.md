@@ -6,7 +6,7 @@
 
 # Interface: IRequestOptions
 
-Defined in: [lib/tool.ts:872](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L872)
+Defined in: [lib/tool.ts:922](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L922)
 
 请求选项
 
@@ -16,7 +16,7 @@ Defined in: [lib/tool.ts:872](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **body?**: `FormData`
 
-Defined in: [lib/tool.ts:875](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L875)
+Defined in: [lib/tool.ts:925](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L925)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/tool.ts:875](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **credentials?**: `boolean`
 
-Defined in: [lib/tool.ts:873](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L873)
+Defined in: [lib/tool.ts:923](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L923)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/tool.ts:873](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **end?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:884](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L884)
+Defined in: [lib/tool.ts:934](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L934)
 
 #### Returns
 
@@ -44,7 +44,7 @@ Defined in: [lib/tool.ts:884](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **error?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:887](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L887)
+Defined in: [lib/tool.ts:937](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L937)
 
 #### Returns
 
@@ -56,7 +56,7 @@ Defined in: [lib/tool.ts:887](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **headers?**: `HeadersInit`
 
-Defined in: [lib/tool.ts:878](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L878)
+Defined in: [lib/tool.ts:928](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L928)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/tool.ts:878](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **load?**: (`res`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:886](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L886)
+Defined in: [lib/tool.ts:936](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L936)
 
 #### Parameters
 
@@ -82,7 +82,7 @@ Defined in: [lib/tool.ts:886](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **method?**: `"GET"` \| `"POST"`
 
-Defined in: [lib/tool.ts:874](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L874)
+Defined in: [lib/tool.ts:924](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L924)
 
 ***
 
@@ -90,7 +90,7 @@ Defined in: [lib/tool.ts:874](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **progress?**: (`loaded`, `total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:885](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L885)
+Defined in: [lib/tool.ts:935](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L935)
 
 #### Parameters
 
@@ -112,7 +112,7 @@ Defined in: [lib/tool.ts:885](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **responseType?**: `XMLHttpRequestResponseType`
 
-Defined in: [lib/tool.ts:877](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L877)
+Defined in: [lib/tool.ts:927](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L927)
 
 ***
 
@@ -120,7 +120,7 @@ Defined in: [lib/tool.ts:877](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **start?**: (`total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:883](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L883)
+Defined in: [lib/tool.ts:933](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L933)
 
 #### Parameters
 
@@ -138,7 +138,7 @@ Defined in: [lib/tool.ts:883](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **timeout?**: `number`
 
-Defined in: [lib/tool.ts:876](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L876)
+Defined in: [lib/tool.ts:926](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L926)
 
 ***
 
@@ -146,7 +146,7 @@ Defined in: [lib/tool.ts:876](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadEnd?**: () => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:882](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L882)
+Defined in: [lib/tool.ts:932](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L932)
 
 #### Returns
 
@@ -158,7 +158,7 @@ Defined in: [lib/tool.ts:882](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadProgress?**: (`loaded`, `total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:881](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L881)
+Defined in: [lib/tool.ts:931](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L931)
 
 #### Parameters
 
@@ -180,7 +180,7 @@ Defined in: [lib/tool.ts:881](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **uploadStart?**: (`total`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:880](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L880)
+Defined in: [lib/tool.ts:930](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L930)
 
 #### Parameters
 

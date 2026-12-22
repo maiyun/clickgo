@@ -10,7 +10,7 @@
 |---|---|
 | `ai-name` / `data-cg-ai-name` | 控件在当前视图中的稳定语义名称，供 `snapshot()` 导出与 `act()` 定位 |
 | `ai-desc` / `data-cg-ai-desc` | 可选语义补充说明，帮助模型理解控件用途与约束 |
-| `ai-danger` / `data-cg-ai-danger` | 高危操作标记；可无值或填自定义警示文案。命中后由框架在程序层面强制弹出系统级高危确认框（`#cg-confirm`），经真实用户确认后才执行 |
+| `ai-danger` / `data-cg-ai-danger` | 高危操作标记；可无值或填自定义警示文案。命中后保持目标控件红色高亮，优先交由已注册的内联确认处理器（如 `<chat>` 底部确认卡片），未承接时回退系统高危确认框（`#cg-confirm`），经真实用户确认后才执行 |
 | `data-cg-automation-ignore` | 标记在容器或其自身上，将该子树完全排除出快照与截屏 |
 
 ```xml
@@ -75,4 +75,5 @@ await clickgo.automation.run(this, async (session) => {
 - `run(target, runner, options)` 自动启动可视化指针会话并在 `finally` 中收起；若需跨多轮异步交互保持会话，可使用 `start()` + `stop()`。
 - 单步 `act(target, step)` 返回 `{ ok, data: IActResult }`（含执行后重新采集的 `value`/`checked`/`label`/`confirmed`）；批量 `act(target, steps[])` 返回 `{ ok, data: IBatchResult }`（含 `total`、`completed`、`done`、`results` 与可选 `stoppedAt`）。
 - 用户在会话期间按 `Esc` 或点击顶部“停止”按钮会立即触发 `AbortSignal` 接管中断，所有在途动作、等待与高危确认框同步取消。
+- 若应用内嵌了 `<chat>` 对话面板，可通过 `clickgo.automation.setDangerConfirmHandler(handler, this)` 将 `ai-danger` 确认路由到 `<chat>` 底部内联交互卡片（保持目标控件红色高亮与虚拟指针可见，不遮挡主界面）；处理器返回 `null` / `undefined` 时自动回退框架默认确认框，任务销毁时自动清理。
 - 全部类型与签名见 [automation API](api/lib/automation/index.md)；零 AI 脚本演示见 Demo → **Library automation**。

@@ -6,7 +6,7 @@
 
 # Interface: ISessionAct()
 
-Defined in: [lib/automation/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L208)
+Defined in: [lib/automation/types.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L241)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 
@@ -14,7 +14,7 @@ Defined in: [lib/automation/types.ts:208](https://github.com/maiyun/clickgo/blob
 
 > **ISessionAct**(`options`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IActResult`](IActResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L209)
+Defined in: [lib/automation/types.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L242)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 
@@ -32,7 +32,7 @@ Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob
 
 > **ISessionAct**(`steps`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IBatchResult`](IBatchResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L210)
+Defined in: [lib/automation/types.ts:243](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L243)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 

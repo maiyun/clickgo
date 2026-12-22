@@ -201,6 +201,39 @@ export interface IWaitOptions {
     'signal'?: AbortSignal;
 }
 
+/** --- 命中 ai-danger 控件时交由外部确认器（如 <chat> 底部内联确认卡片）的请求信息 --- */
+export interface IDangerConfirmRequest {
+    /** --- 所属 App 任务 ID --- */
+    'taskId': string;
+    /** --- 目标窗体 ID --- */
+    'formId': string;
+    /** --- 目标控件的语义快照节点（含 name、control、label、value、rect、dangerMessage 等） --- */
+    'node': ISnapshotNode;
+    /** --- 即将执行的语义动作 --- */
+    'action': TAction;
+    /** --- 按当前任务语种本地化后的动作展示名 --- */
+    'actionLabel': string;
+    /** --- 本地化后的确认标题 --- */
+    'title': string;
+    /** --- 最终高危提示文案（优先 ai-danger 属性值，缺省用框架本地化默认文案） --- */
+    'message': string;
+    /** --- 可选的本次动作附加说明（来自 options.reason） --- */
+    'reason'?: string;
+    /** --- 即将输入或切换的目标值（如有） --- */
+    'value'?: string | boolean | string[];
+    /** --- 本地化后的确认按钮文案 --- */
+    'okText': string;
+    /** --- 本地化后的取消按钮文案 --- */
+    'cancelText': string;
+    /** --- 取消信号（用户按 Esc 接管或会话结束时触发） --- */
+    'signal'?: AbortSignal;
+}
+
+/** --- 高危控件确认处理器：返回 true 放行、false 拒绝；返回 null/undefined 时回退框架默认确认框 --- */
+export type TDangerConfirmHandler = (
+    req: IDangerConfirmRequest
+) => boolean | null | undefined | Promise<boolean | null | undefined>;
+
 /** --- 自动化操作目标：支持 Form、Panel、formId、taskId 或 Control --- */
 export type TTarget = lCore.TCurrent;
 

@@ -14,6 +14,7 @@
 - [IBatchStep](interfaces/IBatchStep.md)
 - [ICaptureOptions](interfaces/ICaptureOptions.md)
 - [ICaptureResult](interfaces/ICaptureResult.md)
+- [IDangerConfirmRequest](interfaces/IDangerConfirmRequest.md)
 - [IOptionSummary](interfaces/IOptionSummary.md)
 - [IRect](interfaces/IRect.md)
 - [ISession](interfaces/ISession.md)
@@ -28,6 +29,7 @@
 
 - [TAction](type-aliases/TAction.md)
 - [TAutomationResult](type-aliases/TAutomationResult.md)
+- [TDangerConfirmHandler](type-aliases/TDangerConfirmHandler.md)
 - [TScrollDirection](type-aliases/TScrollDirection.md)
 - [TTarget](type-aliases/TTarget.md)
 
@@ -44,6 +46,7 @@
 - [isActive](functions/isActive.md)
 - [notifySemanticControl](functions/notifySemanticControl.md)
 - [run](functions/run.md)
+- [setDangerConfirmHandler](functions/setDangerConfirmHandler.md)
 - [snapshot](functions/snapshot.md)
 - [start](functions/start.md)
 - [stop](functions/stop.md)

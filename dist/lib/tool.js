@@ -334,11 +334,13 @@ export function getResponseJson(url, init) {
     return lToolHelper.getResponseJson(url, init);
 }
 /**
- * --- 发起 JSON 请求并获得文本 SSE 响应 ---
- * @param url 网址
- * @param data 数据
- * @param opts 选项
- * @returns 返回可随时中止的控制器
+ * --- 发起 JSON POST 请求并消费标准 SSE 事件流 ---
+ * 正确透传 opts.init（如自定义 X-Session 头、credentials、外部 signal），支持 WHATWG SSE 多行 data、
+ * event/id/retry 字段及注释心跳帧；响应非 2xx 或非 text/event-stream 时触发 onError（兼容回退 onTimeout）。
+ * @param url 请求地址
+ * @param data JSON 请求体对象
+ * @param opts 流事件与请求选项
+ * @returns 返回可随时中止连接的 AbortController
  */
 export function postResponseEventStream(url, data, opts = {}) {
     return lToolHelper.postResponseEventStream(url, data, opts);

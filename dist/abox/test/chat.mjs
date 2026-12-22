@@ -400,4 +400,126 @@ const transformedImg = layoutAddTagClassAndReTagName('<img alt="" class="avatar-
 assert.equal((transformedImg.match(/\bclass=/g) ?? []).length, 1, 'empty alt="" before class= must keep a single class attribute');
 assert.ok(transformedImg.includes('class="tag-img avatar-img"'));
 
+// Process auto-collapse: contiguous reasoning + tool messages group into a single collapsible process block
+chat.props.collapseProcess = true;
+chat.props.pending = true;
+chat.props.messages = [
+    { id: 'u1', side: 'self', type: 'text', content: 'Check status' },
+    { id: 'r1', side: 'peer', type: 'reasoning', content: 'Planning tool calls...' },
+    { id: 't1', side: 'peer', type: 'tool', tools: [{ id: 'c1', name: 'api_catalog', status: 'done' }] },
+    { id: 't2', side: 'peer', type: 'tool', tools: [{ id: 'c2', name: 'api_call', status: 'running' }] },
+];
+let grouped = chat.displayMessages;
+assert.equal(grouped.length, 2, 'contiguous reasoning and tool messages collapse into 1 process block');
+assert.equal(grouped[1].type, 'process');
+assert.equal(grouped[1].process.status, 'running');
+assert.equal(chat.isProcessOpen(grouped[1]), true, 'running process defaults to open');
+assert.ok(chat.processSummary(grouped[1]).includes('api_call'));
+
+// Once final assistant answer arrives, process auto-collapses to compact summary
+chat.props.pending = false;
+chat.props.messages = [
+    { id: 'u1', side: 'self', type: 'text', content: 'Check status' },
+    { id: 'r1', side: 'peer', type: 'reasoning', content: 'Done thinking' },
+    { id: 't1', side: 'peer', type: 'tool', tools: [{ id: 'c1', name: 'api_catalog', status: 'done' }] },
+    { id: 'a1', side: 'peer', type: 'markdown', content: 'All healthy.' },
+];
+grouped = chat.displayMessages;
+assert.equal(grouped.length, 3);
+assert.equal(grouped[1].type, 'process');
+assert.equal(grouped[1].process.status, 'done');
+assert.equal(chat.isProcessOpen(grouped[1]), false, 'completed process auto-collapses');
+chat.toggleProcess(grouped[1]);
+assert.equal(chat.isProcessOpen(grouped[1]), true, 'manual toggle overrides auto-collapse');
+
+// Streaming message snapshot sync & cursor state
+chat.props.messages = [
+    { id: 's1', side: 'peer', type: 'markdown', content: 'Part 1', reasoning: 'Think 1', streaming: true },
+];
+chat.syncStreamingMessages();
+assert.equal(chat.renderedContent(chat.props.messages[0]), 'Part 1');
+assert.equal(chat.renderedReasoning(chat.props.messages[0]), 'Think 1');
+chat.props.messages[0].content = 'Part 1 + Part 2';
+chat.props.messages[0].streaming = false;
+chat.syncStreamingMessages();
+assert.equal(chat.renderedContent(chat.props.messages[0]), 'Part 1 + Part 2');
+assert.equal(Object.keys(chat.streamSnapshots).length, 0, 'finished streaming message cleans up snapshot');
+
+// Inline bottom interaction card: confirm & form (radio/checkbox/other/required validation)
+chat._emitted.length = 0;
+chat.props.interaction = {
+    id: 'int_confirm_1',
+    kind: 'confirm',
+    danger: true,
+    title: 'Confirm delete',
+    description: 'Delete selected record?',
+};
+assert.equal(chat.canSubmitInteraction, true);
+chat.submitInteraction();
+assert.equal(chat._emitted.at(-1).name, 'interaction-submit');
+assert.equal(chat._emitted.at(-1).payload.detail.confirmed, true);
+
+chat._emitted.length = 0;
+chat.cancelInteraction();
+assert.equal(chat._emitted.at(-1).name, 'interaction-cancel');
+
+chat._emitted.length = 0;
+chat.props.interaction = {
+    id: 'int_form_1',
+    kind: 'form',
+    title: 'Select options',
+    fields: [
+        {
+            key: 'env',
+            label: 'Environment',
+            type: 'radio',
+            required: true,
+            allowCustom: true,
+            options: [{ value: 'prod', label: 'Prod' }, { value: 'dev', label: 'Dev' }],
+        },
+        {
+            key: 'tags',
+            label: 'Tags',
+            type: 'checkbox',
+            allowCustom: true,
+            defaultValue: ['fast'],
+            options: [{ value: 'fast', label: 'Fast' }, { value: 'safe', label: 'Safe' }],
+        },
+    ],
+};
+assert.equal(chat.isInteractionStepped, true, 'multi-field form defaults to stepped mode');
+assert.equal(chat.interactionStepIndex, 0);
+assert.equal(chat.interactionActiveFields.length, 1);
+assert.equal(chat.interactionActiveFields[0].key, 'env');
+assert.equal(chat.canNextInteractionStep, false, 'required first step blocks advancing until answered');
+assert.equal(chat.canSubmitInteraction, false, 'required radio field blocks submission until selected');
+chat.selectInteractionRadioCustom('env');
+assert.equal(chat.canNextInteractionStep, false, 'custom radio requires non-empty custom text');
+chat.updateInteractionText('env', 'staging', true);
+assert.equal(chat.canNextInteractionStep, true);
+chat.nextInteractionStep();
+assert.equal(chat.interactionStepIndex, 1);
+assert.equal(chat.interactionActiveFields[0].key, 'tags');
+assert.equal(chat.isLastInteractionStep, true);
+assert.equal(chat.interactionOptionGridClass(chat.interactionActiveFields[0]), 'cols-compact');
+chat.prevInteractionStep();
+assert.equal(chat.interactionStepIndex, 0);
+chat.nextInteractionStep();
+chat.toggleInteractionCheckbox('tags', 'safe');
+chat.toggleInteractionCheckboxCustom('tags');
+chat.updateInteractionText('tags', 'custom-tag', true);
+assert.equal(chat.canSubmitInteraction, true);
+chat.submitInteraction();
+const formEvt = chat._emitted.at(-1);
+assert.equal(formEvt.name, 'interaction-submit');
+assert.deepEqual(JSON.parse(JSON.stringify(formEvt.payload.detail.values)), {
+    env: 'staging',
+    tags: ['fast', 'safe', 'custom-tag'],
+});
+
+// Explicit layout='all' shows all fields at once without stepper
+chat.props.interaction = { ...chat.props.interaction, id: 'int_form_all', layout: 'all' };
+assert.equal(chat.isInteractionStepped, false);
+assert.equal(chat.interactionActiveFields.length, 2);
+
 console.log('Drawer push companion and Chat control tests passed.');

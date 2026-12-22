@@ -27,7 +27,7 @@
     "test:select": "node dist/abox/test/select.mjs",
     "test:daterange": "node dist/abox/test/daterange.mjs",
     "test:date": "node dist/abox/test/date.mjs",
-    "test:module": "node dist/abox/test/tool-assets.mjs && node dist/abox/test/tool-clone.mjs && node dist/abox/test/tool-draft.mjs && node dist/abox/test/tool-json.mjs && node dist/abox/test/tool-data.mjs && node dist/abox/test/tool-state-machine.mjs && node dist/abox/test/core-module-loading.mjs && node dist/abox/test/app-package.mjs && node dist/abox/test/tool-encoding.mjs && node dist/abox/test/tool-compressor.mjs",
+    "test:module": "node dist/abox/test/tool-assets.mjs && node dist/abox/test/tool-clone.mjs && node dist/abox/test/tool-draft.mjs && node dist/abox/test/tool-json.mjs && node dist/abox/test/tool-data.mjs && node dist/abox/test/tool-state-machine.mjs && node dist/abox/test/core-module-loading.mjs && node dist/abox/test/app-package.mjs && node dist/abox/test/tool-encoding.mjs && node dist/abox/test/tool-compressor.mjs && node dist/abox/test/tool-sse.mjs",
     "test:mdeditor": "node dist/abox/test/mdeditor.mjs",
     "test:chat": "node dist/abox/test/chat.mjs",
     "test:jodit": "node dist/abox/test/jodit-lifecycle.mjs",

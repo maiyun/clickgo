@@ -68,6 +68,24 @@
 
 本人消息超出多少视觉行时默认折叠并显示“展开全文”，默认 `8`；设为 `0` 关闭自动折叠。
 
+#### collapseProcess
+
+`boolean` | `string`
+
+是否自动将同一回合正文前连续的思考（`reasoning`）与多步工具调用（`tool`）聚合为可折叠过程块，默认 `true`。进行中默认展开，正文输出或结束后自动收起为一行摘要，点击可展开查看明细；设为 `false` 恢复逐条平铺。
+
+#### streamThrottle
+
+`number` | `string`
+
+流式消息（`message.streaming = true`）Markdown 渲染节流毫秒数，默认 `60`；设为 `0` 时每次变更立即刷新。
+
+#### interaction
+
+`clickgo.control.IChatInteraction` | `null`
+
+底部内联交互卡片配置（紧贴输入框上方，不遮挡消息流与页面主区域），默认 `null`。支持 `kind: 'confirm'`（普通或高危确认，如 `ai-danger` 审批）与 `kind: 'form'`（单选 `radio`、多选 `checkbox`、单/多行文本输入及“其他”自定义输入）；多字段时默认按 `layout: 'step'` 分步呈现（上一题/下一题 + `1 / N` 指示），选项按可用宽度自适应多列等高排布，也可显式传 `layout: 'all'` 全部平铺展开。
+
 #### loading
 
 `boolean` | `string`
@@ -283,6 +301,18 @@
 `(event: clickgo.control.ICustomEvent) => void`
 
 点击底部 `+` 按钮时触发；调用 `event.preventDefault()` 可阻止拉起默认系统文件选择器，改由业务侧弹出自定义菜单。
+
+#### interaction-submit
+
+`(event: clickgo.control.IChatInteractionSubmitEvent) => void`
+
+用户确认或提交底部内联交互卡片时触发，携带 `{ interaction, confirmed, values }`。
+
+#### interaction-cancel
+
+`(event: clickgo.control.IChatInteractionCancelEvent) => void`
+
+用户取消或拒绝底部内联交互卡片时触发，携带 `{ interaction }`。
 
 ### 方法
 

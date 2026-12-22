@@ -705,6 +705,53 @@ const snapMega3 = automation.snapshot(formId);
 const megaNode3 = snapMega3.data.nodes.find(n => n.name === 'Mega Nav');
 assert.equal(megaNode3.options.length, 6, 'collapsing group restores top-level list');
 
+// --- 测试 8b：ai-danger 内联确认处理器（路由至 <chat> 卡片、不弹全屏遮罩；返回 null 回退 superConfirm；异常 fail-closed） ---
+let inlineConfirmCalls = 0;
+let lastInlineReq = null;
+const disposeInline = automation.setDangerConfirmHandler(async (req) => {
+    ++inlineConfirmCalls;
+    lastInlineReq = req;
+    assert.equal(confirmWrap.style.display, 'none', 'inline confirm must not open global fullscreen superConfirm');
+    return true;
+}, formId);
+const inlineApprove = await automation.act(formId, {
+    name: 'Purge Cache',
+    action: 'click',
+    reason: 'Clear stale CDN edges',
+    duration: 0,
+});
+assert.equal(inlineApprove.ok, true);
+assert.equal(inlineApprove.data.confirmed, true);
+assert.equal(inlineConfirmCalls, 1);
+assert.equal(lastInlineReq.node.name, 'Purge Cache');
+assert.equal(lastInlineReq.reason, 'Clear stale CDN edges');
+
+// 处理器返回 false 直接拒绝，不弹 superConfirm
+automation.setDangerConfirmHandler(() => false, formId);
+const inlineReject = await automation.act(formId, { name: 'Purge Cache', action: 'click', duration: 0 });
+assert.equal(inlineReject.ok, false);
+assert.equal(inlineReject.error.code, 'user-cancelled');
+assert.equal(confirmWrap.style.display, 'none');
+
+// 处理器抛异常 fail-closed 拒绝执行
+automation.setDangerConfirmHandler(() => {
+    throw new Error('handler crashed');
+}, formId);
+const inlineCrash = await automation.act(formId, { name: 'Purge Cache', action: 'click', duration: 0 });
+assert.equal(inlineCrash.ok, false);
+assert.equal(inlineCrash.error.code, 'user-cancelled');
+
+// 处理器返回 null 时自动回退框架默认 superConfirm
+automation.setDangerConfirmHandler(() => null, formId);
+const fallbackPromise = automation.act(formId, { name: 'Purge Cache', action: 'click', duration: 0 });
+await new Promise(r => setTimeout(r, 10));
+assert.equal(confirmWrap.style.display, 'flex', 'returning null falls back to superConfirm');
+doc.getElementById('cg-confirm-cancel').click();
+const fallbackRes = await fallbackPromise;
+assert.equal(fallbackRes.ok, false);
+disposeInline();
+automation.setDangerConfirmHandler(null, formId);
+
 // --- 测试 9：任务销毁时 clearOwner 自动清理会话与保留命令 ---
 automation.start(formId);
 assert.equal(automation.isActive(formId), true);

@@ -8,7 +8,7 @@
 
 > **loadScripts**(`urls`, `opt?`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:669](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L669)
+Defined in: [lib/tool.ts:719](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L719)
 
 批量加载 js 文件
 

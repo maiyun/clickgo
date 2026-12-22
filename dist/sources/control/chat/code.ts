@@ -95,6 +95,8 @@ export default class extends clickgo.control.AbstractControl {
         'link-click': null,
         'paste-files': null,
         'attach-click': null,
+        'interaction-submit': null,
+        'interaction-cancel': null,
     };
 
     public props: {
@@ -109,6 +111,9 @@ export default class extends clickgo.control.AbstractControl {
         'showReasoning': boolean | string;
         'showMeta': boolean | string;
         'collapseLines': number | string;
+        'collapseProcess': boolean | string;
+        'streamThrottle': number | string;
+        'interaction': clickgo.control.IChatInteraction | null;
         'loading': boolean | string;
         'loadingMore': boolean | string;
         'hasMore': boolean | string;
@@ -140,6 +145,9 @@ export default class extends clickgo.control.AbstractControl {
             'showReasoning': true,
             'showMeta': true,
             'collapseLines': 8,
+            'collapseProcess': true,
+            'streamThrottle': 60,
+            'interaction': null,
             'loading': false,
             'loadingMore': false,
             'hasMore': false,
@@ -211,6 +219,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': '正在生成回复',
             'addAttachment': '添加附件',
             'dropToAttach': '松开鼠标以添加附件',
+            'processRunning': '思考与处理中',
+            'processDone': '思考过程',
+            'toolsUnit': '项工具',
+            'confirm': '确认',
+            'reject': '取消',
+            'submitAction': '提交',
+            'otherOption': '其他',
+            'otherPlaceholder': '请输入其他内容',
+            'highRisk': '高危操作',
+            'prevStep': '上一题',
+            'nextStep': '下一题',
         },
         'tc': {
             'loading': '正在載入對話內容...',
@@ -260,6 +279,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': '正在產生回覆',
             'addAttachment': '新增附件',
             'dropToAttach': '放開滑鼠以新增附件',
+            'processRunning': '思考與處理中',
+            'processDone': '思考過程',
+            'toolsUnit': '項工具',
+            'confirm': '確認',
+            'reject': '取消',
+            'submitAction': '提交',
+            'otherOption': '其他',
+            'otherPlaceholder': '請輸入其他內容',
+            'highRisk': '高危操作',
+            'prevStep': '上一題',
+            'nextStep': '下一題',
         },
         'ja': {
             'loading': 'メッセージを読み込み中...',
@@ -309,6 +339,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': '応答を生成中',
             'addAttachment': '添付ファイルを追加',
             'dropToAttach': 'ドロップしてファイルを添付',
+            'processRunning': '思考・処理中',
+            'processDone': '思考プロセス',
+            'toolsUnit': '件のツール',
+            'confirm': '確認',
+            'reject': 'キャンセル',
+            'submitAction': '送信',
+            'otherOption': 'その他',
+            'otherPlaceholder': 'その他の内容を入力',
+            'highRisk': '高リスク操作',
+            'prevStep': '前へ',
+            'nextStep': '次へ',
         },
         'ko': {
             'loading': '대화를 불러오는 중...',
@@ -358,6 +399,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': '응답 생성 중',
             'addAttachment': '첨부 파일 추가',
             'dropToAttach': '놓아서 파일 첨부',
+            'processRunning': '생각 및 처리 중',
+            'processDone': '사고 과정',
+            'toolsUnit': '개 도구',
+            'confirm': '확인',
+            'reject': '취소',
+            'submitAction': '제출',
+            'otherOption': '기타',
+            'otherPlaceholder': '직접 입력',
+            'highRisk': '고위험 작업',
+            'prevStep': '이전',
+            'nextStep': '다음',
         },
         'th': {
             'loading': 'กำลังโหลดข้อความ...',
@@ -407,6 +459,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'กำลังสร้างคำตอบ',
             'addAttachment': 'เพิ่มไฟล์แนบ',
             'dropToAttach': 'ปล่อยเพื่อแนบไฟล์',
+            'processRunning': 'กำลังคิดและประมวลผล',
+            'processDone': 'กระบวนการคิด',
+            'toolsUnit': 'เครื่องมือ',
+            'confirm': 'ยืนยัน',
+            'reject': 'ยกเลิก',
+            'submitAction': 'ส่ง',
+            'otherOption': 'อื่นๆ',
+            'otherPlaceholder': 'ระบุคำตอบเพิ่มเติม',
+            'highRisk': 'การทำงานเสี่ยงสูง',
+            'prevStep': 'ก่อนหน้า',
+            'nextStep': 'ถัดไป',
         },
         'vi': {
             'loading': 'Đang tải cuộc trò chuyện...',
@@ -456,6 +519,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Đang tạo phản hồi',
             'addAttachment': 'Thêm tệp đính kèm',
             'dropToAttach': 'Thả tệp vào đây để đính kèm',
+            'processRunning': 'Đang suy nghĩ và xử lý',
+            'processDone': 'Quá trình suy nghĩ',
+            'toolsUnit': 'công cụ',
+            'confirm': 'Xác nhận',
+            'reject': 'Hủy',
+            'submitAction': 'Gửi',
+            'otherOption': 'Khác',
+            'otherPlaceholder': 'Nhập nội dung khác',
+            'highRisk': 'Thao tác rủi ro cao',
+            'prevStep': 'Trước',
+            'nextStep': 'Tiếp',
         },
         'ar': {
             'loading': 'جارٍ تحميل المحادثة...',
@@ -505,6 +579,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'جارٍ إنشاء الرد',
             'addAttachment': 'إضافة مرفق',
             'dropToAttach': 'أفلت الملفات هنا للإرفاق',
+            'processRunning': 'جارٍ التفكير والمعالجة',
+            'processDone': 'عملية التفكير',
+            'toolsUnit': 'أدوات',
+            'confirm': 'تأكيد',
+            'reject': 'إلغاء',
+            'submitAction': 'إرسال',
+            'otherOption': 'أخرى',
+            'otherPlaceholder': 'أدخل إجابة مخصصة',
+            'highRisk': 'إجراء عالي الخطورة',
+            'prevStep': 'السابق',
+            'nextStep': 'التالي',
         },
         'id': {
             'loading': 'Memuat percakapan...',
@@ -554,6 +639,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Sedang membuat balasan',
             'addAttachment': 'Tambah lampiran',
             'dropToAttach': 'Lepaskan untuk melampirkan file',
+            'processRunning': 'Berpikir dan memproses',
+            'processDone': 'Proses berpikir',
+            'toolsUnit': 'alat',
+            'confirm': 'Konfirmasi',
+            'reject': 'Batal',
+            'submitAction': 'Kirim',
+            'otherOption': 'Lainnya',
+            'otherPlaceholder': 'Masukkan jawaban lainnya',
+            'highRisk': 'Tindakan berisiko tinggi',
+            'prevStep': 'Sebelumnya',
+            'nextStep': 'Berikutnya',
         },
         'en': {
             'loading': 'Loading messages...',
@@ -603,6 +699,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Generating reply',
             'addAttachment': 'Add attachment',
             'dropToAttach': 'Drop files here to attach',
+            'processRunning': 'Thinking & working',
+            'processDone': 'Thought process',
+            'toolsUnit': 'tools',
+            'confirm': 'Confirm',
+            'reject': 'Cancel',
+            'submitAction': 'Submit',
+            'otherOption': 'Other',
+            'otherPlaceholder': 'Enter custom answer',
+            'highRisk': 'High-risk action',
+            'prevStep': 'Previous',
+            'nextStep': 'Next',
         },
         'es': {
             'loading': 'Cargando mensajes...',
@@ -652,6 +759,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Generando respuesta',
             'addAttachment': 'Adjuntar archivo',
             'dropToAttach': 'Suelta los archivos para adjuntar',
+            'processRunning': 'Pensando y procesando',
+            'processDone': 'Proceso de pensamiento',
+            'toolsUnit': 'herramientas',
+            'confirm': 'Confirmar',
+            'reject': 'Cancelar',
+            'submitAction': 'Enviar',
+            'otherOption': 'Otro',
+            'otherPlaceholder': 'Escribe otra respuesta',
+            'highRisk': 'Acción de alto riesgo',
+            'prevStep': 'Anterior',
+            'nextStep': 'Siguiente',
         },
         'de': {
             'loading': 'Nachrichten werden geladen...',
@@ -701,6 +819,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Antwort wird erstellt',
             'addAttachment': 'Anhang hinzufügen',
             'dropToAttach': 'Dateien zum Anhängen hier ablegen',
+            'processRunning': 'Denkt und verarbeitet',
+            'processDone': 'Denkprozess',
+            'toolsUnit': 'Werkzeuge',
+            'confirm': 'Bestätigen',
+            'reject': 'Abbrechen',
+            'submitAction': 'Absenden',
+            'otherOption': 'Sonstiges',
+            'otherPlaceholder': 'Eigene Antwort eingeben',
+            'highRisk': 'Riskante Aktion',
+            'prevStep': 'Zurück',
+            'nextStep': 'Weiter',
         },
         'fr': {
             'loading': 'Chargement des messages...',
@@ -750,6 +879,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Génération de la réponse',
             'addAttachment': 'Ajouter une pièce jointe',
             'dropToAttach': 'Déposez les fichiers pour les joindre',
+            'processRunning': 'Réflexion et traitement',
+            'processDone': 'Processus de réflexion',
+            'toolsUnit': 'outils',
+            'confirm': 'Confirmer',
+            'reject': 'Annuler',
+            'submitAction': 'Envoyer',
+            'otherOption': 'Autre',
+            'otherPlaceholder': 'Saisir une autre réponse',
+            'highRisk': 'Action à haut risque',
+            'prevStep': 'Précédent',
+            'nextStep': 'Suivant',
         },
         'pt': {
             'loading': 'Carregando mensagens...',
@@ -799,6 +939,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Gerando resposta',
             'addAttachment': 'Adicionar anexo',
             'dropToAttach': 'Solte os arquivos para anexar',
+            'processRunning': 'Pensando e processando',
+            'processDone': 'Processo de raciocínio',
+            'toolsUnit': 'ferramentas',
+            'confirm': 'Confirmar',
+            'reject': 'Cancelar',
+            'submitAction': 'Enviar',
+            'otherOption': 'Outro',
+            'otherPlaceholder': 'Digite outra resposta',
+            'highRisk': 'Ação de alto risco',
+            'prevStep': 'Anterior',
+            'nextStep': 'Próximo',
         },
         'ru': {
             'loading': 'Загрузка сообщений...',
@@ -848,6 +999,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Формирование ответа',
             'addAttachment': 'Добавить вложение',
             'dropToAttach': 'Отпустите файлы, чтобы прикрепить',
+            'processRunning': 'Обдумывание и обработка',
+            'processDone': 'Процесс размышления',
+            'toolsUnit': 'инстр.',
+            'confirm': 'Подтвердить',
+            'reject': 'Отмена',
+            'submitAction': 'Отправить',
+            'otherOption': 'Другое',
+            'otherPlaceholder': 'Введите свой вариант',
+            'highRisk': 'Опасное действие',
+            'prevStep': 'Назад',
+            'nextStep': 'Далее',
         },
         'it': {
             'loading': 'Caricamento messaggi...',
@@ -897,6 +1059,17 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Generazione risposta',
             'addAttachment': 'Aggiungi allegato',
             'dropToAttach': 'Rilascia i file per allegarli',
+            'processRunning': 'Elaborazione in corso',
+            'processDone': 'Processo di ragionamento',
+            'toolsUnit': 'strumenti',
+            'confirm': 'Conferma',
+            'reject': 'Annulla',
+            'submitAction': 'Invia',
+            'otherOption': 'Altro',
+            'otherPlaceholder': 'Inserisci risposta personalizzata',
+            'highRisk': 'Azione ad alto rischio',
+            'prevStep': 'Indietro',
+            'nextStep': 'Avanti',
         },
         'tr': {
             'loading': 'Mesajlar yükleniyor...',
@@ -946,17 +1119,49 @@ export default class extends clickgo.control.AbstractControl {
             'pendingDefault': 'Yanıt oluşturuluyor',
             'addAttachment': 'Ek ekle',
             'dropToAttach': 'Eklemek için dosyaları bırakın',
+            'processRunning': 'Düşünüyor ve işliyor',
+            'processDone': 'Düşünme süreci',
+            'toolsUnit': 'araç',
+            'confirm': 'Onayla',
+            'reject': 'İptal',
+            'submitAction': 'Gönder',
+            'otherOption': 'Diğer',
+            'otherPlaceholder': 'Özel yanıt girin',
+            'highRisk': 'Yüksek riskli işlem',
+            'prevStep': 'Önceki',
+            'nextStep': 'Sonraki',
         },
     };
 
     /** --- 思考过程展开状态表 --- */
     public reasoningOpen: Record<string, boolean> = {};
 
+    /** --- 聚合过程块手动展开/折叠状态表 --- */
+    public processOpen: Record<string, boolean> = {};
+
     /** --- 工具卡片详情展开状态表 --- */
     public toolOpen: Record<string, boolean> = {};
 
     /** --- 超长用户消息展开状态表 --- */
     public textExpanded: Record<string, boolean> = {};
+
+    /** --- 流式消息渲染节流快照表 --- */
+    public streamSnapshots: Record<string, { 'content': string; 'reasoning': string; }> = {};
+
+    /** --- 底部内联交互卡片草稿状态 --- */
+    public interactionDraft: {
+        'id': string;
+        'step': number;
+        'values': Record<string, string | string[]>;
+        'customText': Record<string, string>;
+        'customSelected': Record<string, boolean>;
+    } = {
+            'id': '',
+            'step': 0,
+            'values': {},
+            'customText': {},
+            'customSelected': {},
+        };
 
     /** --- 右键菜单当前目标消息 --- */
     public activeMenuMessage: clickgo.control.IChatMessage | null = null;
@@ -981,6 +1186,8 @@ export default class extends clickgo.control.AbstractControl {
             'files': clickgo.control.IChatAttachment[];
         }>;
         'scrollableCache'?: Map<string, boolean>;
+        'streamTimerId'?: number;
+        'streamLastSync'?: number;
     } = {};
 
     /** --- 消息流最大宽度样式 --- */
@@ -1168,14 +1375,585 @@ export default class extends clickgo.control.AbstractControl {
         return `${(size / (1024 * 1024)).toFixed(1)} MB`;
     }
 
-    /** --- 思考过程展开态 --- */
-    public isReasoningOpen(key: string): boolean {
-        return Boolean(this.reasoningOpen[key]);
+    /** --- 思考过程展开态（流式思考且尚未产出正文时自动展开，用户手动切换后优先尊重手动状态） --- */
+    public isReasoningOpen(key: string, msg?: clickgo.control.IChatMessage): boolean {
+        if (this.reasoningOpen[key] !== undefined) {
+            return Boolean(this.reasoningOpen[key]);
+        }
+        if (msg?.streaming && !msg.content) {
+            return true;
+        }
+        return false;
     }
 
     /** --- 切换思考过程展开态 --- */
-    public toggleReasoning(key: string): void {
-        this.reasoningOpen[key] = !this.reasoningOpen[key];
+    public toggleReasoning(key: string, msg?: clickgo.control.IChatMessage): void {
+        this.reasoningOpen[key] = !this.isReasoningOpen(key, msg);
+    }
+
+    /** --- 经过过程聚合后的展示消息流（开启 collapseProcess 时自动将连续思考与工具步骤归组） --- */
+    public get displayMessages(): clickgo.control.IChatMessage[] {
+        const list = Array.isArray(this.props.messages) ? this.props.messages : [];
+        if (!this.propBoolean('collapseProcess')) {
+            return list;
+        }
+        const showReasoning = this.propBoolean('showReasoning');
+        const toolMode = this.props.toolMode;
+        const result: clickgo.control.IChatMessage[] = [];
+        let buf: clickgo.control.IChatMessage[] = [];
+
+        const flushBuf = (isAtEnd: boolean): void => {
+            if (!buf.length) {
+                return;
+            }
+            const steps: clickgo.control.IChatProcessStep[] = [];
+            let hasRunning = false;
+            let hasError = false;
+            for (const item of buf) {
+                if (item.streaming) {
+                    hasRunning = true;
+                }
+                if (item.type === 'reasoning') {
+                    if (showReasoning && (item.content || item.streaming)) {
+                        steps.push({
+                            'id': item.id,
+                            'type': 'reasoning',
+                            'content': item.content ?? '',
+                            'token': item.token,
+                        });
+                    }
+                    continue;
+                }
+                if (item.type === 'tool') {
+                    const tools = item.tools ?? [];
+                    for (const t of tools) {
+                        if (t.status === 'running' || t.status === 'waiting') {
+                            hasRunning = true;
+                        }
+                        else if (t.status === 'error') {
+                            hasError = true;
+                        }
+                    }
+                    const hasVisibleReasoning = showReasoning && Boolean(item.reasoning);
+                    const hasVisibleTools = toolMode !== 'hidden' && tools.length > 0;
+                    if (hasVisibleReasoning || hasVisibleTools) {
+                        steps.push({
+                            'id': item.id,
+                            'type': 'tool',
+                            'tools': hasVisibleTools ? tools : [],
+                            'reasoning': hasVisibleReasoning ? item.reasoning : undefined,
+                            'token': item.token,
+                        });
+                    }
+                }
+            }
+            const firstId = buf[0].id;
+            buf = [];
+            if (!steps.length) {
+                return;
+            }
+            const isRunning = hasRunning || (isAtEnd && this.propBoolean('pending'));
+            result.push({
+                'id': `proc_${firstId}`,
+                'side': 'peer',
+                'type': 'process',
+                'process': {
+                    'status': isRunning ? 'running' : (hasError ? 'error' : 'done'),
+                    'steps': steps,
+                },
+            });
+        };
+
+        for (const msg of list) {
+            if (msg.type === 'reasoning' || msg.type === 'tool') {
+                buf.push(msg);
+            }
+            else {
+                flushBuf(false);
+                result.push(msg);
+            }
+        }
+        flushBuf(true);
+        return result;
+    }
+
+    /** --- 返回 process 或独立 tool 消息的步骤列表，共用同一套步骤卡片渲染 --- */
+    public processSteps(msg: clickgo.control.IChatMessage): clickgo.control.IChatProcessStep[] {
+        if (msg.type === 'process') {
+            return msg.process?.steps ?? [];
+        }
+        if (msg.type === 'tool') {
+            return [{
+                'id': msg.id,
+                'type': 'tool',
+                'tools': msg.tools ?? [],
+                'reasoning': msg.reasoning,
+                'token': msg.token,
+            }];
+        }
+        return [];
+    }
+
+    /** --- 判断过程块是否展开（进行中默认展开，完成后自动收起；用户手动切换后优先尊重手动状态） --- */
+    public isProcessOpen(msg: clickgo.control.IChatMessage): boolean {
+        if (this.processOpen[msg.id] !== undefined) {
+            return Boolean(this.processOpen[msg.id]);
+        }
+        return msg.process?.status === 'running';
+    }
+
+    /** --- 切换过程块展开/折叠态 --- */
+    public toggleProcess(msg: clickgo.control.IChatMessage): void {
+        this.processOpen[msg.id] = !this.isProcessOpen(msg);
+    }
+
+    /** --- 生成过程块标题摘要（展示运行态或已完成工具数与耗时） --- */
+    public processSummary(msg: clickgo.control.IChatMessage): string {
+        const proc = msg.process;
+        if (!proc) {
+            return this.l('processDone');
+        }
+        if (proc.title) {
+            return proc.title;
+        }
+        let toolCount = 0;
+        let activeTool = '';
+        for (const step of proc.steps) {
+            if (step.type === 'tool' && step.tools?.length) {
+                toolCount += step.tools.length;
+                for (const t of step.tools) {
+                    if (t.status === 'running' || t.status === 'waiting') {
+                        activeTool = this.props.toolMode === 'compact'
+                            ? (t.display && t.display.length > 0 ? t.display : t.name)
+                            : t.name;
+                    }
+                }
+            }
+        }
+        const parts: string[] = [
+            proc.status === 'running' ? this.l('processRunning') : this.l('processDone'),
+        ];
+        if (proc.status === 'running' && activeTool) {
+            parts.push(activeTool);
+        }
+        else if (toolCount > 0) {
+            parts.push(`${toolCount} ${this.l('toolsUnit')}`);
+        }
+        if (proc.duration) {
+            parts.push(proc.duration);
+        }
+        return parts.join(' · ');
+    }
+
+    /** --- 获取正文展示文本（流式消息走节流快照避免高频重解析 Markdown） --- */
+    public renderedContent(msg: clickgo.control.IChatMessage): string {
+        if (!msg.streaming) {
+            return msg.content ?? '';
+        }
+        const snap = this.streamSnapshots[msg.id];
+        return snap ? snap.content : (msg.content ?? '');
+    }
+
+    /** --- 获取思考过程展示文本（流式消息走节流快照） --- */
+    public renderedReasoning(msg: clickgo.control.IChatMessage): string {
+        if (!msg.streaming) {
+            return msg.reasoning ?? '';
+        }
+        const snap = this.streamSnapshots[msg.id];
+        return snap ? snap.reasoning : (msg.reasoning ?? '');
+    }
+
+    /** --- 立即将所有活跃流式消息同步到渲染快照，并清理已结束消息的旧快照 --- */
+    private _flushStreamingSnapshots(): void {
+        const list = Array.isArray(this.props.messages) ? this.props.messages : [];
+        const activeIds = new Set<string>();
+        for (const msg of list) {
+            if (!msg.streaming) {
+                continue;
+            }
+            activeIds.add(msg.id);
+            const nextContent = msg.content ?? '';
+            const nextReasoning = msg.reasoning ?? '';
+            const prev = this.streamSnapshots[msg.id];
+            if (prev?.content !== nextContent || prev.reasoning !== nextReasoning) {
+                this.streamSnapshots[msg.id] = {
+                    'content': nextContent,
+                    'reasoning': nextReasoning,
+                };
+            }
+        }
+        for (const id of Object.keys(this.streamSnapshots)) {
+            if (!activeIds.has(id)) {
+                delete this.streamSnapshots[id];
+            }
+        }
+        this.access.streamLastSync = Date.now();
+    }
+
+    /** --- 按 streamThrottle 毫秒节流同步流式消息快照 --- */
+    public syncStreamingMessages(): void {
+        const list = Array.isArray(this.props.messages) ? this.props.messages : [];
+        const hasStreaming = list.some(item => item.streaming);
+        if (!hasStreaming) {
+            if (Object.keys(this.streamSnapshots).length) {
+                this._flushStreamingSnapshots();
+            }
+            this._clearStreamTimer();
+            return;
+        }
+        const throttleMs = Math.max(0, this.propNumber('streamThrottle'));
+        const now = Date.now();
+        const last = this.access.streamLastSync ?? 0;
+        const hasUnsyncedFirst = list.some(item => item.streaming && !this.streamSnapshots[item.id]);
+        if (throttleMs === 0 || hasUnsyncedFirst || now - last >= throttleMs || !clickgo.task?.createTimer) {
+            this._clearStreamTimer();
+            this._flushStreamingSnapshots();
+            return;
+        }
+        if (this.access.streamTimerId === undefined) {
+            const waitMs = Math.max(16, throttleMs - (now - last));
+            const timerId = clickgo.task.createTimer(this, () => {
+                this.access.streamTimerId = undefined;
+                this._flushStreamingSnapshots();
+            }, waitMs, { 'formId': this.formId, 'count': 1 });
+            if (timerId > 0) {
+                this.access.streamTimerId = timerId;
+            }
+            else {
+                this._flushStreamingSnapshots();
+            }
+        }
+    }
+
+    /** --- 取消未触发的流式渲染节流定时器 --- */
+    private _clearStreamTimer(): void {
+        if (this.access.streamTimerId !== undefined) {
+            clickgo.task?.removeTimer?.(this, this.access.streamTimerId);
+            this.access.streamTimerId = undefined;
+        }
+    }
+
+    /** --- 同步初始化底部内联交互卡片草稿状态 --- */
+    public syncInteractionDraft(interaction?: clickgo.control.IChatInteraction | null): void {
+        const target = interaction === undefined ? this.props.interaction : interaction;
+        if (!target) {
+            if (this.interactionDraft.id) {
+                this.interactionDraft = {
+                    'id': '',
+                    'step': 0,
+                    'values': {},
+                    'customText': {},
+                    'customSelected': {},
+                };
+            }
+            return;
+        }
+        if (this.interactionDraft.id === target.id) {
+            const total = target.fields?.length ?? 0;
+            if (total > 0 && this.interactionDraft.step >= total) {
+                this.interactionDraft.step = total - 1;
+            }
+            return;
+        }
+        const values: Record<string, string | string[]> = {};
+        const customText: Record<string, string> = {};
+        const customSelected: Record<string, boolean> = {};
+        for (const field of target.fields ?? []) {
+            if (field.type === 'checkbox') {
+                values[field.key] = Array.isArray(field.defaultValue) ? [...field.defaultValue] : [];
+            }
+            else {
+                values[field.key] = typeof field.defaultValue === 'string' ? field.defaultValue : '';
+            }
+            customText[field.key] = '';
+            customSelected[field.key] = false;
+        }
+        this.interactionDraft = {
+            'id': target.id,
+            'step': 0,
+            'values': values,
+            'customText': customText,
+            'customSelected': customSelected,
+        };
+    }
+
+    /** --- 当前交互卡片是否处于多题分步模式 --- */
+    public get isInteractionStepped(): boolean {
+        const interaction = this.props.interaction;
+        if (interaction?.kind !== 'form' || interaction.layout === 'all') {
+            return false;
+        }
+        return (interaction.fields?.length ?? 0) > 1;
+    }
+
+    /** --- 当前交互卡片的总步数 --- */
+    public get interactionTotalSteps(): number {
+        return this.props.interaction?.fields?.length ?? 0;
+    }
+
+    /** --- 当前步索引（0 开始） --- */
+    public get interactionStepIndex(): number {
+        this.syncInteractionDraft();
+        const total = this.interactionTotalSteps;
+        if (total <= 0) {
+            return 0;
+        }
+        return Math.min(Math.max(0, this.interactionDraft.step), total - 1);
+    }
+
+    /** --- 是否位于第一步 --- */
+    public get isFirstInteractionStep(): boolean {
+        return this.interactionStepIndex <= 0;
+    }
+
+    /** --- 是否位于最后一步 --- */
+    public get isLastInteractionStep(): boolean {
+        const total = this.interactionTotalSteps;
+        return total <= 1 || this.interactionStepIndex >= total - 1;
+    }
+
+    /** --- 当前应展示的交互字段列表（分步模式仅展示当前题，全展开模式展示全部） --- */
+    public get interactionActiveFields(): clickgo.control.IChatInteractionField[] {
+        const interaction = this.props.interaction;
+        const fields = interaction?.fields ?? [];
+        if (!fields.length) {
+            return [];
+        }
+        if (!this.isInteractionStepped) {
+            return fields;
+        }
+        return [fields[this.interactionStepIndex]];
+    }
+
+    /** --- 按选项文案密度选择自适应网格密度类（带描述或长选项用宽格，短标签用紧凑格） --- */
+    public interactionOptionGridClass(field: clickgo.control.IChatInteractionField): string {
+        const opts = field.options ?? [];
+        const hasRichOption = opts.some(opt => Boolean(opt.desc) || opt.label.length > 16);
+        return hasRichOption ? 'cols-wide' : 'cols-compact';
+    }
+
+    /** --- 校验单个交互字段是否满足必填条件并计算最终值 --- */
+    private _resolveInteractionField(
+        field: clickgo.control.IChatInteractionField
+    ): { 'valid': boolean; 'value': string | string[]; } {
+        if (field.type === 'checkbox') {
+            const raw = this.interactionDraft.values[field.key];
+            const list = Array.isArray(raw) ? [...raw] : [];
+            if (field.allowCustom && this.interactionDraft.customSelected[field.key]) {
+                const extra = (this.interactionDraft.customText[field.key] ?? '').trim();
+                if (extra) {
+                    list.push(extra);
+                }
+            }
+            return {
+                'valid': !field.required || list.length > 0,
+                'value': list,
+            };
+        }
+        if (field.type === 'radio') {
+            const val = field.allowCustom && this.interactionDraft.customSelected[field.key]
+                ? (this.interactionDraft.customText[field.key] ?? '').trim()
+                : String(this.interactionDraft.values[field.key] ?? '').trim();
+            return {
+                'valid': !field.required || Boolean(val),
+                'value': val,
+            };
+        }
+        const val = String(this.interactionDraft.values[field.key] ?? '').trim();
+        return {
+            'valid': !field.required || Boolean(val),
+            'value': val,
+        };
+    }
+
+    /** --- 当前步骤是否满足必填校验，允许进入下一题 --- */
+    public get canNextInteractionStep(): boolean {
+        const interaction = this.props.interaction;
+        if (!interaction || interaction.submitting || !this.isInteractionStepped || this.isLastInteractionStep) {
+            return false;
+        }
+        this.syncInteractionDraft(interaction);
+        const current = interaction.fields?.[this.interactionStepIndex];
+        return current ? this._resolveInteractionField(current).valid : false;
+    }
+
+    /** --- 切换至上一题 --- */
+    public prevInteractionStep(): void {
+        if (!this.isInteractionStepped || this.isFirstInteractionStep) {
+            return;
+        }
+        this.interactionDraft.step = this.interactionStepIndex - 1;
+    }
+
+    /** --- 切换至下一题（校验当前题必填） --- */
+    public nextInteractionStep(): void {
+        if (!this.canNextInteractionStep) {
+            return;
+        }
+        this.interactionDraft.step = this.interactionStepIndex + 1;
+    }
+
+    /** --- 按下标跳转步骤（允许向前回看；向后跳转前校验当前题必填） --- */
+    public goInteractionStep(index: number): void {
+        if (!this.isInteractionStepped) {
+            return;
+        }
+        const total = this.interactionTotalSteps;
+        if (index < 0 || index >= total || index === this.interactionStepIndex) {
+            return;
+        }
+        if (index > this.interactionStepIndex && !this.canNextInteractionStep) {
+            return;
+        }
+        this.interactionDraft.step = index;
+    }
+
+    /** --- 单行输入框按 Enter 自动推进下一题或提交 --- */
+    public onInteractionInputKeydown(e: KeyboardEvent): void {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) {
+            return;
+        }
+        e.preventDefault();
+        if (this.isInteractionStepped && !this.isLastInteractionStep) {
+            this.nextInteractionStep();
+        }
+        else {
+            this.submitInteraction();
+        }
+    }
+
+    /** --- 读取内联交互卡片当前字段文本或单选值 --- */
+    public interactionSingleValue(key: string): string {
+        this.syncInteractionDraft();
+        const val = this.interactionDraft.values[key];
+        return typeof val === 'string' ? val : '';
+    }
+
+    /** --- 判断内联交互卡片多选或单选某选项是否选中 --- */
+    public isInteractionOptionSelected(field: clickgo.control.IChatInteractionField, value: string): boolean {
+        this.syncInteractionDraft();
+        if (field.type === 'checkbox') {
+            const list = this.interactionDraft.values[field.key];
+            return Array.isArray(list) && list.includes(value);
+        }
+        return !this.interactionDraft.customSelected[field.key] &&
+            this.interactionDraft.values[field.key] === value;
+    }
+
+    /** --- 判断内联交互卡片的“其他”自定义项是否激活 --- */
+    public isInteractionCustomActive(key: string): boolean {
+        this.syncInteractionDraft();
+        return Boolean(this.interactionDraft.customSelected[key]);
+    }
+
+    /** --- 选择单选选项 --- */
+    public selectInteractionRadio(key: string, value: string): void {
+        this.syncInteractionDraft();
+        this.interactionDraft.customSelected[key] = false;
+        this.interactionDraft.values[key] = value;
+    }
+
+    /** --- 激活单选“其他”自定义项 --- */
+    public selectInteractionRadioCustom(key: string): void {
+        this.syncInteractionDraft();
+        this.interactionDraft.customSelected[key] = true;
+        this.interactionDraft.values[key] = '';
+    }
+
+    /** --- 切换多选选项 --- */
+    public toggleInteractionCheckbox(key: string, value: string): void {
+        this.syncInteractionDraft();
+        const raw = this.interactionDraft.values[key];
+        const list = Array.isArray(raw) ? [...raw] : [];
+        const idx = list.indexOf(value);
+        if (idx >= 0) {
+            list.splice(idx, 1);
+        }
+        else {
+            list.push(value);
+        }
+        this.interactionDraft.values[key] = list;
+    }
+
+    /** --- 切换多选“其他”自定义项 --- */
+    public toggleInteractionCheckboxCustom(key: string): void {
+        this.syncInteractionDraft();
+        this.interactionDraft.customSelected[key] = !this.interactionDraft.customSelected[key];
+    }
+
+    /** --- 更新文本或自定义输入框草稿 --- */
+    public updateInteractionText(key: string, val: string, isCustom: boolean = false): void {
+        this.syncInteractionDraft();
+        if (isCustom) {
+            this.interactionDraft.customText[key] = val;
+            if (val.trim()) {
+                this.interactionDraft.customSelected[key] = true;
+            }
+        }
+        else {
+            this.interactionDraft.values[key] = val;
+        }
+    }
+
+    /** --- 计算内联交互卡片最终提交值并检查必填项 --- */
+    private _buildInteractionPayload(
+        interaction: clickgo.control.IChatInteraction
+    ): { 'valid': boolean; 'values': Record<string, string | string[]>; } {
+        this.syncInteractionDraft(interaction);
+        const values: Record<string, string | string[]> = {};
+        if (interaction.kind === 'confirm') {
+            return { 'valid': true, 'values': values };
+        }
+        let valid = true;
+        for (const field of interaction.fields ?? []) {
+            const resolved = this._resolveInteractionField(field);
+            values[field.key] = resolved.value;
+            if (!resolved.valid) {
+                valid = false;
+            }
+        }
+        return { 'valid': valid, 'values': values };
+    }
+
+    /** --- 当前内联交互卡片是否允许提交 --- */
+    public get canSubmitInteraction(): boolean {
+        const interaction = this.props.interaction;
+        if (!interaction || interaction.submitting) {
+            return false;
+        }
+        return this._buildInteractionPayload(interaction).valid;
+    }
+
+    /** --- 提交底部内联交互卡片 --- */
+    public submitInteraction(): void {
+        const interaction = this.props.interaction;
+        if (!interaction || interaction.submitting) {
+            return;
+        }
+        const payload = this._buildInteractionPayload(interaction);
+        if (!payload.valid) {
+            return;
+        }
+        this.emit('interaction-submit', {
+            'detail': {
+                'interaction': interaction,
+                'confirmed': true,
+                'values': payload.values,
+            },
+        });
+    }
+
+    /** --- 取消/拒绝底部内联交互卡片 --- */
+    public cancelInteraction(): void {
+        const interaction = this.props.interaction;
+        if (!interaction || interaction.submitting || interaction.cancellable === false) {
+            return;
+        }
+        this.emit('interaction-cancel', {
+            'detail': {
+                'interaction': interaction,
+            },
+        });
     }
 
     /** --- 思考过程标题 --- */
@@ -1599,6 +2377,12 @@ export default class extends clickgo.control.AbstractControl {
     }
 
     public async onMounted(): Promise<void> {
+        this.watch('interaction', (val: clickgo.control.IChatInteraction | null) => {
+            this.syncInteractionDraft(val);
+        }, { 'immediate': true });
+        this.watch('messages', () => {
+            this.syncStreamingMessages();
+        }, { 'immediate': true, 'deep': true });
         const mod = await clickgo.core.getModule('marked');
         if (mod) {
             this.markedReady = true;
@@ -1606,6 +2390,7 @@ export default class extends clickgo.control.AbstractControl {
     }
 
     public onBeforeUnmount(): void {
+        this._clearStreamTimer();
         this.closeMenu();
         this.access.toolInputCache = undefined;
         this.access.toolOutputCache = undefined;

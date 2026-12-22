@@ -8,7 +8,7 @@
 
 > **notifySemanticControl**(`taskId`): `void`
 
-Defined in: [lib/automation.ts:473](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L473)
+Defined in: [lib/automation.ts:555](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L555)
 
 **`Internal`**
 

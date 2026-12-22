@@ -25,7 +25,7 @@
                 </div>
 
                 <!-- 消息流 -->
-                <div v-for="msg in messages" :key="msg.id" class="turn" :class="[msg.type === 'tool' && 'turn-tool']" @pointerdown="onMessagePointerDown(msg, $event)">
+                <div v-for="msg in displayMessages" :key="msg.id" class="turn" :class="[(msg.type === 'tool' || msg.type === 'process') && 'turn-tool']" @pointerdown="onMessagePointerDown(msg, $event)">
                     <!-- 居中系统消息（时间/转人工/撤回等） -->
                     <div v-if="isSystemMessage(msg)" class="system-row">
                         <div class="system-pill">
@@ -34,15 +34,15 @@
                         </div>
                     </div>
 
-                    <!-- 独立思考过程块 -->
+                    <!-- 独立思考过程块（关闭 collapseProcess 时单独渲染） -->
                     <div v-else-if="msg.type === 'reasoning'" class="reasoning-box">
                         <div class="reasoning-head">
                             <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
-                            <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
+                            <cg-link class="toggle-link" @click="toggleReasoning(msg.id, msg)">{{isReasoningOpen(msg.id, msg) ? l('collapse') : l('expand')}}</cg-link>
                         </div>
-                        <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
-                            <cg-marked v-if="markedReady" :modelValue="msg.content || ''" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
-                            <cg-label v-else mode="tip" class="plain-text">{{msg.content}}</cg-label>
+                        <div v-if="isReasoningOpen(msg.id, msg)" class="reasoning-body">
+                            <cg-marked v-if="markedReady" :modelValue="renderedContent(msg)" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                            <cg-label v-else mode="tip" class="plain-text">{{renderedContent(msg)}}</cg-label>
                         </div>
                     </div>
 
@@ -63,99 +63,119 @@
                         </div>
                     </div>
 
-                    <!-- 独立工具调用消息块（含前置思考过程 + 配对提交/返回卡片） -->
-                    <div v-else-if="msg.type === 'tool'" class="tool-group">
-                        <template v-if="toolMode !== 'hidden'">
-                            <div v-if="propBoolean('showReasoning') && msg.reasoning" class="reasoning-box">
-                                <div class="reasoning-head">
-                                    <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
-                                    <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
-                                </div>
-                                <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
-                                    <cg-marked v-if="markedReady" :modelValue="msg.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
-                                    <cg-label v-else mode="tip" class="plain-text">{{msg.reasoning}}</cg-label>
-                                </div>
-                            </div>
-                            <div v-for="tool in (msg.tools || [])" :key="tool.id" class="tool-item-wrap">
-                                <div v-if="propBoolean('showReasoning') && tool.reasoning" class="reasoning-box">
+                    <!-- 聚合过程块（思考 + 多步工具调用折叠）及独立工具调用块（共用工具卡片模板） -->
+                    <div v-else-if="msg.type === 'process' || msg.type === 'tool'" :class="msg.type === 'process' ? ['process-box', msg.process?.status === 'running' && 'running', msg.process?.status === 'error' && 'error'] : 'tool-group'">
+                        <button v-if="msg.type === 'process'" type="button" class="process-head" :aria-expanded="isProcessOpen(msg)" @click="toggleProcess(msg)">
+                            <span v-if="msg.process?.status === 'running'" class="process-dot"></span>
+                            <cg-label mode="tip" class="process-title">{{processSummary(msg)}}</cg-label>
+                            <svg class="process-chevron" :class="isProcessOpen(msg) && 'open'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                        <div v-if="msg.type === 'tool' || isProcessOpen(msg)" :class="msg.type === 'process' ? 'process-body' : 'tool-group'">
+                            <template v-for="step in processSteps(msg)" :key="step.id">
+                                <!-- 过程内思考步骤 -->
+                                <div v-if="step.type === 'reasoning'" class="reasoning-box">
                                     <div class="reasoning-head">
-                                        <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(tool.token)}}</cg-label>
-                                        <cg-link class="toggle-link" @click="toggleReasoning('t_' + tool.id)">{{isReasoningOpen('t_' + tool.id) ? l('collapse') : l('expand')}}</cg-link>
+                                        <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(step.token)}}</cg-label>
                                     </div>
-                                    <div v-if="isReasoningOpen('t_' + tool.id)" class="reasoning-body">
-                                        <cg-marked v-if="markedReady" :modelValue="tool.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
-                                        <cg-label v-else mode="tip" class="plain-text">{{tool.reasoning}}</cg-label>
+                                    <div class="reasoning-body">
+                                        <cg-marked v-if="markedReady" :modelValue="step.content || ''" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                        <cg-label v-else mode="tip" class="plain-text">{{step.content}}</cg-label>
                                     </div>
                                 </div>
-
-                                <!-- compact 简洁态（面向终端用户） -->
-                                <div v-if="toolMode === 'compact'" class="tool-compact">
-                                    <cg-tag :type="toolStatusTagType(tool)" size="xs" plain>{{toolStatusText(tool)}}</cg-tag>
-                                    <cg-label mode="tip" class="tool-compact-name">{{tool.display || tool.name}}</cg-label>
-                                </div>
-
-                                <!-- full 完整诊断态（管理员/研发排障） -->
-                                <div v-else class="tool-card">
-                                    <div class="tool-bar">
-                                        <cg-tag :type="toolStatusTagType(tool)" plain>{{toolStatusText(tool)}}</cg-tag>
-                                        <cg-label bold class="tool-name">{{tool.name}}</cg-label>
-                                        <cg-label v-if="tool.summary" mode="tip" class="tool-summary">{{tool.summary}}</cg-label>
-                                        <cg-link class="toggle-link" @click="toggleTool(tool.id)">{{isToolOpen(tool.id) ? l('hideDetail') : l('viewDetail')}}</cg-link>
-                                        <cg-tip v-if="propBoolean('showMeta') && hasToken(tool.token)" direction="top" plain>
-                                            <template v-slot:content>
-                                                <div class="token-grid">
-                                                    <div class="token-row"><span class="token-k">{{l('tokenInput')}}</span><span class="token-v">{{tool.token?.input ?? 0}}</span></div>
-                                                    <div class="token-row"><span class="token-k">{{l('tokenCache')}}</span><span class="token-v">{{tool.token?.cache ?? 0}}</span></div>
-                                                    <div class="token-row"><span class="token-k">{{l('tokenOutput')}}</span><span class="token-v">{{tool.token?.output ?? 0}}</span></div>
-                                                    <div class="token-row"><span class="token-k">{{l('tokenReasoning')}}</span><span class="token-v">{{tool.token?.reasoning ?? 0}}</span></div>
-                                                    <div class="token-row"><span class="token-k">{{l('tokenTotal')}}</span><span class="token-v">{{tool.token?.total ?? 0}}</span></div>
-                                                    <div v-if="tool.cost" class="token-row"><span class="token-k">{{l('tokenCost')}}</span><span class="token-v">{{tool.cost}}</span></div>
-                                                </div>
-                                            </template>
-                                            <cg-label mode="tip" class="meta-token">Token {{tokenTotal(tool.token)}}{{!tool.reasoning && tokenReasoning(tool.token) > 0 ? ' · ' + l('tokenReasoning') + ' ' + tokenReasoning(tool.token) : ''}}</cg-label>
-                                        </cg-tip>
+                                <!-- 过程内或独立工具调用步骤 -->
+                                <template v-else-if="toolMode !== 'hidden'">
+                                    <div v-if="propBoolean('showReasoning') && step.reasoning" class="reasoning-box">
+                                        <div class="reasoning-head">
+                                            <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(step.token)}}</cg-label>
+                                            <cg-link class="toggle-link" @click="toggleReasoning(step.id)">{{isReasoningOpen(step.id) ? l('collapse') : l('expand')}}</cg-link>
+                                        </div>
+                                        <div v-if="isReasoningOpen(step.id)" class="reasoning-body">
+                                            <cg-marked v-if="markedReady" :modelValue="step.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                            <cg-label v-else mode="tip" class="plain-text">{{step.reasoning}}</cg-label>
+                                        </div>
                                     </div>
-                                    <div v-if="isToolOpen(tool.id)" class="tool-detail">
-                                        <!-- 提交参数区 -->
-                                        <div class="tool-section">
-                                            <div class="tool-section-head">
-                                                <cg-tag type="info" size="xs" plain>{{l('submit')}}</cg-tag>
-                                                <cg-label mode="tip" class="tool-section-title">{{l('requestParams')}}</cg-label>
-                                                <cg-label v-if="tool.id" mode="tip" class="tool-section-id" copy>{{tool.id}}</cg-label>
+                                    <div v-for="tool in (step.tools || [])" :key="tool.id" class="tool-item-wrap">
+                                        <div v-if="propBoolean('showReasoning') && tool.reasoning" class="reasoning-box">
+                                            <div class="reasoning-head">
+                                                <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(tool.token)}}</cg-label>
+                                                <cg-link class="toggle-link" @click="toggleReasoning('t_' + tool.id)">{{isReasoningOpen('t_' + tool.id) ? l('collapse') : l('expand')}}</cg-link>
                                             </div>
-                                            <cg-eflow v-if="isCodeScrollable(toolInputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
-                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
-                                                    <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                            <div v-if="isReasoningOpen('t_' + tool.id)" class="reasoning-body">
+                                                <cg-marked v-if="markedReady" :modelValue="tool.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                                <cg-label v-else mode="tip" class="plain-text">{{tool.reasoning}}</cg-label>
+                                            </div>
+                                        </div>
+
+                                        <!-- compact 简洁态（面向终端用户） -->
+                                        <div v-if="toolMode === 'compact'" class="tool-compact">
+                                            <cg-tag :type="toolStatusTagType(tool)" size="xs" plain>{{toolStatusText(tool)}}</cg-tag>
+                                            <cg-label mode="tip" class="tool-compact-name">{{tool.display || tool.name}}</cg-label>
+                                        </div>
+
+                                        <!-- full 完整诊断态（管理员/研发排障） -->
+                                        <div v-else class="tool-card">
+                                            <div class="tool-bar">
+                                                <cg-tag :type="toolStatusTagType(tool)" plain>{{toolStatusText(tool)}}</cg-tag>
+                                                <cg-label bold class="tool-name">{{tool.name}}</cg-label>
+                                                <cg-label v-if="tool.summary" mode="tip" class="tool-summary">{{tool.summary}}</cg-label>
+                                                <cg-link class="toggle-link" @click="toggleTool(tool.id)">{{isToolOpen(tool.id) ? l('hideDetail') : l('viewDetail')}}</cg-link>
+                                                <cg-tip v-if="propBoolean('showMeta') && hasToken(tool.token)" direction="top" plain>
+                                                    <template v-slot:content>
+                                                        <div class="token-grid">
+                                                            <div class="token-row"><span class="token-k">{{l('tokenInput')}}</span><span class="token-v">{{tool.token?.input ?? 0}}</span></div>
+                                                            <div class="token-row"><span class="token-k">{{l('tokenCache')}}</span><span class="token-v">{{tool.token?.cache ?? 0}}</span></div>
+                                                            <div class="token-row"><span class="token-k">{{l('tokenOutput')}}</span><span class="token-v">{{tool.token?.output ?? 0}}</span></div>
+                                                            <div class="token-row"><span class="token-k">{{l('tokenReasoning')}}</span><span class="token-v">{{tool.token?.reasoning ?? 0}}</span></div>
+                                                            <div class="token-row"><span class="token-k">{{l('tokenTotal')}}</span><span class="token-v">{{tool.token?.total ?? 0}}</span></div>
+                                                            <div v-if="tool.cost" class="token-row"><span class="token-k">{{l('tokenCost')}}</span><span class="token-v">{{tool.cost}}</span></div>
+                                                        </div>
+                                                    </template>
+                                                    <cg-label mode="tip" class="meta-token">Token {{tokenTotal(tool.token)}}{{!tool.reasoning && tokenReasoning(tool.token) > 0 ? ' · ' + l('tokenReasoning') + ' ' + tokenReasoning(tool.token) : ''}}</cg-label>
+                                                </cg-tip>
+                                            </div>
+                                            <div v-if="isToolOpen(tool.id)" class="tool-detail">
+                                                <!-- 提交参数区 -->
+                                                <div class="tool-section">
+                                                    <div class="tool-section-head">
+                                                        <cg-tag type="info" size="xs" plain>{{l('submit')}}</cg-tag>
+                                                        <cg-label mode="tip" class="tool-section-title">{{l('requestParams')}}</cg-label>
+                                                        <cg-label v-if="tool.id" mode="tip" class="tool-section-id" copy>{{tool.id}}</cg-label>
+                                                    </div>
+                                                    <cg-eflow v-if="isCodeScrollable(toolInputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
+                                                        <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                            <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                                        </div>
+                                                    </cg-eflow>
+                                                    <div v-else class="tool-code-box">
+                                                        <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                            <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </cg-eflow>
-                                            <div v-else class="tool-code-box">
-                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
-                                                    <cg-label class="tool-code" copy>{{toolInputText(tool)}}</cg-label>
+                                                <!-- 返回结果区 -->
+                                                <div v-if="!tool.builtin && tool.status !== 'builtin'" class="tool-section">
+                                                    <div class="tool-section-head">
+                                                        <cg-tag :type="toolResultTagType(tool)" size="xs" plain>{{l('response')}}</cg-tag>
+                                                        <cg-label mode="tip" class="tool-section-title">{{toolResultStatusText(tool)}}</cg-label>
+                                                    </div>
+                                                    <cg-eflow v-if="tool.output !== undefined && isCodeScrollable(toolOutputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
+                                                        <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                            <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
+                                                        </div>
+                                                    </cg-eflow>
+                                                    <div v-else-if="tool.output !== undefined" class="tool-code-box">
+                                                        <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
+                                                            <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
+                                                        </div>
+                                                    </div>
+                                                    <cg-label v-else mode="tip" class="tool-section-empty">{{toolResultStatusText(tool)}}</cg-label>
                                                 </div>
                                             </div>
                                         </div>
-                                        <!-- 返回结果区 -->
-                                        <div v-if="!tool.builtin && tool.status !== 'builtin'" class="tool-section">
-                                            <div class="tool-section-head">
-                                                <cg-tag :type="toolResultTagType(tool)" size="xs" plain>{{l('response')}}</cg-tag>
-                                                <cg-label mode="tip" class="tool-section-title">{{toolResultStatusText(tool)}}</cg-label>
-                                            </div>
-                                            <cg-eflow v-if="tool.output !== undefined && isCodeScrollable(toolOutputText(tool))" direction="v" class="tool-code-box tool-code-box-scroll">
-                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
-                                                    <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
-                                                </div>
-                                            </cg-eflow>
-                                            <div v-else-if="tool.output !== undefined" class="tool-code-box">
-                                                <div class="tool-code-inner" data-cg-efno data-cg-flow-down-cancel>
-                                                    <cg-label class="tool-code" copy>{{toolOutputText(tool)}}</cg-label>
-                                                </div>
-                                            </div>
-                                            <cg-label v-else mode="tip" class="tool-section-empty">{{toolResultStatusText(tool)}}</cg-label>
-                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                        </template>
+                                </template>
+                            </template>
+                        </div>
                     </div>
 
                     <!-- 普通/富文本/自定义消息（self 右侧、peer 左侧，支持 bubble/flat、头像、昵称、附件、超长折叠、思考过程） -->
@@ -179,11 +199,11 @@
                             <div v-if="propBoolean('showReasoning') && msg.reasoning" class="reasoning-box">
                                 <div class="reasoning-head">
                                     <cg-label mode="tip" class="reasoning-label">{{reasoningLabel(msg.token)}}</cg-label>
-                                    <cg-link class="toggle-link" @click="toggleReasoning(msg.id)">{{isReasoningOpen(msg.id) ? l('collapse') : l('expand')}}</cg-link>
+                                    <cg-link class="toggle-link" @click="toggleReasoning(msg.id, msg)">{{isReasoningOpen(msg.id, msg) ? l('collapse') : l('expand')}}</cg-link>
                                 </div>
-                                <div v-if="isReasoningOpen(msg.id)" class="reasoning-body">
-                                    <cg-marked v-if="markedReady" :modelValue="msg.reasoning" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
-                                    <cg-label v-else mode="tip" class="plain-text">{{msg.reasoning}}</cg-label>
+                                <div v-if="isReasoningOpen(msg.id, msg)" class="reasoning-body">
+                                    <cg-marked v-if="markedReady" :modelValue="renderedReasoning(msg)" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else mode="tip" class="plain-text">{{renderedReasoning(msg)}}</cg-label>
                                 </div>
                             </div>
 
@@ -194,14 +214,16 @@
 
                                 <!-- Markdown 富文本 -->
                                 <template v-else-if="msg.type === 'markdown'">
-                                    <cg-marked v-if="markedReady && msg.content" class="md-body" :modelValue="msg.content" :css="markedCss" :selectable="selectable"></cg-marked>
-                                    <cg-label v-else-if="msg.content" class="plain-text">{{msg.content}}</cg-label>
+                                    <cg-marked v-if="markedReady && renderedContent(msg)" class="md-body" :modelValue="renderedContent(msg)" :css="markedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else-if="renderedContent(msg)" class="plain-text">{{renderedContent(msg)}}</cg-label>
+                                    <span v-if="msg.streaming" class="streaming-cursor"></span>
                                 </template>
 
                                 <!-- 纯文本（支持本人超长消息默认折叠展开与可选中复制） -->
-                                <template v-else-if="msg.content">
+                                <template v-else-if="renderedContent(msg) || msg.streaming">
                                     <div class="text-wrap" :class="[isMessageCollapsible(msg) && !isTextExpanded(msg.id) && 'collapsed']">
-                                        <cg-label class="plain-text" :class="propBoolean('selectable') && 'selectable'" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined">{{msg.content}}</cg-label>
+                                        <cg-label class="plain-text" :class="propBoolean('selectable') && 'selectable'" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined">{{renderedContent(msg)}}</cg-label>
+                                        <span v-if="msg.streaming" class="streaming-cursor"></span>
                                         <div v-if="isMessageCollapsible(msg) && !isTextExpanded(msg.id)" class="text-fade"></div>
                                     </div>
                                     <div v-if="isMessageCollapsible(msg)" class="text-toggle">
@@ -291,6 +313,166 @@
 
             <div v-if="slots['composer-top']" class="composer-top">
                 <slot name="composer-top"></slot>
+            </div>
+
+            <!-- 底部内联交互卡片（高敏确认 / AI 分步问答单选多选输入，不遮挡主界面与消息流） -->
+            <div v-if="interaction" class="interaction-card" :class="interaction.danger && 'danger'">
+                <div class="interaction-head">
+                    <div class="interaction-head-main">
+                        <cg-tag v-if="interaction.danger" type="danger" size="xs" plain>{{l('highRisk')}}</cg-tag>
+                        <cg-label bold class="interaction-title">{{interaction.title}}</cg-label>
+                    </div>
+                    <div v-if="isInteractionStepped" class="interaction-stepper">
+                        <button type="button" class="interaction-step-btn" :disabled="isFirstInteractionStep || interaction.submitting" :aria-label="l('prevStep')" @click="prevInteractionStep()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 6l-6 6 6 6"/></svg>
+                        </button>
+                        <span class="interaction-step-count">{{interactionStepIndex + 1}} / {{interactionTotalSteps}}</span>
+                        <button type="button" class="interaction-step-btn" :disabled="!canNextInteractionStep" :aria-label="l('nextStep')" @click="nextInteractionStep()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <cg-label v-if="interaction.description && (!isInteractionStepped || isFirstInteractionStep)" mode="tip" class="interaction-desc">{{interaction.description}}</cg-label>
+                <div v-if="interaction.meta && interaction.meta.length" class="interaction-meta">
+                    <div v-for="(item, idx) in interaction.meta" :key="idx" class="interaction-meta-row">
+                        <cg-label mode="tip" class="interaction-meta-k">{{item.label}}</cg-label>
+                        <cg-label class="interaction-meta-v" copy>{{item.value}}</cg-label>
+                    </div>
+                </div>
+                <div v-if="interaction.kind === 'form' && interactionActiveFields.length" class="interaction-fields">
+                    <div v-for="field in interactionActiveFields" :key="field.key" class="interaction-field">
+                        <div class="interaction-field-head">
+                            <cg-label bold class="interaction-field-label">{{field.label}}</cg-label>
+                            <span v-if="field.required" class="interaction-required">*</span>
+                        </div>
+                        <cg-label v-if="field.desc" mode="tip" class="interaction-field-desc">{{field.desc}}</cg-label>
+
+                        <!-- 单选选项网格（自适应列数、同行等高、带单选圆点指示） -->
+                        <div v-if="field.type === 'radio'" class="interaction-options" :class="interactionOptionGridClass(field)">
+                            <button
+                                v-for="opt in (field.options || [])"
+                                :key="opt.value"
+                                type="button"
+                                class="interaction-opt"
+                                :class="isInteractionOptionSelected(field, opt.value) && 'active'"
+                                :disabled="opt.disabled || interaction.submitting"
+                                @click="selectInteractionRadio(field.key, opt.value)"
+                            >
+                                <span class="interaction-indicator radio"></span>
+                                <span class="interaction-opt-body">
+                                    <span class="interaction-opt-label">{{opt.label}}</span>
+                                    <span v-if="opt.desc" class="interaction-opt-desc">{{opt.desc}}</span>
+                                </span>
+                            </button>
+                            <button
+                                v-if="field.allowCustom"
+                                type="button"
+                                class="interaction-opt"
+                                :class="isInteractionCustomActive(field.key) && 'active'"
+                                :disabled="interaction.submitting"
+                                @click="selectInteractionRadioCustom(field.key)"
+                            >
+                                <span class="interaction-indicator radio"></span>
+                                <span class="interaction-opt-body">
+                                    <span class="interaction-opt-label">{{l('otherOption')}}</span>
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- 多选选项网格（自适应列数、同行等高、带多选勾选框指示） -->
+                        <div v-else-if="field.type === 'checkbox'" class="interaction-options" :class="interactionOptionGridClass(field)">
+                            <button
+                                v-for="opt in (field.options || [])"
+                                :key="opt.value"
+                                type="button"
+                                class="interaction-opt multi"
+                                :class="isInteractionOptionSelected(field, opt.value) && 'active'"
+                                :disabled="opt.disabled || interaction.submitting"
+                                @click="toggleInteractionCheckbox(field.key, opt.value)"
+                            >
+                                <span class="interaction-indicator check">
+                                    <svg v-if="isInteractionOptionSelected(field, opt.value)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M3.5 8.5l3 3 6-6.5"/></svg>
+                                </span>
+                                <span class="interaction-opt-body">
+                                    <span class="interaction-opt-label">{{opt.label}}</span>
+                                    <span v-if="opt.desc" class="interaction-opt-desc">{{opt.desc}}</span>
+                                </span>
+                            </button>
+                            <button
+                                v-if="field.allowCustom"
+                                type="button"
+                                class="interaction-opt multi"
+                                :class="isInteractionCustomActive(field.key) && 'active'"
+                                :disabled="interaction.submitting"
+                                @click="toggleInteractionCheckboxCustom(field.key)"
+                            >
+                                <span class="interaction-indicator check">
+                                    <svg v-if="isInteractionCustomActive(field.key)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M3.5 8.5l3 3 6-6.5"/></svg>
+                                </span>
+                                <span class="interaction-opt-body">
+                                    <span class="interaction-opt-label">{{l('otherOption')}}</span>
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- 文本输入 -->
+                        <cg-text
+                            v-else-if="field.type === 'text' || field.type === 'textarea'"
+                            class="interaction-text-input"
+                            :type="field.type === 'textarea' ? 'multi' : 'text'"
+                            :auto-height="field.type === 'textarea'"
+                            :modelValue="interactionSingleValue(field.key)"
+                            :placeholder="field.placeholder || ''"
+                            :disabled="interaction.submitting"
+                            @update:modelValue="updateInteractionText(field.key, $event, false)"
+                            @keydown="field.type === 'text' && onInteractionInputKeydown($event)"
+                        ></cg-text>
+
+                        <!-- “其他”自定义文本输入 -->
+                        <cg-text
+                            v-if="(field.type === 'radio' || field.type === 'checkbox') && field.allowCustom && isInteractionCustomActive(field.key)"
+                            class="interaction-custom-input"
+                            :modelValue="interactionDraft.customText[field.key] || ''"
+                            :placeholder="field.placeholder || l('otherPlaceholder')"
+                            :disabled="interaction.submitting"
+                            @update:modelValue="updateInteractionText(field.key, $event, true)"
+                            @keydown="onInteractionInputKeydown($event)"
+                        ></cg-text>
+                    </div>
+                </div>
+                <div class="interaction-actions">
+                    <cg-button
+                        v-if="interaction.cancellable !== false"
+                        plain
+                        size="s"
+                        class="interaction-cancel-btn"
+                        :disabled="interaction.submitting"
+                        @click="cancelInteraction()"
+                    >{{interaction.cancelText || l('reject')}}</cg-button>
+                    <div class="interaction-actions-right">
+                        <cg-button
+                            v-if="isInteractionStepped && !isFirstInteractionStep"
+                            plain
+                            size="s"
+                            :disabled="interaction.submitting"
+                            @click="prevInteractionStep()"
+                        >{{l('prevStep')}}</cg-button>
+                        <cg-button
+                            v-if="isInteractionStepped && !isLastInteractionStep"
+                            type="cg"
+                            size="s"
+                            :disabled="!canNextInteractionStep"
+                            @click="nextInteractionStep()"
+                        >{{l('nextStep')}}</cg-button>
+                        <cg-button
+                            v-else
+                            :type="interaction.danger ? 'danger' : 'cg'"
+                            size="s"
+                            :disabled="!canSubmitInteraction"
+                            @click="submitInteraction()"
+                        >{{interaction.confirmText || (interaction.kind === 'confirm' ? l('confirm') : l('submitAction'))}}</cg-button>
+                    </div>
+                </div>
             </div>
 
             <div class="composer-box" :class="[propBoolean('disabled') && 'disabled']">

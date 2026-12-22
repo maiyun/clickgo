@@ -13,7 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { IClassPrototype, ICompressorOptions, IUrl, IRequestOptions, TFalsy, TJson, ESTATE } from '../tool.js';
+import type {
+    IClassPrototype, ICompressorOptions, IEventStreamMessage, IPostEventStreamOptions,
+    IUrl, IRequestOptions, TFalsy, TJson, ESTATE,
+} from '../tool.js';
 
 let compressorjs: typeof import('compressorjs').default | null = null;
 
@@ -1147,69 +1150,251 @@ export async function getResponseJson(url: string, init?: RequestInit): Promise<
     }
 }
 
-export function postResponseEventStream(url: string, data: Record<string, any>, opts: {
-    'init'?: RequestInit;
-    onStart?: () => void | Promise<void>;
-    onInit?: (data: {
-        'uid': string;
-        'name': string;
-    }) => void | Promise<void>;
-    onData?: (chunk: string) => void | Promise<void>;
-    onEnd?: () => void | Promise<void>;
-    onTimeout?: () => void | Promise<void>;
-} = {}): AbortController {
+/** --- 解析单条 WHATWG SSE 文本帧；纯注释或空帧返回 null --- */
+function parseSseFrame(rawFrame: string): IEventStreamMessage | null {
+    const lines = rawFrame.split(/\r\n|\r|\n/);
+    let eventName = '';
+    const dataLines: string[] = [];
+    let id: string | undefined;
+    let retry: number | undefined;
+
+    for (const line of lines) {
+        if (!line || line.startsWith(':')) {
+            continue;
+        }
+        const colonIdx = line.indexOf(':');
+        const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
+        let value = colonIdx === -1 ? '' : line.slice(colonIdx + 1);
+        if (value.startsWith(' ')) {
+            value = value.slice(1);
+        }
+        if (field === 'event') {
+            eventName = value;
+        }
+        else if (field === 'data') {
+            dataLines.push(value);
+        }
+        else if (field === 'id') {
+            if (!value.includes('\0')) {
+                id = value;
+            }
+        }
+        else if (field === 'retry' && /^\d+$/.test(value)) {
+            retry = Number(value);
+        }
+    }
+
+    if (!dataLines.length && !eventName && id === undefined && retry === undefined) {
+        return null;
+    }
+    const data = dataLines.join('\n');
+    let json: unknown;
+    const trimmed = data.trim();
+    if (trimmed) {
+        try {
+            json = JSON.parse(trimmed);
+        }
+        catch {
+            // --- 非 JSON 文本保留原始 data ---
+        }
+    }
+    const msg: IEventStreamMessage = {
+        'event': eventName || 'message',
+        'data': data,
+    };
+    if (json !== undefined) {
+        msg.json = json;
+    }
+    if (id !== undefined) {
+        msg.id = id;
+    }
+    if (retry !== undefined) {
+        msg.retry = retry;
+    }
+    return msg;
+}
+
+/** --- 安全解析可选 JSON 文本 --- */
+function tryParseJson(raw: string): unknown {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+        return undefined;
+    }
+    try {
+        return JSON.parse(trimmed);
+    }
+    catch {
+        return undefined;
+    }
+}
+
+export function postResponseEventStream(
+    url: string,
+    data: Record<string, any>,
+    opts: IPostEventStreamOptions = {}
+): AbortController {
     const controller = new AbortController();
+    const externalSignal = opts.init?.signal;
+    const onExternalAbort = (): void => {
+        if (!controller.signal.aborted) {
+            controller.abort();
+        }
+    };
+    if (externalSignal) {
+        if (externalSignal.aborted) {
+            controller.abort();
+        }
+        else {
+            externalSignal.addEventListener('abort', onExternalAbort, { 'once': true });
+        }
+    }
+
+    const fetchFn = typeof window !== 'undefined' && typeof window.fetch === 'function'
+        ? window.fetch.bind(window)
+        : globalThis.fetch;
+
+    const dispatchFrame = async (rawFrame: string, state: { 'lastEventId': string; }): Promise<void> => {
+        const parsed = parseSseFrame(rawFrame);
+        if (!parsed) {
+            return;
+        }
+        if (parsed.id !== undefined) {
+            state.lastEventId = parsed.id;
+        }
+        if (opts.onEvent) {
+            await opts.onEvent(parsed);
+        }
+        if (!opts.onInit && !opts.onData) {
+            return;
+        }
+        if (parsed.json && typeof parsed.json === 'object' && !Array.isArray(parsed.json)) {
+            const obj = parsed.json as Record<string, any>;
+            if (obj['init']) {
+                await opts.onInit?.(obj['init']);
+                return;
+            }
+            const legacyDelta = obj['choices']?.[0]?.['delta']?.['content'];
+            if (typeof legacyDelta === 'string') {
+                await opts.onData?.(legacyDelta);
+                return;
+            }
+        }
+        if (typeof parsed.json === 'string') {
+            await opts.onData?.(parsed.json);
+        }
+        else if (parsed.json === undefined && parsed.data) {
+            await opts.onData?.(parsed.data);
+        }
+    };
+
     setTimeout(() => {
         (async () => {
+            const state = { 'lastEventId': '' };
+            let started = false;
             try {
-                const res = await window.fetch(url, {
+                const headers = new Headers(opts.init?.headers);
+                if (!headers.has('content-type')) {
+                    headers.set('content-type', 'application/json');
+                }
+                if (!headers.has('accept')) {
+                    headers.set('accept', 'text/event-stream');
+                }
+                const init: RequestInit = {
+                    ...(opts.init ?? {}),
                     'method': 'POST',
-                    'headers': { 'content-type': 'application/json' },
+                    'headers': headers,
                     'body': JSON.stringify(data),
                     'signal': controller.signal,
-                });
-                const body = res.body;
-                if (!body) {
-                    await opts.onTimeout?.();
-                    return;
-                }
-                await opts.onStart?.();
-                const reader = body.getReader();
-                const decoder = new TextDecoder('utf8');
-                let buf = '';
-                while (true) {
+                };
+                const res = await fetchFn(url, init);
+                const contentType = res.headers?.get('content-type') ?? '';
+                const isEventStream = contentType.toLowerCase().includes('text/event-stream');
+                if (!res.ok || !isEventStream || !res.body) {
+                    let bodyText = '';
                     try {
-                        const { value, done } = await reader.read();
-                        if (done) {
-                            break;
-                        }
-                        buf += decoder.decode(value, { 'stream': true, });
-                        if (!buf.includes('\n\n')) {
-                            continue;
-                        }
-                        const events = buf.split('\n\n');
-                        buf = events.pop() ?? '';
-                        for (const ev of events) {
-                            const line = JSON.parse(ev.slice(5).trim());
-                            if (line.init) {
-                                await opts.onInit?.(line.init);
-                                continue;
-                            }
-                            await opts.onData?.(typeof line === 'string' ? line : (line.choices?.[0]?.delta?.content ?? ''));
-                        }
+                        bodyText = await res.text();
                     }
                     catch {
+                        // --- 响应体无法读取时保持空串 ---
+                    }
+                    if (!controller.signal.aborted) {
+                        if (opts.onError) {
+                            await opts.onError({
+                                'status': res.status,
+                                'contentType': contentType,
+                                'body': bodyText,
+                                'json': tryParseJson(bodyText),
+                            });
+                        }
+                        else {
+                            await opts.onTimeout?.();
+                        }
+                    }
+                    await opts.onEnd?.({
+                        'aborted': controller.signal.aborted,
+                        'lastEventId': state.lastEventId,
+                    });
+                    return;
+                }
+
+                started = true;
+                await opts.onStart?.(res);
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buf = '';
+                while (true) {
+                    if (controller.signal.aborted) {
                         break;
                     }
+                    const { value, done } = await reader.read();
+                    if (done) {
+                        buf += decoder.decode();
+                        break;
+                    }
+                    buf += decoder.decode(value, { 'stream': true });
+                    const parts = buf.split(/\r\n\r\n|\n\n|\r\r/);
+                    buf = parts.pop() ?? '';
+                    for (const frame of parts) {
+                        if (controller.signal.aborted) {
+                            break;
+                        }
+                        await dispatchFrame(frame, state);
+                    }
                 }
-                await opts.onEnd?.();
+                if (!controller.signal.aborted && buf.trim()) {
+                    await dispatchFrame(buf, state);
+                }
+                await opts.onEnd?.({
+                    'aborted': controller.signal.aborted,
+                    'lastEventId': state.lastEventId,
+                });
             }
-            catch {
-                await opts.onTimeout?.();
-                return;
+            catch (err: unknown) {
+                if (!controller.signal.aborted) {
+                    if (opts.onError) {
+                        await opts.onError({
+                            'status': 0,
+                            'contentType': '',
+                            'error': err,
+                        });
+                    }
+                    else if (!started) {
+                        await opts.onTimeout?.();
+                    }
+                }
+                await opts.onEnd?.({
+                    'aborted': controller.signal.aborted,
+                    'lastEventId': state.lastEventId,
+                });
+            }
+            finally {
+                if (externalSignal) {
+                    externalSignal.removeEventListener('abort', onExternalAbort);
+                }
             }
         })().catch(() => { });
     }, 0);
+
     return controller;
 }
 

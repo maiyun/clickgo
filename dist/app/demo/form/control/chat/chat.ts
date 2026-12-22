@@ -16,6 +16,10 @@ export default class extends clickgo.form.AbstractForm {
 
     public thinking = false;
 
+    public collapseProcess = true;
+
+    public activeInteraction: clickgo.control.IChatInteraction | null = null;
+
     public pendingAttachments: clickgo.control.IChatAttachment[] = [];
 
     public messages: clickgo.control.IChatMessage[] = [
@@ -75,6 +79,77 @@ export default class extends clickgo.form.AbstractForm {
             ...this.pendingAttachments,
             { 'id': `att_${Date.now()}_${idx}`, 'type': 'file', 'name': `report-${idx}.log`, 'size': 4096 * idx },
         ];
+    }
+
+    public simulateDangerConfirm(): void {
+        this.activeInteraction = {
+            'id': `confirm_${Date.now()}`,
+            'kind': 'confirm',
+            'danger': true,
+            'title': 'Confirm high-risk action',
+            'description': 'The assistant requests permission to click the highlighted high-risk control.',
+            'meta': [
+                { 'label': 'Target', 'value': 'Delete Device (ai-danger)' },
+                { 'label': 'Action', 'value': 'Click' },
+            ],
+            'confirmText': 'Approve',
+            'cancelText': 'Reject',
+        };
+    }
+
+    public simulateAskForm(): void {
+        this.activeInteraction = {
+            'id': `ask_${Date.now()}`,
+            'kind': 'form',
+            'title': 'Clarify deployment options',
+            'description': 'Answer the steps below to continue.',
+            'fields': [
+                {
+                    'key': 'region',
+                    'label': 'Target region',
+                    'type': 'radio',
+                    'required': true,
+                    'allowCustom': true,
+                    'options': [
+                        { 'value': 'cn', 'label': 'CN', 'desc': 'Mainland China' },
+                        { 'value': 'as', 'label': 'AS', 'desc': 'Asia-Pacific' },
+                        { 'value': 'eu', 'label': 'EU', 'desc': 'Europe West' },
+                    ],
+                },
+                {
+                    'key': 'checks',
+                    'label': 'Pre-flight checks',
+                    'type': 'checkbox',
+                    'allowCustom': true,
+                    'defaultValue': ['lint'],
+                    'options': [
+                        { 'value': 'lint', 'label': 'ESLint' },
+                        { 'value': 'test', 'label': 'Unit tests' },
+                        { 'value': 'archive', 'label': 'Archive check' },
+                        { 'value': 'doc', 'label': 'Rebuild docs' },
+                    ],
+                },
+                {
+                    'key': 'note',
+                    'label': 'Release note (optional)',
+                    'type': 'text',
+                    'placeholder': 'Short summary for this deployment',
+                },
+            ],
+        };
+    }
+
+    public onInteractionSubmit(e: clickgo.control.IChatInteractionSubmitEvent): void {
+        const info = e.detail.interaction.kind === 'confirm'
+            ? 'Confirmed'
+            : JSON.stringify(e.detail.values);
+        this.activeInteraction = null;
+        clickgo.form.alert(`Interaction submitted: ${info}`, 'primary');
+    }
+
+    public onInteractionCancel(): void {
+        this.activeInteraction = null;
+        clickgo.form.alert('Interaction cancelled', 'warning');
     }
 
     public simulateHandoff(): void {

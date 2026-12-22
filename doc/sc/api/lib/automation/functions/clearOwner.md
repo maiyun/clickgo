@@ -8,7 +8,7 @@
 
 > **clearOwner**(`taskId`, `formId?`): `void`
 
-Defined in: [lib/automation.ts:686](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L686)
+Defined in: [lib/automation.ts:768](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L768)
 
 **`Internal`**
 

@@ -8,7 +8,7 @@
 
 > **stop**(`target?`): `void`
 
-Defined in: [lib/automation.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L119)
+Defined in: [lib/automation.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L199)
 
 结束当前可视化自动化会话，中止进行中动作并隐藏顶层虚拟指针
 

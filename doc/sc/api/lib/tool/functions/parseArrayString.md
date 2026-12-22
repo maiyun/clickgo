@@ -8,7 +8,7 @@
 
 > **parseArrayString**(`arrayStr`): `string`[]
 
-Defined in: [lib/tool.ts:595](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L595)
+Defined in: [lib/tool.ts:645](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L645)
 
 数组字符串解析器
 解析数组字符串为各元素组成的字符串数组

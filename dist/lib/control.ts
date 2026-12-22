@@ -2023,18 +2023,112 @@ export interface IChatSystemAction {
     'label': string;
 }
 
+/** --- 聊天消息流过程步骤项（思考过程或工具调用） --- */
+export interface IChatProcessStep {
+    /** --- 步骤唯一标识 --- */
+    'id': string;
+    /** --- 步骤类型：reasoning 思考片段、tool 工具调用 --- */
+    'type': 'reasoning' | 'tool';
+    /** --- reasoning 类型的思考文本 --- */
+    'content'?: string;
+    /** --- tool 类型的工具调用列表 --- */
+    'tools'?: IChatToolCall[];
+    /** --- 可选附着思考过程（兼容 tool 步自带前置思考） --- */
+    'reasoning'?: string;
+    /** --- 该步 Token 统计 --- */
+    'token'?: IChatToken;
+}
+
+/** --- 聊天聚合过程块（将同一回合正文前的思考与多步工具调用折叠为一个可展开区块） --- */
+export interface IChatProcess {
+    /** --- 可选标题覆写 --- */
+    'title'?: string;
+    /** --- 运行状态：running 进行中（默认展开）、done 已完成（默认折叠）、error 异常 --- */
+    'status'?: 'running' | 'done' | 'error';
+    /** --- 可选耗时展示文案（如 3.2s） --- */
+    'duration'?: string;
+    /** --- 按时序排列的思考与工具步骤 --- */
+    'steps': IChatProcessStep[];
+}
+
+/** --- 聊天底部内联交互卡片的候选选项 --- */
+export interface IChatInteractionOption {
+    /** --- 选项提交值 --- */
+    'value': string;
+    /** --- 选项展示文本 --- */
+    'label': string;
+    /** --- 可选辅助说明 --- */
+    'desc'?: string;
+    /** --- 是否禁用 --- */
+    'disabled'?: boolean;
+}
+
+/** --- 聊天底部内联交互卡片的单个输入或选择字段 --- */
+export interface IChatInteractionField {
+    /** --- 字段提交键 --- */
+    'key': string;
+    /** --- 问题或字段标题 --- */
+    'label': string;
+    /** --- 控件形态：radio 单选、checkbox 多选、text 单行文本、textarea 多行文本 --- */
+    'type': 'radio' | 'checkbox' | 'text' | 'textarea';
+    /** --- 可选辅助说明 --- */
+    'desc'?: string;
+    /** --- 单选或多选候选列表 --- */
+    'options'?: IChatInteractionOption[];
+    /** --- 单选或多选是否附带“其他”自定义文本输入 --- */
+    'allowCustom'?: boolean;
+    /** --- 输入框或自定义项占位提示 --- */
+    'placeholder'?: string;
+    /** --- 是否必填，默认 false --- */
+    'required'?: boolean;
+    /** --- 默认值（单选/文本为 string，多选为 string[]） --- */
+    'defaultValue'?: string | string[];
+}
+
+/** --- 聊天底部内联交互卡片（用于 ai-danger 确认、业务审批及 AI 单选/多选/输入提问，紧贴输入框上方不遮挡主界面） --- */
+export interface IChatInteraction {
+    /** --- 唯一交互 ID，变更时重置内部表单草稿 --- */
+    'id': string;
+    /** --- 交互形态：confirm 确认/审批、form 提问/选择/输入 --- */
+    'kind': 'confirm' | 'form';
+    /** --- 多字段展示模式：step 分步上一题/下一题（默认，仅 1 题时自动直显）、all 全部平铺展开 --- */
+    'layout'?: 'step' | 'all';
+    /** --- 卡片标题 --- */
+    'title': string;
+    /** --- 可选说明或风险提示文案 --- */
+    'description'?: string;
+    /** --- 是否标记为高危确认（使用危险语义色边框与按钮） --- */
+    'danger'?: boolean;
+    /** --- 可选只读元信息摘要行（如目标控件、动作、关键参数） --- */
+    'meta'?: Array<{ 'label': string; 'value': string; }>;
+    /** --- kind='form' 时的交互字段列表 --- */
+    'fields'?: IChatInteractionField[];
+    /** --- 确认或提交按钮文案，缺省使用内置多语言文案 --- */
+    'confirmText'?: string;
+    /** --- 取消或拒绝按钮文案，缺省使用内置多语言文案 --- */
+    'cancelText'?: string;
+    /** --- 是否允许取消或拒绝，默认 true --- */
+    'cancellable'?: boolean;
+    /** --- 是否提交中（禁用操作按钮防重） --- */
+    'submitting'?: boolean;
+    /** --- 透传给事件的自定义业务数据 --- */
+    'data'?: Record<string, unknown>;
+}
+
 /** --- 通用聊天消息项（覆盖人-人 IM、AI 对话与 AI 转人工混排） --- */
 export interface IChatMessage {
     /** --- 稳定唯一消息 ID --- */
     'id': string;
     /** --- 排列侧：self 右侧本人、peer 左侧对方/AI、center 居中系统提示 --- */
     'side': 'self' | 'peer' | 'center';
-    /** --- 内容类型：text 纯文本、markdown 富文本、system 系统消息、tool 工具调用块、reasoning 独立思考块、error 错误诊断、custom 业务自定义插槽 --- */
-    'type'?: 'text' | 'markdown' | 'system' | 'tool' | 'reasoning' | 'error' | 'custom';
+    /** --- 内容类型：text 纯文本、markdown 富文本、system 系统消息、tool 工具调用块、reasoning 独立思考块、process 聚合过程块、error 错误诊断、custom 业务自定义插槽 --- */
+    'type'?: 'text' | 'markdown' | 'system' | 'tool' | 'reasoning' | 'process' | 'error' | 'custom';
     /** --- 单条展示形态覆写：bubble 气泡、flat 无气泡宽幅 --- */
     'variant'?: 'bubble' | 'flat';
     /** --- 消息正文或 Markdown --- */
     'content'?: string;
+    /** --- 是否正在流式输出中（开启后自动节流 Markdown 渲染并显示流式光标） --- */
+    'streaming'?: boolean;
     /** --- 发送方信息 --- */
     'sender'?: IChatSender;
     /** --- 单条覆写是否显示头像 --- */
@@ -2053,6 +2147,8 @@ export interface IChatMessage {
     'reasoning'?: string;
     /** --- 关联工具调用列表 --- */
     'tools'?: IChatToolCall[];
+    /** --- 聚合过程块数据（type='process' 时使用） --- */
+    'process'?: IChatProcess;
     /** --- 上游非正常结束/截断提示标签 --- */
     'incomplete'?: {
         'label': string;
@@ -2138,5 +2234,23 @@ export interface IChatPasteFilesEvent {
     'detail': {
         'files': File[];
         'source'?: 'paste' | 'drop' | 'select';
+    };
+}
+
+/** --- 聊天底部内联交互卡片提交事件 --- */
+export interface IChatInteractionSubmitEvent {
+    'detail': {
+        'interaction': IChatInteraction;
+        /** --- kind='confirm' 确认通过时为 true；kind='form' 提交成功时同样为 true --- */
+        'confirmed': boolean;
+        /** --- 各字段键到最终提交值的映射（confirm 形态为空对象） --- */
+        'values': Record<string, string | string[]>;
+    };
+}
+
+/** --- 聊天底部内联交互卡片取消/拒绝事件 --- */
+export interface IChatInteractionCancelEvent {
+    'detail': {
+        'interaction': IChatInteraction;
     };
 }

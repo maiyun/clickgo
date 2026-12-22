@@ -3,8 +3,11 @@
         <check v-model="showAvatar">Avatar</check>
         <check v-model="showName">Name</check>
         <check v-model="flatPeer">Flat AI</check>
+        <check v-model="collapseProcess">Collapse Process</check>
         <select v-model="toolMode" :data="['full', 'compact', 'hidden']" style="width: 110px;"></select>
         <button plain @click="addAttachment()">Add attachment</button>
+        <button plain @click="simulateDangerConfirm()">Danger Confirm</button>
+        <button plain @click="simulateAskForm()">Ask Form</button>
         <button plain @click="simulateHandoff()">Handoff to human</button>
     </layout>
     <chat
@@ -16,6 +19,8 @@
         :show-avatar="showAvatar"
         :show-name="showName"
         :tool-mode="toolMode[0] || 'full'"
+        :collapse-process="collapseProcess"
+        :interaction="activeInteraction"
         :pending="pending"
         :show-cancel="pending"
         pending-title="AI"
@@ -27,6 +32,8 @@
         @attachment-click="onAttachmentClick"
         @paste-files="onPasteFiles"
         @link-click="onLinkClick"
+        @interaction-submit="onInteractionSubmit"
+        @interaction-cancel="onInteractionCancel"
     >
         <template v-slot:composer-actions>
             <button :type="thinking ? 'cg' : 'default'" plain size="s" @click="thinking = !thinking">Thinking</button>

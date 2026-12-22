@@ -8,14 +8,15 @@ import {
 } from './automation/snapshot';
 import type {
     IActOptions, IActResult, IBatchResult, IBatchStep, ICaptureOptions, ICaptureResult,
-    ISession, ISessionAct, ISnapshotNode, ISnapshotResult, IStartOptions, IWaitOptions,
-    TAutomationResult, TTarget,
+    IDangerConfirmRequest, ISession, ISessionAct, ISnapshotNode, ISnapshotResult,
+    IStartOptions, IWaitOptions, TAutomationResult, TDangerConfirmHandler, TTarget,
 } from './automation/types';
 
 export type {
     TAction, TScrollDirection, IRect, IOptionSummary, ISnapshotPanel,
     ISnapshotNode, ISnapshotResult, IStartOptions, IActOptions, IActResult,
     IBatchStep, IBatchResult, ICaptureOptions, ICaptureResult, IWaitOptions,
+    IDangerConfirmRequest, TDangerConfirmHandler,
     TTarget, ISession, ISessionAct, TAutomationResult,
 } from './automation/types';
 
@@ -46,6 +47,12 @@ let activeSession: IActiveSession | null = null;
 /** --- 已自动向 clickgo.command 挂接 UI 保留命令的 taskId 集合 --- */
 const exposedTasks = new Set<string>();
 
+/** --- 任务级高危控件确认处理器（按 taskId 隔离，随任务销毁自动清理） --- */
+const taskDangerConfirmHandlers = new Map<string, TDangerConfirmHandler>();
+
+/** --- 全局兜底高危控件确认处理器 --- */
+let globalDangerConfirmHandler: TDangerConfirmHandler | null = null;
+
 /** --- 是否已向 control.ts 注册语义控件挂载监听 --- */
 let controlHookBound = false;
 
@@ -70,6 +77,79 @@ export function initSysId(id: string): void {
             }
         });
     }
+}
+
+/** --- 暂停活跃会话的空闲自动结束计时器（等待人工确认期间防止误超时） --- */
+function pauseActiveSessionIdle(): void {
+    if (activeSession?.idleTimer !== undefined) {
+        clearTimeout(activeSession.idleTimer);
+        activeSession.idleTimer = undefined;
+    }
+}
+
+/** --- 按任务优先、全局兜底查找已注册的高危确认处理器 --- */
+async function dispatchDangerConfirm(req: IDangerConfirmRequest): Promise<boolean | null | undefined> {
+    const taskHandler = taskDangerConfirmHandlers.get(req.taskId);
+    if (taskHandler) {
+        const res = await taskHandler(req);
+        if (res !== null && res !== undefined) {
+            return res;
+        }
+    }
+    if (globalDangerConfirmHandler) {
+        return globalDangerConfirmHandler(req);
+    }
+    return undefined;
+}
+
+/**
+ * --- 注册 ai-danger 高危控件的自定义确认处理器（如路由至 <chat> 底部内联确认卡片） ---
+ * 传入 target 时仅绑定到该任务，并在任务销毁时自动清理；省略 target 时作为全局兜底处理器。
+ * 处理器返回 true 放行、false 拒绝；返回 null/undefined 时自动回退框架默认确认框。
+ * @param handler 确认处理器；传 null 表示移除当前作用域已注册的处理器
+ * @param target 可选目标窗体、面板、控件或任务 ID
+ * @returns 用于解除本次注册的清理函数
+ */
+export function setDangerConfirmHandler(
+    handler: TDangerConfirmHandler | null,
+    target?: TTarget
+): () => void {
+    if (target === undefined) {
+        globalDangerConfirmHandler = handler;
+        return () => {
+            if (globalDangerConfirmHandler === handler) {
+                globalDangerConfirmHandler = null;
+            }
+        };
+    }
+    let taskId = '';
+    if (typeof target === 'string') {
+        const resolved = resolveForm(target);
+        taskId = resolved ? resolved.taskId : target;
+    }
+    else {
+        const resolved = resolveForm(target);
+        if (resolved) {
+            taskId = resolved.taskId;
+        }
+        else if (target && typeof target === 'object' && 'taskId' in target &&
+            typeof (target as { 'taskId'?: unknown; }).taskId === 'string') {
+            taskId = (target as { 'taskId': string; }).taskId;
+        }
+    }
+    if (!taskId) {
+        return () => { };
+    }
+    if (!handler) {
+        taskDangerConfirmHandlers.delete(taskId);
+        return () => { };
+    }
+    taskDangerConfirmHandlers.set(taskId, handler);
+    return () => {
+        if (taskDangerConfirmHandlers.get(taskId) === handler) {
+            taskDangerConfirmHandlers.delete(taskId);
+        }
+    };
 }
 
 /** --- 重置活跃会话的空闲自动结束计时器 --- */
@@ -184,6 +264,8 @@ export function act(
         'sysId': sysId,
         'sessionSignal': activeSession?.active ? activeSession.controller.signal : undefined,
         'touchActivity': touchActiveSession,
+        'pauseIdle': pauseActiveSessionIdle,
+        'confirmDanger': dispatchDangerConfirm,
     });
 }
 
@@ -690,5 +772,6 @@ export function clearOwner(taskId: string, formId = ''): void {
     }
     if (!formId) {
         exposedTasks.delete(taskId);
+        taskDangerConfirmHandlers.delete(taskId);
     }
 }

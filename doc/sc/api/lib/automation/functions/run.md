@@ -8,7 +8,7 @@
 
 > **run**\<`T`\>(`target`, `runner`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<`T`\>\>
 
-Defined in: [lib/automation.ts:444](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L444)
+Defined in: [lib/automation.ts:526](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L526)
 
 托管运行一段多步 UI 自动化脚本：自动启动虚拟指针场景，并在结束或中断后自动收起指针
 
