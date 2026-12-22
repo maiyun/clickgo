@@ -8,7 +8,7 @@
 
 > **dispatchOpenFiles**(`current`, `paths`, `info`, `targetTaskId?`, `access?`): `Promise`\<`boolean`\>
 
-Defined in: lib/host.ts:229
+Defined in: [lib/host.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L229)
 
 统一向应用投递外部文件打开请求（Native 文件关联/拖入或 MAIYUN.RUN 双击云盘文件）
 

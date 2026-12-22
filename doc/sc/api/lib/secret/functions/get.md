@@ -8,7 +8,7 @@
 
 > **get**(`current`, `key`): `Promise`\<`string` \| `false` \| `null`\>
 
-Defined in: lib/secret.ts:52
+Defined in: [lib/secret.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/secret.ts#L52)
 
 读取当前应用的加密字符串，按 config.id 隔离
 

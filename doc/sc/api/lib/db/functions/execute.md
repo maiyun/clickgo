@@ -8,7 +8,7 @@
 
 > **execute**(`current`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: lib/db.ts:82
+Defined in: [lib/db.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/db.ts#L82)
 
 执行写语句（INSERT / UPDATE / DELETE / DDL）
 

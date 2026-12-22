@@ -6,7 +6,7 @@
 
 # Interface: IStorageDriver
 
-Defined in: lib/host/types.ts:69
+Defined in: [lib/host/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L69)
 
 应用级 KV 持久存储驱动
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:69
 
 > `optional` **all**(): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: lib/host/types.ts:75
+Defined in: [lib/host/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L75)
 
 #### Returns
 
@@ -28,7 +28,7 @@ Defined in: lib/host/types.ts:75
 
 > `optional` **clear**(`appId`): `Promise`\<`number`\>
 
-Defined in: lib/host/types.ts:76
+Defined in: [lib/host/types.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L76)
 
 #### Parameters
 
@@ -46,7 +46,7 @@ Defined in: lib/host/types.ts:76
 
 > **get**(`ctx`, `key`): `Promise`\<`false` \| [`IStoredValue`](IStoredValue.md)\<[`TStorageValue`](../type-aliases/TStorageValue.md)\> \| `null`\>
 
-Defined in: lib/host/types.ts:70
+Defined in: [lib/host/types.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L70)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: lib/host/types.ts:70
 
 > `optional` **keys**(`ctx`): `Promise`\<`string`[]\>
 
-Defined in: lib/host/types.ts:73
+Defined in: [lib/host/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L73)
 
 #### Parameters
 
@@ -86,7 +86,7 @@ Defined in: lib/host/types.ts:73
 
 > `optional` **list**(`ctx`): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: lib/host/types.ts:74
+Defined in: [lib/host/types.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L74)
 
 #### Parameters
 
@@ -104,7 +104,7 @@ Defined in: lib/host/types.ts:74
 
 > **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:72
+Defined in: [lib/host/types.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L72)
 
 #### Parameters
 
@@ -126,7 +126,7 @@ Defined in: lib/host/types.ts:72
 
 > **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:71
+Defined in: [lib/host/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L71)
 
 #### Parameters
 

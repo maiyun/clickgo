@@ -8,7 +8,7 @@
 
 > **grantFilePermissions**(`taskId`, `paths`, `access`): `void`
 
-Defined in: lib/host.ts:358
+Defined in: [lib/host.ts:358](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L358)
 
 **`Internal`**
 

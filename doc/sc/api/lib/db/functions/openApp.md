@@ -8,7 +8,7 @@
 
 > **openApp**(`current`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: lib/db.ts:39
+Defined in: [lib/db.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/db.ts#L39)
 
 打开当前应用专属隔离数据库（按 config.id 隔离）
 

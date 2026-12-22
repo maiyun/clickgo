@@ -8,6 +8,6 @@
 
 > **THostMode** = `"standalone"` \| `"native"` \| `"desktop"`
 
-Defined in: lib/host/types.ts:11
+Defined in: [lib/host/types.ts:11](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L11)
 
 ClickGo 运行宿主形态

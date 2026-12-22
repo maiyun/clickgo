@@ -8,7 +8,7 @@
 
 > **getStorageFsDriver**(): [`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
 
-Defined in: lib/host.ts:274
+Defined in: [lib/host.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L274)
 
 **`Internal`**
 

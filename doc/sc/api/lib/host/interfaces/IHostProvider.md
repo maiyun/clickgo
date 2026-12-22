@@ -6,7 +6,7 @@
 
 # Interface: IHostProvider
 
-Defined in: lib/host/types.ts:198
+Defined in: [lib/host/types.ts:198](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L198)
 
 宿主能力提供者；Boot 注册时仅需传入要覆写的域，其余自动走框架默认驱动。云端/虚拟文件系统统一通过 fs.mount 挂载至 /mounted/，不覆写本地 /storage/
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:198
 
 > `optional` **clipboard?**: [`IClipboardDriver`](IClipboardDriver.md)
 
-Defined in: lib/host/types.ts:205
+Defined in: [lib/host/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L205)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/host/types.ts:205
 
 > `optional` **db?**: [`IDbDriver`](IDbDriver.md) \| `null`
 
-Defined in: lib/host/types.ts:204
+Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L204)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/host/types.ts:204
 
 > `optional` **fileDialog?**: [`IFileDialogDriver`](IFileDialogDriver.md)
 
-Defined in: lib/host/types.ts:203
+Defined in: [lib/host/types.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L203)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: lib/host/types.ts:203
 
 > `optional` **mode?**: [`THostMode`](../type-aliases/THostMode.md) \| `null`
 
-Defined in: lib/host/types.ts:199
+Defined in: [lib/host/types.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L199)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: lib/host/types.ts:199
 
 > `optional` **notify?**: [`INotifyDriver`](INotifyDriver.md)
 
-Defined in: lib/host/types.ts:206
+Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L206)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: lib/host/types.ts:206
 
 > `optional` **openUrl?**: (`ctx`, `url`) => `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:207
+Defined in: [lib/host/types.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L207)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: lib/host/types.ts:207
 
 > `optional` **permission?**: [`IPermissionDriver`](IPermissionDriver.md)
 
-Defined in: lib/host/types.ts:208
+Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L208)
 
 ***
 
@@ -86,7 +86,7 @@ Defined in: lib/host/types.ts:208
 
 > `optional` **secret?**: [`ISecretDriver`](ISecretDriver.md) \| `null`
 
-Defined in: lib/host/types.ts:202
+Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L202)
 
 ***
 
@@ -94,7 +94,7 @@ Defined in: lib/host/types.ts:202
 
 > `optional` **storage?**: [`IStorageDriver`](IStorageDriver.md)
 
-Defined in: lib/host/types.ts:201
+Defined in: [lib/host/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L201)
 
 ***
 
@@ -102,7 +102,7 @@ Defined in: lib/host/types.ts:201
 
 > `optional` **themePolicy?**: [`TThemePolicy`](../type-aliases/TThemePolicy.md) \| `null`
 
-Defined in: lib/host/types.ts:200
+Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L200)
 
 ***
 
@@ -110,7 +110,7 @@ Defined in: lib/host/types.ts:200
 
 > `optional` **tray?**: [`ITrayDriver`](ITrayDriver.md) \| `null`
 
-Defined in: lib/host/types.ts:209
+Defined in: [lib/host/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L209)
 
 ***
 
@@ -118,4 +118,4 @@ Defined in: lib/host/types.ts:209
 
 > `optional` **window?**: [`IWindowDriver`](IWindowDriver.md) \| `null`
 
-Defined in: lib/host/types.ts:210
+Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L210)

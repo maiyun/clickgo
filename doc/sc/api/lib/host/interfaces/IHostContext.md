@@ -6,7 +6,7 @@
 
 # Interface: IHostContext
 
-Defined in: lib/host/types.ts:47
+Defined in: [lib/host/types.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L47)
 
 框架解析后的可信任务上下文，业务代码不可伪造
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:47
 
 > **appId**: `string`
 
-Defined in: lib/host/types.ts:51
+Defined in: [lib/host/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L51)
 
 应用隔离标识：优先 config.id，缺省回退任务路径
 
@@ -26,7 +26,7 @@ Defined in: lib/host/types.ts:51
 
 > **hasStableAppId**: `boolean`
 
-Defined in: lib/host/types.ts:53
+Defined in: [lib/host/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L53)
 
 是否具备显式声明的稳定 config.id
 
@@ -36,7 +36,7 @@ Defined in: lib/host/types.ts:53
 
 > **isSys**: `boolean`
 
-Defined in: lib/host/types.ts:57
+Defined in: [lib/host/types.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L57)
 
 是否为系统级调用
 
@@ -46,7 +46,7 @@ Defined in: lib/host/types.ts:57
 
 > **path**: `string`
 
-Defined in: lib/host/types.ts:55
+Defined in: [lib/host/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L55)
 
 应用运行路径
 
@@ -56,6 +56,6 @@ Defined in: lib/host/types.ts:55
 
 > **taskId**: `string`
 
-Defined in: lib/host/types.ts:49
+Defined in: [lib/host/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L49)
 
 当前任务 ID 或 sysId

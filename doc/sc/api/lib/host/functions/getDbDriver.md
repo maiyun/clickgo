@@ -8,7 +8,7 @@
 
 > **getDbDriver**(): [`IDbDriver`](../interfaces/IDbDriver.md) \| `null`
 
-Defined in: lib/host.ts:294
+Defined in: [lib/host.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L294)
 
 **`Internal`**
 

@@ -8,7 +8,7 @@
 
 > **openFile**(`current`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: lib/db.ts:57
+Defined in: [lib/db.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/db.ts#L57)
 
 按 ClickGo 标准虚拟路径打开指定数据库文件（如 /storage/path/to/data.db）
 

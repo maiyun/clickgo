@@ -6,7 +6,7 @@
 
 # Interface: IOpenFilesInfo
 
-Defined in: lib/host/types.ts:41
+Defined in: [lib/host/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L41)
 
 外部文件打开事件上下文
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:41
 
 > **requestId**: `number`
 
-Defined in: lib/host/types.ts:42
+Defined in: [lib/host/types.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L42)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: lib/host/types.ts:42
 
 > **source**: [`TOpenFilesSource`](../type-aliases/TOpenFilesSource.md)
 
-Defined in: lib/host/types.ts:43
+Defined in: [lib/host/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L43)

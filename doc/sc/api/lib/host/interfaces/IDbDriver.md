@@ -6,7 +6,7 @@
 
 # Interface: IDbDriver
 
-Defined in: lib/host/types.ts:145
+Defined in: [lib/host/types.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L145)
 
 数据库（SQLite / 云端关系库）驱动
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:145
 
 > **close**(`ctx`, `handleId`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:150
+Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L150)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: lib/host/types.ts:150
 
 > **execute**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: lib/host/types.ts:148
+Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L148)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: lib/host/types.ts:148
 
 > **openApp**(`ctx`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: lib/host/types.ts:146
+Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L146)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: lib/host/types.ts:146
 
 > `optional` **openFile**(`ctx`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: lib/host/types.ts:147
+Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L147)
 
 #### Parameters
 
@@ -112,7 +112,7 @@ Defined in: lib/host/types.ts:147
 
 > **query**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: lib/host/types.ts:149
+Defined in: [lib/host/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L149)
 
 #### Parameters
 

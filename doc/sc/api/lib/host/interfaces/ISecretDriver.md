@@ -6,7 +6,7 @@
 
 # Interface: ISecretDriver
 
-Defined in: lib/host/types.ts:80
+Defined in: [lib/host/types.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L80)
 
 加密密钥存储驱动
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:80
 
 > **get**(`ctx`, `key`): `Promise`\<`string` \| `false` \| `null`\>
 
-Defined in: lib/host/types.ts:82
+Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L82)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: lib/host/types.ts:82
 
 > **isAvailable**(`ctx`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:81
+Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L81)
 
 #### Parameters
 
@@ -56,7 +56,7 @@ Defined in: lib/host/types.ts:81
 
 > **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:84
+Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L84)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: lib/host/types.ts:84
 
 > **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:83
+Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L83)
 
 #### Parameters
 

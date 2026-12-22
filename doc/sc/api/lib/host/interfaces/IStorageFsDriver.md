@@ -6,7 +6,7 @@
 
 # Interface: IStorageFsDriver
 
-Defined in: lib/host/types.ts:88
+Defined in: [lib/host/types.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L88)
 
 /storage/ 根目录的文件系统驱动，路径为去除 /storage 前缀后的 / 开头标准路径
 
@@ -16,7 +16,7 @@ Defined in: lib/host/types.ts:88
 
 > `optional` **chmod**(`ctx`, `path`, `mod`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:106
+Defined in: [lib/host/types.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L106)
 
 #### Parameters
 
@@ -42,7 +42,7 @@ Defined in: lib/host/types.ts:106
 
 > `optional` **copyFile**(`ctx`, `src`, `dest`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:109
+Defined in: [lib/host/types.ts:109](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L109)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: lib/host/types.ts:109
 
 > `optional` **getContent**(`ctx`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: lib/host/types.ts:89
+Defined in: [lib/host/types.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L89)
 
 #### Parameters
 
@@ -108,7 +108,7 @@ Defined in: lib/host/types.ts:89
 
 > `optional` **mkdir**(`ctx`, `path`, `mode?`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:104
+Defined in: [lib/host/types.ts:104](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L104)
 
 #### Parameters
 
@@ -134,7 +134,7 @@ Defined in: lib/host/types.ts:104
 
 > `optional` **putContent**(`ctx`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:95
+Defined in: [lib/host/types.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L95)
 
 #### Parameters
 
@@ -174,7 +174,7 @@ Defined in: lib/host/types.ts:95
 
 > `optional` **readDir**(`ctx`, `path`, `encoding?`): `Promise`\<[`IDirent`](../../fs/interfaces/IDirent.md)[]\>
 
-Defined in: lib/host/types.ts:108
+Defined in: [lib/host/types.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L108)
 
 #### Parameters
 
@@ -200,7 +200,7 @@ Defined in: lib/host/types.ts:108
 
 > `optional` **readLink**(`ctx`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
 
-Defined in: lib/host/types.ts:100
+Defined in: [lib/host/types.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L100)
 
 #### Parameters
 
@@ -226,7 +226,7 @@ Defined in: lib/host/types.ts:100
 
 > `optional` **rename**(`ctx`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:107
+Defined in: [lib/host/types.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L107)
 
 #### Parameters
 
@@ -252,7 +252,7 @@ Defined in: lib/host/types.ts:107
 
 > `optional` **rmdir**(`ctx`, `path`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:105
+Defined in: [lib/host/types.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L105)
 
 #### Parameters
 
@@ -274,7 +274,7 @@ Defined in: lib/host/types.ts:105
 
 > `optional` **stats**(`ctx`, `path`): `Promise`\<[`IStats`](../../fs/interfaces/IStats.md) \| `null`\>
 
-Defined in: lib/host/types.ts:103
+Defined in: [lib/host/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L103)
 
 #### Parameters
 
@@ -296,7 +296,7 @@ Defined in: lib/host/types.ts:103
 
 > `optional` **symlink**(`ctx`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:101
+Defined in: [lib/host/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L101)
 
 #### Parameters
 
@@ -326,7 +326,7 @@ Defined in: lib/host/types.ts:101
 
 > `optional` **unlink**(`ctx`, `path`): `Promise`\<`boolean`\>
 
-Defined in: lib/host/types.ts:102
+Defined in: [lib/host/types.ts:102](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L102)
 
 #### Parameters
 

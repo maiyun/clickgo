@@ -8,7 +8,7 @@
 
 > **set**(`current`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: lib/secret.ts:71
+Defined in: [lib/secret.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/secret.ts#L71)
 
 加密保存敏感字符串，按 config.id 隔离，宿主不支持时不回退明文
 

@@ -8,7 +8,7 @@
 
 > `const` **clipboard**: `object`
 
-Defined in: lib/system.ts:24
+Defined in: [lib/system.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/system.ts#L24)
 
 跨宿主剪贴板读写（Native 走系统剪贴板，Web 走 Clipboard API，WebOS 可自定义）
 

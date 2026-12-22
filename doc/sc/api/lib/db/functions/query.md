@@ -8,7 +8,7 @@
 
 > **query**(`current`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: lib/db.ts:104
+Defined in: [lib/db.ts:104](https://github.com/maiyun/clickgo/blob/master/dist/lib/db.ts#L104)
 
 执行查询语句（SELECT）
 

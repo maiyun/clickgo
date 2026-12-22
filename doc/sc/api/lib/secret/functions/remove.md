@@ -8,7 +8,7 @@
 
 > **remove**(`current`, `key`): `Promise`\<`boolean`\>
 
-Defined in: lib/secret.ts:89
+Defined in: [lib/secret.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/secret.ts#L89)
 
 删除当前应用的加密记录
 

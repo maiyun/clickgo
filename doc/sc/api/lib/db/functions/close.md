@@ -8,7 +8,7 @@
 
 > **close**(`current`, `handleId`): `Promise`\<`boolean`\>
 
-Defined in: lib/db.ts:124
+Defined in: [lib/db.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/lib/db.ts#L124)
 
 关闭已打开的数据库句柄
 
