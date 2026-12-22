@@ -2368,6 +2368,35 @@ export const mic = {
     }
 };
 
+/** --- 系统级亮暗色覆写状态：system 跟随浏览器/OS，light/dark 由宿主（如 WebOS）主导 --- */
+let colorSchemeMode: 'system' | 'light' | 'dark' = 'system';
+let osDarkMode = false;
+
+/**
+ * --- 由宿主（如 WebOS）覆盖或恢复 ClickGo 系统亮暗态（驱动 dom.is.dark） ---
+ * @param current 仅允许系统级 sysId 调用
+ * @param scheme system 跟随真实 OS/浏览器，light/dark 强制指定宿主亮暗态
+ * @returns 是否设置成功
+ */
+export function setColorScheme(current: string, scheme: 'system' | 'light' | 'dark'): boolean {
+    if (!sysId || current !== sysId) {
+        return false;
+    }
+    colorSchemeMode = scheme;
+    if (is) {
+        is.dark = scheme === 'system' ? osDarkMode : scheme === 'dark';
+    }
+    return true;
+}
+
+/**
+ * --- 获取当前宿主亮暗色策略 ---
+ * @returns system、light 或 dark
+ */
+export function getColorScheme(): 'system' | 'light' | 'dark' {
+    return colorSchemeMode;
+}
+
 // --- 需要初始化 ---
 
 export function init(): void {
@@ -2375,13 +2404,14 @@ export function init(): void {
         return;
     }
     inited = true;
+    osDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
     is = clickgo.modules.vue.reactive({
         'move': false,
         'shift': false,
         'ctrl': false,
         'meta': false,
         'full': false,
-        'dark': window.matchMedia('(prefers-color-scheme: dark)').matches,
+        'dark': colorSchemeMode === 'system' ? osDarkMode : colorSchemeMode === 'dark',
         'keyboard': false,
         'transition': true,
         'active': activeRuntime.isHostActive(document),
@@ -2451,9 +2481,12 @@ export function init(): void {
         }
         lCore.trigger('keyup', e).catch(() => {});
     });
-    // --- 监测暗/亮模式 ---
+    // --- 监测暗/亮模式：仅当宿主处于 system 模式时才随浏览器/OS 切换 ---
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-        is.dark = e.matches;
+        osDarkMode = e.matches;
+        if (colorSchemeMode === 'system') {
+            is.dark = e.matches;
+        }
     });
     // --- 按需启动 timer（存在订阅时才调度） ---
     ensureWatchTimer();

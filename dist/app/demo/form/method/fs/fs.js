@@ -156,10 +156,53 @@ export default class extends clickgo.form.AbstractForm {
                 }
                 return content.slice(options.start, options.end);
             },
-        }) ? 'true' : 'fasle');
+        }) ? 'true' : 'false');
     }
     async unmount() {
         await clickgo.form.dialog(this, await clickgo.fs.unmount('test') ? 'true' : 'false');
+    }
+    /**
+     * --- 弹出跨宿主文件选择框，并用返回的标准 VFS 路径直接读取内容 ---
+     * @returns 对话框关闭后结束
+     */
+    async openDialogDemo() {
+        const paths = await clickgo.fs.openDialog(this, {
+            'title': 'Select a text file',
+            'filters': [
+                { 'name': 'Text Files', 'accept': ['txt', 'json', 'md', 'xml'] },
+                { 'name': 'All Files', 'accept': ['*'] },
+            ],
+        });
+        if (!paths?.length) {
+            await clickgo.form.dialog(this, 'openDialog() cancelled.');
+            return;
+        }
+        let content = await clickgo.fs.getContent(this, paths[0]);
+        if (content instanceof Blob) {
+            content = await clickgo.tool.blob2Text(content);
+        }
+        const preview = typeof content === 'string' ? content.slice(0, 300) : 'null';
+        await clickgo.form.dialog(this, clickgo.tool.escapeHTML(`Path: ${paths[0]}\n\nPreview:\n${preview}`));
+    }
+    /**
+     * --- 弹出跨宿主文件保存框，并用返回的标准 VFS 路径写入示例文本 ---
+     * @returns 对话框关闭后结束
+     */
+    async saveDialogDemo() {
+        const path = await clickgo.fs.saveDialog(this, {
+            'title': 'Save demo file',
+            'defaultName': 'clickgo-demo.txt',
+            'filters': [
+                { 'name': 'Text Files', 'accept': ['txt'] },
+                { 'name': 'All Files', 'accept': ['*'] },
+            ],
+        });
+        if (!path) {
+            await clickgo.form.dialog(this, 'saveDialog() cancelled.');
+            return;
+        }
+        const ok = await clickgo.fs.putContent(this, path, `Saved by ClickGo Demo @ ${new Date().toISOString()}\n`);
+        await clickgo.form.dialog(this, clickgo.tool.escapeHTML(`Path: ${path}\nputContent: ${ok ? 'true' : 'false'}`));
     }
     async onMounted() {
         await this.open('/');

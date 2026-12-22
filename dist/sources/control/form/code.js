@@ -180,7 +180,7 @@ export default class extends clickgo.control.AbstractControl {
             }
             return;
         }
-        clickgo.native.startDragging(this).catch(() => { });
+        clickgo.host?.getWindowDriver()?.startDragging(this).catch(() => { });
     }
     // --- 拖动 ---
     moveMethod(e, custom = false) {
@@ -194,7 +194,7 @@ export default class extends clickgo.control.AbstractControl {
         // --- 无边框 Native 首个窗体的标题栏拖拽与双击最大化由 nativeMoveMethod(mousedown) 处理 ---
         if (this.isNativeNoFrameFirst) {
             if (custom && e.button === 0) {
-                clickgo.native.startDragging(this).catch(() => { });
+                clickgo.host?.getWindowDriver()?.startDragging(this).catch(() => { });
             }
             return;
         }
@@ -486,9 +486,9 @@ export default class extends clickgo.control.AbstractControl {
                 }
             };
             this.emit('min', event);
-            // --- native 级别的最小化 ---
+            // --- 宿主窗口级别的最小化 ---
             if (this.isNativeNoFrameFirst) {
-                clickgo.native.min(this);
+                clickgo.host?.getWindowDriver()?.min(this).catch(() => { });
             }
             else {
                 this.element.dataset.cgMin = '';
@@ -608,8 +608,8 @@ export default class extends clickgo.control.AbstractControl {
             this.stateMaxData = true;
             this.emit('update:stateMax', true);
             if (this.isNativeNoFrameFirst) {
-                // --- 无边框的第一个窗体，则实体窗体也要最大化 ---
-                clickgo.native.max(this).catch(() => { });
+                // --- 由外部宿主窗口代理时，同步最大化实体窗口 ---
+                clickgo.host?.getWindowDriver()?.max(this).catch(() => { });
             }
             else {
                 // --- 如果不改实体窗口，那么就要播放动画 ---
@@ -642,8 +642,8 @@ export default class extends clickgo.control.AbstractControl {
             this.stateMaxData = false;
             this.emit('update:stateMax', false);
             if (this.isNativeNoFrameFirst) {
-                // --- 无边框的第一个窗体，调用实体窗体取消最大化 ---
-                clickgo.native.unmaximize(this).catch(() => { });
+                // --- 由外部宿主窗口代理时，调用实体窗口取消最大化 ---
+                clickgo.host?.getWindowDriver()?.unmaximize(this).catch(() => { });
             }
             else {
                 // --- 动画效果 ---
@@ -1119,32 +1119,33 @@ export default class extends clickgo.control.AbstractControl {
         // --- 监听 native 窗体状态变化 ---
         if (this.parent.controlName === 'root') {
             this.isNativeNoFrameFirst = this.parent.isNativeNoFrameFirst;
-            if (this.isNativeNoFrameFirst) {
-                clickgo.native.on(this, 'close-request', () => {
+            const winDriver = this.isNativeNoFrameFirst ? clickgo.host?.getWindowDriver() : null;
+            if (winDriver) {
+                winDriver.on(this, 'close-request', () => {
                     if (this.isClose) {
                         this.closeMethod();
                     }
-                }, false, this.formId);
+                }, this.formId);
                 this.watch('minWidth', () => {
-                    clickgo.native.minSize(this, Math.max(0, this.propInt('minWidth')), Math.max(0, this.propInt('minHeight'))).catch(() => { });
+                    winDriver.minSize(this, Math.max(0, this.propInt('minWidth')), Math.max(0, this.propInt('minHeight'))).catch(() => { });
                 }, { 'immediate': true });
                 this.watch('minHeight', () => {
-                    clickgo.native.minSize(this, Math.max(0, this.propInt('minWidth')), Math.max(0, this.propInt('minHeight'))).catch(() => { });
+                    winDriver.minSize(this, Math.max(0, this.propInt('minWidth')), Math.max(0, this.propInt('minHeight'))).catch(() => { });
                 }, { 'immediate': true });
-                clickgo.native.on(this, 'maximize', () => {
+                winDriver.on(this, 'maximize', () => {
                     this.element.dataset.cgMax = '';
                     this.stateMaxData = true;
                     this.emit('update:stateMax', true);
-                }, false, this.formId);
-                clickgo.native.on(this, 'unmaximize', () => {
+                }, this.formId);
+                winDriver.on(this, 'unmaximize', () => {
                     this.element.removeAttribute('data-cg-max');
                     this.stateMaxData = false;
                     this.emit('update:stateMax', false);
-                }, false, this.formId);
-                // --- 同步情况下，需要同步 max 状态到 native ---
+                }, this.formId);
+                // --- 同步情况下，需要同步 max 状态到宿主窗口 ---
                 this.watch('max', () => {
                     // --- 设置实体窗口是否可以最大化（主要应对的就是双击最大化） ---
-                    clickgo.native.maximizable(this, this.propBoolean('max')).catch(() => { });
+                    winDriver.maximizable(this, this.propBoolean('max')).catch(() => { });
                 }, {
                     'immediate': true
                 });

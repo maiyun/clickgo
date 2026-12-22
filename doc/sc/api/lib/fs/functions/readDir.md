@@ -8,7 +8,7 @@
 
 > **readDir**(`current`, `path`, `encoding?`): `Promise`\<[`IDirent`](../interfaces/IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1038](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1038)
+Defined in: [lib/fs.ts:1106](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1106)
 
 获取文件夹下文件列表
 

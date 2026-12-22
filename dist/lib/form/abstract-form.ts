@@ -2,6 +2,7 @@ import * as lCore from '../core';
 import * as lCommand from '../command';
 import * as lTask from '../task';
 import * as lControl from '../control';
+import type * as lHost from '../host';
 import type * as lNativeEvents from '../native/events';
 import { AbstractCommon } from './base';
 import { confirm } from './dialog';
@@ -32,13 +33,13 @@ export abstract class AbstractForm extends AbstractCommon {
     }
 
     /**
-     * --- Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root ---
-     * @param paths 不含 /storage/ 的 ClickGo 绝对文件路径
-     * @param info startup、second-instance、association 或 drop 来源及请求 ID
+     * --- 宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等） ---
+     * @param paths 完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
+     * @param info 来源与请求 ID
      * @returns 无；各层级独立通知，业务自行确认、保存和打开
      */
-    public onNativeOpenFiles(paths: string[], info: lNativeEvents.INativeOpenFilesInfo): void | Promise<void>;
-    public onNativeOpenFiles(): void {
+    public onOpenFiles(paths: string[], info: lHost.IOpenFilesInfo): void | Promise<void>;
+    public onOpenFiles(): void {
         return;
     }
 

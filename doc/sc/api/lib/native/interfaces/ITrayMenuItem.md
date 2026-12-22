@@ -6,7 +6,7 @@
 
 # Interface: ITrayMenuItem
 
-Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L78)
+Defined in: [lib/native.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L77)
 
 托盘菜单项配置
 
@@ -16,7 +16,7 @@ Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L82)
+Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L81)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **disabled?**: `boolean`
 
-Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L81)
+Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L80)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L79)
+Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L78)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L80)
+Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L79)
 
 ***
 
@@ -48,4 +48,4 @@ Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **separator?**: `boolean`
 
-Defined in: [lib/native.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L83)
+Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L82)

@@ -8,7 +8,7 @@
 
 > **registerTaskSession**(`current`, `taskId`, `appId`, `permissions?`): `Promise`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md) \| `null`\>
 
-Defined in: [lib/native.ts:358](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L358)
+Defined in: [lib/native.ts:355](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L355)
 
 为新启动的 ClickGo 任务向 Rust 宿主注册隔离会话
 

@@ -8,7 +8,7 @@
 
 > **activateTray**(`current`, `id`, `menuId?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:228](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L228)
+Defined in: [lib/task.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L247)
 
 当前系统任务栏投递点击/菜单命令到托盘所属 App 和 Form
 

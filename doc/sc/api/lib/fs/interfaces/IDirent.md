@@ -6,7 +6,7 @@
 
 # Interface: IDirent
 
-Defined in: [lib/fs.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1394)
+Defined in: [lib/fs.ts:1459](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1459)
 
 目录下项目
 
@@ -16,7 +16,7 @@ Defined in: [lib/fs.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **name**: `string`
 
-Defined in: [lib/fs.ts:1398](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1398)
+Defined in: [lib/fs.ts:1463](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1463)
 
 ## Methods
 
@@ -24,7 +24,7 @@ Defined in: [lib/fs.ts:1398](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1396](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1396)
+Defined in: [lib/fs.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1461)
 
 #### Returns
 
@@ -36,7 +36,7 @@ Defined in: [lib/fs.ts:1396](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1395](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1395)
+Defined in: [lib/fs.ts:1460](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1460)
 
 #### Returns
 
@@ -48,7 +48,7 @@ Defined in: [lib/fs.ts:1395](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1397](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1397)
+Defined in: [lib/fs.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1462)
 
 #### Returns
 

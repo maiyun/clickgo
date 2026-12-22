@@ -6,11 +6,11 @@
 
 # Function: remove()
 
-> **remove**(`current`, `key`): `boolean`
+> **remove**(`current`, `key`): `Promise`\<`boolean`\>
 
-Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L164)
+Defined in: [lib/storage.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L160)
 
-移除某个小型存储数据
+移除当前应用的某个持久 KV 键
 
 ## Parameters
 
@@ -18,7 +18,7 @@ Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前 task id
+当前任务或窗体
 
 ### key
 
@@ -28,4 +28,6 @@ Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/d
 
 ## Returns
 
-`boolean`
+`Promise`\<`boolean`\>
+
+是否移除成功

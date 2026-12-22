@@ -8,7 +8,7 @@
 
 > **minSize**(`current`, `width`, `height`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:692](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L692)
+Defined in: [lib/native.ts:689](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L689)
 
 设置实体窗体最小尺寸，0 表示不限制对应方向
 

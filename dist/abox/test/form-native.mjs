@@ -28,13 +28,16 @@ class AbstractControl {
         }
     }
 }
-const clickgo = new SyntheticModule(['control', 'native', 'dom', 'tool', 'task'], function() {
+const winDriver = {
+    on(current, name, handler) { listeners[name] = handler; },
+    async minSize(current, w, h) { minimums.push([w, h]); },
+    async maximizable() {},
+    async startDragging() { ++drags; },
+};
+const clickgo = new SyntheticModule(['control', 'host', 'dom', 'tool', 'task'], function() {
     this.setExport('control', { AbstractControl });
-    this.setExport('native', {
-        on(current, name, handler) { listeners[name] = handler; },
-        async minSize(current, w, h) { minimums.push([w, h]); },
-        async maximizable() {},
-        async startDragging() { ++drags; },
+    this.setExport('host', {
+        getWindowDriver() { return winDriver; },
     });
     this.setExport('dom', { watchSize() {} });
     this.setExport('tool', { getBoolean: Boolean });

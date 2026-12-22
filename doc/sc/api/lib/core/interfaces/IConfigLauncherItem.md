@@ -6,7 +6,7 @@
 
 # Interface: IConfigLauncherItem
 
-Defined in: [lib/core.ts:1425](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1425)
+Defined in: [lib/core.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1443)
 
 Launcher 的 item 对象
 
@@ -16,7 +16,7 @@ Launcher 的 item 对象
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/core.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1429)
+Defined in: [lib/core.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1447)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/core.ts:1429](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **id?**: `string`
 
-Defined in: [lib/core.ts:1426](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1426)
+Defined in: [lib/core.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1444)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/core.ts:1426](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **list?**: `object`[]
 
-Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1430)
+Defined in: [lib/core.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1448)
 
 #### icon
 
@@ -56,7 +56,7 @@ Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/core.ts:1427](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1427)
+Defined in: [lib/core.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1445)
 
 ***
 
@@ -64,4 +64,4 @@ Defined in: [lib/core.ts:1427](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/core.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1428)
+Defined in: [lib/core.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1446)

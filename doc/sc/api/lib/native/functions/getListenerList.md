@@ -8,7 +8,7 @@
 
 > **getListenerList**(`taskId?`): `Record`\<`string`, `Record`\<`string`, `Record`\<`string`, `number`\>\>\>
 
-Defined in: [lib/native.ts:601](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L601)
+Defined in: [lib/native.ts:598](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L598)
 
 获取当前宿主事件监听统计
 

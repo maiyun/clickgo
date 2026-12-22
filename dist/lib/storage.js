@@ -1,5 +1,5 @@
 /**
- * Copyright 2007-2025 MAIYUN.NET
+ * Copyright 2007-2026 MAIYUN.NET
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,22 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import * as lTask from './task';
-import * as lForm from './form';
 import * as lCore from './core';
+import * as lForm from './form';
+import * as lHost from './host';
 import * as lTool from './tool';
+// ================
+// --- 内部常量与状态 ---
+// ================
 /** --- 系统级 ID --- */
 let sysId = '';
-/**
- * --- 初始化系统级 ID，仅能设置一次 ---
- * @param id 系统级 ID
- */
-export function initSysId(id) {
-    if (sysId) {
-        return;
-    }
-    sysId = id;
-}
+const MAX_KEY_LENGTH = 128;
 /** --- storage lib 用到的语言包 --- */
 const localeData = {
     'en': {
@@ -80,163 +74,146 @@ const localeData = {
         'sure-clear': '"?" uygulamasının tüm geçici depolama alanını temizlemek istediğinizden emin misiniz?'
     }
 };
-const textEncoder = new TextEncoder();
+// ================
+// --- 公开 API ---
+// ================
 /**
- * --- 获取小型存储数据 ---
- * @param current 当前任务 id
- * @param key 存储键
+ * --- 初始化系统级 ID，仅能设置一次 ---
+ * @param id 系统级 ID
+ * @returns 无返回值
  */
-export function get(current, key) {
-    if (typeof current !== 'string') {
-        current = current.taskId;
+export function initSysId(id) {
+    if (sysId) {
+        return;
     }
-    const task = lTask.getOrigin(current);
-    if (!task) {
-        return null;
-    }
-    const v = localStorage.getItem('clickgo-item-' + task.path + '-' + key);
-    if (v === null) {
-        return null;
-    }
-    try {
-        return JSON.parse(v);
-    }
-    catch {
-        return null;
-    }
+    sysId = id;
 }
 /**
- * --- 存储小型存储数据，单应用最大存储 1M ---
- * @param current 当前任务 id
- * @param key 存储键
- * @param val 存储值
+ * --- 读取当前应用的持久 KV 数据；按 config.id 隔离（无 id 时回退任务路径），自动路由到当前宿主存储驱动 ---
+ * @param current 当前任务或窗体
+ * @param key 非空存储键，最多 128 个 UTF-16 码元
+ * @returns 已保存的 JSON 值；未找到或读取失败返回 null
  */
-export function set(current, key, val) {
-    if (typeof current !== 'string') {
-        current = current.taskId;
+export async function get(current, key) {
+    if (!isValidKey(key)) {
+        return null;
     }
-    const task = lTask.getOrigin(current);
-    if (!task) {
-        return false;
+    const ctx = lHost.resolveContext(current);
+    if (!ctx) {
+        return null;
     }
-    if (val === undefined) {
-        return false;
+    const res = await lHost.getStorageDriver().get(ctx, key);
+    if (res === null || res === false) {
+        return null;
     }
-    const v = JSON.stringify(val);
-    const vsize = textEncoder.encode(v).length;
-    /** --- 当前 app 的 key 所占用的 size 列表 --- */
-    const sizes = localStorage.getItem('clickgo-size-' + task.path);
-    if (sizes === null) {
-        if (vsize > 1048576) {
-            return false;
-        }
-        localStorage.setItem('clickgo-size-' + task.path, JSON.stringify({
-            [key]: vsize
-        }));
-    }
-    else {
-        const sizeso = JSON.parse(sizes);
-        sizeso[key] = vsize;
-        const allsize = Object.values(sizeso).reduce((a, c) => { return a + c; }, 0);
-        if (allsize > 1048576) {
-            return false;
-        }
-        localStorage.setItem('clickgo-size-' + task.path, JSON.stringify(sizeso));
-    }
-    localStorage.setItem('clickgo-item-' + task.path + '-' + key, v);
-    return true;
+    return res.value;
 }
 /**
- * --- 移除某个小型存储数据 ---
- * @param current 当前 task id
+ * --- 保存当前应用的持久 KV 数据；Web 默认落 localStorage，Native 落本机 JSON，桌面宿主可映射到云端 ---
+ * @param current 当前任务或窗体
+ * @param key 非空存储键，最多 128 个 UTF-16 码元
+ * @param val 要保存的 JSON 值（不可为 undefined）
+ * @returns 是否保存成功
+ */
+export async function set(current, key, val) {
+    if (!isValidKey(key) || val === undefined) {
+        return false;
+    }
+    const ctx = lHost.resolveContext(current);
+    if (!ctx) {
+        return false;
+    }
+    return lHost.getStorageDriver().set(ctx, key, val);
+}
+/**
+ * --- 移除当前应用的某个持久 KV 键 ---
+ * @param current 当前任务或窗体
  * @param key 要移除的键
+ * @returns 是否移除成功
  */
-export function remove(current, key) {
-    if (typeof current !== 'string') {
-        current = current.taskId;
-    }
-    const task = lTask.getOrigin(current);
-    if (!task) {
+export async function remove(current, key) {
+    if (!isValidKey(key)) {
         return false;
     }
-    const sizes = localStorage.getItem('clickgo-size-' + task.path);
-    if (sizes === null) {
-        return true;
+    const ctx = lHost.resolveContext(current);
+    if (!ctx) {
+        return false;
     }
-    const sizeso = JSON.parse(sizes);
-    if (sizeso[key] === undefined) {
-        return true;
-    }
-    delete sizeso[key];
-    if (Object.keys(sizeso).length) {
-        localStorage.setItem('clickgo-size-' + task.path, JSON.stringify(sizeso));
-    }
-    else {
-        localStorage.removeItem('clickgo-size-' + task.path);
-    }
-    localStorage.removeItem('clickgo-item-' + task.path + '-' + key);
-    return true;
+    return lHost.getStorageDriver().remove(ctx, key);
 }
 /**
- * --- 获取当前任务的所有存储列表，key: size ---
- * @param current 当前任务 id
+ * --- 获取当前应用已保存的所有键名列表 ---
+ * @param current 当前任务或窗体
+ * @returns 键名数组
  */
-export function list(current) {
-    if (typeof current !== 'string') {
-        current = current.taskId;
+export async function keys(current) {
+    const ctx = lHost.resolveContext(current);
+    if (!ctx) {
+        return [];
     }
-    const task = lTask.getOrigin(current);
-    if (!task) {
+    const driver = lHost.getStorageDriver();
+    if (driver.keys) {
+        return driver.keys(ctx);
+    }
+    if (driver.list) {
+        return Object.keys(await driver.list(ctx));
+    }
+    return [];
+}
+/**
+ * --- 获取当前应用各键占用的字节数映射；宿主驱动未统计体积时以 0 填充 ---
+ * @param current 当前任务或窗体
+ * @returns key 到字节数的映射
+ */
+export async function list(current) {
+    const ctx = lHost.resolveContext(current);
+    if (!ctx) {
         return {};
     }
-    const sizes = localStorage.getItem('clickgo-size-' + task.path);
-    if (sizes === null) {
-        return {};
+    const driver = lHost.getStorageDriver();
+    if (driver.list) {
+        return driver.list(ctx);
     }
-    return JSON.parse(sizes);
+    if (driver.keys) {
+        const keyList = await driver.keys(ctx);
+        const rtn = {};
+        for (const k of keyList) {
+            rtn[k] = 0;
+        }
+        return rtn;
+    }
+    return {};
 }
 /**
- * --- 获取所有存储在本地的应用列表，以 path: size 返回 ---
+ * --- 获取当前宿主中所有应用占用的存储体积映射（appId -> bytes） ---
+ * @returns 应用标识到总字节数的映射
  */
-export function all() {
-    const rtn = {};
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key?.startsWith('clickgo-size-')) {
-            continue;
-        }
-        const sizes = localStorage.getItem(key);
-        if (!sizes) {
-            continue;
-        }
-        const sizeso = JSON.parse(sizes);
-        const allsize = Object.values(sizeso).reduce((a, c) => { return a + c; }, 0);
-        rtn[key.slice(13)] = allsize;
-    }
-    return rtn;
+export async function all() {
+    const driver = lHost.getStorageDriver();
+    return driver.all ? driver.all() : {};
 }
 /**
- * --- 移除某个应用的所有临时存储 ---
- * @param path 要移除的应用的 path（末尾 .cga 或带 / 的路径）
+ * --- 经高危确认后清空指定应用的全部 KV 存储 ---
+ * @param appId 应用标识（config.id 或任务路径）
+ * @returns 已删除的条目数量
  */
-export async function clear(path) {
-    if (!path) {
+export async function clear(appId) {
+    if (!appId) {
+        return 0;
+    }
+    const driver = lHost.getStorageDriver();
+    if (!driver.clear) {
         return 0;
     }
     const loc = localeData[lCore.config.locale]?.['sure-clear'] ?? localeData['en']['sure-clear'];
-    if (!await lForm.superConfirm(sysId, loc.replace('?', lTool.escapeHTML(path)), { 'danger': true })) {
+    if (!await lForm.superConfirm(sysId, loc.replace('?', lTool.escapeHTML(appId)), { 'danger': true })) {
         return 0;
     }
-    let count = 0;
-    localStorage.removeItem('clickgo-size-' + path);
-    const pre = 'clickgo-item-' + path + '-';
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key?.startsWith(pre)) {
-            continue;
-        }
-        localStorage.removeItem(key);
-        ++count;
-    }
-    return count;
+    return driver.clear(appId);
+}
+// ================
+// --- 内部辅助函数 ---
+// ================
+function isValidKey(key) {
+    return typeof key === 'string' && key.length > 0 && key.length <= MAX_KEY_LENGTH;
 }

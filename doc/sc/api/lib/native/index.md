@@ -6,17 +6,11 @@
 
 # lib/native
 
-## Namespaces
-
-- [secret](namespaces/secret/index.md)
-- [storage](namespaces/storage/index.md)
-
 ## Interfaces
 
 - [ICommandEntry](interfaces/ICommandEntry.md)
 - [IMcpInfo](interfaces/IMcpInfo.md)
 - [INativeLaunchEvent](interfaces/INativeLaunchEvent.md)
-- [INativeOpenFilesInfo](interfaces/INativeOpenFilesInfo.md)
 - [IPermissionScope](interfaces/IPermissionScope.md)
 - [IRegisteredSession](interfaces/IRegisteredSession.md)
 - [ITrayMenuItem](interfaces/ITrayMenuItem.md)
@@ -25,7 +19,6 @@
 
 ## Type Aliases
 
-- [TNativeOpenFilesSource](type-aliases/TNativeOpenFilesSource.md)
 - [TPermissionRule](type-aliases/TPermissionRule.md)
 
 ## Variables

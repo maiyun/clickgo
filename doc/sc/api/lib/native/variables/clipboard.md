@@ -8,7 +8,7 @@
 
 > `const` **clipboard**: `object`
 
-Defined in: [lib/native.ts:901](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L901)
+Defined in: [lib/native.ts:898](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L898)
 
 系统剪贴板读写
 

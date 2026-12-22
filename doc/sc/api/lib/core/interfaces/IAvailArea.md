@@ -6,7 +6,7 @@
 
 # Interface: IAvailArea
 
-Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1434)
+Defined in: [lib/core.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1452)
 
 屏幕可用区域
 
@@ -16,7 +16,7 @@ Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **height**: `number`
 
-Defined in: [lib/core.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1438)
+Defined in: [lib/core.ts:1456](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1456)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/core.ts:1438](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **left**: `number`
 
-Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1435)
+Defined in: [lib/core.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1453)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **oheight**: `number`
 
-Defined in: [lib/core.ts:1440](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1440)
+Defined in: [lib/core.ts:1458](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1458)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/core.ts:1440](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **owidth**: `number`
 
-Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1439)
+Defined in: [lib/core.ts:1457](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1457)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **top**: `number`
 
-Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1436)
+Defined in: [lib/core.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1454)
 
 ***
 
@@ -56,4 +56,4 @@ Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **width**: `number`
 
-Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1437)
+Defined in: [lib/core.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1455)

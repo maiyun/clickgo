@@ -21,6 +21,7 @@ import * as lTool from '../tool';
 import * as lDom from '../dom';
 import * as lControl from '../control';
 import * as lFs from '../fs';
+import * as lHost from '../host';
 import * as lNative from '../native';
 import type { IForm } from './types';
 import { AbstractForm, setTopMostLayer } from './abstract-form';
@@ -595,8 +596,8 @@ export async function create<T extends AbstractForm>(
             idata[item[0]] = item[1];
         }
         idata._formFocus = false;
-        // --- 判断是否是 native 且无边框的第一个窗体 ---
-        if (clickgo.isNative() && (findex === 0) && !clickgo.hasFrame()) {
+        // --- 判断当前窗体是否由外部宿主窗口代理（如 Native 无边框首窗） ---
+        if (lHost.isWindowManaged(findex)) {
             idata.isNativeNoFrameFirst = true;
         }
         /** --- class 对象的方法和 getter/setter 列表 --- */
@@ -944,10 +945,10 @@ export async function create<T extends AbstractForm>(
         }
         // --- 触发 formCreated 事件 ---
         lCore.trigger('formCreated', t.id, formId, rtn.vroot.$refs.form.title, rtn.vroot.$refs.form.iconDataUrl, rtn.vroot.showInSystemTask).catch(() => {});
-        // --- 若无边框，且是第一个窗体，则展开实体窗体到 Form 声明尺寸并居中 ---
+        // --- 若由外部宿主窗口代理，则展开实体窗体到 Form 声明尺寸并居中 ---
         if (rtn.vroot.isNativeNoFrameFirst) {
             const formEl = rtn.vroot.$refs.form.$el;
-            await lNative.size(state.sysId, formEl.offsetWidth, formEl.offsetHeight, true);
+            await lHost.getWindowDriver()?.size(state.sysId, formEl.offsetWidth, formEl.offsetHeight, true);
             if (lTask.getOrigin(t.id) !== t || t.ending || t.forms[formId] !== nform || nform.closed) {
                 throw new Error('form.create: form removed');
             }

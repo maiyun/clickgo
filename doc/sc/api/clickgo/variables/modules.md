@@ -8,7 +8,7 @@
 
 > `const` **modules**: `object`
 
-Defined in: [clickgo.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L48)
+Defined in: [clickgo.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L53)
 
 原生模块
 

@@ -8,7 +8,7 @@
 
 > **getHost**(): `string`
 
-Defined in: [lib/core.ts:930](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L930)
+Defined in: [lib/core.ts:948](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L948)
 
 获取当前浏览器的 host
 

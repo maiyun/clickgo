@@ -18,6 +18,7 @@ import * as lTool from './tool';
 import * as lTask from './task';
 import * as lDom from './dom';
 import * as lFs from './fs';
+import * as lHost from './host';
 import * as lCore from './core';
 import * as lForm from './form';
 
@@ -214,9 +215,9 @@ export async function clear(taskId: lCore.TCurrent): Promise<void> {
 }
 
 /**
- * --- 将 cgt 主题设置到全局所有任务 ---
+ * --- 将 cgt 主题设置到全局所有任务；多任务桌面宿主（task-only）下普通任务调用自动降级为仅对本任务生效 ---
  * @param theme 主题对象或主题路径（不带 .cgt）
- * @param current 如果要读包内对象，则要传当前任务
+ * @param current 如果要读包内对象或由任务调用，则传入当前任务
  */
 export async function setGlobal(theme: ITheme | string, current: lCore.TCurrent | null = null): Promise<number> {
     if (typeof theme === 'string') {
@@ -234,6 +235,21 @@ export async function setGlobal(theme: ITheme | string, current: lCore.TCurrent 
         }
         theme = t;
     }
+    const callerId = current ? (typeof current === 'string' ? current : current.taskId) : '';
+    if (lHost.getThemePolicy() === 'task-only' && callerId !== sysId) {
+        if (!callerId) {
+            return 0;
+        }
+        return (await replaceTaskTheme(callerId, theme)) ? 1 : 0;
+    }
+    if (callerId && callerId !== sysId) {
+        const callerTask = lTask.getOrigin(callerId);
+        if (callerTask?.customTheme) {
+            // --- 若此前在 task-only 阶段设置过自定义主题，回退到 global 后先清本任务覆盖再应用全局 ---
+            lDom.removeStyle(callerId, 'theme');
+            callerTask.customTheme = false;
+        }
+    }
     global = theme;
     const tlist = await lTask.getOriginList(sysId);
     await Promise.all(Object.keys(tlist).map(taskId => load(taskId)));
@@ -241,9 +257,67 @@ export async function setGlobal(theme: ITheme | string, current: lCore.TCurrent 
 }
 
 /**
- * --- 清除全局主题 ---
+ * --- 按系统/亮色/暗色语义应用主题，自动适配独占宿主与 WebOS 多应用宿主 ---
+ * @param current 当前任务或窗体
+ * @param mode 主题模式：system（跟随系统）、light 或 dark
+ * @param themes 应用在亮/暗模式下的目标主题对象或路径（不带 .cgt）；传 null 表示默认无主题包基础皮肤
+ * @returns 1 成功，0 路径未找到或无效，-1 文件内容无效，-2 解析失败
  */
-export async function clearGlobal(): Promise<void> {
+export async function applyMode(
+    current: lCore.TCurrent,
+    mode: TThemeMode,
+    themes: IThemeModeTargets = {}
+): Promise<number> {
+    const callerId = typeof current === 'string' ? current : current.taskId;
+    if (!callerId) {
+        return 0;
+    }
+    if (lHost.getThemePolicy() === 'task-only' && callerId !== sysId) {
+        if (mode === 'system') {
+            // --- 多应用宿主下跟随系统即无条件继承宿主当前主题（含无 .cgt 的默认基础皮肤） ---
+            await clear(callerId);
+            return 1;
+        }
+        const target = mode === 'dark' ? themes.dark : themes.light;
+        if (target === null || target === undefined) {
+            const task = lTask.getOrigin(callerId);
+            if (!task) {
+                return 0;
+            }
+            lDom.removeStyle(callerId, 'theme');
+            task.customTheme = true;
+            return 1;
+        }
+        return setGlobal(target, callerId);
+    }
+    const dark = mode === 'dark' || (mode === 'system' && Boolean(lDom.is?.dark));
+    const target = dark ? themes.dark : themes.light;
+    if (target === null || target === undefined) {
+        await clearGlobal(current);
+        return 1;
+    }
+    return setGlobal(target, current);
+}
+
+/**
+ * --- 清除全局主题；多任务桌面宿主（task-only）下仅允许系统级调用 ---
+ * @param current 可选调用方；task-only 模式下非 sysId 调用自动降级为清除本任务自定主题
+ */
+export async function clearGlobal(current: lCore.TCurrent | null = null): Promise<void> {
+    const callerId = current ? (typeof current === 'string' ? current : current.taskId) : '';
+    if (lHost.getThemePolicy() === 'task-only' && callerId !== sysId) {
+        if (callerId) {
+            await clear(callerId);
+        }
+        return;
+    }
+    if (callerId && callerId !== sysId) {
+        const callerTask = lTask.getOrigin(callerId);
+        if (callerTask?.customTheme) {
+            lDom.removeStyle(callerId, 'theme');
+            callerTask.customTheme = false;
+        }
+    }
     if (!global) {
         return;
     }
@@ -259,11 +333,41 @@ export async function clearGlobal(): Promise<void> {
 }
 
 /**
- * --- 设置全局主色 ---
+ * --- 设置主色；独占宿主下作用于全局，多任务桌面宿主（task-only）下普通任务调用仅作用于本任务 ---
  * @param color 如 oklch(.7 .2 43)，留空为还原
  * @param hue 主色的 hue 值，留空为还原
+ * @param current 可选调用任务，供 task-only 宿主隔离作用域
  */
-export function setMain(color?: string, hue?: number): void {
+export function setMain(color?: string, hue?: number, current: lCore.TCurrent | null = null): void {
+    const callerId = current ? (typeof current === 'string' ? current : current.taskId) : '';
+    if (lHost.getThemePolicy() === 'task-only' && callerId !== sysId) {
+        if (!callerId || typeof document === 'undefined') {
+            return;
+        }
+        const styleRoot = document.getElementById(`cg-style-task${callerId}`);
+        if (!styleRoot) {
+            return;
+        }
+        styleRoot.querySelector('style[data-cg-main]')?.remove();
+        const rules: string[] = [];
+        if (color) {
+            rules.push(`--main:${color};`);
+        }
+        if (hue) {
+            rules.push(`--main-hue:${hue.toString()};`);
+        }
+        if (rules.length > 0) {
+            const el = document.createElement('style');
+            el.dataset.cgMain = '1';
+            el.textContent = `#cg-form-list > [data-task-id="${callerId}"], #cg-pop-list > [data-task-id="${callerId}"]{${rules.join('')}}`;
+            styleRoot.appendChild(el);
+        }
+        return;
+    }
+    if (callerId && callerId !== sysId && typeof document !== 'undefined') {
+        // --- 若此前在 task-only 阶段写过任务级主色样式，切回 global 后同步移除以免高优先级遮蔽 ---
+        document.getElementById(`cg-style-task${callerId}`)?.querySelector('style[data-cg-main]')?.remove();
+    }
     if (color) {
         lForm.elements.wrap.style.setProperty('--main', color);
     }
@@ -278,7 +382,40 @@ export function setMain(color?: string, hue?: number): void {
     }
 }
 
+/**
+ * --- 在任务作用域内原子替换自定义主题，先编译成功再清除旧样式，避免反复切换叠加 ---
+ * @param taskId 目标任务 ID
+ * @param theme 已解析的主题对象
+ * @returns 是否替换成功
+ */
+async function replaceTaskTheme(taskId: string, theme: ITheme): Promise<boolean> {
+    const t = lTask.getOrigin(taskId);
+    if (!t) {
+        return false;
+    }
+    const preparedStyle = await prepareStyle(theme);
+    if (!preparedStyle) {
+        return false;
+    }
+    let style = preparedStyle.replaceAll(taskIdPlaceholder, taskId);
+    style = style.replace(/\[CGTMP-GLOBAL\] +::selection/g, `#cg-form-list > [data-task-id="${taskId}"] ::selection, #cg-pop-list > [data-task-id="${taskId}"] ::selection`);
+    style = style.replace(/\[CGTMP-GLOBAL\]/g, `#cg-form-list > [data-task-id="${taskId}"], #cg-pop-list > [data-task-id="${taskId}"]`);
+    lDom.removeStyle(taskId, 'theme');
+    t.customTheme = true;
+    lDom.pushStyle(taskId, style, 'theme', theme.config.name);
+    return true;
+}
+
 // --- 类型 ---
+
+/** --- 应用主题偏好模式 --- */
+export type TThemeMode = 'system' | 'light' | 'dark';
+
+/** --- 亮/暗模式对应的目标主题（传 null 表示默认无主题包基础皮肤） --- */
+export interface IThemeModeTargets {
+    'light'?: ITheme | string | null;
+    'dark'?: ITheme | string | null;
+}
 
 /** --- 主题对象 --- */
 export interface ITheme {

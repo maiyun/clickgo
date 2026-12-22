@@ -1,0 +1,15 @@
+<form width="400" height="440" title="Library db" padding="10">
+    <layout gutter="10" direction="v" style="flex: 1;">
+        <!-- 跨宿主数据库（SQLite / 云端数据库）演示 -->
+        <button @click="checkAvailable">isAvailable()</button>
+        <layout gutter="10">
+            <text style="flex: 1;" v-model="dbName" placeholder="App DB name"></text>
+            <text style="flex: 2;" v-model="noteText" placeholder="Row text"></text>
+        </layout>
+        <layout gutter="10">
+            <button style="flex: 1;" @click="runAppDbDemo">openApp + CRUD</button>
+            <button style="flex: 1;" @click="openDbFile">openFile (VFS)</button>
+        </layout>
+        <text :model-value="result" readonly type="multi" style="flex: 1;"></text>
+    </layout>
+</form>

@@ -24,7 +24,7 @@ Defined in: [lib/dom.ts:2079](https://github.com/maiyun/clickgo/blob/master/dist
 
 ### pos
 
-`"b"` \| `"tr"` \| `"l"` \| `"rb"` \| `"r"` \| `"t"` \| `"lt"` \| `"bl"`
+`"b"` \| `"tr"` \| `"l"` \| `"r"` \| `"rb"` \| `"t"` \| `"lt"` \| `"bl"`
 
 ## Returns
 

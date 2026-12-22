@@ -8,6 +8,6 @@
 
 > **systemTaskInfo**: [`ISystemTaskInfo`](../interfaces/ISystemTaskInfo.md)
 
-Defined in: [lib/task.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L61)
+Defined in: [lib/task.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L65)
 
 当前注册的系统任务栏

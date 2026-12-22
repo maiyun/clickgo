@@ -8,7 +8,7 @@
 
 > **getCommandEntry**(): `Promise`\<[`ICommandEntry`](../interfaces/ICommandEntry.md) \| `null`\>
 
-Defined in: [lib/native.ts:1118](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1118)
+Defined in: [lib/native.ts:1051](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1051)
 
 取得软件自身的 CLI/stdio 入口信息
 

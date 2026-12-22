@@ -95,10 +95,13 @@ import acontrolFrm from './method/acontrol/acontrol';
 import mautomationFrm from './method/automation/automation';
 import mcoreFrm from './method/core/core';
 import mcommandFrm from './method/command/command';
+import mdbFrm from './method/db/db';
 import mdomFrm from './method/dom/dom';
 import mformFrm from './method/form/form';
 import mfsFrm from './method/fs/fs';
+import mhostFrm from './method/host/host';
 import mnativeFrm from './method/native/native';
+import msecretFrm from './method/secret/secret';
 import msoundFrm from './method/sound/sound';
 import mstorageFrm from './method/storage/storage';
 import msystemFrm from './method/system/system';
@@ -528,6 +531,10 @@ export default class extends clickgo.form.AbstractForm {
                 frm = await clickgo.form.create(this, mcommandFrm);
                 break;
             }
+            case 'mdb': {
+                frm = await clickgo.form.create(this, mdbFrm);
+                break;
+            }
             case 'mdom': {
                 frm = await clickgo.form.create(this, mdomFrm);
                 break;
@@ -540,8 +547,16 @@ export default class extends clickgo.form.AbstractForm {
                 frm = await clickgo.form.create(this, mfsFrm);
                 break;
             }
+            case 'mhost': {
+                frm = await clickgo.form.create(this, mhostFrm);
+                break;
+            }
             case 'mnative': {
                 frm = await clickgo.form.create(this, mnativeFrm);
+                break;
+            }
+            case 'msecret': {
+                frm = await clickgo.form.create(this, msecretFrm);
                 break;
             }
             case 'msound': {

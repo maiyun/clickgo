@@ -47,7 +47,7 @@ export default class extends clickgo.form.AbstractForm {
             return;
         }
         clickgo.form.hideNotify(n);
-        await clickgo.theme.setGlobal(t);
+        await clickgo.theme.setGlobal(t, this);
         await clickgo.form.dialog(this, 'Done.');
     }
     async setGlobalFromFile(path) {
@@ -56,14 +56,25 @@ export default class extends clickgo.form.AbstractForm {
             'content': 'Theme loading...',
             'type': 'info'
         });
-        await clickgo.theme.setGlobal(path);
+        await clickgo.theme.setGlobal(path, this);
         clickgo.form.hideNotify(n);
         await clickgo.form.dialog(this, 'Done.');
     }
     async clearGlobal() {
-        await clickgo.theme.clearGlobal();
+        await clickgo.theme.clearGlobal(this);
     }
     setMain(color, hue) {
-        clickgo.theme.setMain(color, hue);
+        clickgo.theme.setMain(color, hue, this);
+    }
+    /**
+     * --- 演示跨宿主自适应主题模式应用（system / light / dark） ---
+     * @param mode 目标主题模式
+     * @returns 应用完成
+     */
+    async applyMode(mode) {
+        await clickgo.theme.applyMode(this, mode, {
+            'light': '/clickgo/theme/software-light',
+            'dark': '/clickgo/theme/software-dark',
+        });
     }
 }

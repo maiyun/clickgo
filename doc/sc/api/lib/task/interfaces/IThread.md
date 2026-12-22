@@ -6,7 +6,7 @@
 
 # Interface: IThread
 
-Defined in: [lib/task.ts:2109](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2109)
+Defined in: [lib/task.ts:2156](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2156)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/task.ts:2109](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **end**: () => `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2117](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2117)
+Defined in: [lib/task.ts:2164](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2164)
 
 结束线程
 
@@ -28,7 +28,7 @@ Defined in: [lib/task.ts:2117](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **off**: (`name`, `handler`) => `void`
 
-Defined in: [lib/task.ts:2113](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2113)
+Defined in: [lib/task.ts:2160](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2160)
 
 移除事件
 
@@ -52,7 +52,7 @@ Defined in: [lib/task.ts:2113](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **on**: (`name`, `handler`) => `void`
 
-Defined in: [lib/task.ts:2111](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2111)
+Defined in: [lib/task.ts:2158](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2158)
 
 绑定事件
 
@@ -76,7 +76,7 @@ Defined in: [lib/task.ts:2111](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **send**: (`data`) => `void`
 
-Defined in: [lib/task.ts:2115](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2115)
+Defined in: [lib/task.ts:2162](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2162)
 
 发送数据
 

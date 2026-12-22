@@ -24,7 +24,7 @@
 
 > **getContent**(`current`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/fs.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L146)
+Defined in: [lib/fs.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L205)
 
 ### Parameters
 
@@ -64,7 +64,7 @@ Defined in: [lib/fs.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **getContent**(`current`, `path`, `options`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L153)
+Defined in: [lib/fs.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L212)
 
 ### Parameters
 

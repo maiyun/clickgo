@@ -8,7 +8,7 @@
 
 > **loadLocale**(`taskId`, `lang`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1479](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1479)
+Defined in: [lib/task.ts:1522](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1522)
 
 加载 locale 文件 json
 

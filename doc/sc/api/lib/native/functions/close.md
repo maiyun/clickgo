@@ -8,7 +8,7 @@
 
 > **close**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:665](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L665)
+Defined in: [lib/native.ts:662](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L662)
 
 关闭当前 Native 实体窗体（quitOnClose=false 时保留托盘与 Rust 后台）
 

@@ -6,11 +6,11 @@
 
 # Function: list()
 
-> **list**(`current`): `Record`\<`string`, `number`\>
+> **list**(`current`): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/storage.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L195)
+Defined in: [lib/storage.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L196)
 
-获取当前任务的所有存储列表，key: size
+获取当前应用各键占用的字节数映射；宿主驱动未统计体积时以 0 填充
 
 ## Parameters
 
@@ -18,8 +18,10 @@ Defined in: [lib/storage.ts:195](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 id
+当前任务或窗体
 
 ## Returns
 
-`Record`\<`string`, `number`\>
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+key 到字节数的映射

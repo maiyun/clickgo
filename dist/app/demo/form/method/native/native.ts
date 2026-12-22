@@ -16,7 +16,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示保存结果
      */
     public async setSetting(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.storage.set(this, this.persistenceKey, this.val));
+        this.persistenceResult = JSON.stringify(await clickgo.storage.set(this, this.persistenceKey, this.val));
     }
 
     /**
@@ -24,7 +24,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示配置结果
      */
     public async getSetting(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.storage.get(this, this.persistenceKey));
+        this.persistenceResult = JSON.stringify(await clickgo.storage.get(this, this.persistenceKey));
     }
 
     /**
@@ -32,7 +32,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示删除结果
      */
     public async removeSetting(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.storage.remove(this, this.persistenceKey));
+        this.persistenceResult = JSON.stringify(await clickgo.storage.remove(this, this.persistenceKey));
     }
 
     /**
@@ -40,7 +40,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示安全存储可用状态
      */
     public async secretAvailable(): Promise<void> {
-        this.persistenceResult = await clickgo.native.secret.isAvailable(this) ? 'Secure storage is available.' :
+        this.persistenceResult = await clickgo.secret.isAvailable(this) ? 'Secure storage is available.' :
             'Secure storage is unavailable in this environment.';
     }
 
@@ -49,7 +49,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示保存结果
      */
     public async setSecret(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.secret.set(this, this.persistenceKey, this.val));
+        this.persistenceResult = JSON.stringify(await clickgo.secret.set(this, this.persistenceKey, this.val));
     }
 
     /**
@@ -57,7 +57,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示解密结果
      */
     public async getSecret(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.secret.get(this, this.persistenceKey));
+        this.persistenceResult = JSON.stringify(await clickgo.secret.get(this, this.persistenceKey));
     }
 
     /**
@@ -65,7 +65,7 @@ export default class extends clickgo.form.AbstractForm {
      * @returns 显示删除结果
      */
     public async removeSecret(): Promise<void> {
-        this.persistenceResult = JSON.stringify(await clickgo.native.secret.remove(this, this.persistenceKey));
+        this.persistenceResult = JSON.stringify(await clickgo.secret.remove(this, this.persistenceKey));
     }
 
     public async getListenerList(): Promise<void> {
@@ -99,7 +99,7 @@ export default class extends clickgo.form.AbstractForm {
     }
 
     public async open(): Promise<void> {
-        const rtn = await clickgo.native.open({
+        const rtn = await clickgo.fs.openDialog(this, {
             'filters': [
                 {
                     'name': 'Image',
@@ -111,7 +111,7 @@ export default class extends clickgo.form.AbstractForm {
     }
 
     public async save(): Promise<void> {
-        const rtn = await clickgo.native.save({
+        const rtn = await clickgo.fs.saveDialog(this, {
             'filters': [
                 {
                     'name': 'Image',

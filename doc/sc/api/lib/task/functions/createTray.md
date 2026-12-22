@@ -8,7 +8,7 @@
 
 > **createTray**(`current`, `options`): `Promise`\<`string` \| `false`\>
 
-Defined in: [lib/task.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L136)
+Defined in: [lib/task.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L140)
 
 注册托盘；不依赖当前是否存在任务栏
 

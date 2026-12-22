@@ -23,6 +23,7 @@ import { cleanupPop } from './form/popup';
 import { restoreFocusAfterTaskEnd, unregisterPanelRoot } from './form/window';
 import * as lControl from './control';
 import * as lFs from './fs';
+import * as lHost from './host';
 import * as lTheme from './theme';
 import * as lNative from './native';
 /** --- 系统级 ID --- */
@@ -46,6 +47,8 @@ function isSys(id) {
 }
 /** --- 任务启动顺序 --- */
 let index = -1;
+/** --- 递增的启动文件打开请求 ID --- */
+let openFilesSeq = 0;
 /** --- 当前运行的程序 --- */
 const list = {};
 /** --- 任务的 runtime 数据，关闭任务后也需要清除 --- */
@@ -113,6 +116,11 @@ export async function createTray(current, options) {
         'id': id, 'taskId': taskId, 'icon': icon, 'tip': data.tip ?? '', 'menu': data.menu
     };
     await lCore.trigger('trayCreated', taskId, id);
+    const trayDriver = lHost.getTrayDriver();
+    const ctx = trayDriver ? lHost.resolveContext(taskId) : null;
+    if (trayDriver && ctx) {
+        await trayDriver.sync(ctx, trays);
+    }
     return id;
 }
 /**
@@ -148,6 +156,11 @@ export async function updateTray(current, id, options) {
         tray.icon = icon;
     }
     await lCore.trigger('trayChanged', taskId, id);
+    const trayDriver = lHost.getTrayDriver();
+    const ctx = trayDriver ? lHost.resolveContext(taskId) : null;
+    if (trayDriver && ctx) {
+        await trayDriver.sync(ctx, trays);
+    }
     return true;
 }
 /**
@@ -163,6 +176,11 @@ export function removeTray(current, id) {
     }
     delete trays[id];
     lCore.trigger('trayRemoved', taskId, id).catch(() => { });
+    const trayDriver = lHost.getTrayDriver();
+    const ctx = trayDriver ? lHost.resolveContext(taskId) : null;
+    if (trayDriver && ctx) {
+        trayDriver.sync(ctx, trays).catch(() => { });
+    }
     return true;
 }
 /**
@@ -933,6 +951,15 @@ export async function run(current, url, opt = {}) {
     if (clickgo.isNative()) {
         await lNative.registerTaskSession(sysId, taskId, list[taskId].appId ?? `task.${taskId}`, runtime[taskId].permissions);
     }
+    // --- 由系统或 root 宿主启动并携带初始打开文件时，提前授予单文件权限并在 main() 后自动投递 onOpenFiles ---
+    const launchOpenFiles = Array.isArray(opt.openFiles) && opt.openFiles.length > 0 &&
+        (isSys(current) || runtime[current]?.permissions.includes('root'))
+        ? opt.openFiles.filter((p) => typeof p === 'string' && p.startsWith('/'))
+        : [];
+    const launchOpenFilesAccess = opt.openFilesAccess === 'r' ? 'r' : 'w';
+    if (launchOpenFiles.length > 0) {
+        lHost.grantFilePermissions(taskId, launchOpenFiles, launchOpenFilesAccess);
+    }
     // --- 执行 app ---
     const appCls = new expo();
     appCls.filename = path;
@@ -949,6 +976,9 @@ export async function run(current, url, opt = {}) {
         });
     }
     await appCls.main(opt.data ?? {});
+    if (launchOpenFiles.length > 0 && list[taskId] && !list[taskId].ending) {
+        await lHost.dispatchOpenFiles(sysId, launchOpenFiles, { 'requestId': ++openFilesSeq, 'source': opt.openFilesSource ?? 'host' }, taskId, launchOpenFilesAccess);
+    }
     initMsg = 'Done.';
     await opt.initProgress?.(7, initTotal, EIPTYPE.DONE, initMsg);
     const per7 = 7 / initTotal;
@@ -1220,7 +1250,12 @@ export async function checkPermission(taskId, vals, apply = false, applyHandler)
                 '</div>';
         }
         const isHighRisk = applyList.some(item => item === 'root' || (item.startsWith('fs.') && item.endsWith('w')));
-        if (await lForm.superConfirm(sysId, html, { 'danger': isHighRisk })) {
+        const permDriver = lHost.getPermissionDriver();
+        const permCtx = permDriver ? lHost.resolveContext(taskId) : null;
+        const approved = permDriver && permCtx
+            ? await permDriver.approve(permCtx, [...applyList], isHighRisk)
+            : await lForm.superConfirm(sysId, html, { 'danger': isHighRisk });
+        if (approved) {
             // --- 所有 false 变成 true ---
             for (let i = 0; i < rtn.length; ++i) {
                 if (rtn[i]) {
@@ -1254,9 +1289,9 @@ export async function end(taskId) {
     // --- 先撤销命令，禁止退出等待期间继续执行或重新注册 ---
     task.ending = true;
     lCommand.clear(taskId);
-    // --- 如果是 native 模式 ---
-    if (clickgo.isNative() && (Object.keys(list).length === 1)) {
-        await lNative.close(sysId);
+    // --- 若由外部宿主窗口代理且为最后一个任务，先关闭宿主实体窗口 ---
+    if (lHost.getWindowDriver() && (Object.keys(list).length === 1)) {
+        await lHost.getWindowDriver()?.close(sysId);
     }
     // --- 先把线程移除了 ---
     for (const path in list[taskId].threads) {
@@ -1317,6 +1352,7 @@ export async function end(taskId) {
     lDom.clearWatchSize(taskId);
     lDom.clearWatch(taskId);
     lNative.clear(taskId);
+    lHost.releaseTaskResources(taskId);
     if (clickgo.isNative()) {
         await lNative.unregisterTaskSession(sysId, taskId);
     }
@@ -1329,10 +1365,10 @@ export async function end(taskId) {
     // --- 移除 task ---
     delete list[taskId];
     delete runtime[taskId];
+    // --- 先清理系统任务栏状态，确保 taskEnded 监听方读取到最新的 systemTaskInfo 与 host 状态 ---
+    await clearSystem(taskId);
     // --- 触发 taskEnded 事件 ---
     lCore.trigger('taskEnded', taskId).catch(() => { });
-    // --- 移除 task bar ---
-    await clearSystem(taskId);
     return true;
 }
 /**
@@ -1562,7 +1598,7 @@ export function setSystem(taskId, formId) {
         return false;
     }
     const f = task.forms[formId];
-    if (!f) {
+    if (!f || f.closed) {
         return false;
     }
     if (f.vroot.position === undefined) {
@@ -1573,7 +1609,7 @@ export function setSystem(taskId, formId) {
         });
         return false;
     }
-    if (systemTaskInfo.taskId) {
+    if (systemTaskInfo.taskId && systemTaskInfo.taskId !== taskId) {
         lForm.notify({
             'title': 'Info',
             'content': 'More than 1 system-level task application is currently running.',
@@ -1633,6 +1669,10 @@ export async function clearSystem(taskId) {
     lCore.trigger('screenResize').catch(() => { });
     // --- 如果此时已经有最小化的窗体，那么他将永远“不见天日”，需要将他们传递给 simpletask ---
     const tasks = await getOriginList(sysId);
+    // --- 等待期间若已有新系统任务栏接管，不再回写兜底栏 ---
+    if (systemTaskInfo.taskId) {
+        return true;
+    }
     for (const taskId in tasks) {
         const forms = lForm.getList(taskId);
         for (const formId in forms) {

@@ -8,7 +8,7 @@
 
 > **loadLocaleData**(`taskId`, `lang`, `data`, `pre?`): `void`
 
-Defined in: [lib/task.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1452)
+Defined in: [lib/task.ts:1495](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1495)
 
 加载 locale data 对象到 task
 

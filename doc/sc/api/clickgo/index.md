@@ -53,6 +53,12 @@ Renames and re-exports [lib/core](../lib/core/index.md)
 
 ***
 
+### db
+
+Renames and re-exports [lib/db](../lib/db/index.md)
+
+***
+
 ### dom
 
 Renames and re-exports [lib/dom](../lib/dom/index.md)
@@ -71,9 +77,21 @@ Renames and re-exports [lib/fs](../lib/fs/index.md)
 
 ***
 
+### host
+
+Renames and re-exports [lib/host](../lib/host/index.md)
+
+***
+
 ### native
 
 Renames and re-exports [lib/native](../lib/native/index.md)
+
+***
+
+### secret
+
+Renames and re-exports [lib/secret](../lib/secret/index.md)
 
 ***
 
@@ -86,6 +104,12 @@ Renames and re-exports [lib/sound](../lib/sound/index.md)
 ### storage
 
 Renames and re-exports [lib/storage](../lib/storage/index.md)
+
+***
+
+### system
+
+Renames and re-exports [lib/system](../lib/system/index.md)
 
 ***
 

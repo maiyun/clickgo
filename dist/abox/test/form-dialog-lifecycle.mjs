@@ -607,7 +607,7 @@ const endingScope = { exports: {}, list: taskList, runtime: { task: runtime }, s
     restoreFocusAfterTaskEnd, unregisterPanelRoot: noop, lForm: { elements, activePanels: {}, notify: noop },
     lCore: coreApi, lDom: { removeFromStyleList: noop, clearWatchStyle: noop, clearWatchProperty: noop,
         clearWatchPosition: noop, clearWatchSize: noop, clearWatch: noop },
-    lNative: { clear: noop }, lControl: { clearComponents: noop }, cleanupPop: noop,
+    lNative: { clear: noop }, lHost: { getWindowDriver: () => null, releaseTaskResources: noop }, lControl: { clearComponents: noop }, cleanupPop: noop,
     trays: {}, frameMaps: {}, clearSystem: async () => {}, clearTimeout, cancelAnimationFrame: noop };
 vm.runInNewContext(ts.transpileModule(endSource, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,

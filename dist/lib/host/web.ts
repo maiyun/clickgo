@@ -1,0 +1,648 @@
+import * as lForm from '../form';
+import * as lFs from '../fs';
+import type {
+    IClipboardDriver,
+    IFileDialogDriver,
+    IFileDialogFilter,
+    IHostContext,
+    INotifyDriver,
+    IOpenDialogOptions,
+    ISaveDialogOptions,
+    IStorageDriver,
+    IStoredValue,
+    TStorageValue,
+} from './types';
+
+// ================
+// --- 内部常量与状态 ---
+// ================
+
+const MAX_STORAGE_BYTES = 1048576;
+const WEBFILE_MOUNT_NAME = 'webfile';
+const textEncoder = new TextEncoder();
+
+interface IWebFileEntry {
+    'id': string;
+    'ownerTaskId': string;
+    'name': string;
+    'blob': Blob;
+    'handle'?: IBrowserFileHandle;
+    'downloadOnWrite'?: boolean;
+    'mtime': Date;
+}
+
+interface IBrowserFileWritable {
+    write(data: Blob | string): Promise<void>;
+    close(): Promise<void>;
+}
+
+interface IBrowserFileHandle {
+    'name': string;
+    getFile(): Promise<File>;
+    createWritable?(): Promise<IBrowserFileWritable>;
+}
+
+interface IBrowserPickerWindow {
+    showOpenFilePicker?(options?: {
+        'multiple'?: boolean;
+        'excludeAcceptAllOption'?: boolean;
+        'types'?: Array<{
+            'description'?: string;
+            'accept': Record<string, string[]>;
+        }>;
+    }): Promise<IBrowserFileHandle[]>;
+    showSaveFilePicker?(options?: {
+        'suggestedName'?: string;
+        'excludeAcceptAllOption'?: boolean;
+        'types'?: Array<{
+            'description'?: string;
+            'accept': Record<string, string[]>;
+        }>;
+    }): Promise<IBrowserFileHandle>;
+}
+
+/** --- 浏览器文件框打开/保存的虚拟文件表（id -> entry） --- */
+const webFiles = new Map<string, IWebFileEntry>();
+let webFileSeq = 0;
+let webFileMounted = false;
+
+// ================
+// --- 公开 API ---
+// ================
+
+/**
+ * --- 创建基于浏览器 localStorage 的默认 KV 存储驱动（按 appId 隔离，单应用上限 1 MiB） ---
+ * @returns 默认 Web 存储驱动
+ */
+export function createWebStorageDriver(): IStorageDriver {
+    const getLs = (): Storage | null => {
+        try {
+            return typeof localStorage === 'undefined' ? null : localStorage;
+        }
+        catch {
+            return null;
+        }
+    };
+
+    const readSizes = (ls: Storage, appId: string): Record<string, number> => {
+        const raw = ls.getItem(`clickgo-size-${appId}`);
+        if (!raw) {
+            return {};
+        }
+        try {
+            const parsed: unknown = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                ? parsed as Record<string, number>
+                : {};
+        }
+        catch {
+            return {};
+        }
+    };
+
+    return {
+        get: (ctx: IHostContext, key: string): Promise<IStoredValue | null | false> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve(false);
+            }
+            try {
+                const raw = ls.getItem(`clickgo-item-${ctx.appId}-${key}`);
+                if (raw === null) {
+                    return Promise.resolve(null);
+                }
+                return Promise.resolve({ 'value': JSON.parse(raw) as TStorageValue });
+            }
+            catch {
+                return Promise.resolve(false);
+            }
+        },
+        set: (ctx: IHostContext, key: string, value: TStorageValue): Promise<boolean> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve(false);
+            }
+            try {
+                const raw = JSON.stringify(value);
+                const vsize = textEncoder.encode(raw).length;
+                const sizes = readSizes(ls, ctx.appId);
+                sizes[key] = vsize;
+                const total = Object.values(sizes).reduce((sum, n) => sum + n, 0);
+                if (total > MAX_STORAGE_BYTES) {
+                    return Promise.resolve(false);
+                }
+                ls.setItem(`clickgo-size-${ctx.appId}`, JSON.stringify(sizes));
+                ls.setItem(`clickgo-item-${ctx.appId}-${key}`, raw);
+                return Promise.resolve(true);
+            }
+            catch {
+                return Promise.resolve(false);
+            }
+        },
+        remove: (ctx: IHostContext, key: string): Promise<boolean> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve(false);
+            }
+            try {
+                const sizes = readSizes(ls, ctx.appId);
+                if (sizes[key] !== undefined) {
+                    delete sizes[key];
+                    if (Object.keys(sizes).length > 0) {
+                        ls.setItem(`clickgo-size-${ctx.appId}`, JSON.stringify(sizes));
+                    }
+                    else {
+                        ls.removeItem(`clickgo-size-${ctx.appId}`);
+                    }
+                }
+                ls.removeItem(`clickgo-item-${ctx.appId}-${key}`);
+                return Promise.resolve(true);
+            }
+            catch {
+                return Promise.resolve(false);
+            }
+        },
+        keys: (ctx: IHostContext): Promise<string[]> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve([]);
+            }
+            return Promise.resolve(Object.keys(readSizes(ls, ctx.appId)));
+        },
+        list: (ctx: IHostContext): Promise<Record<string, number>> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve({});
+            }
+            return Promise.resolve(readSizes(ls, ctx.appId));
+        },
+        all: (): Promise<Record<string, number>> => {
+            const ls = getLs();
+            if (!ls) {
+                return Promise.resolve({});
+            }
+            const rtn: Record<string, number> = {};
+            for (let i = 0; i < ls.length; ++i) {
+                const k = ls.key(i);
+                if (!k?.startsWith('clickgo-size-')) {
+                    continue;
+                }
+                const appId = k.slice(13);
+                const sizes = readSizes(ls, appId);
+                rtn[appId] = Object.values(sizes).reduce((sum, n) => sum + n, 0);
+            }
+            return Promise.resolve(rtn);
+        },
+        clear: (appId: string): Promise<number> => {
+            const ls = getLs();
+            if (!ls || !appId) {
+                return Promise.resolve(0);
+            }
+            let count = 0;
+            ls.removeItem(`clickgo-size-${appId}`);
+            const prefix = `clickgo-item-${appId}-`;
+            const keysToRemove: string[] = [];
+            for (let i = 0; i < ls.length; ++i) {
+                const k = ls.key(i);
+                if (k?.startsWith(prefix)) {
+                    keysToRemove.push(k);
+                }
+            }
+            for (const k of keysToRemove) {
+                ls.removeItem(k);
+                ++count;
+            }
+            return Promise.resolve(count);
+        },
+    };
+}
+
+/**
+ * --- 创建浏览器默认文件打开/保存对话框驱动，选中文件自动映射为 /mounted/webfile/<id>/<name> ---
+ * @param getSysId 获取系统级 ID 的回调
+ * @returns Web 文件对话框驱动
+ */
+export function createWebFileDialogDriver(getSysId: () => string): IFileDialogDriver {
+    const ensureMounted = (): void => {
+        if (webFileMounted) {
+            return;
+        }
+        const sysId = getSysId();
+        if (!sysId) {
+            return;
+        }
+        webFileMounted = lFs.mount(sysId, WEBFILE_MOUNT_NAME, createWebFileMountHandler());
+    };
+
+    const registerEntry = (entry: Omit<IWebFileEntry, 'id' | 'mtime'>): string => {
+        ensureMounted();
+        const id = `f${++webFileSeq}`;
+        const safeName = sanitizeFileName(entry.name);
+        webFiles.set(id, {
+            'id': id,
+            'ownerTaskId': entry.ownerTaskId,
+            'name': safeName,
+            'blob': entry.blob,
+            'handle': entry.handle,
+            'downloadOnWrite': entry.downloadOnWrite,
+            'mtime': new Date(),
+        });
+        return `/mounted/${WEBFILE_MOUNT_NAME}/${id}/${safeName}`;
+    };
+
+    return {
+        open: async (ctx: IHostContext, options: IOpenDialogOptions): Promise<string[] | null> => {
+            if (typeof window === 'undefined' || typeof document === 'undefined') {
+                return null;
+            }
+            const win = window as unknown as IBrowserPickerWindow;
+            const multiple = Boolean(options.props?.multi);
+            if (!options.props?.directory && typeof win.showOpenFilePicker === 'function') {
+                try {
+                    const pickerOpts = toPickerTypes(options.filters);
+                    const handles = await win.showOpenFilePicker({
+                        'multiple': multiple,
+                        'excludeAcceptAllOption': pickerOpts.excludeAcceptAllOption,
+                        ...(pickerOpts.types.length > 0 ? { 'types': pickerOpts.types } : {}),
+                    });
+                    const paths: string[] = [];
+                    for (const handle of handles) {
+                        const file = await handle.getFile();
+                        paths.push(registerEntry({
+                            'ownerTaskId': ctx.taskId,
+                            'name': file.name || handle.name,
+                            'blob': file,
+                            'handle': handle,
+                        }));
+                    }
+                    return paths.length > 0 ? paths : null;
+                }
+                catch {
+                    return null;
+                }
+            }
+            const files = await pickFilesByInput(options.filters, multiple);
+            if (!files || files.length === 0) {
+                return null;
+            }
+            return files.map((file) => registerEntry({
+                'ownerTaskId': ctx.taskId,
+                'name': file.name,
+                'blob': file,
+                'downloadOnWrite': true,
+            }));
+        },
+        save: async (ctx: IHostContext, options: ISaveDialogOptions): Promise<string | null> => {
+            if (typeof window === 'undefined' || typeof document === 'undefined') {
+                return null;
+            }
+            const win = window as unknown as IBrowserPickerWindow;
+            const suggested = (options.defaultName ?? '') || 'untitled.txt';
+            if (typeof win.showSaveFilePicker === 'function') {
+                try {
+                    const pickerOpts = toPickerTypes(options.filters);
+                    const handle = await win.showSaveFilePicker({
+                        'suggestedName': suggested,
+                        'excludeAcceptAllOption': pickerOpts.excludeAcceptAllOption,
+                        ...(pickerOpts.types.length > 0 ? { 'types': pickerOpts.types } : {}),
+                    });
+                    return registerEntry({
+                        'ownerTaskId': ctx.taskId,
+                        'name': handle.name || suggested,
+                        'blob': new Blob([]),
+                        'handle': handle,
+                    });
+                }
+                catch {
+                    return null;
+                }
+            }
+            return registerEntry({
+                'ownerTaskId': ctx.taskId,
+                'name': suggested,
+                'blob': new Blob([]),
+                'downloadOnWrite': true,
+            });
+        },
+    };
+}
+
+/**
+ * --- 释放指定任务在 Web 虚拟文件挂载点持有的全部文件句柄 ---
+ * @param taskId 结束的任务 ID
+ * @returns 无返回值
+ */
+export function releaseWebFiles(taskId: string): void {
+    for (const [id, entry] of webFiles) {
+        if (entry.ownerTaskId === taskId) {
+            webFiles.delete(id);
+        }
+    }
+}
+
+/**
+ * --- 创建浏览器默认剪贴板驱动 ---
+ * @returns 剪贴板驱动
+ */
+export function createWebClipboardDriver(): IClipboardDriver {
+    return {
+        readText: async (): Promise<string | null> => {
+            if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+                return null;
+            }
+            try {
+                return await navigator.clipboard.readText();
+            }
+            catch {
+                return null;
+            }
+        },
+        writeText: async (_ctx: IHostContext, text: string): Promise<boolean> => {
+            if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+                return false;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+            catch {
+                return false;
+            }
+        },
+    };
+}
+
+/**
+ * --- 创建浏览器默认通知驱动（回退到 ClickGo 页内通知） ---
+ * @returns 通知驱动
+ */
+export function createWebNotifyDriver(): INotifyDriver {
+    return {
+        send: (_ctx: IHostContext, title: string, body: string): Promise<boolean> => {
+            lForm.notify({
+                'title': title,
+                'content': body,
+            });
+            return Promise.resolve(true);
+        },
+    };
+}
+
+/**
+ * --- 浏览器默认外链打开方法 ---
+ * @param _ctx 宿主上下文
+ * @param url 目标地址
+ * @returns 是否成功打开
+ */
+export function webOpenUrl(_ctx: IHostContext, url: string): Promise<boolean> {
+    if (typeof window === 'undefined' || !/^https?:\/\//i.test(url)) {
+        return Promise.resolve(false);
+    }
+    return Promise.resolve(window.open(url, '_blank', 'noopener,noreferrer') !== null);
+}
+
+// ================
+// --- 内部辅助函数 ---
+// ================
+
+function sanitizeFileName(name: string): string {
+    const cleaned = name.replace(/[\\/]/g, '_').trim();
+    return cleaned || 'untitled.txt';
+}
+
+function parseWebFileId(relPath: string): { 'id': string; 'fileName': string; } | null {
+    const trimmed = relPath.replace(/^\/+/, '');
+    if (!trimmed) {
+        return null;
+    }
+    const parts = trimmed.split('/');
+    if (parts.length === 1) {
+        return { 'id': parts[0], 'fileName': '' };
+    }
+    return { 'id': parts[0], 'fileName': parts.slice(1).join('/') };
+}
+
+function buildStats(isDir: boolean, size: number, date: Date): lFs.IStats {
+    const ms = date.getTime();
+    return {
+        isFile: (): boolean => !isDir,
+        isDirectory: (): boolean => isDir,
+        isSymbolicLink: (): boolean => false,
+        'size': size,
+        'blksize': 4096,
+        'atimeMs': ms,
+        'mtimeMs': ms,
+        'ctimeMs': ms,
+        'birthtimeMs': ms,
+        'atime': date,
+        'mtime': date,
+        'ctime': date,
+        'birthtime': date,
+    };
+}
+
+function createWebFileMountHandler(): lFs.IMountHandler {
+    return {
+        getContent: async (relPath, options): Promise<Blob | string | null> => {
+            const parsed = parseWebFileId(relPath);
+            if (!parsed?.fileName) {
+                return null;
+            }
+            const entry = webFiles.get(parsed.id);
+            if (!entry) {
+                return null;
+            }
+            let blob = entry.blob;
+            if (entry.handle) {
+                try {
+                    blob = await entry.handle.getFile();
+                    entry.blob = blob;
+                }
+                catch {
+                    // --- 句柄不可再读时保留最近缓存快照 ---
+                }
+            }
+            const opts = typeof options === 'string' ? { 'encoding': options } : (options ?? {});
+            const sliced = (opts.start !== undefined || opts.end !== undefined)
+                ? blob.slice(opts.start ?? 0, opts.end, blob.type)
+                : blob;
+            if (!opts.encoding) {
+                return sliced;
+            }
+            return new Promise<string | null>((resolve) => {
+                const reader = new FileReader();
+                reader.addEventListener('load', () => {
+                    resolve(typeof reader.result === 'string' ? reader.result : null);
+                });
+                reader.addEventListener('error', () => {
+                    resolve(null);
+                });
+                reader.readAsText(sliced, opts.encoding);
+            });
+        },
+        putContent: async (relPath, data): Promise<boolean> => {
+            const parsed = parseWebFileId(relPath);
+            if (!parsed?.fileName) {
+                return false;
+            }
+            const entry = webFiles.get(parsed.id);
+            if (!entry) {
+                return false;
+            }
+            const blob = typeof data === 'string'
+                ? new Blob([data], { 'type': 'text/plain;charset=utf-8' })
+                : data;
+            if (entry.handle?.createWritable) {
+                try {
+                    const writable = await entry.handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    entry.blob = blob;
+                    entry.mtime = new Date();
+                    return true;
+                }
+                catch {
+                    return false;
+                }
+            }
+            entry.blob = blob;
+            entry.mtime = new Date();
+            if (entry.downloadOnWrite) {
+                triggerBrowserDownload(blob, entry.name);
+            }
+            return true;
+        },
+        stats: (relPath): lFs.IStats | null => {
+            const parsed = parseWebFileId(relPath);
+            if (!parsed) {
+                return buildStats(true, 0, new Date());
+            }
+            const entry = webFiles.get(parsed.id);
+            if (!entry) {
+                return null;
+            }
+            if (!parsed.fileName) {
+                return buildStats(true, 0, entry.mtime);
+            }
+            return buildStats(false, entry.blob.size, entry.mtime);
+        },
+        readDir: (relPath): lFs.IDirent[] => {
+            const parsed = parseWebFileId(relPath);
+            if (!parsed) {
+                return Array.from(webFiles.keys()).map((id) => ({
+                    isFile: (): boolean => false,
+                    isDirectory: (): boolean => true,
+                    isSymbolicLink: (): boolean => false,
+                    'name': id,
+                }));
+            }
+            const entry = webFiles.get(parsed.id);
+            if (!entry || parsed.fileName) {
+                return [];
+            }
+            return [{
+                isFile: (): boolean => true,
+                isDirectory: (): boolean => false,
+                isSymbolicLink: (): boolean => false,
+                'name': entry.name,
+            }];
+        },
+        unlink: (relPath): boolean => {
+            const parsed = parseWebFileId(relPath);
+            if (!parsed) {
+                return false;
+            }
+            return webFiles.delete(parsed.id);
+        },
+    };
+}
+
+function triggerBrowserDownload(blob: Blob, fileName: string): void {
+    if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+        return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+}
+
+function toPickerTypes(filters?: IFileDialogFilter[]): {
+    'types': Array<{ 'description'?: string; 'accept': Record<string, string[]>; }>;
+    'excludeAcceptAllOption': boolean;
+} {
+    if (!filters || filters.length === 0) {
+        return { 'types': [], 'excludeAcceptAllOption': false };
+    }
+    let allowAll = false;
+    const types: Array<{ 'description'?: string; 'accept': Record<string, string[]>; }> = [];
+    for (const filter of filters) {
+        const exts: string[] = [];
+        for (const raw of filter.accept) {
+            if (raw === '*' || raw === '.*') {
+                allowAll = true;
+                continue;
+            }
+            const clean = raw.replace(/^\.+/, '');
+            if (clean) {
+                exts.push(`.${clean}`);
+            }
+        }
+        if (exts.length > 0) {
+            types.push({
+                'description': filter.name,
+                'accept': { 'application/octet-stream': exts },
+            });
+        }
+    }
+    return {
+        'types': types,
+        'excludeAcceptAllOption': !allowAll && types.length > 0,
+    };
+}
+
+function pickFilesByInput(filters: IFileDialogFilter[] | undefined, multiple: boolean): Promise<File[] | null> {
+    return new Promise<File[] | null>((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = multiple;
+        input.style.display = 'none';
+        if (filters && filters.length > 0) {
+            const hasAll = filters.some((f) => f.accept.includes('*'));
+            if (!hasAll) {
+                const exts = filters.flatMap((f) => f.accept)
+                    .map((ext) => ext.replace(/^\.+/, ''))
+                    .filter(Boolean)
+                    .map((ext) => `.${ext}`);
+                if (exts.length > 0) {
+                    input.accept = exts.join(',');
+                }
+            }
+        }
+        let settled = false;
+        const finish = (files: File[] | null): void => {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            input.remove();
+            resolve(files);
+        };
+        input.addEventListener('change', () => {
+            const list = input.files ? Array.from(input.files) : [];
+            finish(list.length > 0 ? list : null);
+        });
+        input.addEventListener('cancel', () => {
+            finish(null);
+        });
+        document.body.appendChild(input);
+        input.click();
+    });
+}

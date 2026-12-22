@@ -10,8 +10,8 @@ const core = {
     config: { 'task.position': 'bottom', 'task.mode': 'bar', 'task.margin': 8 },
     trigger: async (...args) => { events.push(args); },
 };
-const form = { simpleSystemTaskRoot: { forms: {} }, notify() {}, getList: () => ({}),
-    elements: { list: { querySelectorAll: () => [] } } };
+const form = { simpleSystemTaskRoot: { forms: {} }, activePanels: {}, notify() {}, getList: () => ({}),
+    elements: { list: { querySelectorAll: () => [] }, popList: { querySelector: () => null } } };
 const tick = [];
 const clickgo = {
     modules: { vue: { reactive: value => value, watch() {}, nextTick: callback => {
@@ -21,7 +21,8 @@ const clickgo = {
 };
 const modules = {
     '../clickgo': clickgo, './core': core, './form': form,
-    './form/window': { restoreFocusAfterTaskEnd() {} },
+    './form/window': { restoreFocusAfterTaskEnd() {}, unregisterPanelRoot() {} },
+    './form/popup': { cleanupPop() {} },
     './tool': { clone: structuredClone, blob2DataUrl: async () => 'data:image/png;base64,icon' },
     './fs': { getContent: async (taskId, path) => {
         if (path === '/slow') return new Promise(resolve => pendingIcons.set(taskId, resolve));
@@ -31,8 +32,10 @@ const modules = {
     './control': { clearComponents() {} },
     './command': { clear() {} },
     './native': { clear() {} },
+    './host': { getTrayDriver: () => null, getWindowDriver: () => null, getPermissionDriver: () => null, releaseTaskResources() {} },
     './dom': {
         removeFromStyleList() {}, clearWatchSize() {}, clearWatch() {},
+        clearWatchStyle() {}, clearWatchProperty() {}, clearWatchPosition() {},
         watchSizeMulti: (taskId, el, callback) => { sizeWatch.set(el, { taskId, callback }); },
         unwatchSizeMulti: (taskId, el) => { sizeWatch.delete(el); },
     },
@@ -197,6 +200,54 @@ assert.equal(await lateCreate, false);
 assert.equal(api.getTrayList('sys')[exitingId], undefined);
 assert.equal(api.testState.list.exiting, undefined);
 console.log('Actual task termination removes registered trays and rejects in-flight registrations.');
+
+// Dynamic systemTask close/end/replace guards: closed form rejected, taskEnded sees cleared systemTaskInfo,
+// and concurrent replacement during clearSystem does not write stale minimized forms to simpleSystemTaskRoot.
+const closingBar = bar('closingBar', 'cf1', 120, 40);
+api.testState.list.closingBar.forms.cf1.closed = true;
+assert.equal(api.setSystem('closingBar', 'cf1'), false);
+assert.equal(sizeWatch.has(closingBar.el), false);
+
+const endBar = bar('endBar', 'ef1', 120, 40);
+api.testState.list.endBar.forms.ef1.id = 'ef1';
+api.testState.list.endBar.forms.ef1.vapp = { unmount() {}, _container: { remove() {} } };
+api.testState.list.endBar.class = {};
+api.testState.list.endBar.threads = {};
+api.testState.list.endBar.timers = {};
+api.testState.list.endBar.app = { package: { clear() {} } };
+assert.equal(api.setSystem('endBar', 'ef1'), true);
+await Promise.all(tick);
+let systemTaskIdAtTaskEnded = 'unset';
+const origTrigger = core.trigger;
+core.trigger = async (...args) => {
+    if (args[0] === 'taskEnded' && args[1] === 'endBar') {
+        systemTaskIdAtTaskEnded = api.systemTaskInfo.taskId;
+    }
+    return origTrigger(...args);
+};
+await api.end('endBar');
+core.trigger = origTrigger;
+assert.equal(systemTaskIdAtTaskEnded, '', 'systemTaskInfo must be cleared before taskEnded fires');
+assert.equal(sizeWatch.has(endBar.el), false);
+
+const raceBar1 = bar('raceBar1', 'rf1', 120, 40);
+const raceBar2 = bar('raceBar2', 'rf2', 120, 40);
+const origGetList = form.getList;
+form.getList = () => ({ 'minForm': { 'title': 'Min', 'icon': '', 'stateMin': true } });
+assert.equal(api.setSystem('raceBar1', 'rf1'), true);
+await Promise.all(tick);
+const clearing = api.clearSystem('raceBar1');
+assert.equal(api.setSystem('raceBar2', 'rf2'), true);
+await clearing;
+await Promise.all(tick);
+assert.equal(Object.keys(form.simpleSystemTaskRoot.forms).length, 0, 'replacement bar must not be clobbered by stale clearSystem');
+await api.clearSystem('raceBar2');
+assert.ok(form.simpleSystemTaskRoot.forms.minForm, 'real unload transfers minimized forms to simpleSystemTaskRoot');
+form.getList = origGetList;
+form.simpleSystemTaskRoot.forms = {};
+assert.equal(sizeWatch.has(raceBar1.el), false);
+assert.equal(sizeWatch.has(raceBar2.el), false);
+console.log('SystemTask closed-form guard, taskEnded ordering and concurrent replacement protection passed.');
 
 // Escape is handled once by the shared popup service, preserving IME and focus.
 const formSource = await readFile(new URL('../../lib/form/popup.ts', import.meta.url), 'utf8');

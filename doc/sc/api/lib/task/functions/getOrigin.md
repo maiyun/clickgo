@@ -8,7 +8,7 @@
 
 > **getOrigin**(`taskId`): [`ITask`](../interfaces/ITask.md) \| `null`
 
-Defined in: [lib/task.ts:338](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L338)
+Defined in: [lib/task.ts:357](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L357)
 
 获取任务对象
 

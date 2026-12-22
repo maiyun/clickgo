@@ -8,7 +8,7 @@
 
 > **removeTray**(`current`, `id`): `boolean`
 
-Defined in: [lib/task.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L199)
+Defined in: [lib/task.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L213)
 
 删除自己的托盘
 

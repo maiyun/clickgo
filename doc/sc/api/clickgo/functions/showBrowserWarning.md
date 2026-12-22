@@ -8,7 +8,7 @@
 
 > **showBrowserWarning**(`text`): `void`
 
-Defined in: [clickgo.ts:436](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L436)
+Defined in: [clickgo.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L441)
 
 显示浏览器运行环境提示
 

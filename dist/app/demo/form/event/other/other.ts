@@ -34,6 +34,18 @@ export default class extends clickgo.form.AbstractForm {
         });
     }
 
+    public onOpenFiles(paths: string[], info: clickgo.host.IOpenFilesInfo): void {
+        const date = new Date();
+        this.list.unshift({
+            'time': date.getHours().toString() + ':' + date.getMinutes().toString() + ':' + date.getSeconds().toString(),
+            'name': 'openFiles',
+            'content': JSON.stringify({
+                'paths': paths,
+                'info': info
+            })
+        });
+    }
+
     public onKeyup(e: KeyboardEvent): void {
         const date = new Date();
         this.list.unshift({

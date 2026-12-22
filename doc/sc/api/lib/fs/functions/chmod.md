@@ -8,7 +8,7 @@
 
 > **chmod**(`current`, `path`, `mod`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:933](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L933)
+Defined in: [lib/fs.ts:991](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L991)
 
 修改权限
 

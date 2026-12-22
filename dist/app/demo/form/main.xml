@@ -117,19 +117,22 @@
                     <button @click="openForm('mautomation')">Library automation</button>
                     <button @click="openForm('mcommand')">Library command</button>
                     <button @click="openForm('mcore')">Library core</button>
+                    <button @click="openForm('mdb')">Library db</button>
                     <button @click="openForm('mdom')">Library dom</button>
                     <button @click="openForm('mform')">Library form</button>
                     <button @click="openForm('mfs')">Library fs</button>
+                    <button @click="openForm('mhost')">Library host</button>
                     <button @click="openForm('mnative')">Library native</button>
+                    <button @click="openForm('msecret')">Library secret</button>
                     <button @click="openForm('msound')">Library sound</button>
                     <button @click="openForm('mstorage')">Library storage</button>
+                    <button @click="openForm('msystem')">Library system</button>
                     <button @click="openForm('mtask')">Library task</button>
                     <button @click="openForm('mtheme')">Library theme</button>
                     <button @click="openForm('mtool')">Library tool</button>
                     <button @click="openForm('mzip')">Library zip</button>
                     <button @click="openForm('aform')">Abstract Form</button>
                     <button @click="openForm('acontrol')">Abstract Control</button>
-                    <button @click="openForm('msystem')">System</button>
                 </layout>
             </flow>
             <flow v-else-if="ntab === 'event'" class="inner" direction="v">

@@ -8,7 +8,7 @@
 
 > **clear**(`taskId`, `formId?`): `void`
 
-Defined in: [lib/native.ts:575](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L575)
+Defined in: [lib/native.ts:572](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L572)
 
 清除某个窗体或某个任务的全部宿主事件监听
 

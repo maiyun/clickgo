@@ -8,7 +8,7 @@
 
 > **checkPermission**(`current`, `payload`): `Promise`\<\{ `allowed`: `boolean`; `error?`: \{ `code`: `string`; `message`: `string`; \}; \} \| `null`\>
 
-Defined in: [lib/native.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L632)
+Defined in: [lib/native.ts:629](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L629)
 
 校验当前会话是否拥有某权限或资源范围
 

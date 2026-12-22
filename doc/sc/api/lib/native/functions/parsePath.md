@@ -8,7 +8,7 @@
 
 > **parsePath**(`rawPath`): `string`
 
-Defined in: [lib/native.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L203)
+Defined in: [lib/native.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L202)
 
 将宿主返回的操作系统路径转为 ClickGo 统一路径（Windows 盘符 C:\a\b 转为 /c/a/b）
 

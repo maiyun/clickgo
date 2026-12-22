@@ -79,6 +79,10 @@ export function remove(formId) {
     const title = task.forms[formId].vroot.$refs.form.title;
     const icon = task.forms[formId].vroot.$refs.form.iconDataUrl;
     hideForm(task.forms[formId], rt);
+    // --- 关闭动画开始即解除系统任务栏身份，避免延迟期间 tray/mode/布局滞后 ---
+    if ((lTask.systemTaskInfo?.taskId === taskId) && (lTask.systemTaskInfo.formId === formId)) {
+        lTask.clearSystem(taskId).catch(() => { });
+    }
     setTimeout(() => {
         (async () => {
             // --- 等待关闭动画后清理窗体 ---
@@ -104,7 +108,7 @@ export function remove(formId) {
             lDom.pruneDetachedWatchers();
             form.dialog?.finish();
             delete task.forms[formId];
-            if ((lTask.systemTaskInfo.taskId === taskId) && (lTask.systemTaskInfo.formId === formId)) {
+            if ((lTask.systemTaskInfo?.taskId === taskId) && (lTask.systemTaskInfo.formId === formId)) {
                 await lTask.clearSystem(taskId);
             }
             // --- 移除 form 的 style ---

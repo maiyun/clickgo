@@ -6,7 +6,7 @@
 
 # Interface: ISystemTaskInfo
 
-Defined in: [lib/task.ts:2171](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2171)
+Defined in: [lib/task.ts:2218](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2218)
 
 系统任务信息
 
@@ -16,7 +16,7 @@ Defined in: [lib/task.ts:2171](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **formId**: `string`
 
-Defined in: [lib/task.ts:2173](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2173)
+Defined in: [lib/task.ts:2220](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2220)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/task.ts:2173](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **length**: `number`
 
-Defined in: [lib/task.ts:2174](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2174)
+Defined in: [lib/task.ts:2221](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2221)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/task.ts:2174](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string`
 
-Defined in: [lib/task.ts:2172](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2172)
+Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2219)

@@ -8,6 +8,6 @@
 
 > **config**: [`IConfig`](../interfaces/IConfig.md)
 
-Defined in: [lib/core.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L61)
+Defined in: [lib/core.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L62)
 
 Config 配置对象

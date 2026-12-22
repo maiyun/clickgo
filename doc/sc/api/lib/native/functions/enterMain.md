@@ -8,7 +8,7 @@
 
 > **enterMain**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:776](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L776)
+Defined in: [lib/native.ts:773](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L773)
 
 从启动页尺寸展开至配置的主窗体尺寸
 

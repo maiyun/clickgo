@@ -10,7 +10,7 @@ import * as lTool from './tool';
 import * as lTask from './task';
 import * as lForm from './form';
 import * as lCore from './core';
-import * as lNative from './native';
+import * as lHost from './host';
 /** --- 系统级 ID --- */
 let sysId = '';
 /**
@@ -131,6 +131,57 @@ export async function unmount(name) {
     return true;
 }
 /**
+ * --- 弹出跨宿主文件/目录选择框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径读写权限 ---
+ * @param current 当前任务或窗体
+ * @param options 标题、初始标准路径、扩展名过滤与多选/目录选项
+ * @returns 选中的 ClickGo 标准路径列表（如 /storage/... 或 /mounted/...）；取消或不支持返回 null
+ */
+export async function openDialog(current, options = {}) {
+    const ctx = lHost.resolveContext(current);
+    const driver = lHost.getFileDialogDriver();
+    if (!ctx || !driver.open) {
+        return null;
+    }
+    const normalizedOptions = options.path
+        ? { ...options, 'path': normalizeFsPath(options.path) }
+        : options;
+    const raw = await driver.open(ctx, normalizedOptions);
+    if (!Array.isArray(raw) || raw.length === 0) {
+        return null;
+    }
+    const paths = raw
+        .filter((item) => typeof item === 'string' && item.length > 0)
+        .map(normalizeFsPath);
+    if (paths.length === 0) {
+        return null;
+    }
+    lHost.grantFilePermissions(ctx.taskId, paths, 'w');
+    return paths;
+}
+/**
+ * --- 弹出跨宿主文件保存框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径写入权限 ---
+ * @param current 当前任务或窗体
+ * @param options 标题、默认文件名、初始标准路径与扩展名过滤
+ * @returns 选中的 ClickGo 标准路径（如 /storage/... 或 /mounted/...）；取消或不支持返回 null
+ */
+export async function saveDialog(current, options = {}) {
+    const ctx = lHost.resolveContext(current);
+    const driver = lHost.getFileDialogDriver();
+    if (!ctx || !driver.save) {
+        return null;
+    }
+    const normalizedOptions = options.path
+        ? { ...options, 'path': normalizeFsPath(options.path) }
+        : options;
+    const raw = await driver.save(ctx, normalizedOptions);
+    if (typeof raw !== 'string' || !raw) {
+        return null;
+    }
+    const path = normalizeFsPath(raw);
+    lHost.grantFilePermissions(ctx.taskId, [path], 'w');
+    return path;
+}
+/**
  * --- 读取完整文件或一段 ---
  * @param current 当前任务 id（可传 null 将只读取完全公开数据，如 clickgo 文件夹）
  * @param path 文件路径
@@ -216,21 +267,13 @@ export async function getContent(current, path, options) {
             }
             return hanlder.getContent?.(path.slice(9 + name.length), options) ?? null;
         }
-        // --- storage ---
-        if (options.progress) {
-            // --- native 暂不支持 progress ---
-            delete options.progress;
-        }
-        if (options.encoding) {
-            return lNative.fs.readText(current || sysId, fpath);
-        }
-        const bytes = await lNative.fs.readBytes(current || sysId, fpath);
-        if (bytes === null) {
+        // --- storage（路由到当前宿主的 /storage/ 驱动） ---
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.getContent || !ctx) {
             return null;
         }
-        return new Blob([bytes.buffer], {
-            'type': lTool.getMimeByPath(path).mime
-        });
+        return driver.getContent(ctx, fpath, options);
     }
     else if (path.startsWith('/package/') || path.startsWith('/current/')) {
         if (!current) {
@@ -300,12 +343,13 @@ export async function putContent(current, path, data, options = {}) {
             }
             return hanlder.putContent?.(path.slice(9 + name.length), data, options) ?? false;
         }
-        // --- storage ---
-        if (typeof data === 'string') {
-            return lNative.fs.writeText(current || sysId, fpath, data);
+        // --- storage（路由到当前宿主的 /storage/ 驱动） ---
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.putContent || !ctx) {
+            return false;
         }
-        const bytes = new Uint8Array(await data.arrayBuffer());
-        return lNative.fs.writeBytes(current || sysId, fpath, bytes);
+        return driver.putContent(ctx, fpath, data, options);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -349,7 +393,12 @@ export async function readLink(current, path, encoding) {
             return hanlder.readLink?.(path.slice(9 + name.length), encoding) ?? null;
         }
         // --- storage ---
-        return null;
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.readLink || !ctx) {
+            return null;
+        }
+        return driver.readLink(ctx, path.slice(8), encoding);
     }
     else if (path.startsWith('/package/')) {
         return null;
@@ -399,7 +448,12 @@ export async function symlink(current, filePath, linkPath, type) {
             return hanlder.symlink?.(filePath.slice(9 + fname.length), linkPath.slice(9 + fname.length), type) ?? false;
         }
         // --- storage ---
-        return false;
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.symlink || !ctx || !linkPath.startsWith('/storage/')) {
+            return false;
+        }
+        return driver.symlink(ctx, filePath.slice(8), linkPath.slice(8), type);
     }
     else if (filePath.startsWith('/package/')) {
         return false;
@@ -446,7 +500,12 @@ export async function unlink(current, path) {
             return hanlder.unlink?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.remove(current || sysId, fpath, false);
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.unlink || !ctx) {
+            return false;
+        }
+        return driver.unlink(ctx, fpath);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -619,31 +678,12 @@ export async function stats(current, path) {
         if (!r[0]) {
             return null;
         }
-        const item = await lNative.fs.stat(current || sysId, fpath);
-        if (!item) {
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.stats || !ctx) {
             return null;
         }
-        return {
-            isFile: function () {
-                return Boolean(item.isFile);
-            },
-            isDirectory: function () {
-                return Boolean(item.isDir);
-            },
-            isSymbolicLink: function () {
-                return Boolean(item.isSymlink);
-            },
-            'size': item.size ?? 0,
-            'blksize': 4096,
-            'atimeMs': item.modifiedMs ?? 0,
-            'mtimeMs': item.modifiedMs ?? 0,
-            'ctimeMs': item.ctimeMs,
-            'birthtimeMs': item.birthtimeMs,
-            'atime': item.atime,
-            'mtime': item.mtime,
-            'ctime': item.ctime,
-            'birthtime': item.birthtime
-        };
+        return driver.stats(ctx, fpath);
     }
     else if (path.startsWith('/mounted/')) {
         const name = getMountName(path);
@@ -777,7 +817,12 @@ export async function mkdir(current, path, mode = 0o755) {
             return hanlder.mkdir?.(path.slice(9 + name.length), mode) ?? false;
         }
         // --- storage ---
-        return lNative.fs.mkdir(current || sysId, fpath, true);
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.mkdir || !ctx) {
+            return false;
+        }
+        return driver.mkdir(ctx, fpath, mode);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -821,7 +866,12 @@ export async function rmdir(current, path) {
             return hanlder.rmdir?.(path.slice(9 + name.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.remove(current || sysId, fpath, true);
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.rmdir || !ctx) {
+            return false;
+        }
+        return driver.rmdir(ctx, fpath);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -902,7 +952,12 @@ export async function chmod(current, path, mod) {
             return hanlder.chmod?.(path.slice(9 + name.length), mod) ?? false;
         }
         // --- storage ---
-        return false;
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.chmod || !ctx) {
+            return false;
+        }
+        return driver.chmod(ctx, fpath, mod);
     }
     else if (path.startsWith('/package/')) {
         return false;
@@ -960,7 +1015,12 @@ export async function rename(current, oldPath, newPath) {
             return hanlder.rename?.(oldPath.slice(9 + fname.length), newPath.slice(9 + fname.length)) ?? false;
         }
         // --- storage ---
-        return lNative.fs.rename(current || sysId, ofpath, nfpath);
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.rename || !ctx) {
+            return false;
+        }
+        return driver.rename(ctx, ofpath, nfpath);
     }
     else if (oldPath.startsWith('/package/')) {
         return false;
@@ -1138,22 +1198,12 @@ export async function readDir(current, path, encoding) {
             return hanlder.readDir?.(path.slice(9 + name.length), encoding) ?? [];
         }
         // --- storage ---
-        const ls = await lNative.fs.listDir(current || sysId, fpath) ?? [];
-        for (const item of ls) {
-            list.push({
-                isFile: function () {
-                    return Boolean(item.isFile);
-                },
-                isDirectory: function () {
-                    return Boolean(item.isDir);
-                },
-                isSymbolicLink: function () {
-                    return false;
-                },
-                'name': item.name
-            });
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (!driver?.readDir || !ctx) {
+            return [];
         }
-        return list;
+        return driver.readDir(ctx, fpath, encoding);
     }
     else if (path.startsWith('/package/') || path.startsWith('/current/')) {
         const task = lTask.getOrigin(current);
@@ -1241,15 +1291,20 @@ export async function copyFile(current, src, dest) {
     }
     src = normalizeFsPath(src);
     dest = normalizeFsPath(dest);
-    if (!src.startsWith(dest.slice(0, 9))) {
+    if (src.startsWith('/current/') || dest.startsWith('/current/')) {
+        const task = lTask.getOrigin(current);
+        if (!task) {
+            return false;
+        }
+        const resolvedSrc = src.startsWith('/current/') ? task.current + src.slice(8) : src;
+        const resolvedDest = dest.startsWith('/current/') ? task.current + dest.slice(8) : dest;
+        return copyFile(current, resolvedSrc, resolvedDest);
+    }
+    if (!dest.startsWith('/storage/') && !dest.startsWith('/mounted/')) {
         return false;
     }
-    const sfpath = src.slice(8);
-    const dfpath = dest.slice(8);
-    if (src.startsWith('/clickgo/')) {
-        return false;
-    }
-    else if (src.startsWith('/storage/') || dest.startsWith('/mounted/')) {
+    // --- 同源挂载/存储空间优先调用底层直接复制 ---
+    if (src.startsWith('/storage/') && dest.startsWith('/storage/')) {
         let r = await lTask.checkPermission(current, 'fs.' + src + 'r', false);
         if (!r[0]) {
             return false;
@@ -1258,32 +1313,34 @@ export async function copyFile(current, src, dest) {
         if (!r[0]) {
             return false;
         }
-        if (src.startsWith('/mounted/')) {
-            const fname = getMountName(src);
-            const lname = getMountName(dest);
-            if (fname !== lname) {
+        const driver = lHost.getStorageFsDriver();
+        const ctx = lHost.resolveContext(current || sysId);
+        if (driver?.copyFile && ctx) {
+            return driver.copyFile(ctx, src.slice(8), dest.slice(8));
+        }
+    }
+    else if (src.startsWith('/mounted/') && dest.startsWith('/mounted/')) {
+        const fname = getMountName(src);
+        const lname = getMountName(dest);
+        if (fname === lname) {
+            let r = await lTask.checkPermission(current, 'fs.' + src + 'r', false);
+            if (!r[0]) {
                 return false;
             }
-            const hanlder = mounts[fname];
-            if (!hanlder) {
+            r = await lTask.checkPermission(current, 'fs.' + dest + 'w', false);
+            if (!r[0]) {
                 return false;
             }
-            return hanlder.copyFile?.(src.slice(9 + fname.length), dest.slice(9 + fname.length)) ?? false;
+            const handler = mounts[fname];
+            if (handler?.copyFile) {
+                return handler.copyFile(src.slice(9 + fname.length), dest.slice(9 + fname.length));
+            }
         }
-        // --- storage ---
-        return lNative.fs.copyFile(current || sysId, sfpath, dfpath);
     }
-    else if (src.startsWith('/package/')) {
+    // --- 跨空间或驱动未提供 copyFile 时统一经 VFS 读写完成复制 ---
+    const data = await getContent(current, src);
+    if (data === null) {
         return false;
     }
-    else if (src.startsWith('/current/')) {
-        const task = lTask.getOrigin(current);
-        if (!task) {
-            return false;
-        }
-        return copyFile(current, task.current + sfpath, task.current + dfpath);
-    }
-    else {
-        return false;
-    }
+    return putContent(current, dest, data);
 }

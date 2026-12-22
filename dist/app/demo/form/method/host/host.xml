@@ -1,0 +1,10 @@
+<form width="380" height="520" title="Library host" padding="10">
+    <layout gutter="10" direction="v" style="flex: 1;">
+        <!-- 当前宿主形态与主题隔离策略 -->
+        <label>Mode: {{mode}}</label>
+        <label>Theme policy: {{themePolicy}}</label>
+        <label>Capabilities (clickgo.host.can):</label>
+        <list :data="list" style="flex: 1; height: 0;"></list>
+        <button @click="refresh">Refresh</button>
+    </layout>
+</form>

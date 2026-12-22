@@ -1,0 +1,363 @@
+import * as clickgo from '../clickgo';
+import * as lCore from './core';
+import * as lDom from './dom';
+import * as lTask from './task';
+import { createWebClipboardDriver, createWebFileDialogDriver, createWebNotifyDriver, createWebStorageDriver, releaseWebFiles, webOpenUrl, } from './host/web';
+import { createNativeHostProvider, createNativeStorageFsDriver } from './host/native';
+export * from './host/types';
+// ================
+// --- 内部状态 ---
+// ================
+let sysId = '';
+let initialized = false;
+let explicitMode = null;
+let explicitThemePolicy = null;
+let storageDriver = createWebStorageDriver();
+let secretDriver = null;
+let localFsDriver = null;
+let fileDialogDriver = createWebFileDialogDriver(() => sysId);
+let dbDriver = null;
+let clipboardDriver = createWebClipboardDriver();
+let notifyDriver = createWebNotifyDriver();
+let openUrlDriver = webOpenUrl;
+let permissionDriver = null;
+let trayDriver = null;
+let windowDriver = null;
+// ================
+// --- 公开 API ---
+// ================
+/**
+ * --- 初始化系统级 ID，仅能设置一次 ---
+ * @param id 系统级 ID
+ * @returns 无返回值
+ */
+export function initSysId(id) {
+    if (sysId) {
+        return;
+    }
+    sysId = id;
+}
+/**
+ * --- 按当前运行环境初始化默认宿主驱动；Native 环境自动装配 Rust 宿主适配器 ---
+ * @returns 无返回值
+ */
+export function init() {
+    if (initialized) {
+        return;
+    }
+    initialized = true;
+    if (clickgo.isNative()) {
+        applyProvider(createNativeHostProvider());
+    }
+}
+/**
+ * --- 由宿主 Boot 注册或覆写宿主驱动（供 MAIYUN.RUN 等 WebOS 或定制网页壳接管能力） ---
+ * @param current 仅允许系统级 sysId 调用
+ * @param provider 要覆写的宿主驱动集合，未提供的域保留框架默认实现
+ * @returns 是否注册成功
+ */
+export function register(current, provider) {
+    if (!sysId || current !== sysId) {
+        return false;
+    }
+    init();
+    applyProvider(provider);
+    return true;
+}
+/**
+ * --- 获取当前宿主运行形态；未显式覆写时按 Native 环境与当前是否挂载系统任务栏动态推导 ---
+ * @returns standalone（独立网页）、native（桌面壳）或 desktop（挂载系统任务栏的桌面环境）
+ */
+export function getMode() {
+    if (explicitMode !== null) {
+        return explicitMode;
+    }
+    if (clickgo.isNative()) {
+        return 'native';
+    }
+    return hasSystemTask() ? 'desktop' : 'standalone';
+}
+/**
+ * --- 获取当前宿主的主题作用域策略；未显式覆写时随系统任务栏挂载自动切至 task-only ---
+ * @returns global 或 task-only
+ */
+export function getThemePolicy() {
+    if (explicitThemePolicy !== null) {
+        return explicitThemePolicy;
+    }
+    return (explicitMode === 'desktop' || hasSystemTask()) ? 'task-only' : 'global';
+}
+/**
+ * --- 设置宿主亮暗色策略，同步驱动 clickgo.dom.is.dark（WebOS 切换主题时调用，让跟随系统的应用同步变色） ---
+ * @param current 仅允许系统级 sysId 调用
+ * @param scheme system 跟随真实 OS/浏览器，light/dark 固定为宿主当前明暗态
+ * @returns 是否设置成功
+ */
+export function setColorScheme(current, scheme) {
+    if (!sysId || current !== sysId) {
+        return false;
+    }
+    return lDom.setColorScheme(sysId, scheme);
+}
+/**
+ * --- 读取当前宿主亮暗色策略 ---
+ * @returns system、light 或 dark
+ */
+export function getColorScheme() {
+    return lDom.getColorScheme();
+}
+/**
+ * --- 查询当前宿主是否具备某项能力，替代业务侧零散的 isNative() 判断 ---
+ * @param capability 能力标识
+ * @returns 当前宿主是否支持该能力
+ */
+export function can(capability) {
+    switch (capability) {
+        case 'storage':
+            return Boolean(storageDriver);
+        case 'secret':
+            return Boolean(secretDriver);
+        case 'fs.storage':
+            return Boolean(getStorageFsDriver());
+        case 'dialog.open':
+            return Boolean(fileDialogDriver.open);
+        case 'dialog.save':
+            return Boolean(fileDialogDriver.save);
+        case 'db':
+            return Boolean(dbDriver);
+        case 'clipboard':
+            return Boolean(clipboardDriver);
+        case 'notify':
+            return Boolean(notifyDriver);
+        case 'openUrl':
+            return Boolean(openUrlDriver);
+        case 'tray':
+            return Boolean(trayDriver) || hasSystemTask();
+        case 'window.host':
+            return Boolean(windowDriver);
+        case 'update':
+        case 'autostart':
+        case 'mcp':
+        case 'net.raw':
+            return clickgo.isNative();
+        default:
+            return false;
+    }
+}
+/**
+ * --- 由框架将当前任务或窗体解析为可信宿主上下文；任务不存在或正在退出时返回 null ---
+ * @param current 任务 ID、App、Form 或 sysId
+ * @returns 可信上下文；无效或已退出任务返回 null
+ */
+export function resolveContext(current) {
+    const taskId = typeof current === 'string' ? current : current?.taskId;
+    if (!taskId) {
+        return null;
+    }
+    if (sysId && taskId === sysId) {
+        return {
+            'taskId': sysId,
+            'appId': 'clickgo.system',
+            'hasStableAppId': true,
+            'path': '/clickgo/',
+            'isSys': true,
+        };
+    }
+    const task = lTask.getOrigin(taskId);
+    if (!task || task.ending) {
+        return null;
+    }
+    const hasStableAppId = Boolean(task.appId);
+    return {
+        'taskId': task.id,
+        'appId': task.appId ?? task.path,
+        'hasStableAppId': hasStableAppId,
+        'path': task.path,
+        'isSys': false,
+    };
+}
+/**
+ * --- 统一向应用投递外部文件打开请求（Native 文件关联/拖入或 MAIYUN.RUN 双击云盘文件） ---
+ * @param current 仅允许系统级 sysId 调用
+ * @param paths 完整 ClickGo 标准路径列表（如 /storage/... 或 /mounted/...）
+ * @param info 请求来源与标识
+ * @param targetTaskId 指定目标任务 ID；省略时按系统事件广播给 Boot 与授权任务
+ * @param access 自动授予目标任务的单文件权限，默认 'w'（允许编辑后保存回原文件），只读场景可传 'r'
+ * @returns 是否成功进入分发
+ */
+export async function dispatchOpenFiles(current, paths, info, targetTaskId, access = 'w') {
+    if (!sysId || current !== sysId) {
+        return false;
+    }
+    const validPaths = paths.filter((p) => typeof p === 'string' && p.startsWith('/'));
+    if (validPaths.length === 0) {
+        return false;
+    }
+    if (targetTaskId) {
+        grantFilePermissions(targetTaskId, validPaths, access);
+    }
+    await lCore.trigger('openFiles', sysId, {
+        'paths': validPaths,
+        'info': { ...info },
+        'targetTaskId': targetTaskId,
+    });
+    return true;
+}
+/**
+ * --- 读取已解析的 KV 存储驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getStorageDriver() {
+    return storageDriver;
+}
+/**
+ * --- 读取已解析的密钥驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getSecretDriver() {
+    return secretDriver;
+}
+/**
+ * --- 读取本地 /storage/ 文件系统驱动；严格限定仅在真实本地（Native）环境可用 ---
+ * @internal
+ */
+export function getStorageFsDriver() {
+    if (!clickgo.isNative()) {
+        return null;
+    }
+    localFsDriver ??= createNativeStorageFsDriver();
+    return localFsDriver;
+}
+/**
+ * --- 读取已解析的文件对话框驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getFileDialogDriver() {
+    return fileDialogDriver;
+}
+/**
+ * --- 读取已解析的数据库驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getDbDriver() {
+    return dbDriver;
+}
+/**
+ * --- 读取已解析的剪贴板驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getClipboardDriver() {
+    return clipboardDriver;
+}
+/**
+ * --- 读取已解析的通知驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getNotifyDriver() {
+    return notifyDriver;
+}
+/**
+ * --- 读取已解析的外链打开驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getOpenUrlDriver() {
+    return openUrlDriver;
+}
+/**
+ * --- 读取已解析的权限审批驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getPermissionDriver() {
+    return permissionDriver;
+}
+/**
+ * --- 读取已解析的外部托盘同步驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getTrayDriver() {
+    return trayDriver;
+}
+/**
+ * --- 读取已解析的宿主窗口代理驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getWindowDriver() {
+    return windowDriver;
+}
+/**
+ * --- 判断指定序号窗体是否由外部宿主窗口代理（框架内部模块使用） ---
+ * @internal
+ */
+export function isWindowManaged(findex) {
+    return windowDriver ? windowDriver.isManaged(findex) : false;
+}
+/**
+ * --- 为任务授予单文件隐式读写权限（文件框选中或宿主打开文件后调用） ---
+ * @internal
+ */
+export function grantFilePermissions(taskId, paths, access) {
+    if (!sysId || taskId === sysId) {
+        return;
+    }
+    const runtime = lTask.getRuntime(sysId, taskId);
+    if (!runtime) {
+        return;
+    }
+    for (const p of paths) {
+        const perm = `fs.${p}${access}`;
+        if (!runtime.permissions.includes(perm)) {
+            runtime.permissions.push(perm);
+        }
+    }
+}
+/**
+ * --- 任务结束时清理宿主层为其分配的临时资源（如 Web 虚拟文件句柄） ---
+ * @internal
+ */
+export function releaseTaskResources(taskId) {
+    releaseWebFiles(taskId);
+}
+// ================
+// --- 内部辅助函数 ---
+// ================
+function hasSystemTask() {
+    return Boolean(lTask.systemTaskInfo?.taskId);
+}
+function applyProvider(provider) {
+    if (provider.mode !== undefined) {
+        explicitMode = provider.mode;
+    }
+    if (provider.themePolicy !== undefined) {
+        explicitThemePolicy = provider.themePolicy;
+    }
+    if (provider.storage !== undefined) {
+        storageDriver = provider.storage;
+    }
+    if (provider.secret !== undefined) {
+        secretDriver = provider.secret;
+    }
+    if (provider.fileDialog !== undefined) {
+        fileDialogDriver = provider.fileDialog;
+    }
+    if (provider.db !== undefined) {
+        dbDriver = provider.db;
+    }
+    if (provider.clipboard !== undefined) {
+        clipboardDriver = provider.clipboard;
+    }
+    if (provider.notify !== undefined) {
+        notifyDriver = provider.notify;
+    }
+    if (provider.openUrl !== undefined) {
+        openUrlDriver = provider.openUrl;
+    }
+    if (provider.permission !== undefined) {
+        permissionDriver = provider.permission;
+    }
+    if (provider.tray !== undefined) {
+        trayDriver = provider.tray;
+    }
+    if (provider.window !== undefined) {
+        windowDriver = provider.window;
+    }
+}

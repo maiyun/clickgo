@@ -9,8 +9,11 @@
             <button @click="set">set('{{key}}')</button>
         </layout>
         <button @click="remove">remove('{{key}}')</button>
-        <button @click="getlist">list()</button>
-        <button @click="all">all()</button>
+        <layout gutter="10">
+            <button style="flex: 1;" @click="getkeys">keys()</button>
+            <button style="flex: 1;" @click="getlist">list()</button>
+            <button style="flex: 1;" @click="all">all()</button>
+        </layout>
         <list :data="list" style="flex: 1;" />
         <text v-model="ppath"></text>
         <button @click="clear">clear('{{ppath}}')</button>

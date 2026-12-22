@@ -6,7 +6,7 @@
 
 # Interface: ITaskRunOptions
 
-Defined in: [lib/task.ts:2177](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2177)
+Defined in: [lib/task.ts:2224](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2224)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/task.ts:2177](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **after?**: `string`
 
-Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2190)
+Defined in: [lib/task.ts:2237](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2237)
 
 如果是网络加载 cga，则网址后面会附带，如 ?123
 
@@ -24,7 +24,7 @@ Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **data?**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/task.ts:2192](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2192)
+Defined in: [lib/task.ts:2239](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2239)
 
 给 task 传值
 
@@ -34,7 +34,7 @@ Defined in: [lib/task.ts:2192](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/task.ts:2178](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2178)
+Defined in: [lib/task.ts:2225](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2225)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [lib/task.ts:2178](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **initProgress?**: (`loaded`, `total`, `type`, `msg`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2180](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2180)
+Defined in: [lib/task.ts:2227](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2227)
 
 初始化进度回调
 
@@ -74,9 +74,39 @@ Defined in: [lib/task.ts:2180](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **notify?**: `boolean`
 
-Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2186)
+Defined in: [lib/task.ts:2233](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2233)
 
 显示 notify 窗口
+
+***
+
+### openFiles?
+
+> `optional` **openFiles?**: `string`[]
+
+Defined in: [lib/task.ts:2241](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2241)
+
+启动后自动通过 onOpenFiles 投递的完整 ClickGo 标准路径列表（需 sysId 或 root 权限）
+
+***
+
+### openFilesAccess?
+
+> `optional` **openFilesAccess?**: `"r"` \| `"w"`
+
+Defined in: [lib/task.ts:2245](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2245)
+
+自动授予目标任务的单文件权限，默认 w（可编辑保存），只读场景传 r
+
+***
+
+### openFilesSource?
+
+> `optional` **openFilesSource?**: [`TOpenFilesSource`](../../host/type-aliases/TOpenFilesSource.md)
+
+Defined in: [lib/task.ts:2243](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2243)
+
+openFiles 请求来源，默认 host
 
 ***
 
@@ -84,7 +114,7 @@ Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/task.ts:2194](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2194)
+Defined in: [lib/task.ts:2247](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2247)
 
 执行文件的基路径，一般在传入 APP 包时使用，以 .cga 结尾
 
@@ -94,7 +124,7 @@ Defined in: [lib/task.ts:2194](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **permissions?**: `string`[]
 
-Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2188)
+Defined in: [lib/task.ts:2235](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2235)
 
 直接赋予此任务相应权限，有 "root" 权限的应用才能设置
 
@@ -104,7 +134,7 @@ Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **perProgress?**: (`per`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2184)
+Defined in: [lib/task.ts:2231](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2231)
 
 返回总加载进度百分比（0 - 1）
 
@@ -124,7 +154,7 @@ Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **progress?**: (`loaded`, `total`, `type`, `path`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2182](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2182)
+Defined in: [lib/task.ts:2229](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2229)
 
 加载进度回调（根据 type 分为不同阶段）
 

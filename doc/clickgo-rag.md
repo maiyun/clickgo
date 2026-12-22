@@ -146,6 +146,112 @@ ClickGo 使用 CSS 变量来控制全局样式和主题。这些变量通常定�
 
 - `[data-cg-disabled]`: 禁用状态，会自动设置 `cursor: not-allowed;`。
 
+host.md
+---
+
+# 多宿主抽象与自定义宿主接入（Host Provider）
+
+同一份 `.cga` 应用可无缝运行于三种宿主形态，业务代码只需调用统一的 ClickGo 标准 API，无需按宿主写分支：
+
+- **`standalone`（独立网页）**：未挂载系统任务栏（`systemTask`）且非 Native 时自动推导，默认浏览器驱动（`localStorage`、`/mounted/webfile/`、浏览器剪贴板、页内通知、新标签外链），`themePolicy` 为 `global`。
+- **`native`（ClickGo Native 桌面壳）**：检测到宿主注入的桥接环境时自动装配，无缝衔接本机 JSON 存储、系统密钥链、本机 `/storage/` 磁盘、原生文件框、内置 SQLite、系统剪贴板/通知/托盘与无边框首窗代理；单应用默认 `themePolicy: 'global'`，若同时挂载了 `systemTask` 自动升级为 `task-only`。
+- **`desktop`（挂载系统任务栏的多任务桌面 / WebOS，如 MAIYUN.RUN）**：只要运行了系统任务栏（`clickgo.task.setSystem`），无需额外声明即自动推导为 `mode: 'desktop'`、`themePolicy: 'task-only'` 且 `host.can('tray') === true`；完整 WebOS 宿主的 `AbstractBoot` 还可调用 `clickgo.host.register(this._sysId, provider)` 按域覆写云端驱动，并可显式锁定 `mode`/`themePolicy`（传 `null` 恢复动态推导）。
+
+## 统一路径契约
+
+ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storage` 前缀或写平台盘符兜底：
+
+| 根路径 | 语义与权限 |
+|---|---|
+| `/clickgo/` | 框架系统只读资源 |
+| `/package/` | 当前 `.cga` 包内只读资源 |
+| `/current/` | 当前应用运行目录软链 |
+| `/storage/` | **真实本机磁盘**（仅 Native 可用，`host.can('fs.storage')` 为 `true`；纯网页与网页版 WebOS 下不可用，不允许外部宿主覆写） |
+| `/mounted/<name>/` | **所有云端网盘、虚拟盘与第三方存储挂载点**（通过 `clickgo.fs.mount(sysId, name, handler)` 注册；独立网页文件框自动使用内部 `/mounted/webfile/`） |
+
+## 跨宿主统一 API 对照
+
+| 能力域 | 业务统一入口 | 能力探测 | 说明 |
+|---|---|---|---|
+| 应用级 KV 存储 | `clickgo.storage.get/set/remove/keys/list` | `host.can('storage')` | 全异步，按 `config.id` 隔离（缺省回退任务路径） |
+| 加密密钥 | `clickgo.secret.isAvailable/get/set/remove` | `host.can('secret')` | 强依赖 `config.id`，宿主不支持时不回退明文 |
+| 文件选择/保存框 | `clickgo.fs.openDialog` / `saveDialog` | `host.can('dialog.open' \| 'dialog.save')` | 返回完整标准 VFS 路径并自动授予调用任务单文件读写权限 |
+| 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
+| 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite，WebOS 可接云端库或 OPFS SQLite |
+| 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现 |
+| 托盘 | `clickgo.task.createTray/updateTray/removeTray` | `host.can('tray')` | 存在外部托盘驱动或已挂载系统任务栏（`systemTask`）时为 `true`；任务栏卸载/替换期间应用已注册托盘保持保留 |
+| 强宿主专属能力 | `clickgo.native.*` | `host.can('update' \| 'autostart' \| 'mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
+
+## WebOS / 自定义桌面宿主接入指南
+
+宿主的 `AbstractBoot.main()` 在启动任何应用前，按需挂载云盘并注册宿主驱动（仅系统级 `this._sysId` 允许调用，普通应用调用将被拒绝）：
+
+```ts
+import * as clickgo from 'clickgo';
+
+class WebOsBoot extends clickgo.AbstractBoot {
+
+    public async main(): Promise<void> {
+        const sysId = this._sysId;
+
+        // 1. 挂载用户云盘到 /mounted/cloud/（不占用本地 /storage/）
+        clickgo.fs.mount(sysId, 'cloud', cloudMountHandler);
+
+        // 2. 注册宿主驱动（仅覆写需要接管的域，其余保留默认）
+        clickgo.host.register(sysId, {
+            // 挂载 systemTask 后会自动推导为 desktop / task-only；
+            // WebOS 显式传入 mode:'desktop'（或 themePolicy:'task-only'）可在任务栏崩溃重启间隙仍锁住主题隔离
+            'mode': 'desktop',
+            'storage': cloudKvDriver,
+            'secret': cloudVaultDriver,
+            'fileDialog': {
+                open: async (ctx, options) => openWebOsFilePicker(ctx, options),
+                save: async (ctx, options) => openWebOsSavePicker(ctx, options),
+            },
+            'db': cloudDbDriver,
+            'notify': webOsNotificationCenterDriver,
+            'permission': webOsPermissionModalDriver,
+            // 不覆盖 window => 所有 Form 自动走多窗口桌面管理（最小化到任务栏、吸附、安全区）
+        });
+
+        // 3. 设置桌面全局主题与系统亮暗态
+        await clickgo.theme.setGlobal('/clickgo/theme/modern-dark', sysId);
+        clickgo.host.setColorScheme(sysId, 'dark');
+    }
+
+}
+```
+
+### 双击文件启动应用与向运行中应用投递文件
+
+- **启动新任务并打开文件**：直接通过 `clickgo.task.run` 的 `openFiles` 选项传入标准 VFS 路径，框架会在 `main()` 前自动授予单文件读写权限（只读可设 `openFilesAccess: 'r'`），并在 `main()` 完成后投递 `onOpenFiles`：
+  ```ts
+  await clickgo.task.run(this._sysId, '/mounted/apps/notepad.cga', {
+      'openFiles': ['/mounted/cloud/Docs/readme.txt'],
+  });
+  ```
+- **向已运行任务投递文件**：调用 `clickgo.host.dispatchOpenFiles(this._sysId, paths, { 'requestId': id, 'source': 'host' }, targetTaskId)`（默认授予单文件 `'w'` 权限，只读场景传第五参数 `'r'`）。
+
+### 主题隔离与系统亮暗联动
+
+- **应用侧统一入口 `clickgo.theme.applyMode(this, mode, { light, dark })`**：
+  - `mode` 为 `'system' | 'light' | 'dark'`，`light`/`dark` 为主题路径/对象或 `null`（默认无主题包基础皮肤）。
+  - 在独占宿主（`themePolicy: 'global'`）下：`'system'` 按 `dom.is.dark` 加载 `light` 或 `dark` 并应用全局；传 `null` 则 `clearGlobal`。
+  - 在 WebOS 多应用宿主（`themePolicy: 'task-only'`）下：`'system'` **无条件执行 `theme.clear(this)`**，直接继承 WebOS 当前主题（无论 WebOS 使用任何主题包还是默认无主题包基础皮肤）；仅当用户显式选 `'light'` / `'dark'` 时才在本任务内替换加载应用自带主题（清除旧样式防叠加，不污染桌面与其他应用）。
+- **`themePolicy: 'task-only'`**（`desktop` 模式默认）：
+  - 只有 `sysId` 调用 `theme.setGlobal` / `theme.setMain` 会修改整个桌面；
+  - 普通应用调用 `theme.setGlobal(theme, this)` 自动转为仅替换本任务自定义主题，调用 `theme.setMain(color, hue, this)` 仅作用于本任务容器。
+- **`host.setColorScheme(sysId, scheme)`**：
+  - 对运行在 WebOS 内的应用而言，WebOS 本身就是其“系统”。WebOS 切换主题时调用 `host.setColorScheme(sysId, 'light' | 'dark' | 'system')` 更新 `clickgo.dom.is.dark`：
+    - `'light'` / `'dark'`：立即驱动所有监听 `dom.is.dark` 的应用同步变色，不再被操作系统亮暗覆盖；
+    - `'system'`：恢复跟随浏览器/操作系统的 `prefers-color-scheme`。
+
+### 系统任务栏（`systemTask`）动态挂载、替换与卸载
+
+- **动态挂载**：运行中后挂载系统任务栏（`task.setSystem`）会立即让 `host.can('tray')` 变为 `true`，未显式覆写时 `mode` / `themePolicy` 自动切换为 `desktop` / `task-only`；新任务栏挂载后调用 `task.getTrayList(this)` 即可承接之前已注册的全部应用托盘。
+- **动态替换**：新任务栏直接调用 `task.setSystem` 即可原子接管（不经过空窗态），旧任务栏自动失去尺寸监听、托盘权限与事件投递，且旧任务栏后续结束不会清除新任务栏状态。
+- **关闭 / 卸载与重启**：任务栏窗体开始关闭或 `task.end` 结束时即刻解除 `systemTask`（早于 `taskEnded` 事件），最小化窗口自动移交兜底栏、应用已注册托盘保留待新任务栏接管、`host.can('tray')` 实时回到 `false`；若切回 `global` 策略，此前在 `task-only` 下设置过自定主题/主色的任务再调用 `setGlobal` / `clearGlobal` / `setMain` 会自动清理旧任务级覆盖，避免高优先级样式残留。WebOS 若希望任务栏崩溃重启的短间隙内禁止后台应用修改全局主题，在 `Boot` 启动时显式注册 `themePolicy: 'task-only'` 或 `mode: 'desktop'` 即可。
+
 commands.md
 ---
 
@@ -10987,7 +11093,7 @@ clickgo/classes/AbstractBoot.md
 
 # Abstract Class: AbstractBoot
 
-Defined in: [clickgo.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L176)
+Defined in: [clickgo.ts:181](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L181)
 
 全局类
 
@@ -10997,7 +11103,7 @@ Defined in: [clickgo.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **new AbstractBoot**(`opt?`): `AbstractBoot`
 
-Defined in: [clickgo.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L217)
+Defined in: [clickgo.ts:222](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L222)
 
 #### Parameters
 
@@ -11017,7 +11123,7 @@ Defined in: [clickgo.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `protected` **\_sysId**: `string` = `''`
 
-Defined in: [clickgo.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L203)
+Defined in: [clickgo.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L208)
 
 切勿传给 App
 
@@ -11027,7 +11133,7 @@ Defined in: [clickgo.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDebug**(): `boolean`
 
-Defined in: [clickgo.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L213)
+Defined in: [clickgo.ts:218](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L218)
 
 判断当前是否是 debug 模式
 
@@ -11041,7 +11147,7 @@ Defined in: [clickgo.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `abstract` **main**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L226)
+Defined in: [clickgo.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L231)
 
 入口方法
 
@@ -11055,7 +11161,7 @@ Defined in: [clickgo.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L239)
+Defined in: [clickgo.ts:244](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L244)
 
 宿主活跃状态改变时广播；初始化不通知，内部切换 Form 不触发
 
@@ -11079,7 +11185,7 @@ Defined in: [clickgo.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onConfigChanged**\<`T`, `TK`\>(`n`, `v`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L251)
+Defined in: [clickgo.ts:256](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L256)
 
 系统配置变更事件
 
@@ -11113,7 +11219,7 @@ Defined in: [clickgo.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onError**(`taskId`, `formId`, `error`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L229)
+Defined in: [clickgo.ts:234](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L234)
 
 全局错误事件
 
@@ -11145,7 +11251,7 @@ Defined in: [clickgo.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormBlurred**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:307](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L307)
+Defined in: [clickgo.ts:312](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L312)
 
 窗体丢失焦点事件
 
@@ -11169,7 +11275,7 @@ Defined in: [clickgo.ts:307](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormCreated**(`taskId`, `formId`, `title`, `icon`, `showInSystemTask`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:257](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L257)
+Defined in: [clickgo.ts:262](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L262)
 
 窗体创建事件
 
@@ -11205,7 +11311,7 @@ Defined in: [clickgo.ts:257](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormFlash**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L313)
+Defined in: [clickgo.ts:318](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L318)
 
 窗体闪烁事件
 
@@ -11229,7 +11335,7 @@ Defined in: [clickgo.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormFocused**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:301](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L301)
+Defined in: [clickgo.ts:306](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L306)
 
 窗体获得焦点事件
 
@@ -11253,7 +11359,7 @@ Defined in: [clickgo.ts:301](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormHashChange**(`taskId`, `formId`, `value`, `data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:325](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L325)
+Defined in: [clickgo.ts:330](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L330)
 
 窗体的 formHash 改变事件
 
@@ -11285,7 +11391,7 @@ Defined in: [clickgo.ts:325](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormIconChanged**(`taskId`, `formId`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L277)
+Defined in: [clickgo.ts:282](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L282)
 
 窗体图标改变事件
 
@@ -11313,7 +11419,7 @@ Defined in: [clickgo.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormRemoved**(`taskId`, `formId`, `title`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:265](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L265)
+Defined in: [clickgo.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L270)
 
 窗体销毁事件
 
@@ -11345,7 +11451,7 @@ Defined in: [clickgo.ts:265](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormShowChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:295](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L295)
+Defined in: [clickgo.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L300)
 
 窗体显示状态改变事件
 
@@ -11373,7 +11479,7 @@ Defined in: [clickgo.ts:295](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormShowInSystemTaskChange**(`taskId`, `formId`, `value`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L319)
+Defined in: [clickgo.ts:324](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L324)
 
 窗体是否显示在任务栏属性改变事件
 
@@ -11401,7 +11507,7 @@ Defined in: [clickgo.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormStateMaxChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L289)
+Defined in: [clickgo.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L294)
 
 窗体最大化状态改变事件
 
@@ -11429,7 +11535,7 @@ Defined in: [clickgo.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormStateMinChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:283](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L283)
+Defined in: [clickgo.ts:288](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L288)
 
 窗体最小化状态改变事件
 
@@ -11457,7 +11563,7 @@ Defined in: [clickgo.ts:283](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onFormTitleChanged**(`taskId`, `formId`, `title`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L271)
+Defined in: [clickgo.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L276)
 
 窗体标题改变事件
 
@@ -11485,7 +11591,7 @@ Defined in: [clickgo.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onHashChanged**(`hash`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:404](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L404)
+Defined in: [clickgo.ts:409](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L409)
 
 location hash 改变事件
 
@@ -11505,7 +11611,7 @@ location hash 改变事件
 
 > **onKeydown**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:410](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L410)
+Defined in: [clickgo.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L415)
 
 键盘按下事件
 
@@ -11525,7 +11631,7 @@ Defined in: [clickgo.ts:410](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onKeyup**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:416](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L416)
+Defined in: [clickgo.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L421)
 
 键盘弹起事件
 
@@ -11545,7 +11651,7 @@ Defined in: [clickgo.ts:416](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onLauncherFolderNameChanged**(`id`, `name`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:398](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L398)
+Defined in: [clickgo.ts:403](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L403)
 
 launcher 文件夹名称修改事件
 
@@ -11569,7 +11675,7 @@ launcher 文件夹名称修改事件
 
 > **onLauncherShowChanged**(`state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L392)
+Defined in: [clickgo.ts:397](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L397)
 
 Launcher 显示状态改变事件
 
@@ -11593,7 +11699,7 @@ Launcher 显示状态改变事件
 
 > **onNativeLaunch**(`event`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L183)
+Defined in: [clickgo.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L188)
 
 Native 普通启动及再次启动事件；网页不触发，App/Form 要求 root
 
@@ -11613,13 +11719,13 @@ Native 普通启动及再次启动事件；网页不触发，App/Form 要求 roo
 
 ***
 
-### onNativeOpenFiles()
+### onOpenFiles()
 
-> **onNativeOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
+> **onOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:194](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L194)
+Defined in: [clickgo.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L199)
 
-Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root
+宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等）
 
 #### Parameters
 
@@ -11627,13 +11733,13 @@ Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求
 
 `string`[]
 
-不含 /storage/ 的 ClickGo 绝对文件路径
+完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
 
 ##### info
 
-[`INativeOpenFilesInfo`](../../lib/native/interfaces/INativeOpenFilesInfo.md)
+[`IOpenFilesInfo`](../../lib/host/interfaces/IOpenFilesInfo.md)
 
-startup、second-instance、association 或 drop 来源及请求 ID
+来源与请求 ID
 
 #### Returns
 
@@ -11647,7 +11753,7 @@ startup、second-instance、association 或 drop 来源及请求 ID
 
 > **onRuntimeFileLoad**(`url`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:422](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L422)
+Defined in: [clickgo.ts:427](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L427)
 
 环境文件准备加载时的事件
 
@@ -11667,7 +11773,7 @@ Defined in: [clickgo.ts:422](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onRuntimeFileLoaded**(`url`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:428](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L428)
+Defined in: [clickgo.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L433)
 
 环境文件加载完成的事件
 
@@ -11691,7 +11797,7 @@ Defined in: [clickgo.ts:428](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onScreenResize**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L245)
+Defined in: [clickgo.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L250)
 
 屏幕大小改变事件
 
@@ -11705,7 +11811,7 @@ Defined in: [clickgo.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTaskEnded**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:372](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L372)
+Defined in: [clickgo.ts:377](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L377)
 
 任务结束事件
 
@@ -11725,7 +11831,7 @@ Defined in: [clickgo.ts:372](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTaskStarted**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:366](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L366)
+Defined in: [clickgo.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L371)
 
 任务开始事件
 
@@ -11745,7 +11851,7 @@ Defined in: [clickgo.ts:366](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayChanged**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:349](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L349)
+Defined in: [clickgo.ts:354](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L354)
 
 托盘数据变更通知
 
@@ -11775,7 +11881,7 @@ Defined in: [clickgo.ts:349](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayCreated**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:338](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L338)
+Defined in: [clickgo.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L343)
 
 托盘注册通知；通过 task.getTrayList(this) 读取快照
 
@@ -11805,7 +11911,7 @@ Defined in: [clickgo.ts:338](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onTrayRemoved**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:360](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L360)
+Defined in: [clickgo.ts:365](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L365)
 
 托盘删除通知
 
@@ -11835,7 +11941,7 @@ Defined in: [clickgo.ts:360](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **onWebMcpStatusChanged**(`status`): `void` \| `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L382)
+Defined in: [clickgo.ts:387](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L387)
 
 页面级 WebMCP 接入状态变化，独立于各 App 的工具发布
 
@@ -11859,7 +11965,7 @@ Defined in: [clickgo.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **setSysId**(`sysId`): `void`
 
-Defined in: [clickgo.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L205)
+Defined in: [clickgo.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L210)
 
 #### Parameters
 
@@ -11884,7 +11990,7 @@ clickgo/functions/getCdn.md
 
 > **getCdn**(): `string`
 
-Defined in: [clickgo.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L117)
+Defined in: [clickgo.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L122)
 
 获取当前 cdn 前缀
 
@@ -11905,7 +12011,7 @@ clickgo/functions/getDevice.md
 
 > **getDevice**(): `object`
 
-Defined in: [clickgo.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L140)
+Defined in: [clickgo.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L145)
 
 获取当前设备信息（支持 native 和 web）
 
@@ -11919,7 +12025,7 @@ Defined in: [clickgo.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/
 
 ### type
 
-> **type**: `"unknown"` \| `"mobile"` \| `"desktop"`
+> **type**: `"desktop"` \| `"unknown"` \| `"mobile"`
 
 clickgo/functions/getDirname.md
 ---
@@ -11934,7 +12040,7 @@ clickgo/functions/getDirname.md
 
 > **getDirname**(): `string`
 
-Defined in: [clickgo.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L92)
+Defined in: [clickgo.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L97)
 
 获取当前 ClickGo 所在的目录，不以 / 结尾
 
@@ -11955,7 +12061,7 @@ clickgo/functions/getPlatform.md
 
 > **getPlatform**(): `Platform` \| `"web"`
 
-Defined in: [clickgo.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L127)
+Defined in: [clickgo.ts:132](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L132)
 
 获取当前平台（web 则只返回 web）
 
@@ -11976,7 +12082,7 @@ clickgo/functions/getVersion.md
 
 > **getVersion**(): `string`
 
-Defined in: [clickgo.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L73)
+Defined in: [clickgo.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L78)
 
 获取当前版本
 
@@ -11997,7 +12103,7 @@ clickgo/functions/hasFrame.md
 
 > **hasFrame**(): `boolean`
 
-Defined in: [clickgo.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L171)
+Defined in: [clickgo.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L176)
 
 是否含有窗体外边框
 
@@ -12018,7 +12124,7 @@ clickgo/functions/isNative.md
 
 > **isNative**(): `boolean`
 
-Defined in: [clickgo.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L86)
+Defined in: [clickgo.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L91)
 
 是否是 native 环境
 
@@ -12039,7 +12145,7 @@ clickgo/functions/launcher.md
 
 > **launcher**(`boot`): `Promise`\<`void`\>
 
-Defined in: [clickgo.ts:514](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L514)
+Defined in: [clickgo.ts:519](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L519)
 
 启动 ClickGo
 
@@ -12068,7 +12174,7 @@ clickgo/functions/showBrowserWarning.md
 
 > **showBrowserWarning**(`text`): `void`
 
-Defined in: [clickgo.ts:436](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L436)
+Defined in: [clickgo.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L441)
 
 显示浏览器运行环境提示
 
@@ -12150,6 +12256,12 @@ Renames and re-exports [lib/core](../lib/core/index.md)
 
 ***
 
+### db
+
+Renames and re-exports [lib/db](../lib/db/index.md)
+
+***
+
 ### dom
 
 Renames and re-exports [lib/dom](../lib/dom/index.md)
@@ -12168,9 +12280,21 @@ Renames and re-exports [lib/fs](../lib/fs/index.md)
 
 ***
 
+### host
+
+Renames and re-exports [lib/host](../lib/host/index.md)
+
+***
+
 ### native
 
 Renames and re-exports [lib/native](../lib/native/index.md)
+
+***
+
+### secret
+
+Renames and re-exports [lib/secret](../lib/secret/index.md)
 
 ***
 
@@ -12183,6 +12307,12 @@ Renames and re-exports [lib/sound](../lib/sound/index.md)
 ### storage
 
 Renames and re-exports [lib/storage](../lib/storage/index.md)
+
+***
+
+### system
+
+Renames and re-exports [lib/system](../lib/system/index.md)
 
 ***
 
@@ -12221,7 +12351,7 @@ clickgo/variables/global.md
 
 > `const` **global**: `any`
 
-Defined in: [clickgo.ts:112](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L112)
+Defined in: [clickgo.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L117)
 
 用户定义的全局对象
 
@@ -12238,7 +12368,7 @@ clickgo/variables/modules.md
 
 > `const` **modules**: `object`
 
-Defined in: [clickgo.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L48)
+Defined in: [clickgo.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L53)
 
 原生模块
 
@@ -12306,12 +12436,16 @@ index.md
 - [lib/command](lib/command/index.md)
 - [lib/control](lib/control/index.md)
 - [lib/core](lib/core/index.md)
+- [lib/db](lib/db/index.md)
 - [lib/dom](lib/dom/index.md)
 - [lib/form](lib/form/index.md)
 - [lib/fs](lib/fs/index.md)
+- [lib/host](lib/host/index.md)
 - [lib/native](lib/native/index.md)
+- [lib/secret](lib/secret/index.md)
 - [lib/sound](lib/sound/index.md)
 - [lib/storage](lib/storage/index.md)
+- [lib/system](lib/system/index.md)
 - [lib/task](lib/task/index.md)
 - [lib/theme](lib/theme/index.md)
 - [lib/tool](lib/tool/index.md)
@@ -23907,7 +24041,7 @@ lib/core/classes/AbstractApp.md
 
 # Abstract Class: AbstractApp
 
-Defined in: [lib/core.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L64)
+Defined in: [lib/core.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L65)
 
 App 抽象类
 
@@ -23927,7 +24061,7 @@ App 抽象类
 
 > **filename**: `string` = `''`
 
-Defined in: [lib/core.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L88)
+Defined in: [lib/core.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L89)
 
 当前 js 文件在包内的完整路径
 
@@ -23937,7 +24071,7 @@ Defined in: [lib/core.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **taskId**: `string` = `''`
 
-Defined in: [lib/core.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L91)
+Defined in: [lib/core.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L92)
 
 系统会自动设置本项
 
@@ -23947,7 +24081,7 @@ Defined in: [lib/core.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `abstract` **main**(`data`): `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L94)
+Defined in: [lib/core.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L95)
 
 App 的入口文件
 
@@ -23967,7 +24101,7 @@ App 的入口文件
 
 > **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L115)
+Defined in: [lib/core.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L116)
 
 宿主活跃状态改变时广播；初始化不通知，内部切换 Form 不触发
 
@@ -23991,7 +24125,7 @@ Defined in: [lib/core.ts:115](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onConfigChanged**\<`T`, `TK`\>(`n`, `v`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L127)
+Defined in: [lib/core.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L128)
 
 系统配置变更事件
 
@@ -24025,7 +24159,7 @@ Defined in: [lib/core.ts:127](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onError**(`taskId`, `formId`, `error`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L105)
+Defined in: [lib/core.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L106)
 
 全局错误事件
 
@@ -24057,7 +24191,7 @@ Defined in: [lib/core.ts:105](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormBlurred**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L183)
+Defined in: [lib/core.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L184)
 
 窗体丢失焦点事件
 
@@ -24081,7 +24215,7 @@ Defined in: [lib/core.ts:183](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormCreated**(`taskId`, `formId`, `title`, `icon`, `showInSystemTask`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L133)
+Defined in: [lib/core.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L134)
 
 窗体创建事件
 
@@ -24117,7 +24251,7 @@ Defined in: [lib/core.ts:133](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormFlash**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L189)
+Defined in: [lib/core.ts:190](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L190)
 
 窗体闪烁事件
 
@@ -24141,7 +24275,7 @@ Defined in: [lib/core.ts:189](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormFocused**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L177)
+Defined in: [lib/core.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L178)
 
 窗体获得焦点事件
 
@@ -24165,7 +24299,7 @@ Defined in: [lib/core.ts:177](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormHashChange**(`taskId`, `formId`, `value`, `data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L201)
+Defined in: [lib/core.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L202)
 
 窗体的 formHash 改变事件
 
@@ -24197,7 +24331,7 @@ Defined in: [lib/core.ts:201](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormIconChanged**(`taskId`, `formId`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L153)
+Defined in: [lib/core.ts:154](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L154)
 
 窗体图标改变事件
 
@@ -24225,7 +24359,7 @@ Defined in: [lib/core.ts:153](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormRemoved**(`taskId`, `formId`, `title`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L141)
+Defined in: [lib/core.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L142)
 
 窗体销毁事件
 
@@ -24257,7 +24391,7 @@ Defined in: [lib/core.ts:141](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormShowChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L171)
+Defined in: [lib/core.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L172)
 
 窗体显示状态改变事件
 
@@ -24285,7 +24419,7 @@ Defined in: [lib/core.ts:171](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormShowInSystemTaskChange**(`taskId`, `formId`, `value`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L195)
+Defined in: [lib/core.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L196)
 
 窗体是否显示在任务栏属性改变事件
 
@@ -24313,7 +24447,7 @@ Defined in: [lib/core.ts:195](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormStateMaxChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L165)
+Defined in: [lib/core.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L166)
 
 窗体最大化状态改变事件
 
@@ -24341,7 +24475,7 @@ Defined in: [lib/core.ts:165](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormStateMinChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:159](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L159)
+Defined in: [lib/core.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L160)
 
 窗体最小化状态改变事件
 
@@ -24369,7 +24503,7 @@ Defined in: [lib/core.ts:159](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onFormTitleChanged**(`taskId`, `formId`, `title`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L147)
+Defined in: [lib/core.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L148)
 
 窗体标题改变事件
 
@@ -24397,7 +24531,7 @@ Defined in: [lib/core.ts:147](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onHashChanged**(`hash`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:301](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L301)
+Defined in: [lib/core.ts:302](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L302)
 
 location hash 改变事件
 
@@ -24417,7 +24551,7 @@ location hash 改变事件
 
 > **onKeydown**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:307](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L307)
+Defined in: [lib/core.ts:308](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L308)
 
 键盘按下事件
 
@@ -24437,7 +24571,7 @@ Defined in: [lib/core.ts:307](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onKeyup**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L313)
+Defined in: [lib/core.ts:314](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L314)
 
 键盘弹起事件
 
@@ -24457,7 +24591,7 @@ Defined in: [lib/core.ts:313](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onLauncherFolderNameChanged**(`id`, `name`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:295](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L295)
+Defined in: [lib/core.ts:296](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L296)
 
 launcher 文件夹名称修改事件
 
@@ -24481,7 +24615,7 @@ launcher 文件夹名称修改事件
 
 > **onLauncherShowChanged**(`state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L289)
+Defined in: [lib/core.ts:290](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L290)
 
 Launcher 显示状态改变事件
 
@@ -24505,7 +24639,7 @@ Launcher 显示状态改变事件
 
 > **onNativeLaunch**(`event`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L71)
+Defined in: [lib/core.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L72)
 
 Native 普通启动及再次启动事件；网页不触发，App/Form 要求 root
 
@@ -24525,13 +24659,13 @@ Native 普通启动及再次启动事件；网页不触发，App/Form 要求 roo
 
 ***
 
-### onNativeOpenFiles()
+### onOpenFiles()
 
-> **onNativeOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
+> **onOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L82)
+Defined in: [lib/core.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L83)
 
-Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root
+宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等）
 
 #### Parameters
 
@@ -24539,13 +24673,13 @@ Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求
 
 `string`[]
 
-不含 /storage/ 的 ClickGo 绝对文件路径
+完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
 
 ##### info
 
-[`INativeOpenFilesInfo`](../../native/interfaces/INativeOpenFilesInfo.md)
+[`IOpenFilesInfo`](../../host/interfaces/IOpenFilesInfo.md)
 
-startup、second-instance、association 或 drop 来源及请求 ID
+来源与请求 ID
 
 #### Returns
 
@@ -24559,7 +24693,7 @@ startup、second-instance、association 或 drop 来源及请求 ID
 
 > **onScreenResize**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L121)
+Defined in: [lib/core.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L122)
 
 屏幕大小改变事件
 
@@ -24573,7 +24707,7 @@ Defined in: [lib/core.ts:121](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTaskEnded**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L269)
+Defined in: [lib/core.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L270)
 
 任务结束事件
 
@@ -24593,7 +24727,7 @@ Defined in: [lib/core.ts:269](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTaskStarted**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:263](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L263)
+Defined in: [lib/core.ts:264](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L264)
 
 任务开始事件
 
@@ -24613,7 +24747,7 @@ Defined in: [lib/core.ts:263](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTrayChanged**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L225)
+Defined in: [lib/core.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L226)
 
 托盘数据变更通知
 
@@ -24643,7 +24777,7 @@ Defined in: [lib/core.ts:225](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTrayClick**(`trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L246)
+Defined in: [lib/core.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L247)
 
 自己的托盘左键点击，只投递到所属任务
 
@@ -24667,7 +24801,7 @@ Defined in: [lib/core.ts:246](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTrayCreated**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L214)
+Defined in: [lib/core.ts:215](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L215)
 
 托盘注册通知；通过 task.getTrayList(this) 读取快照
 
@@ -24697,7 +24831,7 @@ Defined in: [lib/core.ts:214](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTrayMenuClick**(`trayId`, `menuId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:257](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L257)
+Defined in: [lib/core.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L258)
 
 自己的托盘菜单命令，只投递到所属任务
 
@@ -24727,7 +24861,7 @@ Defined in: [lib/core.ts:257](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onTrayRemoved**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:236](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L236)
+Defined in: [lib/core.ts:237](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L237)
 
 托盘删除通知
 
@@ -24757,7 +24891,7 @@ Defined in: [lib/core.ts:236](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **onWebMcpStatusChanged**(`status`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:279](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L279)
+Defined in: [lib/core.ts:280](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L280)
 
 页面级 WebMCP 接入状态变化，所有 App 共用同一状态
 
@@ -24781,7 +24915,7 @@ Defined in: [lib/core.ts:279](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **run**(`form`): `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L100)
+Defined in: [lib/core.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L101)
 
 以某个窗体进行正式启动这个 app（入口 form），不启动则任务也启动失败
 
@@ -24810,7 +24944,7 @@ lib/core/functions/back.md
 
 > **back**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:966](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L966)
+Defined in: [lib/core.ts:984](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L984)
 
 对浏览器做返回操作
 
@@ -24839,7 +24973,7 @@ lib/core/functions/checkModule.md
 
 > **checkModule**(`name`): `boolean`
 
-Defined in: [lib/core.ts:1233](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1233)
+Defined in: [lib/core.ts:1251](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1251)
 
 检查特殊模块是否注册
 
@@ -24868,7 +25002,7 @@ lib/core/functions/fetchApp.md
 
 > **fetchApp**(`taskId`, `url`, `opt?`): `Promise`\<[`IApp`](../interfaces/IApp.md) \| `null`\>
 
-Defined in: [lib/core.ts:776](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L776)
+Defined in: [lib/core.ts:794](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L794)
 
 从网址下载应用
 
@@ -24909,7 +25043,7 @@ lib/core/functions/getAvailArea.md
 
 > **getAvailArea**(): [`IAvailArea`](../interfaces/IAvailArea.md)
 
-Defined in: [lib/core.ts:847](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L847)
+Defined in: [lib/core.ts:865](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L865)
 
 获取屏幕可用区域
 
@@ -24930,7 +25064,7 @@ lib/core/functions/getHash.md
 
 > **getHash**(): `string`
 
-Defined in: [lib/core.ts:923](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L923)
+Defined in: [lib/core.ts:941](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L941)
 
 获取当前浏览器的 hash
 
@@ -24951,7 +25085,7 @@ lib/core/functions/getHost.md
 
 > **getHost**(): `string`
 
-Defined in: [lib/core.ts:930](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L930)
+Defined in: [lib/core.ts:948](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L948)
 
 获取当前浏览器的 host
 
@@ -24972,7 +25106,7 @@ lib/core/functions/getLocation.md
 
 > **getLocation**(): `string`
 
-Defined in: [lib/core.ts:958](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L958)
+Defined in: [lib/core.ts:976](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L976)
 
 获取当前的浏览器的 url
 
@@ -25001,7 +25135,7 @@ lib/core/functions/getModule.md
 
 > **getModule**(`name`): `Promise`\<[`IMonacoLoader`](../interfaces/IMonacoLoader.md) \| `null`\>
 
-Defined in: [lib/core.ts:1237](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1237)
+Defined in: [lib/core.ts:1255](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1255)
 
 ### Parameters
 
@@ -25017,7 +25151,7 @@ Defined in: [lib/core.ts:1237](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **getModule**(`name`): `Promise`\<\{ \} \| `null`\>
 
-Defined in: [lib/core.ts:1238](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1238)
+Defined in: [lib/core.ts:1256](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1256)
 
 ### Parameters
 
@@ -25033,7 +25167,7 @@ Defined in: [lib/core.ts:1238](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **getModule**(`name`): `Promise`\<`__module` \| `null`\>
 
-Defined in: [lib/core.ts:1239](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1239)
+Defined in: [lib/core.ts:1257](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1257)
 
 ### Parameters
 
@@ -25049,7 +25183,7 @@ Defined in: [lib/core.ts:1239](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **getModule**(`name`): `Promise`\<`any`\>
 
-Defined in: [lib/core.ts:1240](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1240)
+Defined in: [lib/core.ts:1258](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1258)
 
 ### Parameters
 
@@ -25074,7 +25208,7 @@ lib/core/functions/hash.md
 
 > **hash**(`current`, `hash`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:908](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L908)
+Defined in: [lib/core.ts:926](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L926)
 
 修改浏览器 hash
 
@@ -25109,7 +25243,7 @@ lib/core/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/core.ts:1307](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1307)
+Defined in: [lib/core.ts:1325](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1325)
 
 ## Returns
 
@@ -25128,7 +25262,7 @@ lib/core/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/core.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L38)
+Defined in: [lib/core.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L39)
 
 初始化系统级 ID，仅能设置一次
 
@@ -25157,7 +25291,7 @@ lib/core/functions/loadModule.md
 
 > **loadModule**(`name`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:1257](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1257)
+Defined in: [lib/core.ts:1275](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1275)
 
 加载模块，返回 true / false
 
@@ -25186,7 +25320,7 @@ lib/core/functions/location.md
 
 > **location**(`current`, `url`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:943](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L943)
+Defined in: [lib/core.ts:961](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L961)
 
 对浏览器做跳转操作
 
@@ -25221,7 +25355,7 @@ lib/core/functions/open.md
 
 > **open**(`url`): `void`
 
-Defined in: [lib/core.ts:982](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L982)
+Defined in: [lib/core.ts:1000](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1000)
 
 打开新的标签页
 
@@ -25250,7 +25384,7 @@ lib/core/functions/readApp.md
 
 > **readApp**(`blob`): `Promise`\<`false` \| [`IApp`](../interfaces/IApp.md)\>
 
-Defined in: [lib/core.ts:749](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L749)
+Defined in: [lib/core.ts:767](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L767)
 
 读取 CGA 应用包及其配置
 
@@ -25281,7 +25415,7 @@ lib/core/functions/regModule.md
 
 > **regModule**(`current`, `name`, `opt`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:1204](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1204)
+Defined in: [lib/core.ts:1222](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1222)
 
 注册模块
 
@@ -25332,7 +25466,7 @@ lib/core/functions/setBoot.md
 
 > **setBoot**(`b`): `void`
 
-Defined in: [lib/core.ts:322](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L322)
+Defined in: [lib/core.ts:323](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L323)
 
 ## Parameters
 
@@ -25357,7 +25491,7 @@ lib/core/functions/trigger.md
 
 > **trigger**(`name`, `taskId?`, `formId?`, `param1?`, `param2?`, `param3?`): `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:380](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L380)
+Defined in: [lib/core.ts:381](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L381)
 
 主动触发系统级事件，用 this.trigger 替代
 
@@ -25466,7 +25600,7 @@ lib/core/interfaces/IAppConfig.md
 
 # Interface: IAppConfig
 
-Defined in: [lib/core.ts:1501](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1501)
+Defined in: [lib/core.ts:1519](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1519)
 
 应用文件包 config
 
@@ -25476,7 +25610,7 @@ Defined in: [lib/core.ts:1501](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **author**: `string`
 
-Defined in: [lib/core.ts:1514](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1514)
+Defined in: [lib/core.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1532)
 
 作者
 
@@ -25486,7 +25620,7 @@ Defined in: [lib/core.ts:1514](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **controls**: `string`[]
 
-Defined in: [lib/core.ts:1517](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1517)
+Defined in: [lib/core.ts:1535](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1535)
 
 将要加载的控件
 
@@ -25496,7 +25630,7 @@ Defined in: [lib/core.ts:1517](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **files?**: `string`[]
 
-Defined in: [lib/core.ts:1530](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1530)
+Defined in: [lib/core.ts:1548](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1548)
 
 将要加载的非 js 文件列表，打包为 cga 模式下此配置可省略
 
@@ -25506,7 +25640,7 @@ Defined in: [lib/core.ts:1530](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/core.ts:1527](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1527)
+Defined in: [lib/core.ts:1545](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1545)
 
 图标路径，需包含扩展名
 
@@ -25516,7 +25650,7 @@ Defined in: [lib/core.ts:1527](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **id?**: `string`
 
-Defined in: [lib/core.ts:1506](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1506)
+Defined in: [lib/core.ts:1524](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1524)
 
 固定应用 ID，如 net.example.notepad；Native 持久存储必填，跨位置和版本保持不变
 1-128 位字母、数字、点、下划线或连字符，以字母或数字开头。
@@ -25527,7 +25661,7 @@ Defined in: [lib/core.ts:1506](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **locales?**: `Record`\<`string`, `string`\>
 
-Defined in: [lib/core.ts:1523](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1523)
+Defined in: [lib/core.ts:1541](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1541)
 
 将自动加载的语言包，path: lang
 
@@ -25537,7 +25671,7 @@ Defined in: [lib/core.ts:1523](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **modules?**: `string`[]
 
-Defined in: [lib/core.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1532)
+Defined in: [lib/core.ts:1550](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1550)
 
 要提前加载的库名
 
@@ -25547,7 +25681,7 @@ Defined in: [lib/core.ts:1532](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/core.ts:1508](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1508)
+Defined in: [lib/core.ts:1526](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1526)
 
 应用名
 
@@ -25557,7 +25691,7 @@ Defined in: [lib/core.ts:1508](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **permissions?**: `string`[]
 
-Defined in: [lib/core.ts:1521](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1521)
+Defined in: [lib/core.ts:1539](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1539)
 
 将自动申请的权限
 
@@ -25567,7 +25701,7 @@ Defined in: [lib/core.ts:1521](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **style?**: `string`
 
-Defined in: [lib/core.ts:1525](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1525)
+Defined in: [lib/core.ts:1543](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1543)
 
 全局样式，不带扩展名，系统会在末尾添加 .css
 
@@ -25577,7 +25711,7 @@ Defined in: [lib/core.ts:1525](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **themes?**: `string`[]
 
-Defined in: [lib/core.ts:1519](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1519)
+Defined in: [lib/core.ts:1537](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1537)
 
 将自动加载的主题
 
@@ -25587,7 +25721,7 @@ Defined in: [lib/core.ts:1519](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ver**: `number`
 
-Defined in: [lib/core.ts:1510](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1510)
+Defined in: [lib/core.ts:1528](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1528)
 
 发行版本
 
@@ -25597,7 +25731,7 @@ Defined in: [lib/core.ts:1510](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/core.ts:1512](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1512)
+Defined in: [lib/core.ts:1530](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1530)
 
 发行版本字符串
 
@@ -25612,7 +25746,7 @@ lib/core/interfaces/IApp.md
 
 # Interface: IApp
 
-Defined in: [lib/core.ts:1468](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1468)
+Defined in: [lib/core.ts:1486](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1486)
 
 应用包解包后对象
 
@@ -25622,7 +25756,7 @@ Defined in: [lib/core.ts:1468](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **config**: [`IAppConfig`](IAppConfig.md)
 
-Defined in: [lib/core.ts:1471](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1471)
+Defined in: [lib/core.ts:1489](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1489)
 
 控件对象配置文件
 
@@ -25632,7 +25766,7 @@ Defined in: [lib/core.ts:1471](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **icon**: `string`
 
-Defined in: [lib/core.ts:1473](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1473)
+Defined in: [lib/core.ts:1491](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1491)
 
 应用图标
 
@@ -25642,7 +25776,7 @@ Defined in: [lib/core.ts:1473](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **package**: [`IAppPackage`](IAppPackage.md)
 
-Defined in: [lib/core.ts:1475](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1475)
+Defined in: [lib/core.ts:1493](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1493)
 
 新 CGA 的按需解密包读取器
 
@@ -25652,7 +25786,7 @@ Defined in: [lib/core.ts:1475](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **type**: `"app"`
 
-Defined in: [lib/core.ts:1469](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1469)
+Defined in: [lib/core.ts:1487](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1487)
 
 lib/core/interfaces/IAppPackageEntry.md
 ---
@@ -25665,7 +25799,7 @@ lib/core/interfaces/IAppPackageEntry.md
 
 # Interface: IAppPackageEntry
 
-Defined in: [lib/core.ts:1479](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1479)
+Defined in: [lib/core.ts:1497](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1497)
 
 CGA 包内项目
 
@@ -25675,7 +25809,7 @@ CGA 包内项目
 
 > **isDirectory**: `boolean`
 
-Defined in: [lib/core.ts:1480](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1480)
+Defined in: [lib/core.ts:1498](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1498)
 
 ***
 
@@ -25683,7 +25817,7 @@ Defined in: [lib/core.ts:1480](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **isFile**: `boolean`
 
-Defined in: [lib/core.ts:1481](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1481)
+Defined in: [lib/core.ts:1499](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1499)
 
 ***
 
@@ -25691,7 +25825,7 @@ Defined in: [lib/core.ts:1481](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/core.ts:1482](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1482)
+Defined in: [lib/core.ts:1500](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1500)
 
 lib/core/interfaces/IAppPackage.md
 ---
@@ -25704,7 +25838,7 @@ lib/core/interfaces/IAppPackage.md
 
 # Interface: IAppPackage
 
-Defined in: [lib/core.ts:1493](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1493)
+Defined in: [lib/core.ts:1511](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1511)
 
 CGA 按需解密包读取器
 
@@ -25714,7 +25848,7 @@ CGA 按需解密包读取器
 
 > **clear**(): `void`
 
-Defined in: [lib/core.ts:1497](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1497)
+Defined in: [lib/core.ts:1515](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1515)
 
 #### Returns
 
@@ -25726,7 +25860,7 @@ Defined in: [lib/core.ts:1497](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **getContent**(`path`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/core.ts:1494](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1494)
+Defined in: [lib/core.ts:1512](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1512)
 
 #### Parameters
 
@@ -25744,7 +25878,7 @@ Defined in: [lib/core.ts:1494](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **readDir**(`path`): [`IAppPackageEntry`](IAppPackageEntry.md)[]
 
-Defined in: [lib/core.ts:1496](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1496)
+Defined in: [lib/core.ts:1514](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1514)
 
 #### Parameters
 
@@ -25762,7 +25896,7 @@ Defined in: [lib/core.ts:1496](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **stats**(`path`): [`IAppPackageStats`](IAppPackageStats.md) \| `null`
 
-Defined in: [lib/core.ts:1495](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1495)
+Defined in: [lib/core.ts:1513](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1513)
 
 #### Parameters
 
@@ -25785,7 +25919,7 @@ lib/core/interfaces/IAppPackageStats.md
 
 # Interface: IAppPackageStats
 
-Defined in: [lib/core.ts:1486](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1486)
+Defined in: [lib/core.ts:1504](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1504)
 
 CGA 包内项目属性
 
@@ -25795,7 +25929,7 @@ CGA 包内项目属性
 
 > **isDirectory**: `boolean`
 
-Defined in: [lib/core.ts:1487](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1487)
+Defined in: [lib/core.ts:1505](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1505)
 
 ***
 
@@ -25803,7 +25937,7 @@ Defined in: [lib/core.ts:1487](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **isFile**: `boolean`
 
-Defined in: [lib/core.ts:1488](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1488)
+Defined in: [lib/core.ts:1506](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1506)
 
 ***
 
@@ -25811,7 +25945,7 @@ Defined in: [lib/core.ts:1488](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **size**: `number`
 
-Defined in: [lib/core.ts:1489](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1489)
+Defined in: [lib/core.ts:1507](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1507)
 
 lib/core/interfaces/IAvailArea.md
 ---
@@ -25824,7 +25958,7 @@ lib/core/interfaces/IAvailArea.md
 
 # Interface: IAvailArea
 
-Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1434)
+Defined in: [lib/core.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1452)
 
 屏幕可用区域
 
@@ -25834,7 +25968,7 @@ Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **height**: `number`
 
-Defined in: [lib/core.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1438)
+Defined in: [lib/core.ts:1456](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1456)
 
 ***
 
@@ -25842,7 +25976,7 @@ Defined in: [lib/core.ts:1438](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **left**: `number`
 
-Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1435)
+Defined in: [lib/core.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1453)
 
 ***
 
@@ -25850,7 +25984,7 @@ Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **oheight**: `number`
 
-Defined in: [lib/core.ts:1440](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1440)
+Defined in: [lib/core.ts:1458](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1458)
 
 ***
 
@@ -25858,7 +25992,7 @@ Defined in: [lib/core.ts:1440](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **owidth**: `number`
 
-Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1439)
+Defined in: [lib/core.ts:1457](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1457)
 
 ***
 
@@ -25866,7 +26000,7 @@ Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **top**: `number`
 
-Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1436)
+Defined in: [lib/core.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1454)
 
 ***
 
@@ -25874,7 +26008,7 @@ Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **width**: `number`
 
-Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1437)
+Defined in: [lib/core.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1455)
 
 lib/core/interfaces/IConfigLauncherItem.md
 ---
@@ -25887,7 +26021,7 @@ lib/core/interfaces/IConfigLauncherItem.md
 
 # Interface: IConfigLauncherItem
 
-Defined in: [lib/core.ts:1425](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1425)
+Defined in: [lib/core.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1443)
 
 Launcher 的 item 对象
 
@@ -25897,7 +26031,7 @@ Launcher 的 item 对象
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/core.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1429)
+Defined in: [lib/core.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1447)
 
 ***
 
@@ -25905,7 +26039,7 @@ Defined in: [lib/core.ts:1429](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **id?**: `string`
 
-Defined in: [lib/core.ts:1426](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1426)
+Defined in: [lib/core.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1444)
 
 ***
 
@@ -25913,7 +26047,7 @@ Defined in: [lib/core.ts:1426](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **list?**: `object`[]
 
-Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1430)
+Defined in: [lib/core.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1448)
 
 #### icon
 
@@ -25937,7 +26071,7 @@ Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/core.ts:1427](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1427)
+Defined in: [lib/core.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1445)
 
 ***
 
@@ -25945,7 +26079,7 @@ Defined in: [lib/core.ts:1427](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/core.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1428)
+Defined in: [lib/core.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1446)
 
 lib/core/interfaces/IConfig.md
 ---
@@ -25958,7 +26092,7 @@ lib/core/interfaces/IConfig.md
 
 # Interface: IConfig
 
-Defined in: [lib/core.ts:1409](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1409)
+Defined in: [lib/core.ts:1427](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1427)
 
 Config 对象
 
@@ -25968,7 +26102,7 @@ Config 对象
 
 > **desktop.icon.recycler**: `boolean`
 
-Defined in: [lib/core.ts:1416](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1416)
+Defined in: [lib/core.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1434)
 
 ***
 
@@ -25976,7 +26110,7 @@ Defined in: [lib/core.ts:1416](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.icon.storage**: `boolean`
 
-Defined in: [lib/core.ts:1415](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1415)
+Defined in: [lib/core.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1433)
 
 ***
 
@@ -25984,7 +26118,7 @@ Defined in: [lib/core.ts:1415](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.path**: `string` \| `null`
 
-Defined in: [lib/core.ts:1418](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1418)
+Defined in: [lib/core.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1436)
 
 ***
 
@@ -25992,7 +26126,7 @@ Defined in: [lib/core.ts:1418](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **desktop.wallpaper**: `string` \| `null`
 
-Defined in: [lib/core.ts:1417](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1417)
+Defined in: [lib/core.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1435)
 
 ***
 
@@ -26000,7 +26134,7 @@ Defined in: [lib/core.ts:1417](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **launcher.list**: [`IConfigLauncherItem`](IConfigLauncherItem.md)[]
 
-Defined in: [lib/core.ts:1419](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1419)
+Defined in: [lib/core.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1437)
 
 ***
 
@@ -26008,7 +26142,7 @@ Defined in: [lib/core.ts:1419](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `string`
 
-Defined in: [lib/core.ts:1410](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1410)
+Defined in: [lib/core.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1428)
 
 ***
 
@@ -26016,7 +26150,7 @@ Defined in: [lib/core.ts:1410](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **sound.volume**: `number`
 
-Defined in: [lib/core.ts:1421](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1421)
+Defined in: [lib/core.ts:1439](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1439)
 
 全局声音音量（0 - 1，0 为静音关闭）
 
@@ -26026,7 +26160,7 @@ Defined in: [lib/core.ts:1421](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.margin**: `number`
 
-Defined in: [lib/core.ts:1413](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1413)
+Defined in: [lib/core.ts:1431](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1431)
 
 ***
 
@@ -26034,7 +26168,7 @@ Defined in: [lib/core.ts:1413](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.mode**: `"bar"` \| `"dock"`
 
-Defined in: [lib/core.ts:1412](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1412)
+Defined in: [lib/core.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1430)
 
 ***
 
@@ -26042,7 +26176,7 @@ Defined in: [lib/core.ts:1412](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.pin**: `Record`\<`string`, \{ `icon`: `string`; `name`: `string`; \}\>
 
-Defined in: [lib/core.ts:1414](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1414)
+Defined in: [lib/core.ts:1432](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1432)
 
 ***
 
@@ -26050,7 +26184,7 @@ Defined in: [lib/core.ts:1414](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **task.position**: `"left"` \| `"right"` \| `"top"` \| `"bottom"`
 
-Defined in: [lib/core.ts:1411](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1411)
+Defined in: [lib/core.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1429)
 
 lib/core/interfaces/ICoreFetchAppOptions.md
 ---
@@ -26063,7 +26197,7 @@ lib/core/interfaces/ICoreFetchAppOptions.md
 
 # Interface: ICoreFetchAppOptions
 
-Defined in: [lib/core.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1447)
+Defined in: [lib/core.ts:1465](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1465)
 
 现场下载 app 的参数
 
@@ -26073,7 +26207,7 @@ Defined in: [lib/core.ts:1447](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **after?**: `string`
 
-Defined in: [lib/core.ts:1457](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1457)
+Defined in: [lib/core.ts:1475](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1475)
 
 网址后面附带的前缀，如 ?123
 
@@ -26083,7 +26217,7 @@ Defined in: [lib/core.ts:1457](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **notify?**: `number` \| \{ `id?`: `number`; `loaded?`: `number`; `total?`: `number`; \}
 
-Defined in: [lib/core.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1448)
+Defined in: [lib/core.ts:1466](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1466)
 
 #### Union Members
 
@@ -26119,7 +26253,7 @@ notify id
 
 > `optional` **progress?**: (`loaded`, `total`, `per`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:1464](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1464)
+Defined in: [lib/core.ts:1482](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1482)
 
 下载进度
 
@@ -26158,7 +26292,7 @@ lib/core/interfaces/IMonacoLoader.md
 
 # Interface: IMonacoLoader
 
-Defined in: [lib/core.ts:1618](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1618)
+Defined in: [lib/core.ts:1636](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1636)
 
 Monaco 模块的加载资源，编辑器实例由控件在独立 srcdoc iframe 内加载
 
@@ -26168,7 +26302,7 @@ Monaco 模块的加载资源，编辑器实例由控件在独立 srcdoc iframe �
 
 > **loader**: `string`
 
-Defined in: [lib/core.ts:1620](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1620)
+Defined in: [lib/core.ts:1638](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1638)
 
 AMD loader 脚本地址
 
@@ -26178,7 +26312,7 @@ AMD loader 脚本地址
 
 > **vs**: `string`
 
-Defined in: [lib/core.ts:1622](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1622)
+Defined in: [lib/core.ts:1640](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1640)
 
 Monaco vs 资源根路径
 
@@ -26188,7 +26322,7 @@ Monaco vs 资源根路径
 
 > **workers**: `object`
 
-Defined in: [lib/core.ts:1624](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1624)
+Defined in: [lib/core.ts:1642](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1642)
 
 各语言单文件 Worker 地址
 
@@ -26223,7 +26357,7 @@ lib/core/interfaces/IVApp.md
 
 # Interface: IVApp
 
-Defined in: [lib/core.ts:1598](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1598)
+Defined in: [lib/core.ts:1616](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1616)
 
 Vue 应用
 
@@ -26233,7 +26367,7 @@ Vue 应用
 
 > **\_container**: `HTMLElement`
 
-Defined in: [lib/core.ts:1610](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1610)
+Defined in: [lib/core.ts:1628](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1628)
 
 ***
 
@@ -26241,7 +26375,7 @@ Defined in: [lib/core.ts:1610](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **config**: [`IVueConfig`](IVueConfig.md)
 
-Defined in: [lib/core.ts:1601](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1601)
+Defined in: [lib/core.ts:1619](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1619)
 
 ***
 
@@ -26249,7 +26383,7 @@ Defined in: [lib/core.ts:1601](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/core.ts:1608](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1608)
+Defined in: [lib/core.ts:1626](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1626)
 
 ## Methods
 
@@ -26259,7 +26393,7 @@ Defined in: [lib/core.ts:1608](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **component**(`name`): `any`
 
-Defined in: [lib/core.ts:1599](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1599)
+Defined in: [lib/core.ts:1617](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1617)
 
 ##### Parameters
 
@@ -26275,7 +26409,7 @@ Defined in: [lib/core.ts:1599](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **component**(`name`, `config`): `this`
 
-Defined in: [lib/core.ts:1600](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1600)
+Defined in: [lib/core.ts:1618](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1618)
 
 ##### Parameters
 
@@ -26299,7 +26433,7 @@ Defined in: [lib/core.ts:1600](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **directive**(`name`): `any`
 
-Defined in: [lib/core.ts:1602](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1602)
+Defined in: [lib/core.ts:1620](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1620)
 
 ##### Parameters
 
@@ -26315,7 +26449,7 @@ Defined in: [lib/core.ts:1602](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **directive**(`name`, `config`): `this`
 
-Defined in: [lib/core.ts:1603](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1603)
+Defined in: [lib/core.ts:1621](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1621)
 
 ##### Parameters
 
@@ -26337,7 +26471,7 @@ Defined in: [lib/core.ts:1603](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **mixin**(`mixin`): `this`
 
-Defined in: [lib/core.ts:1604](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1604)
+Defined in: [lib/core.ts:1622](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1622)
 
 #### Parameters
 
@@ -26355,7 +26489,7 @@ Defined in: [lib/core.ts:1604](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **mount**(`rootContainer`): [`IVue`](IVue.md)
 
-Defined in: [lib/core.ts:1605](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1605)
+Defined in: [lib/core.ts:1623](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1623)
 
 #### Parameters
 
@@ -26373,7 +26507,7 @@ Defined in: [lib/core.ts:1605](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **provide**\<`T`\>(`key`, `value`): `this`
 
-Defined in: [lib/core.ts:1606](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1606)
+Defined in: [lib/core.ts:1624](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1624)
 
 #### Type Parameters
 
@@ -26401,7 +26535,7 @@ Defined in: [lib/core.ts:1606](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **unmount**(): `void`
 
-Defined in: [lib/core.ts:1607](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1607)
+Defined in: [lib/core.ts:1625](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1625)
 
 #### Returns
 
@@ -26418,7 +26552,7 @@ lib/core/interfaces/IVNode.md
 
 # Interface: IVNode
 
-Defined in: [lib/core.ts:1561](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1561)
+Defined in: [lib/core.ts:1579](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1579)
 
 Vue 节点
 
@@ -26432,7 +26566,7 @@ Vue 节点
 
 > **children**: `object` & `IVNode`[]
 
-Defined in: [lib/core.ts:1562](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1562)
+Defined in: [lib/core.ts:1580](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1580)
 
 #### Type Declaration
 
@@ -26446,7 +26580,7 @@ Defined in: [lib/core.ts:1562](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **props**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1566](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1566)
+Defined in: [lib/core.ts:1584](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1584)
 
 ***
 
@@ -26454,7 +26588,7 @@ Defined in: [lib/core.ts:1566](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **type**: `symbol` \| `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1567](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1567)
+Defined in: [lib/core.ts:1585](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1585)
 
 lib/core/interfaces/IVueConfig.md
 ---
@@ -26467,7 +26601,7 @@ lib/core/interfaces/IVueConfig.md
 
 # Interface: IVueConfig
 
-Defined in: [lib/core.ts:1588](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1588)
+Defined in: [lib/core.ts:1606](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1606)
 
 Vue 配置
 
@@ -26477,7 +26611,7 @@ Vue 配置
 
 > **globalProperties**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1590](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1590)
+Defined in: [lib/core.ts:1608](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1608)
 
 ***
 
@@ -26485,7 +26619,7 @@ Defined in: [lib/core.ts:1590](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **optionMergeStrategies**: `Record`\<`string`, [`IVueOptionMergeFunction`](../type-aliases/IVueOptionMergeFunction.md)\>
 
-Defined in: [lib/core.ts:1592](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1592)
+Defined in: [lib/core.ts:1610](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1610)
 
 ***
 
@@ -26493,7 +26627,7 @@ Defined in: [lib/core.ts:1592](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **performance**: `boolean`
 
-Defined in: [lib/core.ts:1593](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1593)
+Defined in: [lib/core.ts:1611](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1611)
 
 ## Methods
 
@@ -26501,7 +26635,7 @@ Defined in: [lib/core.ts:1593](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **errorHandler**(`err`, `instance`, `info`): `void`
 
-Defined in: [lib/core.ts:1589](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1589)
+Defined in: [lib/core.ts:1607](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1607)
 
 #### Parameters
 
@@ -26527,7 +26661,7 @@ Defined in: [lib/core.ts:1589](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **isCustomElement**(`tag`): `boolean`
 
-Defined in: [lib/core.ts:1591](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1591)
+Defined in: [lib/core.ts:1609](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1609)
 
 #### Parameters
 
@@ -26545,7 +26679,7 @@ Defined in: [lib/core.ts:1591](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **warnHandler**(`msg`, `instance`, `trace`): `void`
 
-Defined in: [lib/core.ts:1594](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1594)
+Defined in: [lib/core.ts:1612](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1612)
 
 #### Parameters
 
@@ -26576,7 +26710,7 @@ lib/core/interfaces/IVue.md
 
 # Interface: IVue
 
-Defined in: [lib/core.ts:1536](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1536)
+Defined in: [lib/core.ts:1554](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1554)
 
 Vue 实例
 
@@ -26590,7 +26724,7 @@ Vue 实例
 
 > **$attrs**: `Record`\<`string`, `string`\>
 
-Defined in: [lib/core.ts:1537](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1537)
+Defined in: [lib/core.ts:1555](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1555)
 
 ***
 
@@ -26598,7 +26732,7 @@ Defined in: [lib/core.ts:1537](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$data**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1538](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1538)
+Defined in: [lib/core.ts:1556](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1556)
 
 ***
 
@@ -26606,7 +26740,7 @@ Defined in: [lib/core.ts:1538](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$el**: `HTMLElement`
 
-Defined in: [lib/core.ts:1539](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1539)
+Defined in: [lib/core.ts:1557](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1557)
 
 ***
 
@@ -26614,7 +26748,7 @@ Defined in: [lib/core.ts:1539](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$options**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1543](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1543)
+Defined in: [lib/core.ts:1561](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1561)
 
 ***
 
@@ -26622,7 +26756,7 @@ Defined in: [lib/core.ts:1543](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$parent**: `IVue` \| `null`
 
-Defined in: [lib/core.ts:1544](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1544)
+Defined in: [lib/core.ts:1562](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1562)
 
 ***
 
@@ -26630,7 +26764,7 @@ Defined in: [lib/core.ts:1544](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$props**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/core.ts:1545](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1545)
+Defined in: [lib/core.ts:1563](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1563)
 
 ***
 
@@ -26638,7 +26772,7 @@ Defined in: [lib/core.ts:1545](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$refs**: `Record`\<`string`, `HTMLElement` & `IVue`\>
 
-Defined in: [lib/core.ts:1546](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1546)
+Defined in: [lib/core.ts:1564](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1564)
 
 ***
 
@@ -26646,7 +26780,7 @@ Defined in: [lib/core.ts:1546](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$root**: `IVue`
 
-Defined in: [lib/core.ts:1547](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1547)
+Defined in: [lib/core.ts:1565](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1565)
 
 ***
 
@@ -26654,7 +26788,7 @@ Defined in: [lib/core.ts:1547](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$slots**: `object`
 
-Defined in: [lib/core.ts:1548](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1548)
+Defined in: [lib/core.ts:1566](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1566)
 
 #### Index Signature
 
@@ -26670,7 +26804,7 @@ Defined in: [lib/core.ts:1548](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$watch**: (`o`, `cb`, `opt?`) => `void`
 
-Defined in: [lib/core.ts:1552](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1552)
+Defined in: [lib/core.ts:1570](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1570)
 
 #### Parameters
 
@@ -26702,7 +26836,7 @@ Defined in: [lib/core.ts:1552](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$emit**(`name`, ...`arg`): `void`
 
-Defined in: [lib/core.ts:1540](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1540)
+Defined in: [lib/core.ts:1558](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1558)
 
 #### Parameters
 
@@ -26724,7 +26858,7 @@ Defined in: [lib/core.ts:1540](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$forceUpdate**(): `void`
 
-Defined in: [lib/core.ts:1541](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1541)
+Defined in: [lib/core.ts:1559](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1559)
 
 #### Returns
 
@@ -26736,7 +26870,7 @@ Defined in: [lib/core.ts:1541](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **$nextTick**(): `Promise`\<`void`\>
 
-Defined in: [lib/core.ts:1542](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1542)
+Defined in: [lib/core.ts:1560](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1560)
 
 #### Returns
 
@@ -26753,7 +26887,7 @@ lib/core/interfaces/IVueObject.md
 
 # Interface: IVueObject
 
-Defined in: [lib/core.ts:1572](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1572)
+Defined in: [lib/core.ts:1590](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1590)
 
 ## Methods
 
@@ -26761,7 +26895,7 @@ Defined in: [lib/core.ts:1572](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **createApp**(`opt`): [`IVApp`](IVApp.md)
 
-Defined in: [lib/core.ts:1573](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1573)
+Defined in: [lib/core.ts:1591](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1591)
 
 #### Parameters
 
@@ -26779,7 +26913,7 @@ Defined in: [lib/core.ts:1573](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **h**(`tag`, `props?`, `list?`): `any`
 
-Defined in: [lib/core.ts:1581](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1581)
+Defined in: [lib/core.ts:1599](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1599)
 
 #### Parameters
 
@@ -26805,7 +26939,7 @@ Defined in: [lib/core.ts:1581](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **reactive**\<`T`\>(`obj`): `T`
 
-Defined in: [lib/core.ts:1575](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1575)
+Defined in: [lib/core.ts:1593](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1593)
 
 #### Type Parameters
 
@@ -26829,7 +26963,7 @@ Defined in: [lib/core.ts:1575](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ref**\<`T`\>(`obj`): `object`
 
-Defined in: [lib/core.ts:1574](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1574)
+Defined in: [lib/core.ts:1592](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1592)
 
 #### Type Parameters
 
@@ -26857,7 +26991,7 @@ Defined in: [lib/core.ts:1574](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **watch**(`v`, `cb`, `opt`): `void`
 
-Defined in: [lib/core.ts:1576](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1576)
+Defined in: [lib/core.ts:1594](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1594)
 
 #### Parameters
 
@@ -26890,7 +27024,7 @@ lib/core/type-aliases/IVueOptionMergeFunction.md
 
 > **IVueOptionMergeFunction** = (`to`, `from`, `instance`) => `any`
 
-Defined in: [lib/core.ts:1585](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1585)
+Defined in: [lib/core.ts:1603](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1603)
 
 Vue 选项合并函数
 
@@ -26925,7 +27059,7 @@ lib/core/type-aliases/TCurrent.md
 
 > **TCurrent** = `string` \| [`AbstractForm`](../../form/classes/AbstractForm.md) \| [`AbstractPanel`](../../form/classes/AbstractPanel.md) \| [`AbstractControl`](../../control/classes/AbstractControl.md) \| [`AbstractApp`](../classes/AbstractApp.md)
 
-Defined in: [lib/core.ts:1613](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1613)
+Defined in: [lib/core.ts:1631](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1631)
 
 lib/core/type-aliases/TGlobalEvent.md
 ---
@@ -26938,9 +27072,9 @@ lib/core/type-aliases/TGlobalEvent.md
 
 # Type Alias: TGlobalEvent
 
-> **TGlobalEvent** = `"activeChanged"` \| `"nativeLaunch"` \| `"nativeOpenFiles"` \| `"trayCreated"` \| `"trayChanged"` \| `"trayRemoved"` \| `"error"` \| `"screenResize"` \| `"configChanged"` \| `"formCreated"` \| `"formRemoved"` \| `"formTitleChanged"` \| `"formIconChanged"` \| `"formStateMinChanged"` \| `"formStateMaxChanged"` \| `"formShowChanged"` \| `"formFocused"` \| `"formBlurred"` \| `"formFlash"` \| `"formShowInSystemTaskChange"` \| `"formHashChange"` \| `"taskStarted"` \| `"taskEnded"` \| `"webMcpStatusChanged"` \| `"launcherShowChanged"` \| `"launcherFolderNameChanged"` \| `"hashChanged"` \| `"keydown"` \| `"keyup"`
+> **TGlobalEvent** = `"activeChanged"` \| `"nativeLaunch"` \| `"openFiles"` \| `"trayCreated"` \| `"trayChanged"` \| `"trayRemoved"` \| `"error"` \| `"screenResize"` \| `"configChanged"` \| `"formCreated"` \| `"formRemoved"` \| `"formTitleChanged"` \| `"formIconChanged"` \| `"formStateMinChanged"` \| `"formStateMaxChanged"` \| `"formShowChanged"` \| `"formFocused"` \| `"formBlurred"` \| `"formFlash"` \| `"formShowInSystemTaskChange"` \| `"formHashChange"` \| `"taskStarted"` \| `"taskEnded"` \| `"webMcpStatusChanged"` \| `"launcherShowChanged"` \| `"launcherFolderNameChanged"` \| `"hashChanged"` \| `"keydown"` \| `"keyup"`
 
-Defined in: [lib/core.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1444)
+Defined in: [lib/core.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1462)
 
 全局事件类型
 
@@ -26957,9 +27091,261 @@ lib/core/variables/config.md
 
 > **config**: [`IConfig`](../interfaces/IConfig.md)
 
-Defined in: [lib/core.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L61)
+Defined in: [lib/core.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L62)
 
 Config 配置对象
+
+lib/db/functions/close.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / close
+
+# Function: close()
+
+> **close**(`current`, `handleId`): `Promise`\<`boolean`\>
+
+Defined in: lib/db.ts:124
+
+关闭已打开的数据库句柄
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### handleId
+
+`string`
+
+数据库句柄 ID
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否关闭成功
+
+lib/db/functions/execute.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / execute
+
+# Function: execute()
+
+> **execute**(`current`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+Defined in: lib/db.ts:82
+
+执行写语句（INSERT / UPDATE / DELETE / DDL）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### handleId
+
+`string`
+
+数据库句柄 ID
+
+### sql
+
+`string`
+
+SQL 语句
+
+### params?
+
+`any`[] = `[]`
+
+绑定参数列表
+
+## Returns
+
+`Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+执行结果，失败返回 null
+
+lib/db/functions/isAvailable.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / isAvailable
+
+# Function: isAvailable()
+
+> **isAvailable**(): `boolean`
+
+Defined in: lib/db.ts:29
+
+查询当前宿主是否提供数据库能力（Native 为内置 SQLite，WebOS 可接云端库或 OPFS SQLite）
+
+## Returns
+
+`boolean`
+
+是否可用
+
+lib/db/functions/openApp.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / openApp
+
+# Function: openApp()
+
+> **openApp**(`current`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+Defined in: lib/db.ts:39
+
+打开当前应用专属隔离数据库（按 config.id 隔离）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### name?
+
+`string` = `'default'`
+
+数据库名，默认为 default
+
+## Returns
+
+`Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+数据库句柄，宿主不支持或打开失败返回 null
+
+lib/db/functions/openFile.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / openFile
+
+# Function: openFile()
+
+> **openFile**(`current`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+Defined in: lib/db.ts:57
+
+按 ClickGo 标准虚拟路径打开指定数据库文件（如 /storage/path/to/data.db）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### path
+
+`string`
+
+ClickGo 标准路径
+
+## Returns
+
+`Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+数据库句柄，无权限、宿主不支持或打开失败返回 null
+
+lib/db/functions/query.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/db](../index.md) / query
+
+# Function: query()
+
+> **query**(`current`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+Defined in: lib/db.ts:104
+
+执行查询语句（SELECT）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### handleId
+
+`string`
+
+数据库句柄 ID
+
+### sql
+
+`string`
+
+SQL 语句
+
+### params?
+
+`any`[] = `[]`
+
+绑定参数列表
+
+## Returns
+
+`Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+查询结果，失败返回 null
+
+lib/db/index.md
+---
+
+[**Documents for clickgo**](../../index.md)
+
+***
+
+[Documents for clickgo](../../index.md) / lib/db
+
+# lib/db
+
+## Functions
+
+- [close](functions/close.md)
+- [execute](functions/execute.md)
+- [isAvailable](functions/isAvailable.md)
+- [openApp](functions/openApp.md)
+- [openFile](functions/openFile.md)
+- [query](functions/query.md)
 
 lib/dom/functions/clearWatch.md
 ---
@@ -27343,6 +27729,29 @@ Defined in: [lib/dom.ts:2019](https://github.com/maiyun/clickgo/blob/master/dist
 
 `Promise`\<`boolean`\>
 
+lib/dom/functions/getColorScheme.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/dom](../index.md) / getColorScheme
+
+# Function: getColorScheme()
+
+> **getColorScheme**(): `"system"` \| `"light"` \| `"dark"`
+
+Defined in: [lib/dom.ts:2396](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2396)
+
+获取当前宿主亮暗色策略
+
+## Returns
+
+`"system"` \| `"light"` \| `"dark"`
+
+system、light 或 dark
+
 lib/dom/functions/getElementRPosition.md
 ---
 
@@ -27419,7 +27828,7 @@ Defined in: [lib/dom.ts:2079](https://github.com/maiyun/clickgo/blob/master/dist
 
 ### pos
 
-`"b"` \| `"tr"` \| `"l"` \| `"rb"` \| `"r"` \| `"t"` \| `"lt"` \| `"bl"`
+`"b"` \| `"tr"` \| `"l"` \| `"r"` \| `"rb"` \| `"t"` \| `"lt"` \| `"bl"`
 
 ## Returns
 
@@ -27649,7 +28058,7 @@ lib/dom/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/dom.ts:2373](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2373)
+Defined in: [lib/dom.ts:2402](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2402)
 
 ## Returns
 
@@ -28040,6 +28449,43 @@ type 为 form 模式下若不指定则当前 form 包含 panel 的样式都会�
 ## Returns
 
 `void`
+
+lib/dom/functions/setColorScheme.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/dom](../index.md) / setColorScheme
+
+# Function: setColorScheme()
+
+> **setColorScheme**(`current`, `scheme`): `boolean`
+
+Defined in: [lib/dom.ts:2381](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2381)
+
+由宿主（如 WebOS）覆盖或恢复 ClickGo 系统亮暗态（驱动 dom.is.dark）
+
+## Parameters
+
+### current
+
+`string`
+
+仅允许系统级 sysId 调用
+
+### scheme
+
+`"system"` \| `"light"` \| `"dark"`
+
+system 跟随真实 OS/浏览器，light/dark 强制指定宿主亮暗态
+
+## Returns
+
+`boolean`
+
+是否设置成功
 
 lib/dom/functions/setGlobalCursor.md
 ---
@@ -28742,6 +29188,7 @@ lib/dom/index.md
 - [findParentByData](functions/findParentByData.md)
 - [findParentByTag](functions/findParentByTag.md)
 - [fullscreen](functions/fullscreen.md)
+- [getColorScheme](functions/getColorScheme.md)
 - [getElementRPosition](functions/getElementRPosition.md)
 - [getRectPoint](functions/getRectPoint.md)
 - [getScrollInlineOffset](functions/getScrollInlineOffset.md)
@@ -28764,6 +29211,7 @@ lib/dom/index.md
 - [pushStyle](functions/pushStyle.md)
 - [removeFromStyleList](functions/removeFromStyleList.md)
 - [removeStyle](functions/removeStyle.md)
+- [setColorScheme](functions/setColorScheme.md)
 - [setGlobalCursor](functions/setGlobalCursor.md)
 - [setGlobalTransition](functions/setGlobalTransition.md)
 - [setScrollInlineOffset](functions/setScrollInlineOffset.md)
@@ -28793,7 +29241,7 @@ lib/dom/interfaces/IDomSize.md
 
 # Interface: IDomSize
 
-Defined in: [lib/dom.ts:2470](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2470)
+Defined in: [lib/dom.ts:2503](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2503)
 
 Element 的大小
 
@@ -28803,7 +29251,7 @@ Element 的大小
 
 > **border**: `object`
 
-Defined in: [lib/dom.ts:2483](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2483)
+Defined in: [lib/dom.ts:2516](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2516)
 
 #### bottom
 
@@ -28827,7 +29275,7 @@ Defined in: [lib/dom.ts:2483](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **bottom**: `number`
 
-Defined in: [lib/dom.ts:2473](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2473)
+Defined in: [lib/dom.ts:2506](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2506)
 
 ***
 
@@ -28835,7 +29283,7 @@ Defined in: [lib/dom.ts:2473](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **clientHeight**: `number`
 
-Defined in: [lib/dom.ts:2489](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2489)
+Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2522)
 
 ***
 
@@ -28843,7 +29291,7 @@ Defined in: [lib/dom.ts:2489](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **clientWidth**: `number`
 
-Defined in: [lib/dom.ts:2490](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2490)
+Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2523)
 
 ***
 
@@ -28851,7 +29299,7 @@ Defined in: [lib/dom.ts:2490](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **height**: `number`
 
-Defined in: [lib/dom.ts:2476](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2476)
+Defined in: [lib/dom.ts:2509](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2509)
 
 ***
 
@@ -28859,7 +29307,7 @@ Defined in: [lib/dom.ts:2476](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **innerHeight**: `number`
 
-Defined in: [lib/dom.ts:2492](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2492)
+Defined in: [lib/dom.ts:2525](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2525)
 
 ***
 
@@ -28867,7 +29315,7 @@ Defined in: [lib/dom.ts:2492](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **innerWidth**: `number`
 
-Defined in: [lib/dom.ts:2491](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2491)
+Defined in: [lib/dom.ts:2524](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2524)
 
 ***
 
@@ -28875,7 +29323,7 @@ Defined in: [lib/dom.ts:2491](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **left**: `number`
 
-Defined in: [lib/dom.ts:2474](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2474)
+Defined in: [lib/dom.ts:2507](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2507)
 
 ***
 
@@ -28883,7 +29331,7 @@ Defined in: [lib/dom.ts:2474](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **padding**: `object`
 
-Defined in: [lib/dom.ts:2477](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2477)
+Defined in: [lib/dom.ts:2510](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2510)
 
 #### bottom
 
@@ -28907,7 +29355,7 @@ Defined in: [lib/dom.ts:2477](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **right**: `number`
 
-Defined in: [lib/dom.ts:2472](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2472)
+Defined in: [lib/dom.ts:2505](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2505)
 
 ***
 
@@ -28915,7 +29363,7 @@ Defined in: [lib/dom.ts:2472](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **scrollHeight**: `number`
 
-Defined in: [lib/dom.ts:2494](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2494)
+Defined in: [lib/dom.ts:2527](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2527)
 
 ***
 
@@ -28923,7 +29371,7 @@ Defined in: [lib/dom.ts:2494](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **scrollWidth**: `number`
 
-Defined in: [lib/dom.ts:2493](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2493)
+Defined in: [lib/dom.ts:2526](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2526)
 
 ***
 
@@ -28931,7 +29379,7 @@ Defined in: [lib/dom.ts:2493](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **top**: `number`
 
-Defined in: [lib/dom.ts:2471](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2471)
+Defined in: [lib/dom.ts:2504](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2504)
 
 ***
 
@@ -28939,7 +29387,7 @@ Defined in: [lib/dom.ts:2471](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **width**: `number`
 
-Defined in: [lib/dom.ts:2475](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2475)
+Defined in: [lib/dom.ts:2508](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2508)
 
 lib/dom/interfaces/IGetWatchInfoResult.md
 ---
@@ -28952,7 +29400,7 @@ lib/dom/interfaces/IGetWatchInfoResult.md
 
 # Interface: IGetWatchInfoResult
 
-Defined in: [lib/dom.ts:2528](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2528)
+Defined in: [lib/dom.ts:2561](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2561)
 
 获取当前正在监视中的 property、style 和 position 的元素信息
 
@@ -28962,7 +29410,7 @@ Defined in: [lib/dom.ts:2528](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **default**: `Record`\<`string`, \{ `position`: \{ `count`: `number`; \}; `property`: \{ `count`: `number`; `list`: `string`[]; \}; `style`: \{ `count`: `number`; `list`: `string`[]; \}; \}\>
 
-Defined in: [lib/dom.ts:2530](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2530)
+Defined in: [lib/dom.ts:2563](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2563)
 
 ***
 
@@ -28970,7 +29418,7 @@ Defined in: [lib/dom.ts:2530](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **formId**: `string`
 
-Defined in: [lib/dom.ts:2529](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2529)
+Defined in: [lib/dom.ts:2562](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2562)
 
 ***
 
@@ -28978,7 +29426,7 @@ Defined in: [lib/dom.ts:2529](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **panels**: `Record`\<`string`, `Record`\<`string`, \{ `position`: \{ `count`: `number`; \}; `property`: \{ `count`: `number`; `list`: `string`[]; \}; `style`: \{ `count`: `number`; `list`: `string`[]; \}; \}\>\>
 
-Defined in: [lib/dom.ts:2543](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2543)
+Defined in: [lib/dom.ts:2576](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2576)
 
 lib/dom/interfaces/IWatchItem.md
 ---
@@ -28991,7 +29439,7 @@ lib/dom/interfaces/IWatchItem.md
 
 # Interface: IWatchItem
 
-Defined in: [lib/dom.ts:2521](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2521)
+Defined in: [lib/dom.ts:2554](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2554)
 
 监视变化中的元素
 
@@ -29001,7 +29449,7 @@ Defined in: [lib/dom.ts:2521](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2522)
+Defined in: [lib/dom.ts:2555](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2555)
 
 ***
 
@@ -29009,7 +29457,7 @@ Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **mo**: `MutationObserver`
 
-Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2523)
+Defined in: [lib/dom.ts:2556](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2556)
 
 ***
 
@@ -29017,7 +29465,7 @@ Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **taskId?**: `string`
 
-Defined in: [lib/dom.ts:2524](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2524)
+Defined in: [lib/dom.ts:2557](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2557)
 
 lib/dom/interfaces/IWatchPositionItem.md
 ---
@@ -29030,7 +29478,7 @@ lib/dom/interfaces/IWatchPositionItem.md
 
 # Interface: IWatchPositionItem
 
-Defined in: [lib/dom.ts:2498](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2498)
+Defined in: [lib/dom.ts:2531](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2531)
 
 监视位置中的元素
 
@@ -29040,7 +29488,7 @@ Defined in: [lib/dom.ts:2498](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2499](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2499)
+Defined in: [lib/dom.ts:2532](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2532)
 
 ***
 
@@ -29048,7 +29496,7 @@ Defined in: [lib/dom.ts:2499](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **handler**: (`state`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/dom.ts:2501](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2501)
+Defined in: [lib/dom.ts:2534](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2534)
 
 #### Parameters
 
@@ -29072,7 +29520,7 @@ Defined in: [lib/dom.ts:2501](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **rect**: `DOMRect`
 
-Defined in: [lib/dom.ts:2500](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2500)
+Defined in: [lib/dom.ts:2533](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2533)
 
 lib/dom/interfaces/IWatchSizeItem.md
 ---
@@ -29085,7 +29533,7 @@ lib/dom/interfaces/IWatchSizeItem.md
 
 # Interface: IWatchSizeItem
 
-Defined in: [lib/dom.ts:2508](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2508)
+Defined in: [lib/dom.ts:2541](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2541)
 
 监视大小中的元素
 
@@ -29095,7 +29543,7 @@ Defined in: [lib/dom.ts:2508](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2509](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2509)
+Defined in: [lib/dom.ts:2542](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2542)
 
 ***
 
@@ -29103,7 +29551,7 @@ Defined in: [lib/dom.ts:2509](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **handler?**: `object`
 
-Defined in: [lib/dom.ts:2510](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2510)
+Defined in: [lib/dom.ts:2543](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2543)
 
 #### handler
 
@@ -29123,7 +29571,7 @@ Defined in: [lib/dom.ts:2510](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **handlers**: `object`[]
 
-Defined in: [lib/dom.ts:2514](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2514)
+Defined in: [lib/dom.ts:2547](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2547)
 
 #### handler
 
@@ -29150,7 +29598,7 @@ lib/dom/type-aliases/TDomBorderCustom.md
 
 > **TDomBorderCustom** = [`TDomBorder`](TDomBorder.md) \| \{ `height?`: `number`; `left`: `number`; `top?`: `number`; `width`: `number`; \}
 
-Defined in: [lib/dom.ts:2467](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2467)
+Defined in: [lib/dom.ts:2500](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2500)
 
 lib/dom/type-aliases/TDomBorder.md
 ---
@@ -29165,7 +29613,7 @@ lib/dom/type-aliases/TDomBorder.md
 
 > **TDomBorder** = `"lt"` \| `"t"` \| `"tr"` \| `"r"` \| `"rb"` \| `"b"` \| `"bl"` \| `"l"` \| `""`
 
-Defined in: [lib/dom.ts:2465](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2465)
+Defined in: [lib/dom.ts:2498](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2498)
 
 方向类型，从左上开始
 
@@ -30288,7 +30736,7 @@ lib/form/classes/AbstractForm.md
 
 # Abstract Class: AbstractForm
 
-Defined in: [lib/form/abstract-form.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L22)
+Defined in: [lib/form/abstract-form.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L23)
 
 窗体的抽象类
 
@@ -30330,7 +30778,7 @@ Defined in: [lib/form/base.ts:14](https://github.com/maiyun/clickgo/blob/master/
 
 > **dialogResult**: `string` = `''`
 
-Defined in: [lib/form/abstract-form.ts:418](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L418)
+Defined in: [lib/form/abstract-form.ts:419](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L419)
 
 本轮模态返回值，每次开始 showDialog 时清空，hide 或 close 时返回
 
@@ -30340,7 +30788,7 @@ Defined in: [lib/form/abstract-form.ts:418](https://github.com/maiyun/clickgo/bl
 
 > **isNativeNoFrameFirst**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L51)
+Defined in: [lib/form/abstract-form.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L52)
 
 是否是 native 下无边框的第一个窗体
 
@@ -30350,7 +30798,7 @@ Defined in: [lib/form/abstract-form.ts:51](https://github.com/maiyun/clickgo/blo
 
 > **isReady**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L48)
+Defined in: [lib/form/abstract-form.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L49)
 
 当前是否完全创建完毕
 
@@ -30360,7 +30808,7 @@ Defined in: [lib/form/abstract-form.ts:48](https://github.com/maiyun/clickgo/blo
 
 > **lockLoading**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L203)
+Defined in: [lib/form/abstract-form.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L204)
 
 是否阻止任何人修改 loading
 
@@ -30372,7 +30820,7 @@ Defined in: [lib/form/abstract-form.ts:203](https://github.com/maiyun/clickgo/bl
 
 > **get** **bottomMost**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L88)
+Defined in: [lib/form/abstract-form.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L89)
 
 是否是置底
 
@@ -30384,7 +30832,7 @@ Defined in: [lib/form/abstract-form.ts:88](https://github.com/maiyun/clickgo/blo
 
 > **set** **bottomMost**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L93)
+Defined in: [lib/form/abstract-form.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L94)
 
 ##### Parameters
 
@@ -30500,7 +30948,7 @@ Defined in: [lib/form/base.ts:17](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **findex**(): `number`
 
-Defined in: [lib/form/abstract-form.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L54)
+Defined in: [lib/form/abstract-form.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L55)
 
 当前的窗体创建的位数
 
@@ -30516,7 +30964,7 @@ Defined in: [lib/form/abstract-form.ts:54](https://github.com/maiyun/clickgo/blo
 
 > **get** **formFocus**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:118](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L118)
+Defined in: [lib/form/abstract-form.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L119)
 
 当前窗体是否是焦点
 
@@ -30536,7 +30984,7 @@ Defined in: [lib/form/abstract-form.ts:118](https://github.com/maiyun/clickgo/bl
 
 > **get** **formHash**(): `string`
 
-Defined in: [lib/form/abstract-form.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L60)
+Defined in: [lib/form/abstract-form.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L61)
 
 获取 form 的 hash 值，不是浏览器的 hash
 
@@ -30548,7 +30996,7 @@ Defined in: [lib/form/abstract-form.ts:60](https://github.com/maiyun/clickgo/blo
 
 > **set** **formHash**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L64)
+Defined in: [lib/form/abstract-form.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L65)
 
 ##### Parameters
 
@@ -30568,7 +31016,7 @@ Defined in: [lib/form/abstract-form.ts:64](https://github.com/maiyun/clickgo/blo
 
 > **get** **formHashData**(): `Record`\<`string`, `any`\>
 
-Defined in: [lib/form/abstract-form.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L69)
+Defined in: [lib/form/abstract-form.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L70)
 
 获取 form 的 formhash with data 值
 
@@ -30580,7 +31028,7 @@ Defined in: [lib/form/abstract-form.ts:69](https://github.com/maiyun/clickgo/blo
 
 > **set** **formHashData**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L73)
+Defined in: [lib/form/abstract-form.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L74)
 
 ##### Parameters
 
@@ -30620,7 +31068,7 @@ Defined in: [lib/form/base.ts:43](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **inStep**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L210)
+Defined in: [lib/form/abstract-form.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L211)
 
 当前是否在 step 环节中
 
@@ -30636,7 +31084,7 @@ Defined in: [lib/form/abstract-form.ts:210](https://github.com/maiyun/clickgo/bl
 
 > **get** **isMask**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L100)
+Defined in: [lib/form/abstract-form.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L101)
 
 是否在本窗体上显示遮罩层
 
@@ -30672,7 +31120,7 @@ Defined in: [lib/form/base.ts:87](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **loading**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:191](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L191)
+Defined in: [lib/form/abstract-form.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L192)
 
 覆盖整个窗体的 loading
 
@@ -30684,7 +31132,7 @@ Defined in: [lib/form/abstract-form.ts:191](https://github.com/maiyun/clickgo/bl
 
 > **set** **loading**(`val`): `void`
 
-Defined in: [lib/form/abstract-form.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L195)
+Defined in: [lib/form/abstract-form.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L196)
 
 ##### Parameters
 
@@ -30844,7 +31292,7 @@ Defined in: [lib/form/base.ts:136](https://github.com/maiyun/clickgo/blob/master
 
 > **get** **showInSystemTask**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L124)
+Defined in: [lib/form/abstract-form.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L125)
 
 当前窗体是否显示在任务栏
 
@@ -30856,7 +31304,7 @@ Defined in: [lib/form/abstract-form.ts:124](https://github.com/maiyun/clickgo/bl
 
 > **set** **showInSystemTask**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L129)
+Defined in: [lib/form/abstract-form.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L130)
 
 ##### Parameters
 
@@ -30896,7 +31344,7 @@ Defined in: [lib/form/base.ts:37](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **topMost**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L78)
+Defined in: [lib/form/abstract-form.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L79)
 
 是否是置顶
 
@@ -30908,7 +31356,7 @@ Defined in: [lib/form/abstract-form.ts:78](https://github.com/maiyun/clickgo/blo
 
 > **set** **topMost**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L83)
+Defined in: [lib/form/abstract-form.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L84)
 
 ##### Parameters
 
@@ -30952,7 +31400,7 @@ Defined in: [lib/form/base.ts:156](https://github.com/maiyun/clickgo/blob/master
 
 > **close**(): `void`
 
-Defined in: [lib/form/abstract-form.ts:411](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L411)
+Defined in: [lib/form/abstract-form.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L412)
 
 关闭当前窗体
 
@@ -30966,7 +31414,7 @@ Defined in: [lib/form/abstract-form.ts:411](https://github.com/maiyun/clickgo/bl
 
 > **doneStep**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:257](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L257)
+Defined in: [lib/form/abstract-form.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L258)
 
 完成当前步骤条
 
@@ -30980,7 +31428,7 @@ Defined in: [lib/form/abstract-form.ts:257](https://github.com/maiyun/clickgo/bl
 
 > **enterStep**(`list`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/abstract-form.ts:218](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L218)
+Defined in: [lib/form/abstract-form.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L219)
 
 进入 form hash 为源的步进条
 
@@ -31000,7 +31448,7 @@ Defined in: [lib/form/abstract-form.ts:218](https://github.com/maiyun/clickgo/bl
 
 > **formHashBack**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L140)
+Defined in: [lib/form/abstract-form.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L141)
 
 form hash 回退
 
@@ -31014,7 +31462,7 @@ form hash 回退
 
 > **hide**(): `void`
 
-Defined in: [lib/form/abstract-form.ts:397](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L397)
+Defined in: [lib/form/abstract-form.ts:398](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L398)
 
 隐藏窗体并保留实例；模态窗体同时结束本轮 showDialog
 
@@ -31028,7 +31476,7 @@ Defined in: [lib/form/abstract-form.ts:397](https://github.com/maiyun/clickgo/bl
 
 > **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:438](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L438)
+Defined in: [lib/form/abstract-form.ts:439](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L439)
 
 宿主活跃状态改变时广播；初始化不通知，内部切换 Form 不触发
 
@@ -31116,7 +31564,7 @@ Defined in: [lib/form/base.ts:198](https://github.com/maiyun/clickgo/blob/master
 
 > **onConfigChanged**\<`T`\>(`n`, `v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:450](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L450)
+Defined in: [lib/form/abstract-form.ts:451](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L451)
 
 系统配置变更事件
 
@@ -31162,7 +31610,7 @@ Defined in: [lib/form/base.ts:190](https://github.com/maiyun/clickgo/blob/master
 
 > **onFormBlurred**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:506](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L506)
+Defined in: [lib/form/abstract-form.ts:507](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L507)
 
 窗体丢失焦点事件
 
@@ -31186,7 +31634,7 @@ Defined in: [lib/form/abstract-form.ts:506](https://github.com/maiyun/clickgo/bl
 
 > **onFormCreated**(`taskId`, `formId`, `title`, `icon`, `showInSystemTask`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:456](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L456)
+Defined in: [lib/form/abstract-form.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L457)
 
 窗体创建事件
 
@@ -31222,7 +31670,7 @@ Defined in: [lib/form/abstract-form.ts:456](https://github.com/maiyun/clickgo/bl
 
 > **onFormFlash**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:512](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L512)
+Defined in: [lib/form/abstract-form.ts:513](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L513)
 
 窗体闪烁事件
 
@@ -31246,7 +31694,7 @@ Defined in: [lib/form/abstract-form.ts:512](https://github.com/maiyun/clickgo/bl
 
 > **onFormFocused**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:500](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L500)
+Defined in: [lib/form/abstract-form.ts:501](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L501)
 
 窗体获得焦点事件
 
@@ -31270,7 +31718,7 @@ Defined in: [lib/form/abstract-form.ts:500](https://github.com/maiyun/clickgo/bl
 
 > **onFormHashChange**(`taskId`, `formId`, `value`, `data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:524](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L524)
+Defined in: [lib/form/abstract-form.ts:525](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L525)
 
 窗体的 formHash 改变事件
 
@@ -31302,7 +31750,7 @@ Defined in: [lib/form/abstract-form.ts:524](https://github.com/maiyun/clickgo/bl
 
 > **onFormIconChanged**(`taskId`, `formId`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:476](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L476)
+Defined in: [lib/form/abstract-form.ts:477](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L477)
 
 窗体图标改变事件
 
@@ -31330,7 +31778,7 @@ Defined in: [lib/form/abstract-form.ts:476](https://github.com/maiyun/clickgo/bl
 
 > **onFormRemoved**(`taskId`, `formId`, `title`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:464](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L464)
+Defined in: [lib/form/abstract-form.ts:465](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L465)
 
 窗体销毁事件
 
@@ -31362,7 +31810,7 @@ Defined in: [lib/form/abstract-form.ts:464](https://github.com/maiyun/clickgo/bl
 
 > **onFormShowChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:494](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L494)
+Defined in: [lib/form/abstract-form.ts:495](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L495)
 
 窗体显示状态改变事件
 
@@ -31390,7 +31838,7 @@ Defined in: [lib/form/abstract-form.ts:494](https://github.com/maiyun/clickgo/bl
 
 > **onFormShowInSystemTaskChange**(`taskId`, `formId`, `value`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:518](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L518)
+Defined in: [lib/form/abstract-form.ts:519](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L519)
 
 窗体是否显示在任务栏属性改变事件
 
@@ -31418,7 +31866,7 @@ Defined in: [lib/form/abstract-form.ts:518](https://github.com/maiyun/clickgo/bl
 
 > **onFormStateMaxChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:488](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L488)
+Defined in: [lib/form/abstract-form.ts:489](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L489)
 
 窗体最大化状态改变事件
 
@@ -31446,7 +31894,7 @@ Defined in: [lib/form/abstract-form.ts:488](https://github.com/maiyun/clickgo/bl
 
 > **onFormStateMinChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:482](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L482)
+Defined in: [lib/form/abstract-form.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L483)
 
 窗体最小化状态改变事件
 
@@ -31474,7 +31922,7 @@ Defined in: [lib/form/abstract-form.ts:482](https://github.com/maiyun/clickgo/bl
 
 > **onFormTitleChanged**(`taskId`, `formId`, `title`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:470](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L470)
+Defined in: [lib/form/abstract-form.ts:471](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L471)
 
 窗体标题改变事件
 
@@ -31502,7 +31950,7 @@ Defined in: [lib/form/abstract-form.ts:470](https://github.com/maiyun/clickgo/bl
 
 > **onHashChanged**(`hash`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:624](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L624)
+Defined in: [lib/form/abstract-form.ts:625](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L625)
 
 location hash 改变事件
 
@@ -31522,7 +31970,7 @@ location hash 改变事件
 
 > **onKeydown**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:630](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L630)
+Defined in: [lib/form/abstract-form.ts:631](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L631)
 
 键盘按下事件
 
@@ -31542,7 +31990,7 @@ Defined in: [lib/form/abstract-form.ts:630](https://github.com/maiyun/clickgo/bl
 
 > **onKeyup**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:636](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L636)
+Defined in: [lib/form/abstract-form.ts:637](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L637)
 
 键盘弹起事件
 
@@ -31562,7 +32010,7 @@ Defined in: [lib/form/abstract-form.ts:636](https://github.com/maiyun/clickgo/bl
 
 > **onLauncherFolderNameChanged**(`id`, `name`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:618](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L618)
+Defined in: [lib/form/abstract-form.ts:619](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L619)
 
 launcher 文件夹名称修改事件
 
@@ -31586,7 +32034,7 @@ launcher 文件夹名称修改事件
 
 > **onLauncherShowChanged**(`state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:612](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L612)
+Defined in: [lib/form/abstract-form.ts:613](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L613)
 
 Launcher 显示状态改变事件
 
@@ -31610,7 +32058,7 @@ Launcher 显示状态改变事件
 
 > **onMounted**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:422](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L422)
+Defined in: [lib/form/abstract-form.ts:423](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L423)
 
 #### Parameters
 
@@ -31628,7 +32076,7 @@ Defined in: [lib/form/abstract-form.ts:422](https://github.com/maiyun/clickgo/bl
 
 > **onNativeLaunch**(`event`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:29](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L29)
+Defined in: [lib/form/abstract-form.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L30)
 
 Native 普通启动及再次启动事件；网页不触发，App/Form 要求 root
 
@@ -31648,13 +32096,13 @@ Native 普通启动及再次启动事件；网页不触发，App/Form 要求 roo
 
 ***
 
-### onNativeOpenFiles()
+### onOpenFiles()
 
-> **onNativeOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
+> **onOpenFiles**(`paths`, `info`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:40](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L40)
+Defined in: [lib/form/abstract-form.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L41)
 
-Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root
+宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等）
 
 #### Parameters
 
@@ -31662,13 +32110,13 @@ Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求
 
 `string`[]
 
-不含 /storage/ 的 ClickGo 绝对文件路径
+完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
 
 ##### info
 
-[`INativeOpenFilesInfo`](../../native/interfaces/INativeOpenFilesInfo.md)
+[`IOpenFilesInfo`](../../host/interfaces/IOpenFilesInfo.md)
 
-startup、second-instance、association 或 drop 来源及请求 ID
+来源与请求 ID
 
 #### Returns
 
@@ -31682,7 +32130,7 @@ startup、second-instance、association 或 drop 来源及请求 ID
 
 > **onReceive**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:428](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L428)
+Defined in: [lib/form/abstract-form.ts:429](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L429)
 
 接收 send 传递过来的 data 数据
 
@@ -31702,7 +32150,7 @@ Defined in: [lib/form/abstract-form.ts:428](https://github.com/maiyun/clickgo/bl
 
 > **onScreenResize**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:444](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L444)
+Defined in: [lib/form/abstract-form.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L445)
 
 屏幕大小改变事件
 
@@ -31716,7 +32164,7 @@ Defined in: [lib/form/abstract-form.ts:444](https://github.com/maiyun/clickgo/bl
 
 > **onTaskEnded**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:592](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L592)
+Defined in: [lib/form/abstract-form.ts:593](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L593)
 
 任务结束事件
 
@@ -31736,7 +32184,7 @@ Defined in: [lib/form/abstract-form.ts:592](https://github.com/maiyun/clickgo/bl
 
 > **onTaskStarted**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:586](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L586)
+Defined in: [lib/form/abstract-form.ts:587](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L587)
 
 任务开始事件
 
@@ -31756,7 +32204,7 @@ Defined in: [lib/form/abstract-form.ts:586](https://github.com/maiyun/clickgo/bl
 
 > **onTrayChanged**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:548](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L548)
+Defined in: [lib/form/abstract-form.ts:549](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L549)
 
 托盘数据变更通知
 
@@ -31786,7 +32234,7 @@ Defined in: [lib/form/abstract-form.ts:548](https://github.com/maiyun/clickgo/bl
 
 > **onTrayClick**(`trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:569](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L569)
+Defined in: [lib/form/abstract-form.ts:570](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L570)
 
 自己的托盘左键点击，只投递到所属任务
 
@@ -31810,7 +32258,7 @@ Defined in: [lib/form/abstract-form.ts:569](https://github.com/maiyun/clickgo/bl
 
 > **onTrayCreated**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:537](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L537)
+Defined in: [lib/form/abstract-form.ts:538](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L538)
 
 托盘注册通知；通过 task.getTrayList(this) 读取快照
 
@@ -31840,7 +32288,7 @@ Defined in: [lib/form/abstract-form.ts:537](https://github.com/maiyun/clickgo/bl
 
 > **onTrayMenuClick**(`trayId`, `menuId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:580](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L580)
+Defined in: [lib/form/abstract-form.ts:581](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L581)
 
 自己的托盘菜单命令，只投递到所属任务
 
@@ -31870,7 +32318,7 @@ Defined in: [lib/form/abstract-form.ts:580](https://github.com/maiyun/clickgo/bl
 
 > **onTrayRemoved**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:559](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L559)
+Defined in: [lib/form/abstract-form.ts:560](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L560)
 
 托盘删除通知
 
@@ -31932,7 +32380,7 @@ Defined in: [lib/form/base.ts:202](https://github.com/maiyun/clickgo/blob/master
 
 > **onWebMcpStatusChanged**(`status`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:602](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L602)
+Defined in: [lib/form/abstract-form.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L603)
 
 页面级 WebMCP 接入状态变化，所有 Form 共用同一状态
 
@@ -31956,7 +32404,7 @@ Defined in: [lib/form/abstract-form.ts:602](https://github.com/maiyun/clickgo/bl
 
 > **ready**(`cb`): `void`
 
-Defined in: [lib/form/abstract-form.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L134)
+Defined in: [lib/form/abstract-form.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L135)
 
 将在 form 完全装载完后执行，如果已经装载完则立即执行
 
@@ -32008,7 +32456,7 @@ formId 要接收对象的 form id
 
 > **sendToPanel**(`panel`, `data`): `void`
 
-Defined in: [lib/form/abstract-form.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L183)
+Defined in: [lib/form/abstract-form.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L184)
 
 发送一段数据到 panel 控件，本质上也是调用的 panel 控件的 send 方法
 
@@ -32032,7 +32480,7 @@ Defined in: [lib/form/abstract-form.ts:183](https://github.com/maiyun/clickgo/bl
 
 > **show**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L274)
+Defined in: [lib/form/abstract-form.ts:275](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L275)
 
 按更新后的布局显示窗体，重新计算仍采用自动定位的坐标
 
@@ -32046,7 +32494,7 @@ Defined in: [lib/form/abstract-form.ts:274](https://github.com/maiyun/clickgo/bl
 
 > **showDialog**(): `Promise`\<`string`\>
 
-Defined in: [lib/form/abstract-form.ts:333](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L333)
+Defined in: [lib/form/abstract-form.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L334)
 
 以模态显示窗体，同一轮重复调用会等待同一个结果
 
@@ -32100,7 +32548,7 @@ Defined in: [lib/form/base.ts:166](https://github.com/maiyun/clickgo/blob/master
 
 > **updateStep**(`index`, `value`): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L245)
+Defined in: [lib/form/abstract-form.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L246)
 
 更新步进条，用于动态改变某个项的 hash 值时使用
 
@@ -33447,7 +33895,7 @@ lib/form/functions/create.md
 
 > **create**\<`T`\>(`current`, `cls`, `data?`, `opt?`): `Promise`\<`T`\>
 
-Defined in: [lib/form/create.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L457)
+Defined in: [lib/form/create.ts:458](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L458)
 
 创建一个窗体
 
@@ -33512,7 +33960,7 @@ lib/form/functions/createPanel.md
 
 > **createPanel**\<`T`\>(`rootPanel`, `cls`, `opt?`): `Promise`\<\{ `id`: `string`; `vapp`: [`IVApp`](../../core/interfaces/IVApp.md); `vroot`: `T`; \}\>
 
-Defined in: [lib/form/create.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L43)
+Defined in: [lib/form/create.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L44)
 
 创建 panel 对象，一般情况下无需使用
 
@@ -34644,7 +35092,7 @@ lib/form/functions/removePanel.md
 
 > **removePanel**(`id`, `vapp`, `el`): `boolean`
 
-Defined in: [lib/form/remove.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/remove.ts#L139)
+Defined in: [lib/form/remove.ts:143](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/remove.ts#L143)
 
 移除 panel 挂载，通常发生在 panel 控件的 onBeforeUnmount 中
 
@@ -36350,7 +36798,7 @@ lib/fs/functions/chmod.md
 
 > **chmod**(`current`, `path`, `mod`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:933](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L933)
+Defined in: [lib/fs.ts:991](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L991)
 
 修改权限
 
@@ -36391,7 +36839,7 @@ lib/fs/functions/copyFile.md
 
 > **copyFile**(`current`, `src`, `dest`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1295](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1295)
+Defined in: [lib/fs.ts:1353](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1353)
 
 复制文件
 
@@ -36432,7 +36880,7 @@ lib/fs/functions/copyFolder.md
 
 > **copyFolder**(`current`, `from`, `to`, `ignore?`): `Promise`\<`number`\>
 
-Defined in: [lib/fs.ts:1244](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1244)
+Defined in: [lib/fs.ts:1302](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1302)
 
 复制文件夹里的内容到另一个地方，失败不会回滚
 
@@ -36495,7 +36943,7 @@ lib/fs/functions/getContent.md
 
 > **getContent**(`current`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/fs.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L146)
+Defined in: [lib/fs.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L205)
 
 ### Parameters
 
@@ -36535,7 +36983,7 @@ Defined in: [lib/fs.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **getContent**(`current`, `path`, `options`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L153)
+Defined in: [lib/fs.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L212)
 
 ### Parameters
 
@@ -36597,7 +37045,7 @@ lib/fs/functions/isDir.md
 
 > **isDir**(`current`, `path`): `Promise`\<`false` \| [`IStats`](../interfaces/IStats.md)\>
 
-Defined in: [lib/fs.ts:775](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L775)
+Defined in: [lib/fs.ts:823](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L823)
 
 判断是否是目录或目录是否存在，是的话返回 stats
 
@@ -36632,7 +37080,7 @@ lib/fs/functions/isFile.md
 
 > **isFile**(`current`, `path`): `Promise`\<`false` \| [`IStats`](../interfaces/IStats.md)\>
 
-Defined in: [lib/fs.ts:788](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L788)
+Defined in: [lib/fs.ts:836](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L836)
 
 判断是否是文件或文件是否存在，是的话返回 stats
 
@@ -36667,7 +37115,7 @@ lib/fs/functions/mkdir.md
 
 > **mkdir**(`current`, `path`, `mode?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:802](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L802)
+Defined in: [lib/fs.ts:850](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L850)
 
 深度创建目录，如果最末目录存在，则自动创建成功
 
@@ -36736,6 +37184,43 @@ Defined in: [lib/fs.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 `boolean`
 
+lib/fs/functions/openDialog.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/fs](../index.md) / openDialog
+
+# Function: openDialog()
+
+> **openDialog**(`current`, `options?`): `Promise`\<`string`[] \| `null`\>
+
+Defined in: [lib/fs.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L152)
+
+弹出跨宿主文件/目录选择框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径读写权限
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### options?
+
+[`IOpenDialogOptions`](../../host/interfaces/IOpenDialogOptions.md) = `{}`
+
+标题、初始标准路径、扩展名过滤与多选/目录选项
+
+## Returns
+
+`Promise`\<`string`[] \| `null`\>
+
+选中的 ClickGo 标准路径列表（如 /storage/... 或 /mounted/...）；取消或不支持返回 null
+
 lib/fs/functions/putContent.md
 ---
 
@@ -36749,7 +37234,7 @@ lib/fs/functions/putContent.md
 
 > **putContent**(`current`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:315](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L315)
+Defined in: [lib/fs.ts:366](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L366)
 
 写入文件内容
 
@@ -36806,7 +37291,7 @@ lib/fs/functions/readDir.md
 
 > **readDir**(`current`, `path`, `encoding?`): `Promise`\<[`IDirent`](../interfaces/IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1038](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1038)
+Defined in: [lib/fs.ts:1106](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1106)
 
 获取文件夹下文件列表
 
@@ -36847,7 +37332,7 @@ lib/fs/functions/readLink.md
 
 > **readLink**(`current`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:369](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L369)
+Defined in: [lib/fs.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L421)
 
 读取链接的 target
 
@@ -36888,7 +37373,7 @@ lib/fs/functions/rename.md
 
 > **rename**(`current`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:979](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L979)
+Defined in: [lib/fs.ts:1042](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1042)
 
 重命名/移动 文件文件夹
 
@@ -36929,7 +37414,7 @@ lib/fs/functions/rmdirDeep.md
 
 > **rmdirDeep**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:896](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L896)
+Defined in: [lib/fs.ts:954](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L954)
 
 删除一个非空目录
 [ Danger ] [ 危险 ]
@@ -36965,7 +37450,7 @@ lib/fs/functions/rmdir.md
 
 > **rmdir**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:850](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L850)
+Defined in: [lib/fs.ts:903](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L903)
 
 删除空目录
 
@@ -36987,6 +37472,43 @@ Defined in: [lib/fs.ts:850](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 `Promise`\<`boolean`\>
 
+lib/fs/functions/saveDialog.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/fs](../index.md) / saveDialog
+
+# Function: saveDialog()
+
+> **saveDialog**(`current`, `options?`): `Promise`\<`string` \| `null`\>
+
+Defined in: [lib/fs.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L184)
+
+弹出跨宿主文件保存框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径写入权限
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### options?
+
+[`ISaveDialogOptions`](../../host/interfaces/ISaveDialogOptions.md) = `{}`
+
+标题、默认文件名、初始标准路径与扩展名过滤
+
+## Returns
+
+`Promise`\<`string` \| `null`\>
+
+选中的 ClickGo 标准路径（如 /storage/... 或 /mounted/...）；取消或不支持返回 null
+
 lib/fs/functions/stats.md
 ---
 
@@ -37000,7 +37522,7 @@ lib/fs/functions/stats.md
 
 > **stats**(`current`, `path`): `Promise`\<[`IStats`](../interfaces/IStats.md) \| `null`\>
 
-Defined in: [lib/fs.ts:594](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L594)
+Defined in: [lib/fs.ts:661](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L661)
 
 获取对象是否存在，存在则返回 stats 对象，否则返回 null
 
@@ -37035,7 +37557,7 @@ lib/fs/functions/symlink.md
 
 > **symlink**(`current`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:417](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L417)
+Defined in: [lib/fs.ts:474](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L474)
 
 把源文件创建一个 link
 
@@ -37082,7 +37604,7 @@ lib/fs/functions/unlink.md
 
 > **unlink**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:469](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L469)
+Defined in: [lib/fs.ts:531](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L531)
 
 删除一个文件
 
@@ -37161,12 +37683,14 @@ lib/fs/index.md
 - [isFile](functions/isFile.md)
 - [mkdir](functions/mkdir.md)
 - [mount](functions/mount.md)
+- [openDialog](functions/openDialog.md)
 - [putContent](functions/putContent.md)
 - [readDir](functions/readDir.md)
 - [readLink](functions/readLink.md)
 - [rename](functions/rename.md)
 - [rmdir](functions/rmdir.md)
 - [rmdirDeep](functions/rmdirDeep.md)
+- [saveDialog](functions/saveDialog.md)
 - [stats](functions/stats.md)
 - [symlink](functions/symlink.md)
 - [unlink](functions/unlink.md)
@@ -37183,7 +37707,7 @@ lib/fs/interfaces/IDirent.md
 
 # Interface: IDirent
 
-Defined in: [lib/fs.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1394)
+Defined in: [lib/fs.ts:1459](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1459)
 
 目录下项目
 
@@ -37193,7 +37717,7 @@ Defined in: [lib/fs.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **name**: `string`
 
-Defined in: [lib/fs.ts:1398](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1398)
+Defined in: [lib/fs.ts:1463](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1463)
 
 ## Methods
 
@@ -37201,7 +37725,7 @@ Defined in: [lib/fs.ts:1398](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1396](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1396)
+Defined in: [lib/fs.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1461)
 
 #### Returns
 
@@ -37213,7 +37737,7 @@ Defined in: [lib/fs.ts:1396](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1395](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1395)
+Defined in: [lib/fs.ts:1460](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1460)
 
 #### Returns
 
@@ -37225,7 +37749,7 @@ Defined in: [lib/fs.ts:1395](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1397](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1397)
+Defined in: [lib/fs.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1462)
 
 #### Returns
 
@@ -37242,7 +37766,7 @@ lib/fs/interfaces/IMountHandler.md
 
 # Interface: IMountHandler
 
-Defined in: [lib/fs.ts:1350](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1350)
+Defined in: [lib/fs.ts:1415](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1415)
 
 ## Properties
 
@@ -37250,7 +37774,7 @@ Defined in: [lib/fs.ts:1350](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **chmod?**: (`path`, `mod`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1370](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1370)
+Defined in: [lib/fs.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1435)
 
 #### Parameters
 
@@ -37272,7 +37796,7 @@ Defined in: [lib/fs.ts:1370](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **copyFile?**: (`src`, `dest`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1373](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1373)
+Defined in: [lib/fs.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1438)
 
 #### Parameters
 
@@ -37294,7 +37818,7 @@ Defined in: [lib/fs.ts:1373](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **date?**: `Date`
 
-Defined in: [lib/fs.ts:1352](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1352)
+Defined in: [lib/fs.ts:1417](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1417)
 
 挂载时间，无需设置
 
@@ -37304,7 +37828,7 @@ Defined in: [lib/fs.ts:1352](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **getContent?**: (`path`, `options?`) => `string` \| `Blob` \| `Promise`\<`string` \| `Blob` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1353](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1353)
+Defined in: [lib/fs.ts:1418](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1418)
 
 #### Parameters
 
@@ -37326,7 +37850,7 @@ Defined in: [lib/fs.ts:1353](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **mkdir?**: (`path`, `mode?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1368](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1368)
+Defined in: [lib/fs.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1433)
 
 #### Parameters
 
@@ -37348,7 +37872,7 @@ Defined in: [lib/fs.ts:1368](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **putContent?**: (`path`, `data`, `options?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1359](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1359)
+Defined in: [lib/fs.ts:1424](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1424)
 
 #### Parameters
 
@@ -37384,7 +37908,7 @@ Defined in: [lib/fs.ts:1359](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readDir?**: (`path`, `encoding?`) => [`IDirent`](IDirent.md)[] \| `Promise`\<[`IDirent`](IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1372](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1372)
+Defined in: [lib/fs.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1437)
 
 #### Parameters
 
@@ -37406,7 +37930,7 @@ Defined in: [lib/fs.ts:1372](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readLink?**: (`path`, `encoding?`) => `string` \| `Promise`\<`string` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1364](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1364)
+Defined in: [lib/fs.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1429)
 
 #### Parameters
 
@@ -37428,7 +37952,7 @@ Defined in: [lib/fs.ts:1364](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rename?**: (`oldPath`, `newPath`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1371](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1371)
+Defined in: [lib/fs.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1436)
 
 #### Parameters
 
@@ -37450,7 +37974,7 @@ Defined in: [lib/fs.ts:1371](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rmdir?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1369](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1369)
+Defined in: [lib/fs.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1434)
 
 #### Parameters
 
@@ -37468,7 +37992,7 @@ Defined in: [lib/fs.ts:1369](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **stats?**: (`path`) => [`IStats`](IStats.md) \| `Promise`\<[`IStats`](IStats.md) \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1367](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1367)
+Defined in: [lib/fs.ts:1432](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1432)
 
 #### Parameters
 
@@ -37486,7 +38010,7 @@ Defined in: [lib/fs.ts:1367](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **symlink?**: (`filePath`, `linkPath`, `type?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1365](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1365)
+Defined in: [lib/fs.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1430)
 
 #### Parameters
 
@@ -37512,7 +38036,7 @@ Defined in: [lib/fs.ts:1365](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **unlink?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1366](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1366)
+Defined in: [lib/fs.ts:1431](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1431)
 
 #### Parameters
 
@@ -37535,7 +38059,7 @@ lib/fs/interfaces/IStats.md
 
 # Interface: IStats
 
-Defined in: [lib/fs.ts:1377](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1377)
+Defined in: [lib/fs.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1442)
 
 文件/文件夹信息对象
 
@@ -37545,7 +38069,7 @@ Defined in: [lib/fs.ts:1377](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atime**: `Date`
 
-Defined in: [lib/fs.ts:1387](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1387)
+Defined in: [lib/fs.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1452)
 
 ***
 
@@ -37553,7 +38077,7 @@ Defined in: [lib/fs.ts:1387](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atimeMs**: `number`
 
-Defined in: [lib/fs.ts:1383](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1383)
+Defined in: [lib/fs.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1448)
 
 ***
 
@@ -37561,7 +38085,7 @@ Defined in: [lib/fs.ts:1383](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtime**: `Date`
 
-Defined in: [lib/fs.ts:1390](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1390)
+Defined in: [lib/fs.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1455)
 
 ***
 
@@ -37569,7 +38093,7 @@ Defined in: [lib/fs.ts:1390](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1386](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1386)
+Defined in: [lib/fs.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1451)
 
 ***
 
@@ -37577,7 +38101,7 @@ Defined in: [lib/fs.ts:1386](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **blksize**: `number`
 
-Defined in: [lib/fs.ts:1382](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1382)
+Defined in: [lib/fs.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1447)
 
 ***
 
@@ -37585,7 +38109,7 @@ Defined in: [lib/fs.ts:1382](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctime**: `Date`
 
-Defined in: [lib/fs.ts:1389](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1389)
+Defined in: [lib/fs.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1454)
 
 ***
 
@@ -37593,7 +38117,7 @@ Defined in: [lib/fs.ts:1389](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctimeMs**: `number`
 
-Defined in: [lib/fs.ts:1385](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1385)
+Defined in: [lib/fs.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1450)
 
 ***
 
@@ -37601,7 +38125,7 @@ Defined in: [lib/fs.ts:1385](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtime**: `Date`
 
-Defined in: [lib/fs.ts:1388](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1388)
+Defined in: [lib/fs.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1453)
 
 ***
 
@@ -37609,7 +38133,7 @@ Defined in: [lib/fs.ts:1388](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1384](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1384)
+Defined in: [lib/fs.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1449)
 
 ***
 
@@ -37617,7 +38141,7 @@ Defined in: [lib/fs.ts:1384](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **size**: `number`
 
-Defined in: [lib/fs.ts:1381](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1381)
+Defined in: [lib/fs.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1446)
 
 ## Methods
 
@@ -37625,7 +38149,7 @@ Defined in: [lib/fs.ts:1381](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1379](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1379)
+Defined in: [lib/fs.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1444)
 
 #### Returns
 
@@ -37637,7 +38161,7 @@ Defined in: [lib/fs.ts:1379](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1378](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1378)
+Defined in: [lib/fs.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1443)
 
 #### Returns
 
@@ -37649,11 +38173,2495 @@ Defined in: [lib/fs.ts:1378](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1380](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1380)
+Defined in: [lib/fs.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1445)
 
 #### Returns
 
 `boolean`
+
+lib/host/functions/can.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / can
+
+# Function: can()
+
+> **can**(`capability`): `boolean`
+
+Defined in: lib/host.ts:153
+
+查询当前宿主是否具备某项能力，替代业务侧零散的 isNative() 判断
+
+## Parameters
+
+### capability
+
+[`THostCapability`](../type-aliases/THostCapability.md)
+
+能力标识
+
+## Returns
+
+`boolean`
+
+当前宿主是否支持该能力
+
+lib/host/functions/dispatchOpenFiles.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / dispatchOpenFiles
+
+# Function: dispatchOpenFiles()
+
+> **dispatchOpenFiles**(`current`, `paths`, `info`, `targetTaskId?`, `access?`): `Promise`\<`boolean`\>
+
+Defined in: lib/host.ts:229
+
+统一向应用投递外部文件打开请求（Native 文件关联/拖入或 MAIYUN.RUN 双击云盘文件）
+
+## Parameters
+
+### current
+
+`string`
+
+仅允许系统级 sysId 调用
+
+### paths
+
+`string`[]
+
+完整 ClickGo 标准路径列表（如 /storage/... 或 /mounted/...）
+
+### info
+
+[`IOpenFilesInfo`](../interfaces/IOpenFilesInfo.md)
+
+请求来源与标识
+
+### targetTaskId?
+
+`string`
+
+指定目标任务 ID；省略时按系统事件广播给 Boot 与授权任务
+
+### access?
+
+`"r"` \| `"w"`
+
+自动授予目标任务的单文件权限，默认 'w'（允许编辑后保存回原文件），只读场景可传 'r'
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否成功进入分发
+
+lib/host/functions/getClipboardDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getClipboardDriver
+
+# Function: getClipboardDriver()
+
+> **getClipboardDriver**(): [`IClipboardDriver`](../interfaces/IClipboardDriver.md)
+
+Defined in: lib/host.ts:302
+
+**`Internal`**
+
+读取已解析的剪贴板驱动（框架内部模块使用）
+
+## Returns
+
+[`IClipboardDriver`](../interfaces/IClipboardDriver.md)
+
+lib/host/functions/getColorScheme.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getColorScheme
+
+# Function: getColorScheme()
+
+> **getColorScheme**(): [`TColorScheme`](../type-aliases/TColorScheme.md)
+
+Defined in: lib/host.ts:144
+
+读取当前宿主亮暗色策略
+
+## Returns
+
+[`TColorScheme`](../type-aliases/TColorScheme.md)
+
+system、light 或 dark
+
+lib/host/functions/getDbDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getDbDriver
+
+# Function: getDbDriver()
+
+> **getDbDriver**(): [`IDbDriver`](../interfaces/IDbDriver.md) \| `null`
+
+Defined in: lib/host.ts:294
+
+**`Internal`**
+
+读取已解析的数据库驱动（框架内部模块使用）
+
+## Returns
+
+[`IDbDriver`](../interfaces/IDbDriver.md) \| `null`
+
+lib/host/functions/getFileDialogDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getFileDialogDriver
+
+# Function: getFileDialogDriver()
+
+> **getFileDialogDriver**(): [`IFileDialogDriver`](../interfaces/IFileDialogDriver.md)
+
+Defined in: lib/host.ts:286
+
+**`Internal`**
+
+读取已解析的文件对话框驱动（框架内部模块使用）
+
+## Returns
+
+[`IFileDialogDriver`](../interfaces/IFileDialogDriver.md)
+
+lib/host/functions/getMode.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getMode
+
+# Function: getMode()
+
+> **getMode**(): [`THostMode`](../type-aliases/THostMode.md)
+
+Defined in: lib/host.ts:106
+
+获取当前宿主运行形态；未显式覆写时按 Native 环境与当前是否挂载系统任务栏动态推导
+
+## Returns
+
+[`THostMode`](../type-aliases/THostMode.md)
+
+standalone（独立网页）、native（桌面壳）或 desktop（挂载系统任务栏的桌面环境）
+
+lib/host/functions/getNotifyDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getNotifyDriver
+
+# Function: getNotifyDriver()
+
+> **getNotifyDriver**(): [`INotifyDriver`](../interfaces/INotifyDriver.md)
+
+Defined in: lib/host.ts:310
+
+**`Internal`**
+
+读取已解析的通知驱动（框架内部模块使用）
+
+## Returns
+
+[`INotifyDriver`](../interfaces/INotifyDriver.md)
+
+lib/host/functions/getOpenUrlDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getOpenUrlDriver
+
+# Function: getOpenUrlDriver()
+
+> **getOpenUrlDriver**(): (`ctx`, `url`) => `Promise`\<`boolean`\>
+
+Defined in: lib/host.ts:318
+
+**`Internal`**
+
+读取已解析的外链打开驱动（框架内部模块使用）
+
+## Returns
+
+(`ctx`, `url`) => `Promise`\<`boolean`\>
+
+lib/host/functions/getPermissionDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getPermissionDriver
+
+# Function: getPermissionDriver()
+
+> **getPermissionDriver**(): [`IPermissionDriver`](../interfaces/IPermissionDriver.md) \| `null`
+
+Defined in: lib/host.ts:326
+
+**`Internal`**
+
+读取已解析的权限审批驱动（框架内部模块使用）
+
+## Returns
+
+[`IPermissionDriver`](../interfaces/IPermissionDriver.md) \| `null`
+
+lib/host/functions/getSecretDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getSecretDriver
+
+# Function: getSecretDriver()
+
+> **getSecretDriver**(): [`ISecretDriver`](../interfaces/ISecretDriver.md) \| `null`
+
+Defined in: lib/host.ts:266
+
+**`Internal`**
+
+读取已解析的密钥驱动（框架内部模块使用）
+
+## Returns
+
+[`ISecretDriver`](../interfaces/ISecretDriver.md) \| `null`
+
+lib/host/functions/getStorageDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getStorageDriver
+
+# Function: getStorageDriver()
+
+> **getStorageDriver**(): [`IStorageDriver`](../interfaces/IStorageDriver.md)
+
+Defined in: lib/host.ts:258
+
+**`Internal`**
+
+读取已解析的 KV 存储驱动（框架内部模块使用）
+
+## Returns
+
+[`IStorageDriver`](../interfaces/IStorageDriver.md)
+
+lib/host/functions/getStorageFsDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getStorageFsDriver
+
+# Function: getStorageFsDriver()
+
+> **getStorageFsDriver**(): [`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
+
+Defined in: lib/host.ts:274
+
+**`Internal`**
+
+读取本地 /storage/ 文件系统驱动；严格限定仅在真实本地（Native）环境可用
+
+## Returns
+
+[`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
+
+lib/host/functions/getThemePolicy.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getThemePolicy
+
+# Function: getThemePolicy()
+
+> **getThemePolicy**(): [`TThemePolicy`](../type-aliases/TThemePolicy.md)
+
+Defined in: lib/host.ts:120
+
+获取当前宿主的主题作用域策略；未显式覆写时随系统任务栏挂载自动切至 task-only
+
+## Returns
+
+[`TThemePolicy`](../type-aliases/TThemePolicy.md)
+
+global 或 task-only
+
+lib/host/functions/getTrayDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getTrayDriver
+
+# Function: getTrayDriver()
+
+> **getTrayDriver**(): [`ITrayDriver`](../interfaces/ITrayDriver.md) \| `null`
+
+Defined in: lib/host.ts:334
+
+**`Internal`**
+
+读取已解析的外部托盘同步驱动（框架内部模块使用）
+
+## Returns
+
+[`ITrayDriver`](../interfaces/ITrayDriver.md) \| `null`
+
+lib/host/functions/getWindowDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getWindowDriver
+
+# Function: getWindowDriver()
+
+> **getWindowDriver**(): [`IWindowDriver`](../interfaces/IWindowDriver.md) \| `null`
+
+Defined in: lib/host.ts:342
+
+**`Internal`**
+
+读取已解析的宿主窗口代理驱动（框架内部模块使用）
+
+## Returns
+
+[`IWindowDriver`](../interfaces/IWindowDriver.md) \| `null`
+
+lib/host/functions/grantFilePermissions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / grantFilePermissions
+
+# Function: grantFilePermissions()
+
+> **grantFilePermissions**(`taskId`, `paths`, `access`): `void`
+
+Defined in: lib/host.ts:358
+
+**`Internal`**
+
+为任务授予单文件隐式读写权限（文件框选中或宿主打开文件后调用）
+
+## Parameters
+
+### taskId
+
+`string`
+
+### paths
+
+`string`[]
+
+### access
+
+`"r"` \| `"w"`
+
+## Returns
+
+`void`
+
+lib/host/functions/init.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / init
+
+# Function: init()
+
+> **init**(): `void`
+
+Defined in: lib/host.ts:77
+
+按当前运行环境初始化默认宿主驱动；Native 环境自动装配 Rust 宿主适配器
+
+## Returns
+
+`void`
+
+无返回值
+
+lib/host/functions/initSysId.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / initSysId
+
+# Function: initSysId()
+
+> **initSysId**(`id`): `void`
+
+Defined in: lib/host.ts:66
+
+初始化系统级 ID，仅能设置一次
+
+## Parameters
+
+### id
+
+`string`
+
+系统级 ID
+
+## Returns
+
+`void`
+
+无返回值
+
+lib/host/functions/isWindowManaged.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / isWindowManaged
+
+# Function: isWindowManaged()
+
+> **isWindowManaged**(`findex`): `boolean`
+
+Defined in: lib/host.ts:350
+
+**`Internal`**
+
+判断指定序号窗体是否由外部宿主窗口代理（框架内部模块使用）
+
+## Parameters
+
+### findex
+
+`number`
+
+## Returns
+
+`boolean`
+
+lib/host/functions/register.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / register
+
+# Function: register()
+
+> **register**(`current`, `provider`): `boolean`
+
+Defined in: lib/host.ts:93
+
+由宿主 Boot 注册或覆写宿主驱动（供 MAIYUN.RUN 等 WebOS 或定制网页壳接管能力）
+
+## Parameters
+
+### current
+
+`string`
+
+仅允许系统级 sysId 调用
+
+### provider
+
+[`IHostProvider`](../interfaces/IHostProvider.md)
+
+要覆写的宿主驱动集合，未提供的域保留框架默认实现
+
+## Returns
+
+`boolean`
+
+是否注册成功
+
+lib/host/functions/releaseTaskResources.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / releaseTaskResources
+
+# Function: releaseTaskResources()
+
+> **releaseTaskResources**(`taskId`): `void`
+
+Defined in: lib/host.ts:378
+
+**`Internal`**
+
+任务结束时清理宿主层为其分配的临时资源（如 Web 虚拟文件句柄）
+
+## Parameters
+
+### taskId
+
+`string`
+
+## Returns
+
+`void`
+
+lib/host/functions/resolveContext.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / resolveContext
+
+# Function: resolveContext()
+
+> **resolveContext**(`current`): [`IHostContext`](../interfaces/IHostContext.md) \| `null`
+
+Defined in: lib/host.ts:192
+
+由框架将当前任务或窗体解析为可信宿主上下文；任务不存在或正在退出时返回 null
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+任务 ID、App、Form 或 sysId
+
+## Returns
+
+[`IHostContext`](../interfaces/IHostContext.md) \| `null`
+
+可信上下文；无效或已退出任务返回 null
+
+lib/host/functions/setColorScheme.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / setColorScheme
+
+# Function: setColorScheme()
+
+> **setColorScheme**(`current`, `scheme`): `boolean`
+
+Defined in: lib/host.ts:133
+
+设置宿主亮暗色策略，同步驱动 clickgo.dom.is.dark（WebOS 切换主题时调用，让跟随系统的应用同步变色）
+
+## Parameters
+
+### current
+
+`string`
+
+仅允许系统级 sysId 调用
+
+### scheme
+
+[`TColorScheme`](../type-aliases/TColorScheme.md)
+
+system 跟随真实 OS/浏览器，light/dark 固定为宿主当前明暗态
+
+## Returns
+
+`boolean`
+
+是否设置成功
+
+lib/host/index.md
+---
+
+[**Documents for clickgo**](../../index.md)
+
+***
+
+[Documents for clickgo](../../index.md) / lib/host
+
+# lib/host
+
+## Interfaces
+
+- [IClipboardDriver](interfaces/IClipboardDriver.md)
+- [IDbDriver](interfaces/IDbDriver.md)
+- [IFileDialogDriver](interfaces/IFileDialogDriver.md)
+- [IFileDialogFilter](interfaces/IFileDialogFilter.md)
+- [IHostContext](interfaces/IHostContext.md)
+- [IHostProvider](interfaces/IHostProvider.md)
+- [INotifyDriver](interfaces/INotifyDriver.md)
+- [IOpenDialogOptions](interfaces/IOpenDialogOptions.md)
+- [IOpenFilesInfo](interfaces/IOpenFilesInfo.md)
+- [IPermissionDriver](interfaces/IPermissionDriver.md)
+- [ISaveDialogOptions](interfaces/ISaveDialogOptions.md)
+- [ISecretDriver](interfaces/ISecretDriver.md)
+- [IStorageDriver](interfaces/IStorageDriver.md)
+- [IStorageFsDriver](interfaces/IStorageFsDriver.md)
+- [IStoredValue](interfaces/IStoredValue.md)
+- [ITrayDriver](interfaces/ITrayDriver.md)
+- [IWindowDriver](interfaces/IWindowDriver.md)
+
+## Type Aliases
+
+- [TColorScheme](type-aliases/TColorScheme.md)
+- [THostCapability](type-aliases/THostCapability.md)
+- [THostMode](type-aliases/THostMode.md)
+- [TOpenFilesSource](type-aliases/TOpenFilesSource.md)
+- [TStorageValue](type-aliases/TStorageValue.md)
+- [TThemePolicy](type-aliases/TThemePolicy.md)
+
+## Functions
+
+- [can](functions/can.md)
+- [dispatchOpenFiles](functions/dispatchOpenFiles.md)
+- [getClipboardDriver](functions/getClipboardDriver.md)
+- [getColorScheme](functions/getColorScheme.md)
+- [getDbDriver](functions/getDbDriver.md)
+- [getFileDialogDriver](functions/getFileDialogDriver.md)
+- [getMode](functions/getMode.md)
+- [getNotifyDriver](functions/getNotifyDriver.md)
+- [getOpenUrlDriver](functions/getOpenUrlDriver.md)
+- [getPermissionDriver](functions/getPermissionDriver.md)
+- [getSecretDriver](functions/getSecretDriver.md)
+- [getStorageDriver](functions/getStorageDriver.md)
+- [getStorageFsDriver](functions/getStorageFsDriver.md)
+- [getThemePolicy](functions/getThemePolicy.md)
+- [getTrayDriver](functions/getTrayDriver.md)
+- [getWindowDriver](functions/getWindowDriver.md)
+- [grantFilePermissions](functions/grantFilePermissions.md)
+- [init](functions/init.md)
+- [initSysId](functions/initSysId.md)
+- [isWindowManaged](functions/isWindowManaged.md)
+- [register](functions/register.md)
+- [releaseTaskResources](functions/releaseTaskResources.md)
+- [resolveContext](functions/resolveContext.md)
+- [setColorScheme](functions/setColorScheme.md)
+
+lib/host/interfaces/IClipboardDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IClipboardDriver
+
+# Interface: IClipboardDriver
+
+Defined in: lib/host/types.ts:154
+
+剪贴板驱动
+
+## Methods
+
+### readText()
+
+> **readText**(`ctx`): `Promise`\<`string` \| `null`\>
+
+Defined in: lib/host/types.ts:155
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+#### Returns
+
+`Promise`\<`string` \| `null`\>
+
+***
+
+### writeText()
+
+> **writeText**(`ctx`, `text`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:156
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### text
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IDbDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IDbDriver
+
+# Interface: IDbDriver
+
+Defined in: lib/host/types.ts:145
+
+数据库（SQLite / 云端关系库）驱动
+
+## Methods
+
+### close()
+
+> **close**(`ctx`, `handleId`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:150
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### handleId
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### execute()
+
+> **execute**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+Defined in: lib/host/types.ts:148
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### handleId
+
+`string`
+
+##### sql
+
+`string`
+
+##### params?
+
+`any`[]
+
+#### Returns
+
+`Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+***
+
+### openApp()
+
+> **openApp**(`ctx`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+Defined in: lib/host/types.ts:146
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### name?
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+***
+
+### openFile()?
+
+> `optional` **openFile**(`ctx`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+Defined in: lib/host/types.ts:147
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `handleId`: `string`; \} \| `null`\>
+
+***
+
+### query()
+
+> **query**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+Defined in: lib/host/types.ts:149
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### handleId
+
+`string`
+
+##### sql
+
+`string`
+
+##### params?
+
+`any`[]
+
+#### Returns
+
+`Promise`\<`Record`\<`string`, `any`\> \| `null`\>
+
+lib/host/interfaces/IFileDialogDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IFileDialogDriver
+
+# Interface: IFileDialogDriver
+
+Defined in: lib/host/types.ts:139
+
+文件打开/保存对话框驱动，统一返回完整 ClickGo 标准路径
+
+## Methods
+
+### open()?
+
+> `optional` **open**(`ctx`, `options`): `Promise`\<`string`[] \| `null`\>
+
+Defined in: lib/host/types.ts:140
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### options
+
+[`IOpenDialogOptions`](IOpenDialogOptions.md)
+
+#### Returns
+
+`Promise`\<`string`[] \| `null`\>
+
+***
+
+### save()?
+
+> `optional` **save**(`ctx`, `options`): `Promise`\<`string` \| `null`\>
+
+Defined in: lib/host/types.ts:141
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### options
+
+[`ISaveDialogOptions`](ISaveDialogOptions.md)
+
+#### Returns
+
+`Promise`\<`string` \| `null`\>
+
+lib/host/interfaces/IFileDialogFilter.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IFileDialogFilter
+
+# Interface: IFileDialogFilter
+
+Defined in: lib/host/types.ts:113
+
+文件选择/保存对话框扩展名过滤项
+
+## Properties
+
+### accept
+
+> **accept**: `string`[]
+
+Defined in: lib/host/types.ts:115
+
+***
+
+### name
+
+> **name**: `string`
+
+Defined in: lib/host/types.ts:114
+
+lib/host/interfaces/IHostContext.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IHostContext
+
+# Interface: IHostContext
+
+Defined in: lib/host/types.ts:47
+
+框架解析后的可信任务上下文，业务代码不可伪造
+
+## Properties
+
+### appId
+
+> **appId**: `string`
+
+Defined in: lib/host/types.ts:51
+
+应用隔离标识：优先 config.id，缺省回退任务路径
+
+***
+
+### hasStableAppId
+
+> **hasStableAppId**: `boolean`
+
+Defined in: lib/host/types.ts:53
+
+是否具备显式声明的稳定 config.id
+
+***
+
+### isSys
+
+> **isSys**: `boolean`
+
+Defined in: lib/host/types.ts:57
+
+是否为系统级调用
+
+***
+
+### path
+
+> **path**: `string`
+
+Defined in: lib/host/types.ts:55
+
+应用运行路径
+
+***
+
+### taskId
+
+> **taskId**: `string`
+
+Defined in: lib/host/types.ts:49
+
+当前任务 ID 或 sysId
+
+lib/host/interfaces/IHostProvider.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IHostProvider
+
+# Interface: IHostProvider
+
+Defined in: lib/host/types.ts:198
+
+宿主能力提供者；Boot 注册时仅需传入要覆写的域，其余自动走框架默认驱动。云端/虚拟文件系统统一通过 fs.mount 挂载至 /mounted/，不覆写本地 /storage/
+
+## Properties
+
+### clipboard?
+
+> `optional` **clipboard?**: [`IClipboardDriver`](IClipboardDriver.md)
+
+Defined in: lib/host/types.ts:205
+
+***
+
+### db?
+
+> `optional` **db?**: [`IDbDriver`](IDbDriver.md) \| `null`
+
+Defined in: lib/host/types.ts:204
+
+***
+
+### fileDialog?
+
+> `optional` **fileDialog?**: [`IFileDialogDriver`](IFileDialogDriver.md)
+
+Defined in: lib/host/types.ts:203
+
+***
+
+### mode?
+
+> `optional` **mode?**: [`THostMode`](../type-aliases/THostMode.md) \| `null`
+
+Defined in: lib/host/types.ts:199
+
+***
+
+### notify?
+
+> `optional` **notify?**: [`INotifyDriver`](INotifyDriver.md)
+
+Defined in: lib/host/types.ts:206
+
+***
+
+### openUrl?
+
+> `optional` **openUrl?**: (`ctx`, `url`) => `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:207
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### url
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### permission?
+
+> `optional` **permission?**: [`IPermissionDriver`](IPermissionDriver.md)
+
+Defined in: lib/host/types.ts:208
+
+***
+
+### secret?
+
+> `optional` **secret?**: [`ISecretDriver`](ISecretDriver.md) \| `null`
+
+Defined in: lib/host/types.ts:202
+
+***
+
+### storage?
+
+> `optional` **storage?**: [`IStorageDriver`](IStorageDriver.md)
+
+Defined in: lib/host/types.ts:201
+
+***
+
+### themePolicy?
+
+> `optional` **themePolicy?**: [`TThemePolicy`](../type-aliases/TThemePolicy.md) \| `null`
+
+Defined in: lib/host/types.ts:200
+
+***
+
+### tray?
+
+> `optional` **tray?**: [`ITrayDriver`](ITrayDriver.md) \| `null`
+
+Defined in: lib/host/types.ts:209
+
+***
+
+### window?
+
+> `optional` **window?**: [`IWindowDriver`](IWindowDriver.md) \| `null`
+
+Defined in: lib/host/types.ts:210
+
+lib/host/interfaces/INotifyDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / INotifyDriver
+
+# Interface: INotifyDriver
+
+Defined in: lib/host/types.ts:160
+
+通知驱动
+
+## Methods
+
+### send()
+
+> **send**(`ctx`, `title`, `body`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:161
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### title
+
+`string`
+
+##### body
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IOpenDialogOptions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IOpenDialogOptions
+
+# Interface: IOpenDialogOptions
+
+Defined in: lib/host/types.ts:119
+
+打开文件/目录对话框选项
+
+## Properties
+
+### filters?
+
+> `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
+
+Defined in: lib/host/types.ts:122
+
+***
+
+### path?
+
+> `optional` **path?**: `string`
+
+Defined in: lib/host/types.ts:121
+
+***
+
+### props?
+
+> `optional` **props?**: `object`
+
+Defined in: lib/host/types.ts:123
+
+#### directory?
+
+> `optional` **directory?**: `boolean`
+
+#### file?
+
+> `optional` **file?**: `boolean`
+
+#### multi?
+
+> `optional` **multi?**: `boolean`
+
+***
+
+### title?
+
+> `optional` **title?**: `string`
+
+Defined in: lib/host/types.ts:120
+
+lib/host/interfaces/IOpenFilesInfo.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IOpenFilesInfo
+
+# Interface: IOpenFilesInfo
+
+Defined in: lib/host/types.ts:41
+
+外部文件打开事件上下文
+
+## Properties
+
+### requestId
+
+> **requestId**: `number`
+
+Defined in: lib/host/types.ts:42
+
+***
+
+### source
+
+> **source**: [`TOpenFilesSource`](../type-aliases/TOpenFilesSource.md)
+
+Defined in: lib/host/types.ts:43
+
+lib/host/interfaces/IPermissionDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IPermissionDriver
+
+# Interface: IPermissionDriver
+
+Defined in: lib/host/types.ts:165
+
+权限审批驱动（供 WebOS / 自定义宿主接管弹窗）
+
+## Methods
+
+### approve()
+
+> **approve**(`ctx`, `permissions`, `highRisk`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:166
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### permissions
+
+`string`[]
+
+##### highRisk
+
+`boolean`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/ISaveDialogOptions.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / ISaveDialogOptions
+
+# Interface: ISaveDialogOptions
+
+Defined in: lib/host/types.ts:131
+
+保存文件对话框选项
+
+## Properties
+
+### defaultName?
+
+> `optional` **defaultName?**: `string`
+
+Defined in: lib/host/types.ts:133
+
+***
+
+### filters?
+
+> `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
+
+Defined in: lib/host/types.ts:135
+
+***
+
+### path?
+
+> `optional` **path?**: `string`
+
+Defined in: lib/host/types.ts:134
+
+***
+
+### title?
+
+> `optional` **title?**: `string`
+
+Defined in: lib/host/types.ts:132
+
+lib/host/interfaces/ISecretDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / ISecretDriver
+
+# Interface: ISecretDriver
+
+Defined in: lib/host/types.ts:80
+
+加密密钥存储驱动
+
+## Methods
+
+### get()
+
+> **get**(`ctx`, `key`): `Promise`\<`string` \| `false` \| `null`\>
+
+Defined in: lib/host/types.ts:82
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+#### Returns
+
+`Promise`\<`string` \| `false` \| `null`\>
+
+***
+
+### isAvailable()
+
+> **isAvailable**(`ctx`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:81
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### remove()
+
+> **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:84
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### set()
+
+> **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:83
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+##### value
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IStorageDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IStorageDriver
+
+# Interface: IStorageDriver
+
+Defined in: lib/host/types.ts:69
+
+应用级 KV 持久存储驱动
+
+## Methods
+
+### all()?
+
+> `optional` **all**(): `Promise`\<`Record`\<`string`, `number`\>\>
+
+Defined in: lib/host/types.ts:75
+
+#### Returns
+
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+***
+
+### clear()?
+
+> `optional` **clear**(`appId`): `Promise`\<`number`\>
+
+Defined in: lib/host/types.ts:76
+
+#### Parameters
+
+##### appId
+
+`string`
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
+### get()
+
+> **get**(`ctx`, `key`): `Promise`\<`false` \| [`IStoredValue`](IStoredValue.md)\<[`TStorageValue`](../type-aliases/TStorageValue.md)\> \| `null`\>
+
+Defined in: lib/host/types.ts:70
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+#### Returns
+
+`Promise`\<`false` \| [`IStoredValue`](IStoredValue.md)\<[`TStorageValue`](../type-aliases/TStorageValue.md)\> \| `null`\>
+
+***
+
+### keys()?
+
+> `optional` **keys**(`ctx`): `Promise`\<`string`[]\>
+
+Defined in: lib/host/types.ts:73
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+#### Returns
+
+`Promise`\<`string`[]\>
+
+***
+
+### list()?
+
+> `optional` **list**(`ctx`): `Promise`\<`Record`\<`string`, `number`\>\>
+
+Defined in: lib/host/types.ts:74
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+#### Returns
+
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+***
+
+### remove()
+
+> **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:72
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### set()
+
+> **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:71
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### key
+
+`string`
+
+##### value
+
+[`TStorageValue`](../type-aliases/TStorageValue.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IStorageFsDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IStorageFsDriver
+
+# Interface: IStorageFsDriver
+
+Defined in: lib/host/types.ts:88
+
+/storage/ 根目录的文件系统驱动，路径为去除 /storage 前缀后的 / 开头标准路径
+
+## Methods
+
+### chmod()?
+
+> `optional` **chmod**(`ctx`, `path`, `mod`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:106
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### mod
+
+`string` \| `number`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### copyFile()?
+
+> `optional` **copyFile**(`ctx`, `src`, `dest`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:109
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### src
+
+`string`
+
+##### dest
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### getContent()?
+
+> `optional` **getContent**(`ctx`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
+
+Defined in: lib/host/types.ts:89
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### options?
+
+###### encoding?
+
+`BufferEncoding`
+
+###### end?
+
+`number`
+
+###### progress?
+
+(`loaded`, `total`) => `void` \| `Promise`\<`void`\>
+
+###### start?
+
+`number`
+
+#### Returns
+
+`Promise`\<`string` \| `Blob` \| `null`\>
+
+***
+
+### mkdir()?
+
+> `optional` **mkdir**(`ctx`, `path`, `mode?`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:104
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### mode?
+
+`number`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### putContent()?
+
+> `optional` **putContent**(`ctx`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:95
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### data
+
+`string` \| `Blob`
+
+##### options?
+
+###### encoding?
+
+`BufferEncoding` \| `null`
+
+###### flag?
+
+`string` \| `number`
+
+###### mode?
+
+`string` \| `number`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### readDir()?
+
+> `optional` **readDir**(`ctx`, `path`, `encoding?`): `Promise`\<[`IDirent`](../../fs/interfaces/IDirent.md)[]\>
+
+Defined in: lib/host/types.ts:108
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### encoding?
+
+`BufferEncoding`
+
+#### Returns
+
+`Promise`\<[`IDirent`](../../fs/interfaces/IDirent.md)[]\>
+
+***
+
+### readLink()?
+
+> `optional` **readLink**(`ctx`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
+
+Defined in: lib/host/types.ts:100
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+##### encoding?
+
+`BufferEncoding`
+
+#### Returns
+
+`Promise`\<`string` \| `null`\>
+
+***
+
+### rename()?
+
+> `optional` **rename**(`ctx`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:107
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### oldPath
+
+`string`
+
+##### newPath
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### rmdir()?
+
+> `optional` **rmdir**(`ctx`, `path`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:105
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### stats()?
+
+> `optional` **stats**(`ctx`, `path`): `Promise`\<[`IStats`](../../fs/interfaces/IStats.md) \| `null`\>
+
+Defined in: lib/host/types.ts:103
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+#### Returns
+
+`Promise`\<[`IStats`](../../fs/interfaces/IStats.md) \| `null`\>
+
+***
+
+### symlink()?
+
+> `optional` **symlink**(`ctx`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:101
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### filePath
+
+`string`
+
+##### linkPath
+
+`string`
+
+##### type?
+
+`"file"` \| `"dir"` \| `"junction"`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### unlink()?
+
+> `optional` **unlink**(`ctx`, `path`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:102
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### path
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IStoredValue.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IStoredValue
+
+# Interface: IStoredValue\<T\>
+
+Defined in: lib/host/types.ts:64
+
+KV 持久存储值包装，区分不存在与读取失败
+
+## Type Parameters
+
+### T
+
+`T` *extends* [`TStorageValue`](../type-aliases/TStorageValue.md) = [`TStorageValue`](../type-aliases/TStorageValue.md)
+
+## Properties
+
+### value
+
+> **value**: `T`
+
+Defined in: lib/host/types.ts:65
+
+lib/host/interfaces/ITrayDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / ITrayDriver
+
+# Interface: ITrayDriver
+
+Defined in: lib/host/types.ts:170
+
+外部托盘同步驱动
+
+## Methods
+
+### sync()
+
+> **sync**(`ctx`, `trays`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:171
+
+#### Parameters
+
+##### ctx
+
+[`IHostContext`](IHostContext.md)
+
+##### trays
+
+`Record`\<`string`, [`ITrayInfo`](../../task/interfaces/ITrayInfo.md)\>
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/interfaces/IWindowDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / IWindowDriver
+
+# Interface: IWindowDriver
+
+Defined in: lib/host/types.ts:175
+
+宿主窗口代理驱动（如 Native 无边框实体首窗）
+
+## Methods
+
+### close()
+
+> **close**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:186
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### isManaged()
+
+> **isManaged**(`findex`): `boolean`
+
+Defined in: lib/host/types.ts:177
+
+判断指定序号的窗体是否由外部宿主窗口代理
+
+#### Parameters
+
+##### findex
+
+`number`
+
+#### Returns
+
+`boolean`
+
+***
+
+### isMax()?
+
+> `optional` **isMax**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:188
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### max()
+
+> **max**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:179
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### maximizable()
+
+> **maximizable**(`current`, `val`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:184
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### val
+
+`boolean`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### min()
+
+> **min**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:178
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### minSize()
+
+> **minSize**(`current`, `width`, `height`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:183
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### on()
+
+> **on**(`current`, `event`, `handler`, `formId?`): `void`
+
+Defined in: lib/host/types.ts:189
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### event
+
+`"close-request"` \| `"maximize"` \| `"unmaximize"`
+
+##### handler
+
+() => `void`
+
+##### formId?
+
+`string`
+
+#### Returns
+
+`void`
+
+***
+
+### restore()
+
+> **restore**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:181
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### setTitle()?
+
+> `optional` **setTitle**(`current`, `title`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:187
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### title
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### size()
+
+> **size**(`current`, `width`, `height`, `center?`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:182
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+##### center?
+
+`boolean`
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### startDragging()
+
+> **startDragging**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:185
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### unmaximize()
+
+> **unmaximize**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/host/types.ts:180
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+lib/host/type-aliases/TColorScheme.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / TColorScheme
+
+# Type Alias: TColorScheme
+
+> **TColorScheme** = `"system"` \| `"light"` \| `"dark"`
+
+Defined in: lib/host/types.ts:17
+
+宿主亮暗色策略：system 跟随真实操作系统/浏览器，light/dark 由 WebOS 等宿主主导
+
+lib/host/type-aliases/THostCapability.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / THostCapability
+
+# Type Alias: THostCapability
+
+> **THostCapability** = `"storage"` \| `"secret"` \| `"fs.storage"` \| `"dialog.open"` \| `"dialog.save"` \| `"db"` \| `"clipboard"` \| `"notify"` \| `"openUrl"` \| `"tray"` \| `"window.host"` \| `"update"` \| `"autostart"` \| `"mcp"` \| `"net.raw"`
+
+Defined in: lib/host/types.ts:20
+
+宿主能力探测键
+
+lib/host/type-aliases/THostMode.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / THostMode
+
+# Type Alias: THostMode
+
+> **THostMode** = `"standalone"` \| `"native"` \| `"desktop"`
+
+Defined in: lib/host/types.ts:11
+
+ClickGo 运行宿主形态
+
+lib/host/type-aliases/TOpenFilesSource.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / TOpenFilesSource
+
+# Type Alias: TOpenFilesSource
+
+> **TOpenFilesSource** = `"startup"` \| `"second-instance"` \| `"association"` \| `"drop"` \| `"host"`
+
+Defined in: lib/host/types.ts:38
+
+外部文件打开请求来源
+
+lib/host/type-aliases/TStorageValue.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / TStorageValue
+
+# Type Alias: TStorageValue
+
+> **TStorageValue** = [`TJson`](../../tool/type-aliases/TJson.md) \| `Record`\<`string`, `any`\> \| `any`[]
+
+Defined in: lib/host/types.ts:61
+
+KV 持久存储允许保存的可序列化 JSON 值
+
+lib/host/type-aliases/TThemePolicy.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / TThemePolicy
+
+# Type Alias: TThemePolicy
+
+> **TThemePolicy** = `"global"` \| `"task-only"`
+
+Defined in: lib/host/types.ts:14
+
+主题作用域策略：global 允许应用修改全局主题，task-only 仅限当前任务
 
 lib/native/functions/activate.md
 ---
@@ -37668,7 +40676,7 @@ lib/native/functions/activate.md
 
 > **activate**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:758](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L758)
+Defined in: [lib/native.ts:755](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L755)
 
 激活并聚焦实体窗体
 
@@ -37695,7 +40703,7 @@ lib/native/functions/checkPermission.md
 
 > **checkPermission**(`current`, `payload`): `Promise`\<\{ `allowed`: `boolean`; `error?`: \{ `code`: `string`; `message`: `string`; \}; \} \| `null`\>
 
-Defined in: [lib/native.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L632)
+Defined in: [lib/native.ts:629](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L629)
 
 校验当前会话是否拥有某权限或资源范围
 
@@ -37775,7 +40783,7 @@ lib/native/functions/clear.md
 
 > **clear**(`taskId`, `formId?`): `void`
 
-Defined in: [lib/native.ts:575](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L575)
+Defined in: [lib/native.ts:572](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L572)
 
 清除某个窗体或某个任务的全部宿主事件监听
 
@@ -37810,7 +40818,7 @@ lib/native/functions/close.md
 
 > **close**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:665](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L665)
+Defined in: [lib/native.ts:662](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L662)
 
 关闭当前 Native 实体窗体（quitOnClose=false 时保留托盘与 Rust 后台）
 
@@ -37837,7 +40845,7 @@ lib/native/functions/dialog.md
 
 > **dialog**(`options?`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/native.ts:869](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L869)
+Defined in: [lib/native.ts:866](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L866)
 
 弹出操作系统原生消息框，返回点击按钮索引（0=确认/主按钮，1=取消/次按钮）
 
@@ -37899,7 +40907,7 @@ lib/native/functions/enterMain.md
 
 > **enterMain**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:776](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L776)
+Defined in: [lib/native.ts:773](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L773)
 
 从启动页尺寸展开至配置的主窗体尺寸
 
@@ -37926,7 +40934,7 @@ lib/native/functions/formatPath.md
 
 > **formatPath**(`cgPath`): `string`
 
-Defined in: [lib/native.ts:220](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L220)
+Defined in: [lib/native.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L219)
 
 将 ClickGo 统一路径转为宿主操作系统路径（Windows 下 /c/a/b 转为 C:\a\b）
 
@@ -37957,7 +40965,7 @@ lib/native/functions/getCommandEntry.md
 
 > **getCommandEntry**(): `Promise`\<[`ICommandEntry`](../interfaces/ICommandEntry.md) \| `null`\>
 
-Defined in: [lib/native.ts:1118](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1118)
+Defined in: [lib/native.ts:1051](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1051)
 
 取得软件自身的 CLI/stdio 入口信息
 
@@ -37978,7 +40986,7 @@ lib/native/functions/getHostInfo.md
 
 > **getHostInfo**(`current`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/native.ts:627](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L627)
+Defined in: [lib/native.ts:624](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L624)
 
 读取宿主及当前会话信息
 
@@ -38005,7 +41013,7 @@ lib/native/functions/getListenerList.md
 
 > **getListenerList**(`taskId?`): `Record`\<`string`, `Record`\<`string`, `Record`\<`string`, `number`\>\>\>
 
-Defined in: [lib/native.ts:601](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L601)
+Defined in: [lib/native.ts:598](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L598)
 
 获取当前宿主事件监听统计
 
@@ -38036,7 +41044,7 @@ lib/native/functions/getMcpInfo.md
 
 > **getMcpInfo**(`current`): `Promise`\<`false` \| [`IMcpInfo`](../interfaces/IMcpInfo.md) \| `null`\>
 
-Defined in: [lib/native.ts:1101](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1101)
+Defined in: [lib/native.ts:1034](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1034)
 
 读取本地 MCP 服务连接设置
 
@@ -38063,7 +41071,7 @@ lib/native/functions/getSession.md
 
 > **getSession**(`current`): `Omit`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md), `"sessionToken"`\> \| `null`
 
-Defined in: [lib/native.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L414)
+Defined in: [lib/native.ts:411](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L411)
 
 读取指定任务已注册的宿主会话信息（不含令牌原文）
 
@@ -38125,7 +41133,7 @@ lib/native/functions/getWindowState.md
 
 > **getWindowState**(`current`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/native.ts:794](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L794)
+Defined in: [lib/native.ts:791](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L791)
 
 获取实体窗体状态快照（最大化、最小化、可见性与尺寸）
 
@@ -38152,7 +41160,7 @@ lib/native/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/native.ts:259](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L259)
+Defined in: [lib/native.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L258)
 
 初始化 Native 桥接并订阅全局系统启动与文件打开事件
 
@@ -38175,7 +41183,7 @@ lib/native/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/native.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L248)
+Defined in: [lib/native.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L247)
 
 初始化系统级 ID，仅能设置一次
 
@@ -38235,7 +41243,7 @@ lib/native/functions/invoke.md
 
 > **invoke**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:456](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L456)
+Defined in: [lib/native.ts:453](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L453)
 
 按当前任务的 sessionToken 向 Rust 宿主调用域点分命令
 
@@ -38278,7 +41286,7 @@ lib/native/functions/invokeSys.md
 
 > **invokeSys**(`current`, `command`, `payload?`): `Promise`\<`any`\>
 
-Defined in: [lib/native.ts:479](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L479)
+Defined in: [lib/native.ts:476](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L476)
 
 向宿主发送系统级指令（仅 sysId 可调用）
 
@@ -38321,7 +41329,7 @@ lib/native/functions/invokeUpdate.md
 
 > **invokeUpdate**(`current`, `action`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
 
-Defined in: [lib/native.ts:1137](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1137)
+Defined in: [lib/native.ts:1070](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1070)
 
 软件更新动作入口（要求 root 权限，走宿主 update.* 协议）
 
@@ -38333,7 +41341,7 @@ Defined in: [lib/native.ts:1137](https://github.com/maiyun/clickgo/blob/master/d
 
 ### action
 
-`"state"` \| `"check"` \| `"download"` \| `"install"`
+`"check"` \| `"download"` \| `"install"` \| `"state"`
 
 ## Returns
 
@@ -38352,7 +41360,7 @@ lib/native/functions/isMax.md
 
 > **isMax**(`current?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:799](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L799)
+Defined in: [lib/native.ts:796](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L796)
 
 判断实体窗体当前是否处于最大化状态
 
@@ -38379,7 +41387,7 @@ lib/native/functions/maximizable.md
 
 > **maximizable**(`current`, `val`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:767](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L767)
+Defined in: [lib/native.ts:764](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L764)
 
 设置实体窗体是否允许最大化
 
@@ -38410,7 +41418,7 @@ lib/native/functions/max.md
 
 > **max**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:704](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L704)
+Defined in: [lib/native.ts:701](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L701)
 
 最大化实体窗体
 
@@ -38437,7 +41445,7 @@ lib/native/functions/min.md
 
 > **min**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:713](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L713)
+Defined in: [lib/native.ts:710](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L710)
 
 最小化实体窗体
 
@@ -38464,7 +41472,7 @@ lib/native/functions/minSize.md
 
 > **minSize**(`current`, `width`, `height`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:692](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L692)
+Defined in: [lib/native.ts:689](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L689)
 
 设置实体窗体最小尺寸，0 表示不限制对应方向
 
@@ -38499,7 +41507,7 @@ lib/native/functions/notify.md
 
 > **notify**(`current`, `title`, `body`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:861](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L861)
+Defined in: [lib/native.ts:858](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L858)
 
 弹出系统原生通知
 
@@ -38534,7 +41542,7 @@ lib/native/functions/off.md
 
 > **off**(`current`, `name`, `formId?`): `void`
 
-Defined in: [lib/native.ts:557](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L557)
+Defined in: [lib/native.ts:554](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L554)
 
 解除宿主事件监听
 
@@ -38575,7 +41583,7 @@ lib/native/functions/once.md
 
 > **once**(`current`, `name`, `handler`, `formId?`): `void`
 
-Defined in: [lib/native.ts:542](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L542)
+Defined in: [lib/native.ts:539](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L539)
 
 监听宿主事件（仅触发一次）
 
@@ -38622,7 +41630,7 @@ lib/native/functions/on.md
 
 > **on**(`current`, `name`, `handler`, `once?`, `formId?`): `void`
 
-Defined in: [lib/native.ts:498](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L498)
+Defined in: [lib/native.ts:495](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L495)
 
 监听 Rust 宿主推送的事件，按任务 ID 自动隔离
 
@@ -38712,7 +41720,7 @@ lib/native/functions/open.md
 
 > **open**(`options?`, `current?`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/native.ts:820](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L820)
+Defined in: [lib/native.ts:817](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L817)
 
 弹出原生文件/目录选择框，选中路径会自动获得临时单文件读取授权
 
@@ -38769,7 +41777,7 @@ lib/native/functions/openUrl.md
 
 > **openUrl**(`current`, `url`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:893](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L893)
+Defined in: [lib/native.ts:890](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L890)
 
 使用系统默认浏览器或关联程序打开 URL
 
@@ -38800,7 +41808,7 @@ lib/native/functions/parsePath.md
 
 > **parsePath**(`rawPath`): `string`
 
-Defined in: [lib/native.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L203)
+Defined in: [lib/native.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L202)
 
 将宿主返回的操作系统路径转为 ClickGo 统一路径（Windows 盘符 C:\a\b 转为 /c/a/b）
 
@@ -38831,7 +41839,7 @@ lib/native/functions/ping.md
 
 > **ping**(`val`): `Promise`\<`string`\>
 
-Defined in: [lib/native.ts:807](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L807)
+Defined in: [lib/native.ts:804](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L804)
 
 测试与宿主的连通性
 
@@ -38858,7 +41866,7 @@ lib/native/functions/quit.md
 
 > **quit**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:656](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L656)
+Defined in: [lib/native.ts:653](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L653)
 
 直接退出整个 Native 进程
 
@@ -38885,7 +41893,7 @@ lib/native/functions/ready.md
 
 > **ready**(`current`): `void`
 
-Defined in: [lib/native.ts:341](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L341)
+Defined in: [lib/native.ts:338](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L338)
 
 完成宿主业务初始化，预留给 Boot 完成后调用并拉取冷启动暂存事件
 
@@ -38916,7 +41924,7 @@ lib/native/functions/registerChildSession.md
 
 > **registerChildSession**(`current`, `taskId`, `appId`, `permissions?`): `Promise`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md) \| `null`\>
 
-Defined in: [lib/native.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L389)
+Defined in: [lib/native.ts:386](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L386)
 
 派生一个受限子会话（需调用方持有 host.session.register 或 root 权限）
 
@@ -38965,7 +41973,7 @@ lib/native/functions/registerTaskSession.md
 
 > **registerTaskSession**(`current`, `taskId`, `appId`, `permissions?`): `Promise`\<[`IRegisteredSession`](../interfaces/IRegisteredSession.md) \| `null`\>
 
-Defined in: [lib/native.ts:358](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L358)
+Defined in: [lib/native.ts:355](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L355)
 
 为新启动的 ClickGo 任务向 Rust 宿主注册隔离会话
 
@@ -39014,7 +42022,7 @@ lib/native/functions/requestPermission.md
 
 > **requestPermission**(`current`, `rules`, `reason?`): `Promise`\<\{ `approved`: `boolean`; `granted?`: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]; \} \| `null`\>
 
-Defined in: [lib/native.ts:640](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L640)
+Defined in: [lib/native.ts:637](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L637)
 
 弹窗向用户动态申请额外权限
 
@@ -39049,7 +42057,7 @@ lib/native/functions/restore.md
 
 > **restore**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:731](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L731)
+Defined in: [lib/native.ts:728](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L728)
 
 从最小化或最大化还原实体窗体
 
@@ -39076,7 +42084,7 @@ lib/native/functions/save.md
 
 > **save**(`options?`, `current?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/native.ts:842](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L842)
+Defined in: [lib/native.ts:839](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L839)
 
 弹出原生文件保存框，选中路径会自动获得临时单文件写入授权
 
@@ -39121,7 +42129,7 @@ lib/native/functions/setTitle.md
 
 > **setTitle**(`current`, `title`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:785](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L785)
+Defined in: [lib/native.ts:782](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L782)
 
 设置实体窗体标题
 
@@ -39152,7 +42160,7 @@ lib/native/functions/size.md
 
 > **size**(`current`, `width`, `height`, `center?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:674](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L674)
+Defined in: [lib/native.ts:671](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L671)
 
 设置实体窗体逻辑尺寸，可选同时居中
 
@@ -39191,7 +42199,7 @@ lib/native/functions/startDragging.md
 
 > **startDragging**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:749](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L749)
+Defined in: [lib/native.ts:746](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L746)
 
 触发操作系统原生无边框窗口拖拽
 
@@ -39218,7 +42226,7 @@ lib/native/functions/toggleMaximize.md
 
 > **toggleMaximize**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:740](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L740)
+Defined in: [lib/native.ts:737](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L737)
 
 切换实体窗体最大化状态
 
@@ -39245,7 +42253,7 @@ lib/native/functions/unmaximize.md
 
 > **unmaximize**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:722](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L722)
+Defined in: [lib/native.ts:719](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L719)
 
 取消最大化
 
@@ -39272,7 +42280,7 @@ lib/native/functions/unregisterTaskSession.md
 
 > **unregisterTaskSession**(`current`, `taskId`): `Promise`\<`void`\>
 
-Defined in: [lib/native.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L433)
+Defined in: [lib/native.ts:430](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L430)
 
 注销结束任务的宿主会话并自动释放其名下全部句柄
 
@@ -39307,17 +42315,11 @@ lib/native/index.md
 
 # lib/native
 
-## Namespaces
-
-- [secret](namespaces/secret/index.md)
-- [storage](namespaces/storage/index.md)
-
 ## Interfaces
 
 - [ICommandEntry](interfaces/ICommandEntry.md)
 - [IMcpInfo](interfaces/IMcpInfo.md)
 - [INativeLaunchEvent](interfaces/INativeLaunchEvent.md)
-- [INativeOpenFilesInfo](interfaces/INativeOpenFilesInfo.md)
 - [IPermissionScope](interfaces/IPermissionScope.md)
 - [IRegisteredSession](interfaces/IRegisteredSession.md)
 - [ITrayMenuItem](interfaces/ITrayMenuItem.md)
@@ -39326,7 +42328,6 @@ lib/native/index.md
 
 ## Type Aliases
 
-- [TNativeOpenFilesSource](type-aliases/TNativeOpenFilesSource.md)
 - [TPermissionRule](type-aliases/TPermissionRule.md)
 
 ## Variables
@@ -39402,7 +42403,7 @@ lib/native/interfaces/ICommandEntry.md
 
 # Interface: ICommandEntry
 
-Defined in: [lib/native.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L68)
+Defined in: [lib/native.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L67)
 
 当前 Native 的公开进程入口，不包含 HTTP 连接凭据
 
@@ -39412,7 +42413,7 @@ Defined in: [lib/native.ts:68](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **args**: `string`[]
 
-Defined in: [lib/native.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L72)
+Defined in: [lib/native.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L71)
 
 ***
 
@@ -39420,7 +42421,7 @@ Defined in: [lib/native.ts:72](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **command**: `string`
 
-Defined in: [lib/native.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L71)
+Defined in: [lib/native.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L70)
 
 ***
 
@@ -39428,7 +42429,7 @@ Defined in: [lib/native.ts:71](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **mcp**: `object`
 
-Defined in: [lib/native.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L74)
+Defined in: [lib/native.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L73)
 
 #### discovery
 
@@ -39444,7 +42445,7 @@ Defined in: [lib/native.ts:74](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/native.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L69)
+Defined in: [lib/native.ts:68](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L68)
 
 ***
 
@@ -39452,7 +42453,7 @@ Defined in: [lib/native.ts:69](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **platform**: `string`
 
-Defined in: [lib/native.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L70)
+Defined in: [lib/native.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L69)
 
 ***
 
@@ -39460,7 +42461,7 @@ Defined in: [lib/native.ts:70](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **startup**: `"auto"` \| `"existing"`
 
-Defined in: [lib/native.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L73)
+Defined in: [lib/native.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L72)
 
 lib/native/interfaces/IMcpInfo.md
 ---
@@ -39473,7 +42474,7 @@ lib/native/interfaces/IMcpInfo.md
 
 # Interface: IMcpInfo
 
-Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L61)
+Defined in: [lib/native.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L60)
 
 本地 MCP 客户端连接设置
 
@@ -39483,7 +42484,7 @@ Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **token**: `string`
 
-Defined in: [lib/native.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L64)
+Defined in: [lib/native.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L63)
 
 ***
 
@@ -39491,7 +42492,7 @@ Defined in: [lib/native.ts:64](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **transport**: `"streamable-http"`
 
-Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L62)
+Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L61)
 
 ***
 
@@ -39499,7 +42500,7 @@ Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **url**: `string`
 
-Defined in: [lib/native.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L63)
+Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L62)
 
 lib/native/interfaces/INativeLaunchEvent.md
 ---
@@ -39512,7 +42513,7 @@ lib/native/interfaces/INativeLaunchEvent.md
 
 # Interface: INativeLaunchEvent
 
-Defined in: [lib/native/events.ts:13](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L13)
+Defined in: [lib/native/events.ts:12](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L12)
 
 普通 GUI 启动请求；CLI/stdio 由 Native 单独处理，不投递此事件
 
@@ -39522,7 +42523,7 @@ Defined in: [lib/native/events.ts:13](https://github.com/maiyun/clickgo/blob/mas
 
 > **args**: `string`[]
 
-Defined in: [lib/native/events.ts:18](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L18)
+Defined in: [lib/native/events.ts:17](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L17)
 
 去掉可执行文件和开发入口后的业务参数，保留顺序
 
@@ -39532,7 +42533,7 @@ Defined in: [lib/native/events.ts:18](https://github.com/maiyun/clickgo/blob/mas
 
 > **cwd**: `string`
 
-Defined in: [lib/native/events.ts:20](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L20)
+Defined in: [lib/native/events.ts:19](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L19)
 
 原生绝对工作目录，参数中的相对路径以此为基准
 
@@ -39542,7 +42543,7 @@ Defined in: [lib/native/events.ts:20](https://github.com/maiyun/clickgo/blob/mas
 
 > **requestId**: `number`
 
-Defined in: [lib/native/events.ts:15](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L15)
+Defined in: [lib/native/events.ts:14](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L14)
 
 本进程内请求 ID；同一次启动的文件事件使用相同 ID
 
@@ -39552,38 +42553,7 @@ Defined in: [lib/native/events.ts:15](https://github.com/maiyun/clickgo/blob/mas
 
 > **source**: `"startup"` \| `"second-instance"`
 
-Defined in: [lib/native/events.ts:16](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L16)
-
-lib/native/interfaces/INativeOpenFilesInfo.md
----
-
-[**Documents for clickgo**](../../../index.md)
-
-***
-
-[Documents for clickgo](../../../index.md) / [lib/native](../index.md) / INativeOpenFilesInfo
-
-# Interface: INativeOpenFilesInfo
-
-Defined in: [lib/native/events.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L24)
-
-文件事件上下文；paths 为不含 /storage/ 的 ClickGo 绝对文件路径
-
-## Properties
-
-### requestId
-
-> **requestId**: `number`
-
-Defined in: [lib/native/events.ts:25](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L25)
-
-***
-
-### source
-
-> **source**: [`TNativeOpenFilesSource`](../type-aliases/TNativeOpenFilesSource.md)
-
-Defined in: [lib/native/events.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L26)
+Defined in: [lib/native/events.ts:15](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L15)
 
 lib/native/interfaces/IPermissionScope.md
 ---
@@ -39596,7 +42566,7 @@ lib/native/interfaces/IPermissionScope.md
 
 # Interface: IPermissionScope
 
-Defined in: [lib/native.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L34)
+Defined in: [lib/native.ts:33](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L33)
 
 宿主权限范围约束，可限定路径、URL、主机端口或业务自定义资源
 
@@ -39606,7 +42576,7 @@ Defined in: [lib/native.ts:34](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **deny?**: `string`[]
 
-Defined in: [lib/native.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L39)
+Defined in: [lib/native.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L38)
 
 ***
 
@@ -39614,7 +42584,7 @@ Defined in: [lib/native.ts:39](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **hosts?**: `string`[]
 
-Defined in: [lib/native.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L37)
+Defined in: [lib/native.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L36)
 
 ***
 
@@ -39622,7 +42592,7 @@ Defined in: [lib/native.ts:37](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **paths?**: `string`[]
 
-Defined in: [lib/native.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L35)
+Defined in: [lib/native.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L34)
 
 ***
 
@@ -39630,7 +42600,7 @@ Defined in: [lib/native.ts:35](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **resources?**: `string`[]
 
-Defined in: [lib/native.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L38)
+Defined in: [lib/native.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L37)
 
 ***
 
@@ -39638,7 +42608,7 @@ Defined in: [lib/native.ts:38](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **urls?**: `string`[]
 
-Defined in: [lib/native.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L36)
+Defined in: [lib/native.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L35)
 
 lib/native/interfaces/IRegisteredSession.md
 ---
@@ -39651,7 +42621,7 @@ lib/native/interfaces/IRegisteredSession.md
 
 # Interface: IRegisteredSession
 
-Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L52)
+Defined in: [lib/native.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L51)
 
 任务在 Rust 宿主侧注册后的会话快照
 
@@ -39661,7 +42631,7 @@ Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **appId**: `string`
 
-Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L55)
+Defined in: [lib/native.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L54)
 
 ***
 
@@ -39669,7 +42639,7 @@ Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **granted**: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]
 
-Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L56)
+Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L55)
 
 ***
 
@@ -39677,7 +42647,7 @@ Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **pending**: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]
 
-Defined in: [lib/native.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L57)
+Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L56)
 
 ***
 
@@ -39685,7 +42655,7 @@ Defined in: [lib/native.ts:57](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **sessionToken**: `string`
 
-Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L53)
+Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L52)
 
 ***
 
@@ -39693,7 +42663,7 @@ Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string`
 
-Defined in: [lib/native.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L54)
+Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L53)
 
 lib/native/interfaces/ITrayMenuItem.md
 ---
@@ -39706,7 +42676,7 @@ lib/native/interfaces/ITrayMenuItem.md
 
 # Interface: ITrayMenuItem
 
-Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L78)
+Defined in: [lib/native.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L77)
 
 托盘菜单项配置
 
@@ -39716,7 +42686,7 @@ Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L82)
+Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L81)
 
 ***
 
@@ -39724,7 +42694,7 @@ Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **disabled?**: `boolean`
 
-Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L81)
+Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L80)
 
 ***
 
@@ -39732,7 +42702,7 @@ Defined in: [lib/native.ts:81](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L79)
+Defined in: [lib/native.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L78)
 
 ***
 
@@ -39740,7 +42710,7 @@ Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L80)
+Defined in: [lib/native.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L79)
 
 ***
 
@@ -39748,7 +42718,7 @@ Defined in: [lib/native.ts:80](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **separator?**: `boolean`
 
-Defined in: [lib/native.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L83)
+Defined in: [lib/native.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L82)
 
 lib/native/interfaces/IUpdateProgress.md
 ---
@@ -39860,383 +42830,6 @@ Defined in: [lib/native/update.ts:14](https://github.com/maiyun/clickgo/blob/mas
 
 Defined in: [lib/native/update.ts:17](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L17)
 
-lib/native/namespaces/secret/functions/get.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [secret](../index.md) / get
-
-# Function: get()
-
-> **get**(`current`, `key`): `Promise`\<`string` \| `false` \| `null`\>
-
-Defined in: [lib/native/secret.ts:19](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/secret.ts#L19)
-
-读取当前 App 的加密字符串，按 config.id 隔离
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-## Returns
-
-`Promise`\<`string` \| `false` \| `null`\>
-
-字符串，未找到为 null，缺少有效 App ID、宿主、密钥服务或读取失败为 false
-
-lib/native/namespaces/secret/functions/isAvailable.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [secret](../index.md) / isAvailable
-
-# Function: isAvailable()
-
-> **isAvailable**(`current`): `Promise`\<`boolean`\>
-
-Defined in: [lib/native/secret.ts:9](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/secret.ts#L9)
-
-查询 Native 系统密钥服务，无需 root 权限
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-## Returns
-
-`Promise`\<`boolean`\>
-
-是否可以安全保存敏感字符串
-
-lib/native/namespaces/secret/functions/remove.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [secret](../index.md) / remove
-
-# Function: remove()
-
-> **remove**(`current`, `key`): `Promise`\<`boolean`\>
-
-Defined in: [lib/native/secret.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/secret.ts#L44)
-
-删除加密记录，按 config.id 隔离
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-## Returns
-
-`Promise`\<`boolean`\>
-
-是否删除成功，未找到时也返回成功
-
-lib/native/namespaces/secret/functions/set.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [secret](../index.md) / set
-
-# Function: set()
-
-> **set**(`current`, `key`, `value`): `Promise`\<`boolean`\>
-
-Defined in: [lib/native/secret.ts:34](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/secret.ts#L34)
-
-加密后保存字符串，按 config.id 隔离，不退回明文
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-### value
-
-`string`
-
-敏感字符串
-
-## Returns
-
-`Promise`\<`boolean`\>
-
-是否保存成功，安全存储不可用为 false
-
-lib/native/namespaces/secret/index.md
----
-
-[**Documents for clickgo**](../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../index.md) / [lib/native](../../index.md) / secret
-
-# secret
-
-## Functions
-
-- [get](functions/get.md)
-- [isAvailable](functions/isAvailable.md)
-- [remove](functions/remove.md)
-- [set](functions/set.md)
-
-lib/native/namespaces/storage/functions/get.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [storage](../index.md) / get
-
-# Function: get()
-
-> **get**\<`T`\>(`current`, `key`): `Promise`\<`false` \| [`IStoredValue`](../interfaces/IStoredValue.md)\<`T`\> \| `null`\>
-
-Defined in: [lib/native/storage.ts:19](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L19)
-
-读取当前 App 的持久配置，按 config.id 隔离
-
-## Type Parameters
-
-### T
-
-`T` *extends* [`TJson`](../../../../tool/type-aliases/TJson.md) = [`TJson`](../../../../tool/type-aliases/TJson.md)
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-## Returns
-
-`Promise`\<`false` \| [`IStoredValue`](../interfaces/IStoredValue.md)\<`T`\> \| `null`\>
-
-JSON 值包装；未找到为 null，缺少有效 App ID、宿主或读取失败为 false
-
-lib/native/namespaces/storage/functions/remove.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [storage](../index.md) / remove
-
-# Function: remove()
-
-> **remove**(`current`, `key`): `Promise`\<`boolean`\>
-
-Defined in: [lib/native/storage.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L49)
-
-删除当前 App 的持久配置，按 config.id 隔离
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-## Returns
-
-`Promise`\<`boolean`\>
-
-是否删除成功，未找到时也返回成功
-
-lib/native/namespaces/storage/functions/set.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [storage](../index.md) / set
-
-# Function: set()
-
-> **set**(`current`, `key`, `value`): `Promise`\<`boolean`\>
-
-Defined in: [lib/native/storage.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L39)
-
-保存当前 App 的持久配置，按 config.id 隔离
-
-## Parameters
-
-### current
-
-[`TCurrent`](../../../../core/type-aliases/TCurrent.md)
-
-当前 App
-
-### key
-
-`string`
-
-非空 Unicode 存储键，最多 128 个 UTF-16 码元
-
-### value
-
-[`TJson`](../../../../tool/type-aliases/TJson.md)
-
-JSON 配置值，完整记录最大 1 MiB
-
-## Returns
-
-`Promise`\<`boolean`\>
-
-是否保存成功，普通网页或不支持此接口的宿主为 false
-
-lib/native/namespaces/storage/index.md
----
-
-[**Documents for clickgo**](../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../index.md) / [lib/native](../../index.md) / storage
-
-# storage
-
-## Interfaces
-
-- [IStoredValue](interfaces/IStoredValue.md)
-
-## Type Aliases
-
-- [TJson](type-aliases/TJson.md)
-
-## Functions
-
-- [get](functions/get.md)
-- [remove](functions/remove.md)
-- [set](functions/set.md)
-
-lib/native/namespaces/storage/interfaces/IStoredValue.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [storage](../index.md) / IStoredValue
-
-# Interface: IStoredValue\<T\>
-
-Defined in: [lib/native/storage.ts:9](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L9)
-
-包装实际值，false/null 数据不会与失败/未找到混淆
-
-## Type Parameters
-
-### T
-
-`T` *extends* [`TJson`](../type-aliases/TJson.md) = [`TJson`](../type-aliases/TJson.md)
-
-## Properties
-
-### value
-
-> **value**: `T`
-
-Defined in: [lib/native/storage.ts:10](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L10)
-
-lib/native/namespaces/storage/type-aliases/TJson.md
----
-
-[**Documents for clickgo**](../../../../../index.md)
-
-***
-
-[Documents for clickgo](../../../../../index.md) / [lib/native](../../../index.md) / [storage](../index.md) / TJson
-
-# Type Alias: TJson
-
-> **TJson** = [`TJson`](../../../../tool/type-aliases/TJson.md)
-
-Defined in: [lib/native/storage.ts:6](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/storage.ts#L6)
-
-小型配置允许保存的 JSON 数据
-
-lib/native/type-aliases/TNativeOpenFilesSource.md
----
-
-[**Documents for clickgo**](../../../index.md)
-
-***
-
-[Documents for clickgo](../../../index.md) / [lib/native](../index.md) / TNativeOpenFilesSource
-
-# Type Alias: TNativeOpenFilesSource
-
-> **TNativeOpenFilesSource** = `"startup"` \| `"second-instance"` \| `"association"` \| `"drop"`
-
-Defined in: [lib/native/events.ts:10](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/events.ts#L10)
-
-操作系统文件打开请求来源
-
 lib/native/type-aliases/TPermissionRule.md
 ---
 
@@ -40250,7 +42843,7 @@ lib/native/type-aliases/TPermissionRule.md
 
 > **TPermissionRule** = `string` \| \{ `allow`: `string`; `scope?`: [`IPermissionScope`](../interfaces/IPermissionScope.md); \} \| \{ `deny`: `string`; `scope?`: [`IPermissionScope`](../interfaces/IPermissionScope.md); \}
 
-Defined in: [lib/native.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L43)
+Defined in: [lib/native.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L42)
 
 宿主权限规则：支持点分简写字符串（如 net.*、root）或带范围的对象
 
@@ -40267,7 +42860,7 @@ lib/native/variables/autostart.md
 
 > `const` **autostart**: `object`
 
-Defined in: [lib/native.ts:909](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L909)
+Defined in: [lib/native.ts:906](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L906)
 
 开机自启配置
 
@@ -40318,7 +42911,7 @@ lib/native/variables/clipboard.md
 
 > `const` **clipboard**: `object`
 
-Defined in: [lib/native.ts:901](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L901)
+Defined in: [lib/native.ts:898](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L898)
 
 系统剪贴板读写
 
@@ -40369,7 +42962,7 @@ lib/native/variables/db.md
 
 > `const` **db**: `object`
 
-Defined in: [lib/native.ts:983](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L983)
+Defined in: [lib/native.ts:980](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L980)
 
 本地内置 SQLite（支持按 appId 自动隔离与外部文件）
 
@@ -40494,7 +43087,7 @@ lib/native/variables/ext.md
 
 > `const` **ext**: `object`
 
-Defined in: [lib/native.ts:1027](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1027)
+Defined in: [lib/native.ts:1024](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1024)
 
 开发者自定义 Rust 扩展命令调用入口（ext.<namespace>.<action>）
 
@@ -40535,7 +43128,7 @@ lib/native/variables/fs.md
 
 > `const` **fs**: `object`
 
-Defined in: [lib/native.ts:927](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L927)
+Defined in: [lib/native.ts:924](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L924)
 
 本地文件系统、哈希与防抖监听
 
@@ -40908,7 +43501,7 @@ lib/native/variables/net.md
 
 > `const` **net**: `object`
 
-Defined in: [lib/native.ts:1003](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1003)
+Defined in: [lib/native.ts:1000](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1000)
 
 原生网络（绕过 CORS 的 HTTP、流式上传下载、WebSocket 与 TCP）
 
@@ -41125,7 +43718,7 @@ lib/native/variables/tray.md
 
 > `const` **tray**: `object`
 
-Defined in: [lib/native.ts:921](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L921)
+Defined in: [lib/native.ts:918](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L918)
 
 系统托盘控制
 
@@ -41154,6 +43747,172 @@ Defined in: [lib/native.ts:921](https://github.com/maiyun/clickgo/blob/master/di
 #### Returns
 
 `Promise`\<`boolean`\>
+
+lib/secret/functions/get.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/secret](../index.md) / get
+
+# Function: get()
+
+> **get**(`current`, `key`): `Promise`\<`string` \| `false` \| `null`\>
+
+Defined in: lib/secret.ts:52
+
+读取当前应用的加密字符串，按 config.id 隔离
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### key
+
+`string`
+
+非空存储键，最多 128 个 UTF-16 码元
+
+## Returns
+
+`Promise`\<`string` \| `false` \| `null`\>
+
+解密后的字符串；未找到为 null；缺少稳定 App ID、宿主不支持或读取失败为 false
+
+lib/secret/functions/isAvailable.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/secret](../index.md) / isAvailable
+
+# Function: isAvailable()
+
+> **isAvailable**(`current`): `Promise`\<`boolean`\>
+
+Defined in: lib/secret.ts:34
+
+查询当前宿主是否提供加密密钥存储服务（Native 为系统密钥链，WebOS 可接云端保险箱）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否可以安全保存敏感字符串
+
+lib/secret/functions/remove.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/secret](../index.md) / remove
+
+# Function: remove()
+
+> **remove**(`current`, `key`): `Promise`\<`boolean`\>
+
+Defined in: lib/secret.ts:89
+
+删除当前应用的加密记录
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### key
+
+`string`
+
+非空存储键，最多 128 个 UTF-16 码元
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否删除成功
+
+lib/secret/functions/set.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/secret](../index.md) / set
+
+# Function: set()
+
+> **set**(`current`, `key`, `value`): `Promise`\<`boolean`\>
+
+Defined in: lib/secret.ts:71
+
+加密保存敏感字符串，按 config.id 隔离，宿主不支持时不回退明文
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### key
+
+`string`
+
+非空存储键，最多 128 个 UTF-16 码元
+
+### value
+
+`string`
+
+敏感字符串
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否保存成功
+
+lib/secret/index.md
+---
+
+[**Documents for clickgo**](../../index.md)
+
+***
+
+[Documents for clickgo](../../index.md) / lib/secret
+
+# lib/secret
+
+## Functions
+
+- [get](functions/get.md)
+- [isAvailable](functions/isAvailable.md)
+- [remove](functions/remove.md)
+- [set](functions/set.md)
 
 lib/sound/functions/getVolume.md
 ---
@@ -41897,15 +44656,17 @@ lib/storage/functions/all.md
 
 # Function: all()
 
-> **all**(): `Record`\<`string`, `number`\>
+> **all**(): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/storage.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L213)
+Defined in: [lib/storage.ts:220](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L220)
 
-获取所有存储在本地的应用列表，以 path: size 返回
+获取当前宿主中所有应用占用的存储体积映射（appId -> bytes）
 
 ## Returns
 
-`Record`\<`string`, `number`\>
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+应用标识到总字节数的映射
 
 lib/storage/functions/clear.md
 ---
@@ -41918,23 +44679,25 @@ lib/storage/functions/clear.md
 
 # Function: clear()
 
-> **clear**(`path`): `Promise`\<`number`\>
+> **clear**(`appId`): `Promise`\<`number`\>
 
-Defined in: [lib/storage.ts:235](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L235)
+Defined in: [lib/storage.ts:230](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L230)
 
-移除某个应用的所有临时存储
+经高危确认后清空指定应用的全部 KV 存储
 
 ## Parameters
 
-### path
+### appId
 
 `string`
 
-要移除的应用的 path（末尾 .cga 或带 / 的路径）
+应用标识（config.id 或任务路径）
 
 ## Returns
 
 `Promise`\<`number`\>
+
+已删除的条目数量
 
 lib/storage/functions/get.md
 ---
@@ -41947,11 +44710,17 @@ lib/storage/functions/get.md
 
 # Function: get()
 
-> **get**(`current`, `key`): `any`
+> **get**\<`T`\>(`current`, `key`): `Promise`\<`T` \| `null`\>
 
-Defined in: [lib/storage.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L97)
+Defined in: [lib/storage.ts:114](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L114)
 
-获取小型存储数据
+读取当前应用的持久 KV 数据；按 config.id 隔离（无 id 时回退任务路径），自动路由到当前宿主存储驱动
+
+## Type Parameters
+
+### T
+
+`T` *extends* [`TStorageValue`](../type-aliases/TStorageValue.md) = [`TStorageValue`](../type-aliases/TStorageValue.md)
 
 ## Parameters
 
@@ -41959,17 +44728,19 @@ Defined in: [lib/storage.ts:97](https://github.com/maiyun/clickgo/blob/master/di
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 id
+当前任务或窗体
 
 ### key
 
 `string`
 
-存储键
+非空存储键，最多 128 个 UTF-16 码元
 
 ## Returns
 
-`any`
+`Promise`\<`T` \| `null`\>
+
+已保存的 JSON 值；未找到或读取失败返回 null
 
 lib/storage/functions/initSysId.md
 ---
@@ -41984,7 +44755,7 @@ lib/storage/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/storage.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L28)
+Defined in: [lib/storage.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L101)
 
 初始化系统级 ID，仅能设置一次
 
@@ -42000,6 +44771,39 @@ Defined in: [lib/storage.ts:28](https://github.com/maiyun/clickgo/blob/master/di
 
 `void`
 
+无返回值
+
+lib/storage/functions/keys.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/storage](../index.md) / keys
+
+# Function: keys()
+
+> **keys**(`current`): `Promise`\<`string`[]\>
+
+Defined in: [lib/storage.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L176)
+
+获取当前应用已保存的所有键名列表
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+## Returns
+
+`Promise`\<`string`[]\>
+
+键名数组
+
 lib/storage/functions/list.md
 ---
 
@@ -42011,11 +44815,11 @@ lib/storage/functions/list.md
 
 # Function: list()
 
-> **list**(`current`): `Record`\<`string`, `number`\>
+> **list**(`current`): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/storage.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L195)
+Defined in: [lib/storage.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L196)
 
-获取当前任务的所有存储列表，key: size
+获取当前应用各键占用的字节数映射；宿主驱动未统计体积时以 0 填充
 
 ## Parameters
 
@@ -42023,11 +44827,13 @@ Defined in: [lib/storage.ts:195](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 id
+当前任务或窗体
 
 ## Returns
 
-`Record`\<`string`, `number`\>
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+key 到字节数的映射
 
 lib/storage/functions/remove.md
 ---
@@ -42040,11 +44846,11 @@ lib/storage/functions/remove.md
 
 # Function: remove()
 
-> **remove**(`current`, `key`): `boolean`
+> **remove**(`current`, `key`): `Promise`\<`boolean`\>
 
-Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L164)
+Defined in: [lib/storage.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L160)
 
-移除某个小型存储数据
+移除当前应用的某个持久 KV 键
 
 ## Parameters
 
@@ -42052,7 +44858,7 @@ Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前 task id
+当前任务或窗体
 
 ### key
 
@@ -42062,7 +44868,9 @@ Defined in: [lib/storage.ts:164](https://github.com/maiyun/clickgo/blob/master/d
 
 ## Returns
 
-`boolean`
+`Promise`\<`boolean`\>
+
+是否移除成功
 
 lib/storage/functions/set.md
 ---
@@ -42075,11 +44883,11 @@ lib/storage/functions/set.md
 
 # Function: set()
 
-> **set**(`current`, `key`, `val`): `boolean`
+> **set**(`current`, `key`, `val`): `Promise`\<`boolean`\>
 
-Defined in: [lib/storage.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L123)
+Defined in: [lib/storage.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L139)
 
-存储小型存储数据，单应用最大存储 1M
+保存当前应用的持久 KV 数据；Web 默认落 localStorage，Native 落本机 JSON，桌面宿主可映射到云端
 
 ## Parameters
 
@@ -42087,23 +44895,25 @@ Defined in: [lib/storage.ts:123](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 id
+当前任务或窗体
 
 ### key
 
 `string`
 
-存储键
+非空存储键，最多 128 个 UTF-16 码元
 
 ### val
 
-`string` \| `number` \| `any`[] \| `Record`\<`string`, `any`\>
+[`TStorageValue`](../type-aliases/TStorageValue.md)
 
-存储值
+要保存的 JSON 值（不可为 undefined）
 
 ## Returns
 
-`boolean`
+`Promise`\<`boolean`\>
+
+是否保存成功
 
 lib/storage/index.md
 ---
@@ -42116,15 +44926,188 @@ lib/storage/index.md
 
 # lib/storage
 
+## Type Aliases
+
+- [TStorageValue](type-aliases/TStorageValue.md)
+
 ## Functions
 
 - [all](functions/all.md)
 - [clear](functions/clear.md)
 - [get](functions/get.md)
 - [initSysId](functions/initSysId.md)
+- [keys](functions/keys.md)
 - [list](functions/list.md)
 - [remove](functions/remove.md)
 - [set](functions/set.md)
+
+lib/storage/type-aliases/TStorageValue.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/storage](../index.md) / TStorageValue
+
+# Type Alias: TStorageValue
+
+> **TStorageValue** = [`TJson`](../../tool/type-aliases/TJson.md) \| `Record`\<`string`, `any`\> \| `any`[]
+
+Defined in: [lib/storage.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L26)
+
+KV 持久存储允许保存的可序列化 JSON 值
+
+lib/system/functions/notify.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/system](../index.md) / notify
+
+# Function: notify()
+
+> **notify**(`current`, `title`, `body`): `Promise`\<`boolean`\>
+
+Defined in: lib/system.ts:48
+
+发送跨宿主通知（Native 走系统通知，WebOS 走通知中心，独立网页回退页内通知）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### title
+
+`string`
+
+通知标题
+
+### body
+
+`string`
+
+通知正文
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否发送成功
+
+lib/system/functions/openUrl.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/system](../index.md) / openUrl
+
+# Function: openUrl()
+
+> **openUrl**(`current`, `url`): `Promise`\<`boolean`\>
+
+Defined in: lib/system.ts:62
+
+打开外部链接（Native 走默认浏览器，独立网页走新标签，WebOS 可接管路由）
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### url
+
+`string`
+
+目标 URL
+
+## Returns
+
+`Promise`\<`boolean`\>
+
+是否打开成功
+
+lib/system/index.md
+---
+
+[**Documents for clickgo**](../../index.md)
+
+***
+
+[Documents for clickgo](../../index.md) / lib/system
+
+# lib/system
+
+## Variables
+
+- [clipboard](variables/clipboard.md)
+
+## Functions
+
+- [notify](functions/notify.md)
+- [openUrl](functions/openUrl.md)
+
+lib/system/variables/clipboard.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/system](../index.md) / clipboard
+
+# Variable: clipboard
+
+> `const` **clipboard**: `object`
+
+Defined in: lib/system.ts:24
+
+跨宿主剪贴板读写（Native 走系统剪贴板，Web 走 Clipboard API，WebOS 可自定义）
+
+## Type Declaration
+
+### readText
+
+> **readText**: (`current`) => `Promise`\<`string` \| `null`\>
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+#### Returns
+
+`Promise`\<`string` \| `null`\>
+
+### writeText
+
+> **writeText**: (`current`, `text`) => `Promise`\<`boolean`\>
+
+#### Parameters
+
+##### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+##### text
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>
 
 lib/task/classes/AbstractThread.md
 ---
@@ -42137,7 +45120,7 @@ lib/task/classes/AbstractThread.md
 
 # Abstract Class: AbstractThread
 
-Defined in: [lib/task.ts:1942](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1942)
+Defined in: [lib/task.ts:1989](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1989)
 
 线程抽象类
 
@@ -42157,7 +45140,7 @@ Defined in: [lib/task.ts:1942](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string` = `''`
 
-Defined in: [lib/task.ts:1951](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1951)
+Defined in: [lib/task.ts:1998](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1998)
 
 系统会自动设置本项
 
@@ -42169,7 +45152,7 @@ Defined in: [lib/task.ts:1951](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **get** **filename**(): `string`
 
-Defined in: [lib/task.ts:1945](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1945)
+Defined in: [lib/task.ts:1992](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1992)
 
 当前文件在包内的路径
 
@@ -42183,7 +45166,7 @@ Defined in: [lib/task.ts:1945](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **close**(): `void`
 
-Defined in: [lib/task.ts:1980](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1980)
+Defined in: [lib/task.ts:2027](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2027)
 
 关闭线程
 
@@ -42197,7 +45180,7 @@ Defined in: [lib/task.ts:1980](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `abstract` **main**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:1954](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1954)
+Defined in: [lib/task.ts:2001](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2001)
 
 线程入口
 
@@ -42217,7 +45200,7 @@ Defined in: [lib/task.ts:1954](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onEnded**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:1963](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1963)
+Defined in: [lib/task.ts:2010](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2010)
 
 线程结束事件
 
@@ -42231,7 +45214,7 @@ Defined in: [lib/task.ts:1963](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onError**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:1969](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1969)
+Defined in: [lib/task.ts:2016](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2016)
 
 报错
 
@@ -42251,7 +45234,7 @@ Defined in: [lib/task.ts:1969](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onMessage**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:1957](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1957)
+Defined in: [lib/task.ts:2004](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2004)
 
 线程接收事件
 
@@ -42271,7 +45254,7 @@ Defined in: [lib/task.ts:1957](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **send**(`data`): `void`
 
-Defined in: [lib/task.ts:1975](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1975)
+Defined in: [lib/task.ts:2022](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2022)
 
 发送数据
 
@@ -42296,7 +45279,7 @@ lib/task/enumerations/EIPTYPE.md
 
 # Enumeration: EIPTYPE
 
-Defined in: [lib/task.ts:625](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L625)
+Defined in: [lib/task.ts:644](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L644)
 
 initProgress 的 type
 
@@ -42306,7 +45289,7 @@ initProgress 的 type
 
 > **APP**: `0`
 
-Defined in: [lib/task.ts:626](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L626)
+Defined in: [lib/task.ts:645](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L645)
 
 ***
 
@@ -42314,7 +45297,7 @@ Defined in: [lib/task.ts:626](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **CONTROL**: `2`
 
-Defined in: [lib/task.ts:628](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L628)
+Defined in: [lib/task.ts:647](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L647)
 
 ***
 
@@ -42322,7 +45305,7 @@ Defined in: [lib/task.ts:628](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **DONE**: `7`
 
-Defined in: [lib/task.ts:633](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L633)
+Defined in: [lib/task.ts:652](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L652)
 
 ***
 
@@ -42330,7 +45313,7 @@ Defined in: [lib/task.ts:633](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **LOCAL**: `1`
 
-Defined in: [lib/task.ts:627](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L627)
+Defined in: [lib/task.ts:646](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L646)
 
 ***
 
@@ -42338,7 +45321,7 @@ Defined in: [lib/task.ts:627](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **PERMISSION**: `5`
 
-Defined in: [lib/task.ts:631](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L631)
+Defined in: [lib/task.ts:650](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L650)
 
 ***
 
@@ -42346,7 +45329,7 @@ Defined in: [lib/task.ts:631](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **START**: `6`
 
-Defined in: [lib/task.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L632)
+Defined in: [lib/task.ts:651](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L651)
 
 ***
 
@@ -42354,7 +45337,7 @@ Defined in: [lib/task.ts:632](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **STYLE**: `4`
 
-Defined in: [lib/task.ts:630](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L630)
+Defined in: [lib/task.ts:649](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L649)
 
 ***
 
@@ -42362,7 +45345,7 @@ Defined in: [lib/task.ts:630](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **THEME**: `3`
 
-Defined in: [lib/task.ts:629](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L629)
+Defined in: [lib/task.ts:648](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L648)
 
 lib/task/functions/activateTray.md
 ---
@@ -42377,7 +45360,7 @@ lib/task/functions/activateTray.md
 
 > **activateTray**(`current`, `id`, `menuId?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:228](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L228)
+Defined in: [lib/task.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L247)
 
 当前系统任务栏投递点击/菜单命令到托盘所属 App 和 Form
 
@@ -42420,7 +45403,7 @@ lib/task/functions/checkPermission.md
 
 > **checkPermission**(`taskId`, `vals`, `apply?`, `applyHandler?`): `Promise`\<`boolean`[]\>
 
-Defined in: [lib/task.ts:1236](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1236)
+Defined in: [lib/task.ts:1273](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1273)
 
 检测应用是否有相应的权限（如果 taskId 是 sysId 则直接成功）
 
@@ -42467,7 +45450,7 @@ lib/task/functions/clearLocaleLang.md
 
 > **clearLocaleLang**(`current`): `void`
 
-Defined in: [lib/task.ts:1551](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1551)
+Defined in: [lib/task.ts:1594](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1594)
 
 清除 task 的语言设置
 
@@ -42496,7 +45479,7 @@ lib/task/functions/clearLocale.md
 
 > **clearLocale**(`taskId`): `void`
 
-Defined in: [lib/task.ts:1508](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1508)
+Defined in: [lib/task.ts:1551](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1551)
 
 清除任务的所有加载的语言包
 
@@ -42525,7 +45508,7 @@ lib/task/functions/clearSystem.md
 
 > **clearSystem**(`taskId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1759](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1759)
+Defined in: [lib/task.ts:1802](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1802)
 
 清除系统任务设定
 
@@ -42554,7 +45537,7 @@ lib/task/functions/createTimer.md
 
 > **createTimer**(`current`, `fun`, `delay`, `opt?`): `number`
 
-Defined in: [lib/task.ts:1570](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1570)
+Defined in: [lib/task.ts:1613](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1613)
 
 创建 timer
 
@@ -42601,7 +45584,7 @@ lib/task/functions/createTray.md
 
 > **createTray**(`current`, `options`): `Promise`\<`string` \| `false`\>
 
-Defined in: [lib/task.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L136)
+Defined in: [lib/task.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L140)
 
 注册托盘；不依赖当前是否存在任务栏
 
@@ -42638,7 +45621,7 @@ lib/task/functions/end.md
 
 > **end**(`taskId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1352](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1352)
+Defined in: [lib/task.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1394)
 
 完全结束任务
 
@@ -42667,7 +45650,7 @@ lib/task/functions/getFocus.md
 
 > **getFocus**(`current`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/task.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L382)
+Defined in: [lib/task.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L401)
 
 获取当前有焦点的任务 ID
 
@@ -42694,7 +45677,7 @@ lib/task/functions/getList.md
 
 > **getList**(): [`ITaskInfo`](../interfaces/ITaskInfo.md)[]
 
-Defined in: [lib/task.ts:613](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L613)
+Defined in: [lib/task.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L632)
 
 获取 task list 的简略情况
 
@@ -42715,7 +45698,7 @@ lib/task/functions/get.md
 
 > **get**(`taskId`): [`ITaskInfo`](../interfaces/ITaskInfo.md) \| `null`
 
-Defined in: [lib/task.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L311)
+Defined in: [lib/task.ts:330](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L330)
 
 获取任务及其应用包简略信息
 
@@ -42744,7 +45727,7 @@ lib/task/functions/getOriginList.md
 
 > **getOriginList**(`current`): `Promise`\<`Record`\<`string`, [`ITask`](../interfaces/ITask.md)\>\>
 
-Defined in: [lib/task.ts:281](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L281)
+Defined in: [lib/task.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L300)
 
 获取原始 list
 
@@ -42771,7 +45754,7 @@ lib/task/functions/getOrigin.md
 
 > **getOrigin**(`taskId`): [`ITask`](../interfaces/ITask.md) \| `null`
 
-Defined in: [lib/task.ts:338](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L338)
+Defined in: [lib/task.ts:357](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L357)
 
 获取任务对象
 
@@ -42800,7 +45783,7 @@ lib/task/functions/getPermissions.md
 
 > **getPermissions**(`current`): `string`[]
 
-Defined in: [lib/task.ts:600](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L600)
+Defined in: [lib/task.ts:619](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L619)
 
 获取某个任务的已授权权限列表
 
@@ -42829,7 +45812,7 @@ lib/task/functions/getRuntime.md
 
 > **getRuntime**(`current`, `taskId`): [`IRuntime`](../interfaces/IRuntime.md) \| `null`
 
-Defined in: [lib/task.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L270)
+Defined in: [lib/task.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L289)
 
 获取任务的 runtime 数据，仅系统可以获取
 
@@ -42864,7 +45847,7 @@ lib/task/functions/getTrayList.md
 
 > **getTrayList**(`current`): `Record`\<`string`, [`ITrayInfo`](../interfaces/ITrayInfo.md)\>
 
-Defined in: [lib/task.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L214)
+Defined in: [lib/task.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L233)
 
 获取托盘快照；系统任务栏/root 可读全部，普通任务只能读自己的
 
@@ -42895,7 +45878,7 @@ lib/task/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/task.ts:1892](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1892)
+Defined in: [lib/task.ts:1939](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1939)
 
 ## Returns
 
@@ -42914,7 +45897,7 @@ lib/task/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/task.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L36)
+Defined in: [lib/task.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L37)
 
 初始化系统级 ID，仅能设置一次
 
@@ -42943,7 +45926,7 @@ lib/task/functions/loadLocaleData.md
 
 > **loadLocaleData**(`taskId`, `lang`, `data`, `pre?`): `void`
 
-Defined in: [lib/task.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1452)
+Defined in: [lib/task.ts:1495](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1495)
 
 加载 locale data 对象到 task
 
@@ -42990,7 +45973,7 @@ lib/task/functions/loadLocale.md
 
 > **loadLocale**(`taskId`, `lang`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1479](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1479)
+Defined in: [lib/task.ts:1522](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1522)
 
 加载 locale 文件 json
 
@@ -43031,7 +46014,7 @@ lib/task/functions/offFrame.md
 
 > **offFrame**(`current`, `ft`): `void`
 
-Defined in: [lib/task.ts:580](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L580)
+Defined in: [lib/task.ts:599](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L599)
 
 移除 frame 监听
 
@@ -43066,7 +46049,7 @@ lib/task/functions/onFrame.md
 
 > **onFrame**(`current`, `fun`, `opt?`): `number`
 
-Defined in: [lib/task.ts:499](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L499)
+Defined in: [lib/task.ts:518](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L518)
 
 创建 frame 监听，formId 存在则为窗体范围，否则为任务级范围
 
@@ -43113,7 +46096,7 @@ lib/task/functions/refreshSystemPosition.md
 
 > **refreshSystemPosition**(): `void`
 
-Defined in: [lib/task.ts:1792](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1792)
+Defined in: [lib/task.ts:1839](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1839)
 
 刷新系统任务的 form 的位置以及 length
 
@@ -43134,7 +46117,7 @@ lib/task/functions/removeTimer.md
 
 > **removeTimer**(`current`, `timer`): `void`
 
-Defined in: [lib/task.ts:1637](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1637)
+Defined in: [lib/task.ts:1680](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1680)
 
 移除 timer
 
@@ -43169,7 +46152,7 @@ lib/task/functions/removeTray.md
 
 > **removeTray**(`current`, `id`): `boolean`
 
-Defined in: [lib/task.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L199)
+Defined in: [lib/task.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L213)
 
 删除自己的托盘
 
@@ -43206,7 +46189,7 @@ lib/task/functions/run.md
 
 > **run**(`current`, `url`, `opt?`): `Promise`\<`string` \| `number`\>
 
-Defined in: [lib/task.ts:643](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L643)
+Defined in: [lib/task.ts:662](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L662)
 
 运行一个应用
 
@@ -43249,7 +46232,7 @@ lib/task/functions/runThread.md
 
 > **runThread**(`current`, `cls`, `data?`): [`IThread`](../interfaces/IThread.md)
 
-Defined in: [lib/task.ts:2000](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2000)
+Defined in: [lib/task.ts:2047](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2047)
 
 运行线程（同一个线程类只能运行一个）
 线程类在独立的 Worker 中执行，不能使用主线程中的外部变量或模块。
@@ -43291,7 +46274,7 @@ lib/task/functions/setFocus.md
 
 > **setFocus**(`id?`): `boolean`
 
-Defined in: [lib/task.ts:369](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L369)
+Defined in: [lib/task.ts:388](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L388)
 
 设置 task focus id
 
@@ -43320,7 +46303,7 @@ lib/task/functions/setLocaleLang.md
 
 > **setLocaleLang**(`current`, `lang`): `void`
 
-Defined in: [lib/task.ts:1535](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1535)
+Defined in: [lib/task.ts:1578](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1578)
 
 设置本 task 的语言 name
 
@@ -43355,7 +46338,7 @@ lib/task/functions/setLocale.md
 
 > **setLocale**(`taskId`, `lang`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1525](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1525)
+Defined in: [lib/task.ts:1568](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1568)
 
 加载全新 locale（老 locale 的所有语言的缓存会被卸载）
 
@@ -43396,7 +46379,7 @@ lib/task/functions/setSystem.md
 
 > **setSystem**(`taskId`, `formId`): `boolean`
 
-Defined in: [lib/task.ts:1678](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1678)
+Defined in: [lib/task.ts:1721](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1721)
 
 将任务注册为系统 task
 
@@ -43431,7 +46414,7 @@ lib/task/functions/sleep.md
 
 > **sleep**(`current`, `fun`, `delay`): `number`
 
-Defined in: [lib/task.ts:1660](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1660)
+Defined in: [lib/task.ts:1703](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1703)
 
 暂停一小段时间
 
@@ -43472,7 +46455,7 @@ lib/task/functions/updateTray.md
 
 > **updateTray**(`current`, `id`, `options`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L162)
+Defined in: [lib/task.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L171)
 
 更新自己的托盘；并发图标更新以最后发起的一次为准
 
@@ -43585,7 +46568,7 @@ lib/task/interfaces/ICreateTimerOptions.md
 
 # Interface: ICreateTimerOptions
 
-Defined in: [lib/task.ts:2197](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2197)
+Defined in: [lib/task.ts:2250](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2250)
 
 ## Properties
 
@@ -43593,7 +46576,7 @@ Defined in: [lib/task.ts:2197](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **count?**: `number`
 
-Defined in: [lib/task.ts:2201](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2201)
+Defined in: [lib/task.ts:2254](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2254)
 
 ***
 
@@ -43601,7 +46584,7 @@ Defined in: [lib/task.ts:2201](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **formId?**: `string`
 
-Defined in: [lib/task.ts:2198](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2198)
+Defined in: [lib/task.ts:2251](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2251)
 
 ***
 
@@ -43609,7 +46592,7 @@ Defined in: [lib/task.ts:2198](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **immediate?**: `boolean`
 
-Defined in: [lib/task.ts:2200](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2200)
+Defined in: [lib/task.ts:2253](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2253)
 
 lib/task/interfaces/IRuntime.md
 ---
@@ -43622,7 +46605,7 @@ lib/task/interfaces/IRuntime.md
 
 # Interface: IRuntime
 
-Defined in: [lib/task.ts:2162](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2162)
+Defined in: [lib/task.ts:2209](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2209)
 
 ## Properties
 
@@ -43630,7 +46613,7 @@ Defined in: [lib/task.ts:2162](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **dialogCreating**: `number`
 
-Defined in: [lib/task.ts:2165](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2165)
+Defined in: [lib/task.ts:2212](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2212)
 
 正在异步创建 dialog 的数量，用于防止快速重复调用产生多个 dialog
 
@@ -43640,7 +46623,7 @@ Defined in: [lib/task.ts:2165](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **dialogFormIds**: `string`[]
 
-Defined in: [lib/task.ts:2163](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2163)
+Defined in: [lib/task.ts:2210](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2210)
 
 ***
 
@@ -43648,7 +46631,7 @@ Defined in: [lib/task.ts:2163](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **index**: `number`
 
-Defined in: [lib/task.ts:2167](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2167)
+Defined in: [lib/task.ts:2214](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2214)
 
 ***
 
@@ -43656,7 +46639,7 @@ Defined in: [lib/task.ts:2167](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **permissions**: `string`[]
 
-Defined in: [lib/task.ts:2166](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2166)
+Defined in: [lib/task.ts:2213](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2213)
 
 lib/task/interfaces/ISystemTaskInfo.md
 ---
@@ -43669,7 +46652,7 @@ lib/task/interfaces/ISystemTaskInfo.md
 
 # Interface: ISystemTaskInfo
 
-Defined in: [lib/task.ts:2171](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2171)
+Defined in: [lib/task.ts:2218](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2218)
 
 系统任务信息
 
@@ -43679,7 +46662,7 @@ Defined in: [lib/task.ts:2171](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **formId**: `string`
 
-Defined in: [lib/task.ts:2173](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2173)
+Defined in: [lib/task.ts:2220](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2220)
 
 ***
 
@@ -43687,7 +46670,7 @@ Defined in: [lib/task.ts:2173](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **length**: `number`
 
-Defined in: [lib/task.ts:2174](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2174)
+Defined in: [lib/task.ts:2221](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2221)
 
 ***
 
@@ -43695,7 +46678,7 @@ Defined in: [lib/task.ts:2174](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string`
 
-Defined in: [lib/task.ts:2172](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2172)
+Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2219)
 
 lib/task/interfaces/ITaskInfo.md
 ---
@@ -43708,7 +46691,7 @@ lib/task/interfaces/ITaskInfo.md
 
 # Interface: ITaskInfo
 
-Defined in: [lib/task.ts:2205](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2205)
+Defined in: [lib/task.ts:2258](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2258)
 
 Task 及其应用包的简略信息，通常在 list 当中
 
@@ -43718,7 +46701,7 @@ Task 及其应用包的简略信息，通常在 list 当中
 
 > **author**: `string`
 
-Defined in: [lib/task.ts:2215](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2215)
+Defined in: [lib/task.ts:2268](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2268)
 
 作者
 
@@ -43728,7 +46711,7 @@ Defined in: [lib/task.ts:2215](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **current**: `string`
 
-Defined in: [lib/task.ts:2221](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2221)
+Defined in: [lib/task.ts:2274](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2274)
 
 ***
 
@@ -43736,7 +46719,7 @@ Defined in: [lib/task.ts:2221](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **customTheme**: `boolean`
 
-Defined in: [lib/task.ts:2217](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2217)
+Defined in: [lib/task.ts:2270](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2270)
 
 ***
 
@@ -43744,7 +46727,7 @@ Defined in: [lib/task.ts:2217](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **formCount**: `number`
 
-Defined in: [lib/task.ts:2218](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2218)
+Defined in: [lib/task.ts:2271](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2271)
 
 ***
 
@@ -43752,7 +46735,7 @@ Defined in: [lib/task.ts:2218](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **icon**: `string`
 
-Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2219)
+Defined in: [lib/task.ts:2272](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2272)
 
 ***
 
@@ -43760,7 +46743,7 @@ Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:2207](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2207)
+Defined in: [lib/task.ts:2260](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2260)
 
 任务 ID
 
@@ -43770,7 +46753,7 @@ Defined in: [lib/task.ts:2207](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `string`
 
-Defined in: [lib/task.ts:2216](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2216)
+Defined in: [lib/task.ts:2269](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2269)
 
 ***
 
@@ -43778,7 +46761,7 @@ Defined in: [lib/task.ts:2216](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/task.ts:2209](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2209)
+Defined in: [lib/task.ts:2262](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2262)
 
 应用名
 
@@ -43788,7 +46771,7 @@ Defined in: [lib/task.ts:2209](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **path**: `string`
 
-Defined in: [lib/task.ts:2220](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2220)
+Defined in: [lib/task.ts:2273](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2273)
 
 ***
 
@@ -43796,7 +46779,7 @@ Defined in: [lib/task.ts:2220](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ver**: `number`
 
-Defined in: [lib/task.ts:2211](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2211)
+Defined in: [lib/task.ts:2264](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2264)
 
 发行版本
 
@@ -43806,7 +46789,7 @@ Defined in: [lib/task.ts:2211](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/task.ts:2213](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2213)
+Defined in: [lib/task.ts:2266](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2266)
 
 发行版本字符串
 
@@ -43821,7 +46804,7 @@ lib/task/interfaces/ITask.md
 
 # Interface: ITask
 
-Defined in: [lib/task.ts:2121](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2121)
+Defined in: [lib/task.ts:2168](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2168)
 
 运行中的任务对象
 
@@ -43831,7 +46814,7 @@ Defined in: [lib/task.ts:2121](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **app**: [`IApp`](../../core/interfaces/IApp.md)
 
-Defined in: [lib/task.ts:2127](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2127)
+Defined in: [lib/task.ts:2174](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2174)
 
 ***
 
@@ -43839,7 +46822,7 @@ Defined in: [lib/task.ts:2127](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `readonly` `optional` **appId?**: `string`
 
-Defined in: [lib/task.ts:2126](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2126)
+Defined in: [lib/task.ts:2173](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2173)
 
 启动时确定的固定 App ID，与运行实例 ID 和加载路径无关
 
@@ -43849,7 +46832,7 @@ Defined in: [lib/task.ts:2126](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **class**: [`AbstractApp`](../../core/classes/AbstractApp.md)
 
-Defined in: [lib/task.ts:2128](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2128)
+Defined in: [lib/task.ts:2175](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2175)
 
 ***
 
@@ -43857,7 +46840,7 @@ Defined in: [lib/task.ts:2128](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **controls**: `Record`\<`string`, \{ `access`: `Record`\<`string`, `any`\>; `computed`: `Record`\<`string`, `any`\>; `config`: [`IControlConfig`](../../control/interfaces/IControlConfig.md); `data`: `Record`\<`string`, `any`\>; `emits`: `Record`\<`string`, `any`\>; `files`: `Record`\<`string`, `Blob` \| `string`\>; `layout`: `string`; `methods`: `Record`\<`string`, `any`\>; `props`: `Record`\<`string`, `any`\>; \}\>
 
-Defined in: [lib/task.ts:2142](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2142)
+Defined in: [lib/task.ts:2189](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2189)
 
 已解析的控件处理后的对象，任务启动时解析，窗体创建时部分复用
 
@@ -43867,7 +46850,7 @@ Defined in: [lib/task.ts:2142](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **current**: `string`
 
-Defined in: [lib/task.ts:2137](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2137)
+Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2184)
 
 当前 app 运行路径，末尾不含 /
 
@@ -43877,7 +46860,7 @@ Defined in: [lib/task.ts:2137](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **customTheme**: `boolean`
 
-Defined in: [lib/task.ts:2129](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2129)
+Defined in: [lib/task.ts:2176](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2176)
 
 ***
 
@@ -43885,7 +46868,7 @@ Defined in: [lib/task.ts:2129](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **ending?**: `boolean`
 
-Defined in: [lib/task.ts:2123](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2123)
+Defined in: [lib/task.ts:2170](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2170)
 
 已开始退出；框架释放异步资源期间拒绝新命令
 
@@ -43895,7 +46878,7 @@ Defined in: [lib/task.ts:2123](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **forms**: `Record`\<`string`, [`IForm`](../../form/interfaces/IForm.md)\>
 
-Defined in: [lib/task.ts:2140](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2140)
+Defined in: [lib/task.ts:2187](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2187)
 
 窗体对象列表
 
@@ -43905,7 +46888,7 @@ Defined in: [lib/task.ts:2140](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:2124](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2124)
+Defined in: [lib/task.ts:2171](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2171)
 
 ***
 
@@ -43913,7 +46896,7 @@ Defined in: [lib/task.ts:2124](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `object`
 
-Defined in: [lib/task.ts:2130](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2130)
+Defined in: [lib/task.ts:2177](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2177)
 
 #### data
 
@@ -43929,7 +46912,7 @@ Defined in: [lib/task.ts:2130](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **path**: `string`
 
-Defined in: [lib/task.ts:2135](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2135)
+Defined in: [lib/task.ts:2182](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2182)
 
 当前 app 自己的完整路径，如 /x/xx.cga，或 /x/x，末尾不含 /
 
@@ -43939,7 +46922,7 @@ Defined in: [lib/task.ts:2135](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **threads**: `Record`\<`string`, [`IThread`](IThread.md)\>
 
-Defined in: [lib/task.ts:2159](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2159)
+Defined in: [lib/task.ts:2206](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2206)
 
 文件名 -> thread 控制对象
 
@@ -43949,7 +46932,7 @@ Defined in: [lib/task.ts:2159](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **timers**: `Record`\<`string`, `string`\>
 
-Defined in: [lib/task.ts:2157](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2157)
+Defined in: [lib/task.ts:2204](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2204)
 
 任务中的 timer 列表
 
@@ -43964,7 +46947,7 @@ lib/task/interfaces/ITaskRunOptions.md
 
 # Interface: ITaskRunOptions
 
-Defined in: [lib/task.ts:2177](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2177)
+Defined in: [lib/task.ts:2224](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2224)
 
 ## Properties
 
@@ -43972,7 +46955,7 @@ Defined in: [lib/task.ts:2177](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **after?**: `string`
 
-Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2190)
+Defined in: [lib/task.ts:2237](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2237)
 
 如果是网络加载 cga，则网址后面会附带，如 ?123
 
@@ -43982,7 +46965,7 @@ Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **data?**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/task.ts:2192](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2192)
+Defined in: [lib/task.ts:2239](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2239)
 
 给 task 传值
 
@@ -43992,7 +46975,7 @@ Defined in: [lib/task.ts:2192](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/task.ts:2178](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2178)
+Defined in: [lib/task.ts:2225](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2225)
 
 ***
 
@@ -44000,7 +46983,7 @@ Defined in: [lib/task.ts:2178](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **initProgress?**: (`loaded`, `total`, `type`, `msg`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2180](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2180)
+Defined in: [lib/task.ts:2227](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2227)
 
 初始化进度回调
 
@@ -44032,9 +47015,39 @@ Defined in: [lib/task.ts:2180](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **notify?**: `boolean`
 
-Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2186)
+Defined in: [lib/task.ts:2233](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2233)
 
 显示 notify 窗口
+
+***
+
+### openFiles?
+
+> `optional` **openFiles?**: `string`[]
+
+Defined in: [lib/task.ts:2241](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2241)
+
+启动后自动通过 onOpenFiles 投递的完整 ClickGo 标准路径列表（需 sysId 或 root 权限）
+
+***
+
+### openFilesAccess?
+
+> `optional` **openFilesAccess?**: `"r"` \| `"w"`
+
+Defined in: [lib/task.ts:2245](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2245)
+
+自动授予目标任务的单文件权限，默认 w（可编辑保存），只读场景传 r
+
+***
+
+### openFilesSource?
+
+> `optional` **openFilesSource?**: [`TOpenFilesSource`](../../host/type-aliases/TOpenFilesSource.md)
+
+Defined in: [lib/task.ts:2243](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2243)
+
+openFiles 请求来源，默认 host
 
 ***
 
@@ -44042,7 +47055,7 @@ Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/task.ts:2194](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2194)
+Defined in: [lib/task.ts:2247](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2247)
 
 执行文件的基路径，一般在传入 APP 包时使用，以 .cga 结尾
 
@@ -44052,7 +47065,7 @@ Defined in: [lib/task.ts:2194](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **permissions?**: `string`[]
 
-Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2188)
+Defined in: [lib/task.ts:2235](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2235)
 
 直接赋予此任务相应权限，有 "root" 权限的应用才能设置
 
@@ -44062,7 +47075,7 @@ Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **perProgress?**: (`per`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2184)
+Defined in: [lib/task.ts:2231](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2231)
 
 返回总加载进度百分比（0 - 1）
 
@@ -44082,7 +47095,7 @@ Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **progress?**: (`loaded`, `total`, `type`, `path`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2182](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2182)
+Defined in: [lib/task.ts:2229](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2229)
 
 加载进度回调（根据 type 分为不同阶段）
 
@@ -44119,7 +47132,7 @@ lib/task/interfaces/IThread.md
 
 # Interface: IThread
 
-Defined in: [lib/task.ts:2109](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2109)
+Defined in: [lib/task.ts:2156](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2156)
 
 ## Properties
 
@@ -44127,7 +47140,7 @@ Defined in: [lib/task.ts:2109](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **end**: () => `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2117](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2117)
+Defined in: [lib/task.ts:2164](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2164)
 
 结束线程
 
@@ -44141,7 +47154,7 @@ Defined in: [lib/task.ts:2117](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **off**: (`name`, `handler`) => `void`
 
-Defined in: [lib/task.ts:2113](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2113)
+Defined in: [lib/task.ts:2160](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2160)
 
 移除事件
 
@@ -44165,7 +47178,7 @@ Defined in: [lib/task.ts:2113](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **on**: (`name`, `handler`) => `void`
 
-Defined in: [lib/task.ts:2111](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2111)
+Defined in: [lib/task.ts:2158](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2158)
 
 绑定事件
 
@@ -44189,7 +47202,7 @@ Defined in: [lib/task.ts:2111](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **send**: (`data`) => `void`
 
-Defined in: [lib/task.ts:2115](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2115)
+Defined in: [lib/task.ts:2162](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2162)
 
 发送数据
 
@@ -44214,7 +47227,7 @@ lib/task/interfaces/ITrayInfo.md
 
 # Interface: ITrayInfo
 
-Defined in: [lib/task.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L90)
+Defined in: [lib/task.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L94)
 
 提供给任务栏的托盘快照，icon 已解析为跨任务可用的 URL
 
@@ -44224,7 +47237,7 @@ Defined in: [lib/task.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **icon**: `string`
 
-Defined in: [lib/task.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L93)
+Defined in: [lib/task.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L97)
 
 ***
 
@@ -44232,7 +47245,7 @@ Defined in: [lib/task.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L91)
+Defined in: [lib/task.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L95)
 
 ***
 
@@ -44240,7 +47253,7 @@ Defined in: [lib/task.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **menu**: [`ITrayMenuItem`](ITrayMenuItem.md)[]
 
-Defined in: [lib/task.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L95)
+Defined in: [lib/task.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L99)
 
 ***
 
@@ -44248,7 +47261,7 @@ Defined in: [lib/task.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **taskId**: `string`
 
-Defined in: [lib/task.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L92)
+Defined in: [lib/task.ts:96](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L96)
 
 ***
 
@@ -44256,7 +47269,7 @@ Defined in: [lib/task.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **tip**: `string`
 
-Defined in: [lib/task.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L94)
+Defined in: [lib/task.ts:98](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L98)
 
 lib/task/interfaces/ITrayMenuItem.md
 ---
@@ -44269,7 +47282,7 @@ lib/task/interfaces/ITrayMenuItem.md
 
 # Interface: ITrayMenuItem
 
-Defined in: [lib/task.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L75)
+Defined in: [lib/task.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L79)
 
 托盘菜单命令；separator 项只显示分隔线
 
@@ -44279,7 +47292,7 @@ Defined in: [lib/task.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **disabled?**: `boolean`
 
-Defined in: [lib/task.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L78)
+Defined in: [lib/task.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L82)
 
 ***
 
@@ -44287,7 +47300,7 @@ Defined in: [lib/task.ts:78](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L76)
+Defined in: [lib/task.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L80)
 
 ***
 
@@ -44295,7 +47308,7 @@ Defined in: [lib/task.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **label**: `string`
 
-Defined in: [lib/task.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L77)
+Defined in: [lib/task.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L81)
 
 ***
 
@@ -44303,7 +47316,7 @@ Defined in: [lib/task.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **separator?**: `boolean`
 
-Defined in: [lib/task.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L79)
+Defined in: [lib/task.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L83)
 
 lib/task/interfaces/ITrayOptions.md
 ---
@@ -44316,7 +47329,7 @@ lib/task/interfaces/ITrayOptions.md
 
 # Interface: ITrayOptions
 
-Defined in: [lib/task.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L83)
+Defined in: [lib/task.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L87)
 
 托盘注册数据；包内图标请用 /package/ 开头的路径
 
@@ -44326,7 +47339,7 @@ Defined in: [lib/task.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **icon**: `string`
 
-Defined in: [lib/task.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L84)
+Defined in: [lib/task.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L88)
 
 ***
 
@@ -44334,7 +47347,7 @@ Defined in: [lib/task.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **menu?**: [`ITrayMenuItem`](ITrayMenuItem.md)[]
 
-Defined in: [lib/task.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L86)
+Defined in: [lib/task.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L90)
 
 ***
 
@@ -44342,7 +47355,7 @@ Defined in: [lib/task.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **tip?**: `string`
 
-Defined in: [lib/task.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L85)
+Defined in: [lib/task.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L89)
 
 lib/task/variables/systemTaskInfo.md
 ---
@@ -44357,9 +47370,52 @@ lib/task/variables/systemTaskInfo.md
 
 > **systemTaskInfo**: [`ISystemTaskInfo`](../interfaces/ISystemTaskInfo.md)
 
-Defined in: [lib/task.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L61)
+Defined in: [lib/task.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L65)
 
 当前注册的系统任务栏
+
+lib/theme/functions/applyMode.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/theme](../index.md) / applyMode
+
+# Function: applyMode()
+
+> **applyMode**(`current`, `mode`, `themes?`): `Promise`\<`number`\>
+
+Defined in: [lib/theme.ts:266](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L266)
+
+按系统/亮色/暗色语义应用主题，自动适配独占宿主与 WebOS 多应用宿主
+
+## Parameters
+
+### current
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md)
+
+当前任务或窗体
+
+### mode
+
+[`TThemeMode`](../type-aliases/TThemeMode.md)
+
+主题模式：system（跟随系统）、light 或 dark
+
+### themes?
+
+[`IThemeModeTargets`](../interfaces/IThemeModeTargets.md) = `{}`
+
+应用在亮/暗模式下的目标主题对象或路径（不带 .cgt）；传 null 表示默认无主题包基础皮肤
+
+## Returns
+
+`Promise`\<`number`\>
+
+1 成功，0 路径未找到或无效，-1 文件内容无效，-2 解析失败
 
 lib/theme/functions/clearGlobal.md
 ---
@@ -44372,11 +47428,19 @@ lib/theme/functions/clearGlobal.md
 
 # Function: clearGlobal()
 
-> **clearGlobal**(): `Promise`\<`void`\>
+> **clearGlobal**(`current?`): `Promise`\<`void`\>
 
-Defined in: [lib/theme.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L246)
+Defined in: [lib/theme.ts:306](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L306)
 
-清除全局主题
+清除全局主题；多任务桌面宿主（task-only）下仅允许系统级调用
+
+## Parameters
+
+### current?
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md) \| `null`
+
+可选调用方；task-only 模式下非 sysId 调用自动降级为清除本任务自定主题
 
 ## Returns
 
@@ -44395,7 +47459,7 @@ lib/theme/functions/clear.md
 
 > **clear**(`taskId`): `Promise`\<`void`\>
 
-Defined in: [lib/theme.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L196)
+Defined in: [lib/theme.ts:197](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L197)
 
 清除一个 task 中所有加载的 theme（只能清除自定）
 
@@ -44424,7 +47488,7 @@ lib/theme/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/theme.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L31)
+Defined in: [lib/theme.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L32)
 
 初始化系统级 ID，仅能设置一次
 
@@ -44453,7 +47517,7 @@ lib/theme/functions/load.md
 
 > **load**(`taskId`, `theme?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/theme.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L119)
+Defined in: [lib/theme.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L120)
 
 加载 theme 给任务
 
@@ -44488,7 +47552,7 @@ lib/theme/functions/read.md
 
 > **read**(`blob`): `Promise`\<`false` \| [`ITheme`](../interfaces/ITheme.md)\>
 
-Defined in: [lib/theme.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L73)
+Defined in: [lib/theme.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L74)
 
 cgt 文件 blob 转 IThemePkg 对象，会自动创建 object url，请注意释放
 
@@ -44517,7 +47581,7 @@ lib/theme/functions/remove.md
 
 > **remove**(`taskId`, `name`): `Promise`\<`void`\>
 
-Defined in: [lib/theme.ts:169](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L169)
+Defined in: [lib/theme.ts:170](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L170)
 
 移除当前 task 的 theme（只能移除自定的）
 
@@ -44552,9 +47616,9 @@ lib/theme/functions/setGlobal.md
 
 > **setGlobal**(`theme`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/theme.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L221)
+Defined in: [lib/theme.ts:222](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L222)
 
-将 cgt 主题设置到全局所有任务
+将 cgt 主题设置到全局所有任务；多任务桌面宿主（task-only）下普通任务调用自动降级为仅对本任务生效
 
 ## Parameters
 
@@ -44568,7 +47632,7 @@ Defined in: [lib/theme.ts:221](https://github.com/maiyun/clickgo/blob/master/dis
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md) \| `null`
 
-如果要读包内对象，则要传当前任务
+如果要读包内对象或由任务调用，则传入当前任务
 
 ## Returns
 
@@ -44585,11 +47649,11 @@ lib/theme/functions/setMain.md
 
 # Function: setMain()
 
-> **setMain**(`color?`, `hue?`): `void`
+> **setMain**(`color?`, `hue?`, `current?`): `void`
 
-Defined in: [lib/theme.ts:266](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L266)
+Defined in: [lib/theme.ts:341](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L341)
 
-设置全局主色
+设置主色；独占宿主下作用于全局，多任务桌面宿主（task-only）下普通任务调用仅作用于本任务
 
 ## Parameters
 
@@ -44604,6 +47668,12 @@ Defined in: [lib/theme.ts:266](https://github.com/maiyun/clickgo/blob/master/dis
 `number`
 
 主色的 hue 值，留空为还原
+
+### current?
+
+[`TCurrent`](../../core/type-aliases/TCurrent.md) \| `null`
+
+可选调用任务，供 task-only 宿主隔离作用域
 
 ## Returns
 
@@ -44624,6 +47694,11 @@ lib/theme/index.md
 
 - [ITheme](interfaces/ITheme.md)
 - [IThemeConfig](interfaces/IThemeConfig.md)
+- [IThemeModeTargets](interfaces/IThemeModeTargets.md)
+
+## Type Aliases
+
+- [TThemeMode](type-aliases/TThemeMode.md)
 
 ## Variables
 
@@ -44631,6 +47706,7 @@ lib/theme/index.md
 
 ## Functions
 
+- [applyMode](functions/applyMode.md)
 - [clear](functions/clear.md)
 - [clearGlobal](functions/clearGlobal.md)
 - [initSysId](functions/initSysId.md)
@@ -44651,7 +47727,7 @@ lib/theme/interfaces/IThemeConfig.md
 
 # Interface: IThemeConfig
 
-Defined in: [lib/theme.ts:293](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L293)
+Defined in: [lib/theme.ts:430](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L430)
 
 主题文件包的 config
 
@@ -44661,7 +47737,7 @@ Defined in: [lib/theme.ts:293](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **author**: `string`
 
-Defined in: [lib/theme.ts:297](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L297)
+Defined in: [lib/theme.ts:434](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L434)
 
 ***
 
@@ -44669,7 +47745,7 @@ Defined in: [lib/theme.ts:297](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **files**: `string`[]
 
-Defined in: [lib/theme.ts:303](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L303)
+Defined in: [lib/theme.ts:440](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L440)
 
 将要加载的文件
 
@@ -44679,7 +47755,7 @@ Defined in: [lib/theme.ts:303](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/theme.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L294)
+Defined in: [lib/theme.ts:431](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L431)
 
 ***
 
@@ -44687,7 +47763,7 @@ Defined in: [lib/theme.ts:294](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **style**: `string`
 
-Defined in: [lib/theme.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L300)
+Defined in: [lib/theme.ts:437](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L437)
 
 不带扩展名，系统会在末尾添加 .css
 
@@ -44697,7 +47773,7 @@ Defined in: [lib/theme.ts:300](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ver**: `number`
 
-Defined in: [lib/theme.ts:295](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L295)
+Defined in: [lib/theme.ts:432](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L432)
 
 ***
 
@@ -44705,7 +47781,7 @@ Defined in: [lib/theme.ts:295](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/theme.ts:296](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L296)
+Defined in: [lib/theme.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L433)
 
 lib/theme/interfaces/ITheme.md
 ---
@@ -44718,7 +47794,7 @@ lib/theme/interfaces/ITheme.md
 
 # Interface: ITheme
 
-Defined in: [lib/theme.ts:284](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L284)
+Defined in: [lib/theme.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L421)
 
 主题对象
 
@@ -44728,7 +47804,7 @@ Defined in: [lib/theme.ts:284](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **config**: [`IThemeConfig`](IThemeConfig.md)
 
-Defined in: [lib/theme.ts:287](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L287)
+Defined in: [lib/theme.ts:424](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L424)
 
 主题对象配置文件
 
@@ -44738,7 +47814,7 @@ Defined in: [lib/theme.ts:287](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **files**: `Record`\<`string`, `Blob` \| `string`\>
 
-Defined in: [lib/theme.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L289)
+Defined in: [lib/theme.ts:426](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L426)
 
 所有已加载的文件内容
 
@@ -44748,7 +47824,55 @@ Defined in: [lib/theme.ts:289](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **type**: `"theme"`
 
-Defined in: [lib/theme.ts:285](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L285)
+Defined in: [lib/theme.ts:422](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L422)
+
+lib/theme/interfaces/IThemeModeTargets.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/theme](../index.md) / IThemeModeTargets
+
+# Interface: IThemeModeTargets
+
+Defined in: [lib/theme.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L415)
+
+亮/暗模式对应的目标主题（传 null 表示默认无主题包基础皮肤）
+
+## Properties
+
+### dark?
+
+> `optional` **dark?**: `string` \| [`ITheme`](ITheme.md) \| `null`
+
+Defined in: [lib/theme.ts:417](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L417)
+
+***
+
+### light?
+
+> `optional` **light?**: `string` \| [`ITheme`](ITheme.md) \| `null`
+
+Defined in: [lib/theme.ts:416](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L416)
+
+lib/theme/type-aliases/TThemeMode.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/theme](../index.md) / TThemeMode
+
+# Type Alias: TThemeMode
+
+> **TThemeMode** = `"system"` \| `"light"` \| `"dark"`
+
+Defined in: [lib/theme.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L412)
+
+应用主题偏好模式
 
 lib/theme/variables/global.md
 ---
@@ -44763,7 +47887,7 @@ lib/theme/variables/global.md
 
 > **global**: [`ITheme`](../interfaces/ITheme.md) \| `null` = `null`
 
-Defined in: [lib/theme.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L39)
+Defined in: [lib/theme.ts:40](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L40)
 
 当前全局主题
 

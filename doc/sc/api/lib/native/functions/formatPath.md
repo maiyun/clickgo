@@ -8,7 +8,7 @@
 
 > **formatPath**(`cgPath`): `string`
 
-Defined in: [lib/native.ts:220](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L220)
+Defined in: [lib/native.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L219)
 
 将 ClickGo 统一路径转为宿主操作系统路径（Windows 下 /c/a/b 转为 C:\a\b）
 

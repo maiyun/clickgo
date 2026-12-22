@@ -6,7 +6,7 @@
 
 # Interface: IMcpInfo
 
-Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L61)
+Defined in: [lib/native.ts:60](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L60)
 
 本地 MCP 客户端连接设置
 
@@ -16,7 +16,7 @@ Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **token**: `string`
 
-Defined in: [lib/native.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L64)
+Defined in: [lib/native.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L63)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/native.ts:64](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **transport**: `"streamable-http"`
 
-Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L62)
+Defined in: [lib/native.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L61)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **url**: `string`
 
-Defined in: [lib/native.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L63)
+Defined in: [lib/native.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L62)

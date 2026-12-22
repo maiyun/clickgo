@@ -11,30 +11,40 @@ export default class extends clickgo.form.AbstractForm {
     public ppath: string = '';
 
     public async get(): Promise<void> {
-        await clickgo.form.dialog(this, clickgo.storage.get(this, this.key) ?? 'null');
+        const value = await clickgo.storage.get(this, this.key);
+        const text = value === null ? 'null' : (typeof value === 'string' ? value : JSON.stringify(value));
+        await clickgo.form.dialog(this, text);
     }
 
     public async set(): Promise<void> {
-        clickgo.storage.set(this, this.key, this.val);
+        await clickgo.storage.set(this, this.key, this.val);
         await clickgo.form.dialog(this, 'done');
     }
 
     public async remove(): Promise<void> {
-        await clickgo.form.dialog(this, clickgo.storage.remove(this, this.key) ? 'true' : 'false');
+        await clickgo.form.dialog(this, await clickgo.storage.remove(this, this.key) ? 'true' : 'false');
     }
 
-    public getlist(): void {
+    public async getkeys(): Promise<void> {
         this.list.length = 0;
-        const obj = clickgo.storage.list(this);
+        const arr = await clickgo.storage.keys(this);
+        for (const key of arr) {
+            this.list.push(key);
+        }
+    }
+
+    public async getlist(): Promise<void> {
+        this.list.length = 0;
+        const obj = await clickgo.storage.list(this);
         for (const key in obj) {
             this.list.push(key + ': ' + obj[key].toString() + ' Bytes');
         }
     }
 
-    public all(): void {
+    public async all(): Promise<void> {
         this.list.length = 0;
         this.ppath = '';
-        const obj = clickgo.storage.all();
+        const obj = await clickgo.storage.all();
         for (const key in obj) {
             if (!this.ppath) {
                 this.ppath = key;

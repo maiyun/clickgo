@@ -1,5 +1,11 @@
 <form width="350" height="560" title="Library theme" padding="10">
     <flow direction="v" gutter="10" style="flex: 1;">
+        <!-- 跨宿主主题模式：独立宿主按系统切 software-*，WebOS 下 system 继承桌面当前主题 -->
+        <layout gutter="10">
+            <button style="flex: 1;" @click="applyMode('system')">applyMode('system')</button>
+            <button style="flex: 1;" @click="applyMode('light')">applyMode('light')</button>
+            <button style="flex: 1;" @click="applyMode('dark')">applyMode('dark')</button>
+        </layout>
         <button @click="load">Load "/clickgo/theme/dark.cgt"</button>
         <button @click="remove">remove('dark')</button>
         <button @click="clear">clear()</button>

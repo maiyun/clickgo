@@ -6,7 +6,7 @@
 
 # Interface: IRegisteredSession
 
-Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L52)
+Defined in: [lib/native.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L51)
 
 任务在 Rust 宿主侧注册后的会话快照
 
@@ -16,7 +16,7 @@ Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **appId**: `string`
 
-Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L55)
+Defined in: [lib/native.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L54)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **granted**: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]
 
-Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L56)
+Defined in: [lib/native.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L55)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **pending**: [`TPermissionRule`](../type-aliases/TPermissionRule.md)[]
 
-Defined in: [lib/native.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L57)
+Defined in: [lib/native.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L56)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/native.ts:57](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **sessionToken**: `string`
 
-Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L53)
+Defined in: [lib/native.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L52)
 
 ***
 
@@ -48,4 +48,4 @@ Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string`
 
-Defined in: [lib/native.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L54)
+Defined in: [lib/native.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L53)

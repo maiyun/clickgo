@@ -8,7 +8,7 @@
 
 > **read**(`blob`): `Promise`\<`false` \| [`ITheme`](../interfaces/ITheme.md)\>
 
-Defined in: [lib/theme.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L73)
+Defined in: [lib/theme.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L74)
 
 cgt 文件 blob 转 IThemePkg 对象，会自动创建 object url，请注意释放
 

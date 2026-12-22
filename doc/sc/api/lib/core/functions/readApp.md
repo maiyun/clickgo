@@ -8,7 +8,7 @@
 
 > **readApp**(`blob`): `Promise`\<`false` \| [`IApp`](../interfaces/IApp.md)\>
 
-Defined in: [lib/core.ts:749](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L749)
+Defined in: [lib/core.ts:767](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L767)
 
 读取 CGA 应用包及其配置
 

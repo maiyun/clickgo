@@ -6,11 +6,11 @@
 
 # Function: set()
 
-> **set**(`current`, `key`, `val`): `boolean`
+> **set**(`current`, `key`, `val`): `Promise`\<`boolean`\>
 
-Defined in: [lib/storage.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L123)
+Defined in: [lib/storage.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L139)
 
-存储小型存储数据，单应用最大存储 1M
+保存当前应用的持久 KV 数据；Web 默认落 localStorage，Native 落本机 JSON，桌面宿主可映射到云端
 
 ## Parameters
 
@@ -18,20 +18,22 @@ Defined in: [lib/storage.ts:123](https://github.com/maiyun/clickgo/blob/master/d
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-当前任务 id
+当前任务或窗体
 
 ### key
 
 `string`
 
-存储键
+非空存储键，最多 128 个 UTF-16 码元
 
 ### val
 
-`string` \| `number` \| `any`[] \| `Record`\<`string`, `any`\>
+[`TStorageValue`](../type-aliases/TStorageValue.md)
 
-存储值
+要保存的 JSON 值（不可为 undefined）
 
 ## Returns
 
-`boolean`
+`Promise`\<`boolean`\>
+
+是否保存成功

@@ -39,7 +39,7 @@ export class AbstractApp {
     onNativeLaunch() {
         return;
     }
-    onNativeOpenFiles() {
+    onOpenFiles() {
         return;
     }
     /** --- 当前 js 文件在包内的完整路径 --- */
@@ -204,7 +204,7 @@ export async function trigger(name, taskId = '', formId = '', param1 = '', param
     const eventName = 'on' + name[0].toUpperCase() + name.slice(1);
     switch (name) {
         case 'nativeLaunch':
-        case 'nativeOpenFiles': {
+        case 'openFiles': {
             // --- 系统入口才可分发，不能由普通 App 伪造宿主文件请求 ---
             if (taskId !== sysId || !formId || typeof formId !== 'object') {
                 return;
@@ -231,17 +231,30 @@ export async function trigger(name, taskId = '', formId = '', param1 = '', param
                     }
                     else {
                         const event = payload;
-                        Promise.resolve(receiver.onNativeOpenFiles?.([...event.paths], { ...event.info })).catch(report);
+                        Promise.resolve(receiver.onOpenFiles?.([...event.paths], { ...event.info })).catch(report);
                     }
                 }
                 catch (error) {
                     report(error);
                 }
             };
-            notify(boot, '', '');
+            const targetTaskId = name === 'openFiles'
+                ? payload.targetTaskId
+                : undefined;
+            if (!targetTaskId) {
+                notify(boot, '', '');
+            }
             for (const tid in taskList) {
                 const task = taskList[tid];
-                if (task.ending || !lTask.getRuntime(sysId, tid)?.permissions.includes('root')) {
+                if (task.ending) {
+                    continue;
+                }
+                if (targetTaskId) {
+                    if (tid !== targetTaskId) {
+                        continue;
+                    }
+                }
+                else if (!lTask.getRuntime(sysId, tid)?.permissions.includes('root')) {
                     continue;
                 }
                 notify(task.class, tid, '');

@@ -8,9 +8,9 @@
 
 > **setGlobal**(`theme`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/theme.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L221)
+Defined in: [lib/theme.ts:222](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L222)
 
-将 cgt 主题设置到全局所有任务
+将 cgt 主题设置到全局所有任务；多任务桌面宿主（task-only）下普通任务调用自动降级为仅对本任务生效
 
 ## Parameters
 
@@ -24,7 +24,7 @@ Defined in: [lib/theme.ts:221](https://github.com/maiyun/clickgo/blob/master/dis
 
 [`TCurrent`](../../core/type-aliases/TCurrent.md) \| `null`
 
-如果要读包内对象，则要传当前任务
+如果要读包内对象或由任务调用，则传入当前任务
 
 ## Returns
 

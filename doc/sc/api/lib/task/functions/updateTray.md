@@ -8,7 +8,7 @@
 
 > **updateTray**(`current`, `id`, `options`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L162)
+Defined in: [lib/task.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L171)
 
 更新自己的托盘；并发图标更新以最后发起的一次为准
 

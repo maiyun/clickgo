@@ -198,18 +198,14 @@ let entry;
 let nativeQueries = 0;
 let persistenceResult;
 let persistenceArgs;
-const persistentStorage = await load('../../lib/native/storage.ts', {
-    '../native': { callPersistence: (...args) => native.callPersistence(...args) },
-});
-const persistentSecret = await load('../../lib/native/secret.ts', {
-    '../native': { callPersistence: (...args) => native.callPersistence(...args) },
-});
 const nativeEvents = await load('../../lib/native/events.ts', {});
+const hostStub = { dispatchOpenFiles: async () => true };
 native = await load('../../lib/native.ts', {
     './native/events': nativeEvents,
+    './host': hostStub,
+    './host/native': { toStorageVfsPath: (p) => (p.startsWith('/storage/') ? p : `/storage${p}`) },
     '../clickgo': { isNative: () => nativeEnvironment },
     './core': {}, './tool': { random: () => 'test-session', 'RANDOM_LUNS': '' },
-    './native/storage': persistentStorage, './native/secret': persistentSecret,
     './task': { getOrigin: id => tasks[id], checkPermission: async (_current, name) => {
         assert.equal(name, 'root');
         return [nativePermission];
@@ -837,7 +833,7 @@ const lifecycleScope = {
     lDom: { is: { transition: true }, findParentByClass: element => element.closest('.cg-form-wrap'),
         removeStyle() {}, clearWatchStyle() {}, clearWatchProperty() {}, clearWatchPosition() {},
         removeFromStyleList() {}, clearWatchSize() {}, clearWatch() {}, pruneDetachedWatchers() {} },
-    lNative: { clear() {} }, lControl: { clearComponents() {} },
+    lNative: { clear() {} }, lHost: { getWindowDriver: () => null, releaseTaskResources() {} }, lControl: { clearComponents() {} },
     clickgo: { isNative: () => false }, clearSystem: async () => {},
     getTaskId: id => id === 'main' ? 'first' : '', getPopElement: () => null, registerFormDom() {}, unregisterFormDom() {},
     setTimeout: callback => callbacks.push(callback),
@@ -1078,25 +1074,54 @@ finishThread();
 assert.equal(await ending, true);
 assert.equal(tasks.closing, undefined);
 assert.equal(pageBridge.listTasks().some(info => info.id === 'closing'), false);
-// --- App 存储无需 root，框架选定固定 App ID；退出及旧宿主不能访问存储。 ---
-const persistenceOwner = task('persistent-owner');
+// --- App 存储与密钥通过统一 host/storage/secret 路由到 Native 驱动，无需 root；退出后拒绝访问。 ---
+const hostNativeMod = await load('../../lib/host/native.ts', {
+    '../../clickgo': { isNative: () => nativeEnvironment, hasFrame: () => false },
+    '../native': native,
+    '../tool': { getMimeByPath: () => ({ 'ext': 'txt', 'mime': 'text/plain' }) },
+});
+const hostWebMod = await load('../../lib/host/web.ts', {
+    '../form': { notify() {} },
+    '../fs': { mount: () => true },
+}, { TextEncoder });
+const hostMod = await load('../../lib/host.ts', {
+    '../clickgo': { isNative: () => nativeEnvironment },
+    './core': {},
+    './dom': { setColorScheme: () => true, getColorScheme: () => 'system' },
+    './task': { getOrigin: id => tasks[id], getRuntime: () => ({ 'permissions': [] }) },
+    './host/types': {},
+    './host/web': hostWebMod,
+    './host/native': hostNativeMod,
+});
+hostMod.initSysId('test-sys');
+const unifiedStorage = await load('../../lib/storage.ts', {
+    './core': { 'config': { 'locale': 'en' } },
+    './form': { superConfirm: async () => true },
+    './host': hostMod,
+    './tool': { escapeHTML: s => s },
+});
+const unifiedSecret = await load('../../lib/secret.ts', {
+    './host': hostMod,
+});
 nativeEnvironment = true;
+hostMod.init();
+const persistenceOwner = task('persistent-owner');
 await native.registerTaskSession('test-sys', 'persistent-owner', tasks['persistent-owner'].appId, []);
 nativePermission = false;
 let beforePersistence = nativeQueries;
 persistenceResult = { value: 'without-root' };
-assert.deepEqual(plain(await persistentStorage.get(persistenceOwner, 'preferences')), { value: 'without-root' });
+assert.equal(await unifiedStorage.get(persistenceOwner, 'preferences'), 'without-root');
 assert.deepEqual(persistenceArgs, ['net.example.persistent-owner', 'storage', 'get', 'preferences', undefined]);
 persistenceResult = true;
-assert.equal(await persistentSecret.isAvailable(persistenceOwner), true);
+assert.equal(await unifiedSecret.isAvailable(persistenceOwner), true);
 assert.equal(nativeQueries, beforePersistence + 2);
 const anotherPersistenceOwner = task('another-persistent-owner');
 await native.registerTaskSession('test-sys', 'another-persistent-owner', tasks['another-persistent-owner'].appId, []);
-assert.equal(await persistentSecret.set(anotherPersistenceOwner, 'credential', 'value'), true);
+assert.equal(await unifiedSecret.set(anotherPersistenceOwner, 'credential', 'value'), true);
 assert.equal(persistenceArgs[0], 'net.example.another-persistent-owner');
 tasks['another-persistent-owner'].appId = tasks['persistent-owner'].appId;
 await native.registerTaskSession('test-sys', 'another-persistent-owner', tasks['another-persistent-owner'].appId, []);
-assert.equal(await persistentStorage.set(anotherPersistenceOwner, 'preferences', true), true);
+assert.equal(await unifiedStorage.set(anotherPersistenceOwner, 'preferences', true), true);
 assert.equal(persistenceArgs[0], 'net.example.persistent-owner', 'same App ID shares storage across task IDs and paths');
 command.clear(anotherPersistenceOwner);
 delete tasks['another-persistent-owner'];
@@ -1104,33 +1129,32 @@ const unconfiguredOwner = task('unconfigured-owner');
 delete tasks['unconfigured-owner'].appId;
 await native.registerTaskSession('test-sys', 'unconfigured-owner', 'task.unconfigured-owner', []);
 beforePersistence = nativeQueries;
-assert.equal(await persistentStorage.get(unconfiguredOwner, 'preferences'), false);
-assert.equal(await persistentSecret.set(unconfiguredOwner, 'credential', 'value'), false);
-assert.equal(nativeQueries, beforePersistence, 'missing App ID cannot fall back to a loading path');
-assert.equal(await persistentSecret.isAvailable(unconfiguredOwner), true, 'capability checks need no storage identity');
+assert.equal(await unifiedSecret.set(unconfiguredOwner, 'credential', 'value'), false);
+assert.equal(nativeQueries, beforePersistence, 'missing App ID cannot store secrets');
+assert.equal(await unifiedSecret.isAvailable(unconfiguredOwner), true, 'capability checks need no storage identity');
 command.clear(unconfiguredOwner);
 delete tasks['unconfigured-owner'];
 tasks['persistent-owner'].path = '/relocated/app.cga';
 persistenceResult = null;
-assert.equal(await persistentStorage.get(persistenceOwner, 'missing'), null);
+assert.equal(await unifiedStorage.get(persistenceOwner, 'missing'), null);
 assert.equal(persistenceArgs[0], 'net.example.persistent-owner');
 persistenceResult = { value: false };
-assert.deepEqual(plain(await persistentStorage.get(persistenceOwner, 'disabled')), { value: false });
+assert.equal(await unifiedStorage.get(persistenceOwner, 'disabled'), false);
 persistenceResult = true;
-assert.equal(await persistentStorage.set(persistenceOwner, 'preferences', false), true);
-assert.equal(await persistentStorage.remove(persistenceOwner, 'preferences'), true);
-assert.equal(await persistentSecret.isAvailable(persistenceOwner), true);
+assert.equal(await unifiedStorage.set(persistenceOwner, 'preferences', false), true);
+assert.equal(await unifiedStorage.remove(persistenceOwner, 'preferences'), true);
+assert.equal(await unifiedSecret.isAvailable(persistenceOwner), true);
 persistenceResult = 'secret-value';
-assert.equal(await persistentSecret.get(persistenceOwner, 'credential'), 'secret-value');
+assert.equal(await unifiedSecret.get(persistenceOwner, 'credential'), 'secret-value');
 persistenceResult = undefined;
-assert.equal(await persistentStorage.get(persistenceOwner, 'unsupported'), false);
-assert.equal(await persistentSecret.get(persistenceOwner, 'unsupported'), false);
+assert.equal(await unifiedStorage.get(persistenceOwner, 'unsupported'), null);
+assert.equal(await unifiedSecret.get(persistenceOwner, 'unsupported'), false);
 beforePersistence = nativeQueries;
 tasks['persistent-owner'].ending = true;
-assert.equal(await persistentStorage.set(persistenceOwner, 'preferences', false), false);
+assert.equal(await unifiedStorage.set(persistenceOwner, 'preferences', false), false);
 assert.equal(nativeQueries, beforePersistence);
 nativeEnvironment = false;
-assert.equal(await persistentStorage.get(persistenceOwner, 'preferences'), false);
+assert.equal(await unifiedStorage.get(persistenceOwner, 'preferences'), null);
 command.clear(persistenceOwner);
 delete tasks['persistent-owner'];
 

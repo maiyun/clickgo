@@ -42,7 +42,7 @@ export default class extends clickgo.form.AbstractForm {
      */
     public toggleWallpaper(): void {
         this.wallpaper = !this.wallpaper;
-        clickgo.storage.set(this, 'desktop.workspace.wallpaper', this.wallpaper ? 1 : 0);
+        clickgo.storage.set(this, 'desktop.workspace.wallpaper', this.wallpaper ? 1 : 0).catch(() => {});
     }
 
     /** --- 调用方提供参数窗体类，避免两个示例窗体相互导入 --- */
@@ -100,11 +100,11 @@ export default class extends clickgo.form.AbstractForm {
      * @param event 布局事件
      * @returns 无返回值
      */
-    public onLayout(event: clickgo.control.IDesktopLayoutEvent): void {
+    public async onLayout(event: clickgo.control.IDesktopLayoutEvent): Promise<void> {
         if ((event.detail.reason !== 'drag') && (event.detail.reason !== 'arrange')) {
             return;
         }
-        this.saved = clickgo.storage.set(this, 'desktop.workspace.positions', event.detail.preferredPositions);
+        this.saved = await clickgo.storage.set(this, 'desktop.workspace.positions', event.detail.preferredPositions);
     }
 
     /**
@@ -154,7 +154,7 @@ export default class extends clickgo.form.AbstractForm {
         this.showInSystemTask = false;
         this.returnFormId = data.returnFormId ?? '';
         this.access.parametersForm = data.parametersForm ?? null;
-        const saved: unknown = clickgo.storage.get(this, 'desktop.workspace.positions');
+        const saved: unknown = await clickgo.storage.get(this, 'desktop.workspace.positions');
         if (saved && (typeof saved === 'object') && !Array.isArray(saved)) {
             const entries: Array<[string, clickgo.control.IDesktopPosition]> = [];
             for (const [id, point] of Object.entries(saved)) {
@@ -165,7 +165,7 @@ export default class extends clickgo.form.AbstractForm {
             }
             this.positions = Object.fromEntries(entries);
         }
-        this.wallpaper = clickgo.storage.get(this, 'desktop.workspace.wallpaper') !== 0;
+        this.wallpaper = await clickgo.storage.get(this, 'desktop.workspace.wallpaper') !== 0;
         const image = await clickgo.fs.getContent(this, '/package/res/img.jpg');
         if (image && (typeof image !== 'string')) {
             this.wallpaperImage = await clickgo.tool.blob2DataUrl(image);

@@ -82,7 +82,7 @@ const form = await load('../../lib/form/create.ts', {
     '../dom': { findParentByData: el => el.closest('[data-form-id]'), pushStyle() {}, removeStyle: (...args) => removedStyles.push(args),
         clearWatchStyle() {}, clearWatchProperty() {}, clearWatchPosition() {} },
     '../control': { buildComponents: () => ({}) },
-    '../fs': {}, '../native': { clear() {} }, './abstract-form': { AbstractForm }, './abstract-panel': { AbstractPanel },
+    '../fs': {}, '../host': { isWindowManaged: () => false, getWindowDriver: () => null }, '../native': { clear() {} }, './abstract-form': { AbstractForm }, './abstract-panel': { AbstractPanel },
     './state': { state: { index: 0 }, info: {} }, './system': { elements, refreshLocaleDirection() {} },
     './window': { changeFocus() {}, registerFormDom() {}, unregisterFormDom: () => unregisteredForms++,
         getPopElement: id => elements.popList.querySelector(`:scope > [data-form-id="${id}"]`) },

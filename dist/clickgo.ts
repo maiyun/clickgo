@@ -18,13 +18,17 @@ import * as lAutomation from './lib/automation';
 import * as lCommand from './lib/command';
 import * as lControl from './lib/control';
 import * as lCore from './lib/core';
+import * as lDb from './lib/db';
 import * as lDom from './lib/dom';
 import * as lForm from './lib/form';
 import * as lFs from './lib/fs';
+import * as lHost from './lib/host';
 import * as lNative from './lib/native';
 import type * as lNativeEvents from './lib/native/events';
+import * as lSecret from './lib/secret';
 import * as lSound from './lib/sound';
 import * as lStorage from './lib/storage';
+import * as lSystem from './lib/system';
 import * as lTask from './lib/task';
 import * as lTheme from './lib/theme';
 import * as lZip from './lib/zip';
@@ -39,6 +43,7 @@ lCore.initSysId(sysId);
 lDom.initSysId(sysId);
 lForm.initSysId(sysId);
 lFs.initSysId(sysId);
+lHost.initSysId(sysId);
 lStorage.initSysId(sysId);
 lTheme.initSysId(sysId);
 lNative.initSysId(sysId);
@@ -186,13 +191,13 @@ export abstract class AbstractBoot {
     }
 
     /**
-     * --- Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root ---
-     * @param paths 不含 /storage/ 的 ClickGo 绝对文件路径
-     * @param info startup、second-instance、association 或 drop 来源及请求 ID
+     * --- 宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等） ---
+     * @param paths 完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
+     * @param info 来源与请求 ID
      * @returns 无；各层级独立通知，业务自行确认、保存和打开
      */
-    public onNativeOpenFiles(paths: string[], info: lNativeEvents.INativeOpenFilesInfo): void | Promise<void>;
-    public onNativeOpenFiles(): void {
+    public onOpenFiles(paths: string[], info: lHost.IOpenFilesInfo): void | Promise<void>;
+    public onOpenFiles(): void {
         return;
     }
 
@@ -558,6 +563,7 @@ export async function launcher(boot: AbstractBoot): Promise<void> {
     lDom.init();
     lTask.init();
     lNative.init();
+    lHost.init();
     lCore.setBoot(boot);
     lCommand.init();
     // --- 判断 TouchEvent 是否存在（例如某些浏览器可能不存在这个对象） ---
@@ -570,7 +576,8 @@ export async function launcher(boot: AbstractBoot): Promise<void> {
 }
 
 export {
-    lAutomation as automation, lCommand as command, lControl as control, lCore as core, lDom as dom,
-    lForm as form, lFs as fs, lNative as native, lSound as sound, lStorage as storage,
+    lAutomation as automation, lCommand as command, lControl as control, lCore as core,
+    lDb as db, lDom as dom, lForm as form, lFs as fs, lHost as host, lNative as native,
+    lSecret as secret, lSound as sound, lStorage as storage, lSystem as system,
     lTask as task, lTheme as theme, lTool as tool, lZip as zip
 };

@@ -18,12 +18,16 @@ import * as lAutomation from './lib/automation';
 import * as lCommand from './lib/command';
 import * as lControl from './lib/control';
 import * as lCore from './lib/core';
+import * as lDb from './lib/db';
 import * as lDom from './lib/dom';
 import * as lForm from './lib/form';
 import * as lFs from './lib/fs';
+import * as lHost from './lib/host';
 import * as lNative from './lib/native';
+import * as lSecret from './lib/secret';
 import * as lSound from './lib/sound';
 import * as lStorage from './lib/storage';
+import * as lSystem from './lib/system';
 import * as lTask from './lib/task';
 import * as lTheme from './lib/theme';
 import * as lZip from './lib/zip';
@@ -37,6 +41,7 @@ lCore.initSysId(sysId);
 lDom.initSysId(sysId);
 lForm.initSysId(sysId);
 lFs.initSysId(sysId);
+lHost.initSysId(sysId);
 lStorage.initSysId(sysId);
 lTheme.initSysId(sysId);
 lNative.initSysId(sysId);
@@ -129,7 +134,7 @@ export class AbstractBoot {
     onNativeLaunch() {
         return;
     }
-    onNativeOpenFiles() {
+    onOpenFiles() {
         return;
     }
     /** --- 当前是否是 debug 模式 --- */
@@ -350,6 +355,7 @@ export async function launcher(boot) {
     lDom.init();
     lTask.init();
     lNative.init();
+    lHost.init();
     lCore.setBoot(boot);
     lCommand.init();
     // --- 判断 TouchEvent 是否存在（例如某些浏览器可能不存在这个对象） ---
@@ -360,4 +366,4 @@ export async function launcher(boot) {
     await boot.main();
     lNative.ready(sysId);
 }
-export { lAutomation as automation, lCommand as command, lControl as control, lCore as core, lDom as dom, lForm as form, lFs as fs, lNative as native, lSound as sound, lStorage as storage, lTask as task, lTheme as theme, lTool as tool, lZip as zip };
+export { lAutomation as automation, lCommand as command, lControl as control, lCore as core, lDb as db, lDom as dom, lForm as form, lFs as fs, lHost as host, lNative as native, lSecret as secret, lSound as sound, lStorage as storage, lSystem as system, lTask as task, lTheme as theme, lTool as tool, lZip as zip };

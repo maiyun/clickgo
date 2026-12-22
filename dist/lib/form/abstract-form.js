@@ -18,7 +18,7 @@ export class AbstractForm extends AbstractCommon {
     onNativeLaunch() {
         return;
     }
-    onNativeOpenFiles() {
+    onOpenFiles() {
         return;
     }
     // --- 以下为窗体有，但 control 没有 ---

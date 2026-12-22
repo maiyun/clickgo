@@ -8,7 +8,7 @@
 
 > **getRuntime**(`current`, `taskId`): [`IRuntime`](../interfaces/IRuntime.md) \| `null`
 
-Defined in: [lib/task.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L270)
+Defined in: [lib/task.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L289)
 
 获取任务的 runtime 数据，仅系统可以获取
 

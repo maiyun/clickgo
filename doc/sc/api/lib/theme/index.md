@@ -10,6 +10,11 @@
 
 - [ITheme](interfaces/ITheme.md)
 - [IThemeConfig](interfaces/IThemeConfig.md)
+- [IThemeModeTargets](interfaces/IThemeModeTargets.md)
+
+## Type Aliases
+
+- [TThemeMode](type-aliases/TThemeMode.md)
 
 ## Variables
 
@@ -17,6 +22,7 @@
 
 ## Functions
 
+- [applyMode](functions/applyMode.md)
 - [clear](functions/clear.md)
 - [clearGlobal](functions/clearGlobal.md)
 - [initSysId](functions/initSysId.md)

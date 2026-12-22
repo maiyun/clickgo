@@ -8,7 +8,7 @@
 
 > **location**(`current`, `url`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:943](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L943)
+Defined in: [lib/core.ts:961](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L961)
 
 对浏览器做跳转操作
 

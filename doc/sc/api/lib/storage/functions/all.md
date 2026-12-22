@@ -6,12 +6,14 @@
 
 # Function: all()
 
-> **all**(): `Record`\<`string`, `number`\>
+> **all**(): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/storage.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L213)
+Defined in: [lib/storage.ts:220](https://github.com/maiyun/clickgo/blob/master/dist/lib/storage.ts#L220)
 
-获取所有存储在本地的应用列表，以 path: size 返回
+获取当前宿主中所有应用占用的存储体积映射（appId -> bytes）
 
 ## Returns
 
-`Record`\<`string`, `number`\>
+`Promise`\<`Record`\<`string`, `number`\>\>
+
+应用标识到总字节数的映射

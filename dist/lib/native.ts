@@ -17,14 +17,13 @@ import * as clickgo from '../clickgo';
 import * as lCore from './core';
 import * as lTask from './task';
 import * as lCommandNative from './command/native';
-import type * as lNativeStorage from './native/storage';
+import * as lHost from './host';
+import { toStorageVfsPath } from './host/native';
 import * as lNativeEvents from './native/events';
 
-export * as storage from './native/storage';
-export * as secret from './native/secret';
 export { checkUpdates, downloadUpdate, installUpdate, getUpdateState, onUpdateState } from './native/update';
 export type { IUpdateState, IUpdateProgress } from './native/update';
-export type { INativeLaunchEvent, INativeOpenFilesInfo, TNativeOpenFilesSource } from './native/events';
+export type { INativeLaunchEvent } from './native/events';
 
 // ================
 // --- 公开类型 ---
@@ -286,10 +285,10 @@ export function init(): void {
                 await lCore.trigger('nativeLaunch', sysId, event.event);
             }
             else if (event.type === 'openFiles') {
-                await lCore.trigger('nativeOpenFiles', sysId, {
-                    'paths': Array.isArray(event.paths) ? event.paths.map(parsePath) : [],
-                    'info': event.info,
-                });
+                const paths = Array.isArray(event.paths)
+                    ? event.paths.map((item) => toStorageVfsPath(parsePath(item)))
+                    : [];
+                await lHost.dispatchOpenFiles(sysId, paths, event.info);
             }
         },
         'error': () => {},
@@ -302,18 +301,16 @@ export function init(): void {
     });
     bridge.on('system.openFiles', (ev: {
         'paths': string[];
-        'source'?: lNativeEvents.TNativeOpenFilesSource;
+        'source'?: lHost.TOpenFilesSource;
         'requestId'?: number;
     }) => {
         if (!Array.isArray(ev?.paths)) {
             return;
         }
-        void lCore.trigger('nativeOpenFiles', sysId, {
-            'paths': ev.paths.map(parsePath),
-            'info': {
-                'requestId': ev.requestId ?? 0,
-                'source': ev.source ?? 'drop',
-            },
+        const paths = ev.paths.map((item) => toStorageVfsPath(parsePath(item)));
+        void lHost.dispatchOpenFiles(sysId, paths, {
+            'requestId': ev.requestId ?? 0,
+            'source': ev.source ?? 'drop',
         }).catch(() => {});
     });
     bridge.on('host.command.request', (req: lCommandNative.IRequest) => {
@@ -1030,72 +1027,8 @@ export const ext = {
 };
 
 // ================
-// --- 持久存储与 MCP ---
+// --- MCP 与更新 ---
 // ================
-
-/**
- * --- 按当前任务在宿主侧绑定的固定 App ID 访问持久存储与密钥服务 ---
- * @internal
- * @hidden
- */
-export async function callPersistence(
-    current: lCore.TCurrent,
-    area: 'storage' | 'secret',
-    action: 'get' | 'set' | 'remove' | 'isAvailable',
-    key?: string,
-    value?: lNativeStorage.TJson
-): Promise<lNativeStorage.IStoredValue | string | boolean | null> {
-    if (!clickgo.isNative()) {
-        return false;
-    }
-    const taskId = resolveTaskId(current);
-    const task = lTask.getOrigin(taskId);
-    if (!task || task.ending) {
-        return false;
-    }
-    if ((area !== 'secret' || action !== 'isAvailable') && !task.appId) {
-        return false;
-    }
-    try {
-        if (area === 'storage') {
-            if (action === 'get') {
-                const res = await invoke(current, 'storage.get', { 'key': key });
-                if (res === undefined) {
-                    return false;
-                }
-                return res?.exists ? { 'value': res.value } : null;
-            }
-            if (action === 'set') {
-                return await invoke(current, 'storage.set', { 'key': key, 'value': value }) === true;
-            }
-            if (action === 'remove') {
-                return await invoke(current, 'storage.remove', { 'key': key }) === true;
-            }
-        }
-        else if (area === 'secret') {
-            if (action === 'isAvailable') {
-                return await invoke(current, 'secret.isAvailable') === true;
-            }
-            if (action === 'get') {
-                const res = await invoke(current, 'secret.get', { 'key': key });
-                if (res === undefined) {
-                    return false;
-                }
-                return typeof res === 'string' ? res.replace(/\\/g, '/') : null;
-            }
-            if (action === 'set') {
-                return await invoke(current, 'secret.set', { 'key': key, 'value': value }) === true;
-            }
-            if (action === 'remove') {
-                return await invoke(current, 'secret.remove', { 'key': key }) === true;
-            }
-        }
-    }
-    catch {
-        return false;
-    }
-    return false;
-}
 
 /** --- 读取本地 MCP 服务连接设置 --- */
 export async function getMcpInfo(current: lCore.TCurrent): Promise<IMcpInfo | null | false> {

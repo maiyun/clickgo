@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/task.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L36)
+Defined in: [lib/task.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L37)
 
 初始化系统级 ID，仅能设置一次
 

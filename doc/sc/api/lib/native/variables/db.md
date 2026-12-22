@@ -8,7 +8,7 @@
 
 > `const` **db**: `object`
 
-Defined in: [lib/native.ts:983](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L983)
+Defined in: [lib/native.ts:980](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L980)
 
 本地内置 SQLite（支持按 appId 自动隔离与外部文件）
 

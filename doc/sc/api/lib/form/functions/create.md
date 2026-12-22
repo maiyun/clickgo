@@ -8,7 +8,7 @@
 
 > **create**\<`T`\>(`current`, `cls`, `data?`, `opt?`): `Promise`\<`T`\>
 
-Defined in: [lib/form/create.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L457)
+Defined in: [lib/form/create.ts:458](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/create.ts#L458)
 
 创建一个窗体
 

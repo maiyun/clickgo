@@ -19,6 +19,7 @@ import * as clickgo from '../clickgo';
 import * as lFs from './fs';
 import * as lForm from './form';
 import { getActivePanelRoots } from './form/window';
+import type * as lHost from './host';
 import * as lSound from './sound';
 import * as lTask from './task';
 import * as lTool from './tool';
@@ -74,13 +75,13 @@ export abstract class AbstractApp {
     }
 
     /**
-     * --- Native 文件打开全局事件，要求宿主启用 openFiles；App/Form 要求 root ---
-     * @param paths 不含 /storage/ 的 ClickGo 绝对文件路径
-     * @param info startup、second-instance、association 或 drop 来源及请求 ID
+     * --- 宿主外部文件打开事件（Native 文件关联/拖入、WebOS 双击文件等） ---
+     * @param paths 完整 ClickGo 标准路径（如 /storage/... 或 /mounted/...）
+     * @param info 来源与请求 ID
      * @returns 无；各层级独立通知，业务自行确认、保存和打开
      */
-    public onNativeOpenFiles(paths: string[], info: lNativeEvents.INativeOpenFilesInfo): void | Promise<void>;
-    public onNativeOpenFiles(): void {
+    public onOpenFiles(paths: string[], info: lHost.IOpenFilesInfo): void | Promise<void>;
+    public onOpenFiles(): void {
         return;
     }
 
@@ -382,13 +383,15 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
     const eventName = 'on' + name[0].toUpperCase() + name.slice(1);
     switch (name) {
         case 'nativeLaunch':
-        case 'nativeOpenFiles': {
+        case 'openFiles': {
             // --- 系统入口才可分发，不能由普通 App 伪造宿主文件请求 ---
             if (taskId !== sysId || !formId || typeof formId !== 'object') {
                 return;
             }
             const payload = formId as unknown as lNativeEvents.INativeLaunchEvent | {
-                'paths': string[]; 'info': lNativeEvents.INativeOpenFilesInfo;
+                'paths': string[];
+                'info': lHost.IOpenFilesInfo;
+                'targetTaskId'?: string;
             };
             /**
              * --- 各接收方取得独立副本，监听异常不阻止其他层级 ---
@@ -398,7 +401,7 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
              * @returns 无
              */
             const notify = (
-                receiver: Partial<Pick<lCore.AbstractApp, 'onNativeLaunch' | 'onNativeOpenFiles'>> | null,
+                receiver: Partial<Pick<lCore.AbstractApp, 'onNativeLaunch' | 'onOpenFiles'>> | null,
                 receiverTaskId: string, receiverFormId: string): void => {
                 if (!receiver) {
                     return;
@@ -414,10 +417,12 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
                     }
                     else {
                         const event = payload as {
-                            'paths': string[]; 'info': lNativeEvents.INativeOpenFilesInfo;
+                            'paths': string[];
+                            'info': lHost.IOpenFilesInfo;
+                            'targetTaskId'?: string;
                         };
                         Promise.resolve(
-                            receiver.onNativeOpenFiles?.([...event.paths], { ...event.info })
+                            receiver.onOpenFiles?.([...event.paths], { ...event.info })
                         ).catch(report);
                     }
                 }
@@ -425,10 +430,23 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
                     report(error);
                 }
             };
-            notify(boot, '', '');
+            const targetTaskId = name === 'openFiles'
+                ? (payload as { 'targetTaskId'?: string; }).targetTaskId
+                : undefined;
+            if (!targetTaskId) {
+                notify(boot, '', '');
+            }
             for (const tid in taskList) {
                 const task = taskList[tid];
-                if (task.ending || !lTask.getRuntime(sysId, tid)?.permissions.includes('root')) {
+                if (task.ending) {
+                    continue;
+                }
+                if (targetTaskId) {
+                    if (tid !== targetTaskId) {
+                        continue;
+                    }
+                }
+                else if (!lTask.getRuntime(sysId, tid)?.permissions.includes('root')) {
                     continue;
                 }
                 notify(task.class, tid, '');
@@ -1441,7 +1459,7 @@ export interface IAvailArea {
 }
 
 /** --- 全局事件类型 --- */
-export type TGlobalEvent = 'activeChanged' | 'nativeLaunch' | 'nativeOpenFiles' | 'trayCreated' | 'trayChanged' | 'trayRemoved' | 'error' | 'screenResize' | 'configChanged' | 'formCreated' | 'formRemoved' | 'formTitleChanged' | 'formIconChanged' | 'formStateMinChanged' | 'formStateMaxChanged' | 'formShowChanged' | 'formFocused' | 'formBlurred' | 'formFlash' | 'formShowInSystemTaskChange' | 'formHashChange' | 'taskStarted' | 'taskEnded' | 'webMcpStatusChanged' | 'launcherShowChanged' | 'launcherFolderNameChanged' | 'hashChanged' | 'keydown' | 'keyup';
+export type TGlobalEvent = 'activeChanged' | 'nativeLaunch' | 'openFiles' | 'trayCreated' | 'trayChanged' | 'trayRemoved' | 'error' | 'screenResize' | 'configChanged' | 'formCreated' | 'formRemoved' | 'formTitleChanged' | 'formIconChanged' | 'formStateMinChanged' | 'formStateMaxChanged' | 'formShowChanged' | 'formFocused' | 'formBlurred' | 'formFlash' | 'formShowInSystemTaskChange' | 'formHashChange' | 'taskStarted' | 'taskEnded' | 'webMcpStatusChanged' | 'launcherShowChanged' | 'launcherFolderNameChanged' | 'hashChanged' | 'keydown' | 'keyup';
 
 /** --- 现场下载 app 的参数 --- */
 export interface ICoreFetchAppOptions {

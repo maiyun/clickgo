@@ -8,7 +8,7 @@
 
 > **dialog**(`options?`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/native.ts:869](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L869)
+Defined in: [lib/native.ts:866](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L866)
 
 弹出操作系统原生消息框，返回点击按钮索引（0=确认/主按钮，1=取消/次按钮）
 

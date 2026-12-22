@@ -8,7 +8,7 @@
 
 > **hash**(`current`, `hash`): `Promise`\<`boolean`\>
 
-Defined in: [lib/core.ts:908](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L908)
+Defined in: [lib/core.ts:926](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L926)
 
 修改浏览器 hash
 

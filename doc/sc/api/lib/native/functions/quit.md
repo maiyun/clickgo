@@ -8,7 +8,7 @@
 
 > **quit**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/native.ts:656](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L656)
+Defined in: [lib/native.ts:653](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L653)
 
 直接退出整个 Native 进程
 
