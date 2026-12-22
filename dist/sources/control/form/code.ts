@@ -137,12 +137,6 @@ export default class extends clickgo.control.AbstractControl {
         return clickgo.isNative();
     }
 
-    /** --- Linux 无边框窗体缺少系统外框，非最大化时保留 1px 主题边框 --- */
-    public get isNativeLinuxBorder(): boolean {
-        return this.isNativeNoFrameFirst && clickgo.getPlatform() === 'linux' &&
-            !this.stateMaxData && this.props.border !== 'none';
-    }
-
     public get isMin(): boolean {
         return clickgo.tool.getBoolean(this.props.min);
     }

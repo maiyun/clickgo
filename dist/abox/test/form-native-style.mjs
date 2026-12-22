@@ -18,9 +18,8 @@ theme.textContent = `
 `;
 document.head.append(theme);
 
-for (const mode of ['web', 'native-framed', 'native-frameless', 'native-frameless-linux']) {
-    const nativeFirst = mode === 'native-frameless' || mode === 'native-frameless-linux';
-    const linuxFrameless = mode === 'native-frameless-linux';
+for (const mode of ['web', 'native-framed', 'native-frameless']) {
+    const nativeFirst = mode === 'native-frameless';
     const nativeMode = mode !== 'web';
     for (const border of ['normal', 'thin', 'plain', 'none']) {
         const host = document.createElement('div');
@@ -37,11 +36,6 @@ for (const mode of ['web', 'native-framed', 'native-frameless', 'native-frameles
                 background: '', backgroundStyle: {}, padding: '', contentPadding: undefined, stepShowData: false, stepData: [],
                 stepValue: '', isLoading: false, slots: { footer: false }, isSizeGrip: false,
             }),
-            computed: {
-                isNativeLinuxBorder() {
-                    return linuxFrameless && !this.stateMaxData && this.border !== 'none';
-                },
-            },
             methods: { nativeMoveMethod() {}, moveMethod() {}, minMethod() {}, maxMethod() {}, closeMethod() {}, stepDown() {} },
         });
         app.component('cg-step', { render: () => null });
@@ -86,16 +80,8 @@ for (const mode of ['web', 'native-framed', 'native-frameless', 'native-frameles
             for (const property of ['border', 'box-shadow']) {
                 assert.equal(wrap.style.getPropertyPriority(property), nativeFirst ? 'important' : '');
             }
-            const expectLinuxBorder = linuxFrameless && !form.stateMaxData && border !== 'none';
             assert.equal(dom.window.getComputedStyle(wrap).boxShadow, nativeFirst ? 'none' : '0 0 8px black');
-            if (expectLinuxBorder) {
-                assert.equal(wrap.style.border, `1px solid ${focused ? 'var(--g-border-color)' : 'var(--g-plain-border-color)'}`);
-                assert.equal(wrap.style.getPropertyPriority('border'), 'important');
-            }
-            else {
-                assert.equal(dom.window.getComputedStyle(wrap).borderTopWidth, nativeFirst ? '0px' : '3px');
-            }
-            assert.equal(wrap.style.boxSizing, expectLinuxBorder ? 'border-box' : '');
+            assert.equal(dom.window.getComputedStyle(wrap).borderTopWidth, nativeFirst ? '0px' : '3px');
             assert.equal(dom.window.getComputedStyle(child).borderRadius, '12px');
             assert.equal(dom.window.getComputedStyle(child).borderTopWidth, '1px');
         }
