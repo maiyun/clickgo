@@ -30,6 +30,77 @@ export function fromStorageVfsPath(vfsPath) {
     }
     return null;
 }
+/** --- 将 Native stat 载荷转为标准 IStats --- */
+function toNativeStats(item) {
+    if (!item) {
+        return null;
+    }
+    const mtimeMs = item.modifiedMs ?? 0;
+    const mdate = new Date(mtimeMs);
+    const ctimeMs = item.ctimeMs ?? item.createdMs ?? mtimeMs;
+    const birthtimeMs = item.birthtimeMs ?? item.createdMs ?? mtimeMs;
+    return {
+        isFile: () => Boolean(item.isFile),
+        isDirectory: () => Boolean(item.isDir),
+        isSymbolicLink: () => Boolean(item.isSymlink),
+        'size': item.size ?? 0,
+        'blksize': 4096,
+        'atimeMs': mtimeMs,
+        'mtimeMs': mtimeMs,
+        'ctimeMs': ctimeMs,
+        'birthtimeMs': birthtimeMs,
+        'atime': item.atime ?? mdate,
+        'mtime': item.mtime ?? mdate,
+        'ctime': item.ctime ?? new Date(ctimeMs),
+        'birthtime': item.birthtime ?? new Date(birthtimeMs),
+    };
+}
+/** --- 将 Native 目录列表载荷转为标准 IDirent[] --- */
+function toNativeDirents(ls) {
+    if (!Array.isArray(ls)) {
+        return [];
+    }
+    return ls.map((item) => ({
+        isFile: () => Boolean(item.isFile),
+        isDirectory: () => Boolean(item.isDir),
+        isSymbolicLink: () => false,
+        'name': String(item.name ?? ''),
+    }));
+}
+/** --- 按字节分片读取 Blob 或转为文本 --- */
+function readSlicedBlob(bytes, path, options) {
+    const blob = new Blob([bytes.buffer], {
+        'type': lTool.getMimeByPath(path).mime,
+    });
+    const sliced = (options.start !== undefined || options.end !== undefined)
+        ? blob.slice(options.start ?? 0, options.end, blob.type)
+        : blob;
+    return options.encoding ? sliced.text() : sliced;
+}
+function base64ToBytes(b64) {
+    const fromBase64 = Uint8Array.fromBase64;
+    if (typeof fromBase64 === 'function') {
+        return fromBase64.call(Uint8Array, b64);
+    }
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+        out[i] = bin.charCodeAt(i);
+    }
+    return out;
+}
+function bytesToBase64(bytes) {
+    const toBase64 = Uint8Array.prototype.toBase64;
+    if (typeof toBase64 === 'function') {
+        return toBase64.call(bytes);
+    }
+    const chunks = [];
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+        chunks.push(String.fromCharCode(...bytes.subarray(i, i + step)));
+    }
+    return btoa(chunks.join(''));
+}
 /**
  * --- 创建 Native 本地磁盘 /storage/ 驱动（仅真实本地环境可用，不开放给外部宿主覆写） ---
  * @returns Native 本地 /storage/ 驱动
@@ -37,16 +108,14 @@ export function fromStorageVfsPath(vfsPath) {
 export function createNativeStorageFsDriver() {
     return {
         getContent: async (ctx, path, options = {}) => {
-            if (options.encoding) {
+            if (options.encoding && options.start === undefined && options.end === undefined) {
                 return lNative.fs.readText(ctx.taskId, path);
             }
             const bytes = await lNative.fs.readBytes(ctx.taskId, path);
             if (bytes === null) {
                 return null;
             }
-            return new Blob([bytes.buffer], {
-                'type': lTool.getMimeByPath(path).mime,
-            });
+            return readSlicedBlob(bytes, path, options);
         },
         putContent: async (ctx, path, data) => {
             if (typeof data === 'string') {
@@ -56,41 +125,11 @@ export function createNativeStorageFsDriver() {
             return lNative.fs.writeBytes(ctx.taskId, path, bytes);
         },
         unlink: (ctx, path) => lNative.fs.remove(ctx.taskId, path, false),
-        stats: async (ctx, path) => {
-            const item = await lNative.fs.stat(ctx.taskId, path);
-            if (!item) {
-                return null;
-            }
-            const mtimeMs = item.modifiedMs ?? 0;
-            const mdate = new Date(mtimeMs);
-            return {
-                isFile: () => Boolean(item.isFile),
-                isDirectory: () => Boolean(item.isDir),
-                isSymbolicLink: () => Boolean(item.isSymlink),
-                'size': item.size ?? 0,
-                'blksize': 4096,
-                'atimeMs': mtimeMs,
-                'mtimeMs': mtimeMs,
-                'ctimeMs': item.ctimeMs ?? mtimeMs,
-                'birthtimeMs': item.birthtimeMs ?? mtimeMs,
-                'atime': item.atime ?? mdate,
-                'mtime': item.mtime ?? mdate,
-                'ctime': item.ctime ?? mdate,
-                'birthtime': item.birthtime ?? mdate,
-            };
-        },
+        stats: async (ctx, path) => toNativeStats(await lNative.fs.stat(ctx.taskId, path)),
         mkdir: (ctx, path) => lNative.fs.mkdir(ctx.taskId, path, true),
         rmdir: (ctx, path) => lNative.fs.remove(ctx.taskId, path, true),
         rename: (ctx, oldPath, newPath) => lNative.fs.rename(ctx.taskId, oldPath, newPath),
-        readDir: async (ctx, path) => {
-            const ls = await lNative.fs.listDir(ctx.taskId, path) ?? [];
-            return ls.map((item) => ({
-                isFile: () => Boolean(item.isFile),
-                isDirectory: () => Boolean(item.isDir),
-                isSymbolicLink: () => false,
-                'name': item.name,
-            }));
-        },
+        readDir: async (ctx, path) => toNativeDirents(await lNative.fs.listDir(ctx.taskId, path)),
         copyFile: (ctx, src, dest) => lNative.fs.copyFile(ctx.taskId, src, dest),
     };
 }
@@ -98,22 +137,7 @@ export function createNativeStorageFsDriver() {
  * --- 创建 Native 应用私有目录 /appdata/ 驱动（由 Rust 按 auth.app_id 严格沙箱隔离，无需全局磁盘 fs.* 权限） ---
  * @returns Native /appdata/ 驱动
  */
-export function createNativeAppDataDriver() {
-    const decodeBase64 = (b64) => {
-        const bin = atob(b64);
-        const out = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; ++i) {
-            out[i] = bin.charCodeAt(i);
-        }
-        return out;
-    };
-    const encodeBase64 = (bytes) => {
-        let bin = '';
-        for (const byte of bytes) {
-            bin += String.fromCharCode(byte);
-        }
-        return btoa(bin);
-    };
+function createNativeAppDataDriver() {
     return {
         getContent: async (ctx, path, options = {}) => {
             try {
@@ -125,17 +149,7 @@ export function createNativeAppDataDriver() {
                 if (typeof b64 !== 'string') {
                     return null;
                 }
-                const bytes = decodeBase64(b64);
-                const blob = new Blob([bytes.buffer], {
-                    'type': lTool.getMimeByPath(path).mime,
-                });
-                const sliced = (options.start !== undefined || options.end !== undefined)
-                    ? blob.slice(options.start ?? 0, options.end, blob.type)
-                    : blob;
-                if (options.encoding) {
-                    return await sliced.text();
-                }
-                return sliced;
+                return await readSlicedBlob(base64ToBytes(b64), path, options);
             }
             catch {
                 return null;
@@ -153,7 +167,7 @@ export function createNativeAppDataDriver() {
                 const bytes = new Uint8Array(await data.arrayBuffer());
                 return await lNative.invoke(ctx.taskId, 'appdata.writeBase64', {
                     'path': path,
-                    'dataBase64': encodeBase64(bytes),
+                    'dataBase64': bytesToBase64(bytes),
                     'createParents': true,
                 }) === true;
             }
@@ -174,27 +188,7 @@ export function createNativeAppDataDriver() {
         },
         stats: async (ctx, path) => {
             try {
-                const item = await lNative.invoke(ctx.taskId, 'appdata.stat', { 'path': path });
-                if (!item) {
-                    return null;
-                }
-                const mtimeMs = item.modifiedMs ?? 0;
-                const mdate = new Date(mtimeMs);
-                return {
-                    isFile: () => Boolean(item.isFile),
-                    isDirectory: () => Boolean(item.isDir),
-                    isSymbolicLink: () => Boolean(item.isSymlink),
-                    'size': item.size ?? 0,
-                    'blksize': 4096,
-                    'atimeMs': mtimeMs,
-                    'mtimeMs': mtimeMs,
-                    'ctimeMs': item.createdMs ?? mtimeMs,
-                    'birthtimeMs': item.createdMs ?? mtimeMs,
-                    'atime': mdate,
-                    'mtime': mdate,
-                    'ctime': mdate,
-                    'birthtime': mdate,
-                };
+                return toNativeStats(await lNative.invoke(ctx.taskId, 'appdata.stat', { 'path': path }));
             }
             catch {
                 return null;
@@ -235,16 +229,7 @@ export function createNativeAppDataDriver() {
         },
         readDir: async (ctx, path) => {
             try {
-                const ls = await lNative.invoke(ctx.taskId, 'appdata.listDir', { 'path': path });
-                if (!Array.isArray(ls)) {
-                    return [];
-                }
-                return ls.map((item) => ({
-                    isFile: () => Boolean(item.isFile),
-                    isDirectory: () => Boolean(item.isDir),
-                    isSymbolicLink: () => false,
-                    'name': String(item.name ?? ''),
-                }));
+                return toNativeDirents(await lNative.invoke(ctx.taskId, 'appdata.listDir', { 'path': path }));
             }
             catch {
                 return [];

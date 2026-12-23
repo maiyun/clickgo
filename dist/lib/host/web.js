@@ -731,16 +731,7 @@ function createWebFileMountHandler() {
             if (!opts.encoding) {
                 return sliced;
             }
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.addEventListener('load', () => {
-                    resolve(typeof reader.result === 'string' ? reader.result : null);
-                });
-                reader.addEventListener('error', () => {
-                    resolve(null);
-                });
-                reader.readAsText(sliced, opts.encoding);
-            });
+            return readBlobAsText(sliced, opts.encoding);
         },
         putContent: async (relPath, data) => {
             const parsed = parseWebFileId(relPath);

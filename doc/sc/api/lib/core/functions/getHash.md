@@ -8,7 +8,7 @@
 
 > **getHash**(): `string`
 
-Defined in: [lib/core.ts:1060](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1060)
+Defined in: [lib/core.ts:1022](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L1022)
 
 获取当前浏览器的 hash
 

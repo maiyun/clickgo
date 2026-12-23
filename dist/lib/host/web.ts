@@ -828,16 +828,7 @@ function createWebFileMountHandler(): lFs.IMountHandler {
             if (!opts.encoding) {
                 return sliced;
             }
-            return new Promise<string | null>((resolve) => {
-                const reader = new FileReader();
-                reader.addEventListener('load', () => {
-                    resolve(typeof reader.result === 'string' ? reader.result : null);
-                });
-                reader.addEventListener('error', () => {
-                    resolve(null);
-                });
-                reader.readAsText(sliced, opts.encoding);
-            });
+            return readBlobAsText(sliced, opts.encoding);
         },
         putContent: async (relPath, data): Promise<boolean> => {
             const parsed = parseWebFileId(relPath);

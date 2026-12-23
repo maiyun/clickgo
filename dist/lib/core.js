@@ -273,81 +273,53 @@ export async function trigger(name, taskId = '', formId = '', param1 = '', param
             }
             break;
         }
-        case 'authChanged': {
-            if (taskId !== sysId || !formId || typeof formId !== 'object') {
-                return;
-            }
-            const rawSession = formId;
-            const cloneSession = () => ({
-                ...rawSession,
-                ...(rawSession.extra ? { 'extra': lTool.clone(rawSession.extra) } : {}),
-            });
-            const notify = (receiver, receiverTaskId, receiverFormId) => {
-                if (!receiver?.onAuthChanged) {
-                    return;
-                }
-                const report = (error) => {
-                    void trigger('error', receiverTaskId, receiverFormId, error instanceof Error ? error : new Error(String(error)), eventName).catch(() => { });
-                };
-                try {
-                    Promise.resolve(receiver.onAuthChanged(cloneSession())).catch(report);
-                }
-                catch (error) {
-                    report(error);
-                }
-            };
-            notify(boot, '', '');
-            for (const tid in taskList) {
-                const task = taskList[tid];
-                if (task.ending) {
-                    continue;
-                }
-                notify(task.class, tid, '');
-                for (const fid in task.forms) {
-                    const form = task.forms[fid];
-                    if (!task.ending && !form.closed) {
-                        notify(form.vroot, tid, fid);
-                    }
-                }
-            }
-            break;
-        }
+        case 'authChanged':
         case 'hostServiceEvent': {
             if (taskId !== sysId || !formId || typeof formId !== 'object') {
                 return;
             }
-            const payload = formId;
-            const notify = (receiver, receiverTaskId, receiverFormId) => {
-                if (!receiver?.onHostServiceEvent) {
+            const targetTaskId = name === 'hostServiceEvent'
+                ? formId.targetTaskId
+                : undefined;
+            const dispatch = (receiver, receiverTaskId, receiverFormId) => {
+                if (!receiver) {
                     return;
                 }
                 const report = (error) => {
                     void trigger('error', receiverTaskId, receiverFormId, error instanceof Error ? error : new Error(String(error)), eventName).catch(() => { });
                 };
                 try {
-                    const clonedData = payload.data === undefined ? undefined : lTool.clone(payload.data);
-                    Promise.resolve(receiver.onHostServiceEvent(payload.service, payload.event, clonedData)).catch(report);
+                    if (name === 'authChanged') {
+                        const rawSession = formId;
+                        const cloned = {
+                            ...rawSession,
+                            ...(rawSession.extra ? { 'extra': lTool.clone(rawSession.extra) } : {}),
+                        };
+                        Promise.resolve(receiver.onAuthChanged?.(cloned)).catch(report);
+                    }
+                    else {
+                        const payload = formId;
+                        const clonedData = payload.data === undefined ? undefined : lTool.clone(payload.data);
+                        Promise.resolve(receiver.onHostServiceEvent?.(payload.service, payload.event, clonedData)).catch(report);
+                    }
                 }
                 catch (error) {
                     report(error);
                 }
             };
-            if (!payload.targetTaskId) {
-                notify(boot, '', '');
+            if (!targetTaskId) {
+                dispatch(boot, '', '');
             }
             for (const tid in taskList) {
                 const task = taskList[tid];
-                if (task.ending) {
+                if (task.ending || (targetTaskId && tid !== targetTaskId)) {
                     continue;
                 }
-                if (payload.targetTaskId && tid !== payload.targetTaskId) {
-                    continue;
-                }
-                notify(task.class, tid, '');
+                dispatch(task.class, tid, '');
                 for (const fid in task.forms) {
                     const form = task.forms[fid];
                     if (!task.ending && !form.closed) {
-                        notify(form.vroot, tid, fid);
+                        dispatch(form.vroot, tid, fid);
                     }
                 }
             }

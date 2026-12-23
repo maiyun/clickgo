@@ -481,66 +481,20 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
             }
             break;
         }
-        case 'authChanged': {
-            if (taskId !== sysId || !formId || typeof formId !== 'object') {
-                return;
-            }
-            const rawSession = formId as lHost.IAuthSession;
-            const cloneSession = (): lHost.IAuthSession => ({
-                ...rawSession,
-                ...(rawSession.extra ? { 'extra': lTool.clone(rawSession.extra) } : {}),
-            });
-            const notify = (
-                receiver: Partial<Pick<lCore.AbstractApp, 'onAuthChanged'>> | null,
-                receiverTaskId: string,
-                receiverFormId: string
-            ): void => {
-                if (!receiver?.onAuthChanged) {
-                    return;
-                }
-                const report = (error: unknown): void => {
-                    void trigger('error', receiverTaskId, receiverFormId,
-                        error instanceof Error ? error : new Error(String(error)), eventName).catch(() => {});
-                };
-                try {
-                    Promise.resolve(receiver.onAuthChanged(cloneSession())).catch(report);
-                }
-                catch (error) {
-                    report(error);
-                }
-            };
-            notify(boot, '', '');
-            for (const tid in taskList) {
-                const task = taskList[tid];
-                if (task.ending) {
-                    continue;
-                }
-                notify(task.class, tid, '');
-                for (const fid in task.forms) {
-                    const form = task.forms[fid];
-                    if (!task.ending && !form.closed) {
-                        notify(form.vroot as unknown as lForm.AbstractForm, tid, fid);
-                    }
-                }
-            }
-            break;
-        }
+        case 'authChanged':
         case 'hostServiceEvent': {
             if (taskId !== sysId || !formId || typeof formId !== 'object') {
                 return;
             }
-            const payload = formId as {
-                'service': string;
-                'event': string;
-                'data'?: any;
-                'targetTaskId'?: string;
-            };
-            const notify = (
-                receiver: Partial<Pick<lCore.AbstractApp, 'onHostServiceEvent'>> | null,
+            const targetTaskId = name === 'hostServiceEvent'
+                ? (formId as { 'targetTaskId'?: string; }).targetTaskId
+                : undefined;
+            const dispatch = (
+                receiver: Partial<Pick<lCore.AbstractApp, 'onAuthChanged' | 'onHostServiceEvent'>> | null,
                 receiverTaskId: string,
                 receiverFormId: string
             ): void => {
-                if (!receiver?.onHostServiceEvent) {
+                if (!receiver) {
                     return;
                 }
                 const report = (error: unknown): void => {
@@ -548,31 +502,39 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
                         error instanceof Error ? error : new Error(String(error)), eventName).catch(() => {});
                 };
                 try {
-                    const clonedData = payload.data === undefined ? undefined : lTool.clone(payload.data);
-                    Promise.resolve(
-                        receiver.onHostServiceEvent(payload.service, payload.event, clonedData)
-                    ).catch(report);
+                    if (name === 'authChanged') {
+                        const rawSession = formId as lHost.IAuthSession;
+                        const cloned: lHost.IAuthSession = {
+                            ...rawSession,
+                            ...(rawSession.extra ? { 'extra': lTool.clone(rawSession.extra) } : {}),
+                        };
+                        Promise.resolve(receiver.onAuthChanged?.(cloned)).catch(report);
+                    }
+                    else {
+                        const payload = formId as { 'service': string; 'event': string; 'data'?: any; };
+                        const clonedData = payload.data === undefined ? undefined : lTool.clone(payload.data);
+                        Promise.resolve(
+                            receiver.onHostServiceEvent?.(payload.service, payload.event, clonedData)
+                        ).catch(report);
+                    }
                 }
                 catch (error) {
                     report(error);
                 }
             };
-            if (!payload.targetTaskId) {
-                notify(boot, '', '');
+            if (!targetTaskId) {
+                dispatch(boot, '', '');
             }
             for (const tid in taskList) {
                 const task = taskList[tid];
-                if (task.ending) {
+                if (task.ending || (targetTaskId && tid !== targetTaskId)) {
                     continue;
                 }
-                if (payload.targetTaskId && tid !== payload.targetTaskId) {
-                    continue;
-                }
-                notify(task.class, tid, '');
+                dispatch(task.class, tid, '');
                 for (const fid in task.forms) {
                     const form = task.forms[fid];
                     if (!task.ending && !form.closed) {
-                        notify(form.vroot as unknown as lForm.AbstractForm, tid, fid);
+                        dispatch(form.vroot as unknown as lForm.AbstractForm, tid, fid);
                     }
                 }
             }
