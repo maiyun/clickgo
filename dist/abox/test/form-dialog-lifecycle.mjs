@@ -24,6 +24,7 @@ const taskApi = { getOrigin: id => id === 'task' ? task : id === 'other-task' ? 
     setFocus: noop, checkPermission: async () => [true], systemTaskInfo: {}, end: async () => {} };
 const common = { '../core': coreApi, '../sound': { play: () => false }, '../task': taskApi,
     '../command': { clearOwner: noop }, '../control': { clearComponents: noop },
+    '../host': { getWindowDriver: () => null },
     '../native': { clear: noop }, '../dom': { is: {}, removeStyle: noop, clearWatchStyle: noop,
         clearWatchProperty: noop, clearWatchPosition: noop, pruneDetachedWatchers: noop }, './system': { elements },
     './popup': { cleanupPop: element => cleaned.push(element) }, './dialog': {}, './base': { AbstractCommon: class {

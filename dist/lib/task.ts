@@ -1409,7 +1409,7 @@ export async function end(taskId: lCore.TCurrent): Promise<boolean> {
         taskId = taskId.taskId;
     }
     const task = list[taskId];
-    if (!task) {
+    if (!task || task.ending) {
         return true;
     }
     // --- 先撤销命令，禁止退出等待期间继续执行或重新注册 ---
@@ -1417,7 +1417,11 @@ export async function end(taskId: lCore.TCurrent): Promise<boolean> {
     lCommand.clear(taskId);
     // --- 若由外部宿主窗口代理且为最后一个任务，先关闭宿主实体窗口 ---
     if (lHost.getWindowDriver() && (Object.keys(list).length === 1)) {
-        await lHost.getWindowDriver()?.close(sysId);
+        const closed = (await lHost.getWindowDriver()?.close(sysId)) === true;
+        // --- Native 整窗交由操作系统关闭并销毁 WebView 时保留当前画面，避免系统关窗动画期间删 DOM 露出底色 ---
+        if (closed && clickgo.isNative()) {
+            return true;
+        }
     }
     // --- 先把线程移除了 ---
     for (const path in list[taskId].threads) {

@@ -17,6 +17,7 @@ import * as lCore from '../core';
 import * as lCommand from '../command';
 import * as lTask from '../task';
 import * as lDom from '../dom';
+import * as lHost from '../host';
 import * as lNative from '../native';
 import { state } from './state';
 import type { IForm } from './types';
@@ -76,12 +77,23 @@ export function remove(formId: string): boolean {
     if (!rt) {
         return false;
     }
-    task.forms[formId].closed = true;
+    const form = task.forms[formId];
+    form.closed = true;
     // --- 关闭动画开始即撤销命令，不等 DOM 延迟卸载 ---
     lCommand.clearOwner(taskId, formId);
-    const title = task.forms[formId].vroot.$refs.form.title;
-    const icon = task.forms[formId].vroot.$refs.form.iconDataUrl;
-    hideForm(task.forms[formId], rt);
+    const hasHostWindow = Boolean(lHost.getWindowDriver());
+    const isDirectHostClose = Boolean(form.vroot.isNativeNoFrameFirst)
+        || (hasHostWindow
+            && (Object.keys(task.forms).length === 1)
+            && (lTask.getList().length === 1));
+    if (isDirectHostClose) {
+        // --- Native 独占宿主窗口直接交给系统关闭，不播放 WebView 内缓动淡出动画避免露出底色 ---
+        lTask.end(taskId).catch(() => {});
+        return true;
+    }
+    const title = form.vroot.$refs.form.title;
+    const icon = form.vroot.$refs.form.iconDataUrl;
+    hideForm(form, rt);
     // --- 关闭动画开始即解除系统任务栏身份，避免延迟期间 tray/mode/布局滞后 ---
     if ((lTask.systemTaskInfo?.taskId === taskId) && (lTask.systemTaskInfo.formId === formId)) {
         lTask.clearSystem(taskId).catch(() => {});

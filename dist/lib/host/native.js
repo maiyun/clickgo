@@ -381,7 +381,7 @@ export function createNativeHostProvider() {
             send: (ctx, title, body) => lNative.notify(ctx.taskId, title, body),
         },
         openUrl: (ctx, url) => lNative.openUrl(ctx.taskId, url),
-        'update': {
+        'update': isNativeUpdateDisabled() ? null : {
             check: (ctx) => lNative.checkUpdates(ctx.taskId),
             download: (ctx) => lNative.downloadUpdate(ctx.taskId),
             install: (ctx) => lNative.installUpdate(ctx.taskId),
@@ -428,4 +428,15 @@ export function createNativeHostProvider() {
             },
         },
     };
+}
+/**
+ * --- 判断 Native 宿主是否通过 meta.update = false 声明禁用自更新（如 Mac App Store / Flatpak / Snap / MSIX） ---
+ * @returns 明确声明禁用时返回 true；旧壳未提供该字段时回退 false 保持兼容
+ */
+function isNativeUpdateDisabled() {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    const bridge = window['__CLICKGO_HOST__'];
+    return bridge?.meta?.update === false;
 }

@@ -84,6 +84,7 @@ const hostBridge = (window as any).__CLICKGO_HOST__ as {
     'meta'?: {
         'platform'?: NodeJS.Platform;
         'frame'?: boolean;
+        'update'?: boolean;
     };
 } | undefined;
 const native = Boolean(hostBridge);

@@ -425,7 +425,7 @@ export function createNativeHostProvider(): IHostProvider {
         },
         openUrl: (ctx: IHostContext, url: string): Promise<boolean> =>
             lNative.openUrl(ctx.taskId, url),
-        'update': {
+        'update': isNativeUpdateDisabled() ? null : {
             check: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
                 lNative.checkUpdates(ctx.taskId),
             download: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
@@ -489,4 +489,18 @@ export function createNativeHostProvider(): IHostProvider {
             },
         },
     };
+}
+
+/**
+ * --- 判断 Native 宿主是否通过 meta.update = false 声明禁用自更新（如 Mac App Store / Flatpak / Snap / MSIX） ---
+ * @returns 明确声明禁用时返回 true；旧壳未提供该字段时回退 false 保持兼容
+ */
+function isNativeUpdateDisabled(): boolean {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    const bridge = (window as unknown as Record<string, any>)['__CLICKGO_HOST__'] as {
+        'meta'?: { 'update'?: boolean; };
+    } | undefined;
+    return bridge?.meta?.update === false;
 }

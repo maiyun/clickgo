@@ -1122,6 +1122,11 @@ assert.equal(host.can('auth'), false);
 // =========================================================================
 // --- Native 模式下 system.update 与 system.autostart 自动桥接 Rust 宿主 ---
 nativeMode = true;
+// 商店/沙盒版（meta.update === false）自动禁用更新驱动，隐藏业务菜单入口
+dom.window.__CLICKGO_HOST__ = { 'meta': { 'platform': 'linux', 'frame': false, 'update': false } };
+assert.equal(host.register(sysId, hostNative.createNativeHostProvider()), true);
+assert.equal(host.can('update'), false, 'Store/sandbox Native host (meta.update=false) must hide update capability');
+delete dom.window.__CLICKGO_HOST__;
 assert.equal(host.register(sysId, hostNative.createNativeHostProvider()), true);
 assert.equal(host.can('update'), true);
 assert.equal(host.can('autostart'), true);
@@ -1288,4 +1293,184 @@ await new Promise((resolve) => setTimeout(resolve, 10));
 assert.equal(pushedThemeStyles.length, countAfterExplicitLight, 'Explicit light mode must not auto-switch on dark change');
 theme.releaseTaskTheme('t1');
 
-console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services/update/autostart/mount-guards, themePolicy and openFiles checks passed.');
+// --- 9. Native 独占宿主窗口关闭不走 WebView 内缓动隐藏动画，也不在系统关窗期间删 DOM 露底 ---
+const removeSource = await readFile(new URL('../../lib/form/remove.ts', import.meta.url), 'utf8');
+const removeTree = ts.createSourceFile('remove.ts', removeSource, ts.ScriptTarget.ES2022, true);
+const taskSource = await readFile(new URL('../../lib/task.ts', import.meta.url), 'utf8');
+const taskTree = ts.createSourceFile('task.ts', taskSource, ts.ScriptTarget.ES2022, true);
+const extractFn = (tree, name) => tree.statements.find(
+    (node) => ts.isFunctionDeclaration(node) && node.name?.text === name
+).getText(tree);
+
+let closeWindowReturn = true;
+let closeWindowCalls = 0;
+let windowDriverStub = {
+    close: async () => {
+        ++closeWindowCalls;
+        return closeWindowReturn;
+    },
+};
+const endCalls = [];
+const delayedCallbacks = [];
+const closeTasks = {};
+let isNativeForClose = true;
+const closeScope = {
+    'exports': {},
+    'sysId': sysId,
+    'state': { 'sysId': sysId },
+    'list': closeTasks,
+    'runtime': {},
+    'frameMaps': {},
+    'trays': {},
+    'lTask': {
+        'systemTaskInfo': { 'taskId': '', 'formId': '', 'length': 0 },
+        getOrigin: (id) => closeTasks[id],
+        getRuntime: () => ({ 'dialogFormIds': [] }),
+        getList: () => Object.values(closeTasks),
+        end: async (id) => {
+            endCalls.push(id);
+            return true;
+        },
+        clearSystem: async () => {},
+    },
+    'lCommand': { clearOwner() {}, clear() {} },
+    'lCore': { trigger: async () => {} },
+    'lDom': {
+        'is': { 'transition': true },
+        removeStyle() {},
+        clearWatchStyle() {},
+        clearWatchProperty() {},
+        clearWatchPosition() {},
+        removeFromStyleList() {},
+        clearWatchSize() {},
+        clearWatch() {},
+        pruneDetachedWatchers() {},
+    },
+    'lHost': {
+        getWindowDriver: () => windowDriverStub,
+        releaseTaskResources() {},
+    },
+    'lNative': {
+        clear() {},
+        unregisterTaskSession: async () => {},
+    },
+    'lControl': { clearComponents() {} },
+    'clickgo': { isNative: () => isNativeForClose },
+    'clearSystem': async () => {},
+    getTaskId: (fid) => Object.keys(closeTasks).find((tid) => Boolean(closeTasks[tid].forms[fid])) ?? '',
+    getPopElement: () => null,
+    unregisterFormDom() {},
+    'setTimeout': (cb) => delayedCallbacks.push(cb),
+    clearTimeout() {},
+    cancelAnimationFrame() {},
+    'activePanels': {},
+    cleanupPop() {},
+    restoreFocusAfterHide() {},
+    restoreFocusAfterTaskEnd() {},
+    unregisterPanelRoot() {},
+    'lForm': {
+        'elements': {
+            'list': { querySelectorAll: () => [] },
+            'popList': { querySelector: () => null },
+        },
+        'activePanels': {},
+        notify() {},
+    },
+};
+vm.runInNewContext(ts.transpileModule(
+    `${extractFn(removeTree, 'hideForm')}\n${extractFn(removeTree, 'remove')}\n${extractFn(taskTree, 'end')}`,
+    { 'compilerOptions': { 'module': ts.ModuleKind.CommonJS, 'target': ts.ScriptTarget.ES2022 } }
+).outputText, closeScope);
+
+const makeCloseForm = (id, isNativeNoFrameFirst) => {
+    const formState = { 'isShow': true, 'zIndex': 10, 'hideZIndex': 0 };
+    let unmounted = false;
+    let removed = false;
+    return {
+        'id': id,
+        'closed': false,
+        'vroot': {
+            'isNativeNoFrameFirst': isNativeNoFrameFirst,
+            '$refs': { 'form': { 'title': id, 'iconDataUrl': '', '$data': formState } },
+        },
+        'vapp': {
+            '_container': { remove: () => { removed = true; } },
+            unmount: () => { unmounted = true; },
+        },
+        get formState() { return formState; },
+        get unmounted() { return unmounted; },
+        get removed() { return removed; },
+    };
+};
+
+// 9a) Native 无边框首窗调用 remove()：跳过 hideForm 动画和 300ms 延迟，直接调 task.end()
+const mainFrm = makeCloseForm('f-main', true);
+closeTasks['solo'] = {
+    'id': 'solo', 'ending': false, 'forms': { 'f-main': mainFrm }, 'threads': {}, 'timers': {},
+    'app': { 'package': { clear() {} } },
+};
+assert.equal(closeScope.exports.remove('f-main'), true);
+assert.equal(mainFrm.formState.isShow, true, 'Native frameless first form must not trigger fade-out hideForm');
+assert.equal(delayedCallbacks.length, 0, 'Native frameless first form must not wait 300ms animation timer');
+assert.deepEqual(endCalls, ['solo']);
+
+// 9b) Native 有边框模式（window.frame: true）关闭唯一任务的唯一窗体：同样直接交由系统关窗
+endCalls.length = 0;
+const framedFrm = makeCloseForm('f-framed', false);
+closeTasks['solo'].forms = { 'f-framed': framedFrm };
+assert.equal(closeScope.exports.remove('f-framed'), true);
+assert.equal(framedFrm.formState.isShow, true, 'Sole Native framed form must skip fade-out animation');
+assert.equal(delayedCallbacks.length, 0);
+assert.deepEqual(endCalls, ['solo']);
+
+// 9c) Native 内的子窗体/模态框关闭：仍走正常 hideForm 淡出动画与 300ms 延迟
+endCalls.length = 0;
+const parentFrm = makeCloseForm('f-parent', true);
+const childFrm = makeCloseForm('f-child', false);
+closeTasks['solo'].forms = { 'f-parent': parentFrm, 'f-child': childFrm };
+assert.equal(closeScope.exports.remove('f-child'), true);
+assert.equal(childFrm.formState.isShow, false, 'Secondary child form in Native must still play close animation');
+assert.equal(delayedCallbacks.length, 1);
+assert.deepEqual(endCalls, []);
+
+// 9d) 非 Native / 无宿主窗口驱动（独立网页或 WebOS）：唯一窗体仍走正常关闭动画
+delayedCallbacks.length = 0;
+windowDriverStub = null;
+const webFrm = makeCloseForm('f-web', false);
+closeTasks['solo'].forms = { 'f-web': webFrm };
+assert.equal(closeScope.exports.remove('f-web'), true);
+assert.equal(webFrm.formState.isShow, false, 'Web form must still play close animation');
+assert.equal(delayedCallbacks.length, 1);
+
+// 9e) task.end() 在 Native 下 windowDriver.close() 返回 true 时保留 DOM 不闪底色；返回 false 时回落完整清理
+windowDriverStub = {
+    close: async () => {
+        ++closeWindowCalls;
+        return closeWindowReturn;
+    },
+};
+const nativeEndFrm = makeCloseForm('f-end', true);
+closeTasks['solo'] = {
+    'id': 'solo', 'ending': false, 'forms': { 'f-end': nativeEndFrm }, 'threads': {}, 'timers': {},
+    'app': { 'package': { clear() {} } },
+};
+closeWindowCalls = 0;
+closeWindowReturn = true;
+isNativeForClose = true;
+assert.equal(await closeScope.exports.end('solo'), true);
+assert.equal(closeWindowCalls, 1);
+assert.equal(nativeEndFrm.unmounted, false, 'Native window close must keep DOM intact during OS close animation');
+assert.equal(nativeEndFrm.removed, false);
+
+const fallbackFrm = makeCloseForm('f-fallback', true);
+closeTasks['solo'] = {
+    'id': 'solo', 'ending': false, 'forms': { 'f-fallback': fallbackFrm }, 'threads': {}, 'timers': {},
+    'app': { 'package': { clear() {} } },
+};
+closeWindowReturn = false;
+assert.equal(await closeScope.exports.end('solo'), true);
+assert.equal(fallbackFrm.unmounted, true, 'Fallback cleanup runs when host window close returns false');
+assert.equal(fallbackFrm.removed, true);
+assert.equal(closeTasks['solo'], undefined);
+
+console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services/update/autostart/mount-guards, themePolicy, native direct-close and openFiles checks passed.');
