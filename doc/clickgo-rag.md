@@ -46415,7 +46415,7 @@ lib/system/interfaces/IUpdatePromptOptions.md
 
 # Interface: IUpdatePromptOptions
 
-Defined in: lib/system/update-prompt.ts:38
+Defined in: [lib/system/update-prompt.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L38)
 
 内置更新交互流程参数
 
@@ -46425,7 +46425,7 @@ Defined in: lib/system/update-prompt.ts:38
 
 > `optional` **automatic?**: `boolean`
 
-Defined in: lib/system/update-prompt.ts:40
+Defined in: [lib/system/update-prompt.ts:40](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L40)
 
 是否为启动挂载后的自动静默检测（true 时仅发现 available/downloaded 弹窗）；默认 false
 
@@ -46435,7 +46435,7 @@ Defined in: lib/system/update-prompt.ts:40
 
 > `optional` **beforeInstall?**: () => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: lib/system/update-prompt.ts:42
+Defined in: [lib/system/update-prompt.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L42)
 
 安装前执行的业务检查（如未保存确认）；返回 false 时取消安装
 
@@ -46449,7 +46449,7 @@ Defined in: lib/system/update-prompt.ts:42
 
 > `optional` **onStatus?**: (`info`) => `void`
 
-Defined in: lib/system/update-prompt.ts:44
+Defined in: [lib/system/update-prompt.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L44)
 
 状态变化回调，供业务同步状态栏文案、锁定编辑与放行 onClose
 
@@ -46474,7 +46474,7 @@ lib/system/interfaces/IUpdatePromptStatus.md
 
 # Interface: IUpdatePromptStatus
 
-Defined in: lib/system/update-prompt.ts:27
+Defined in: [lib/system/update-prompt.ts:27](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L27)
 
 内置更新交互流程向外同步的实时状态
 
@@ -46484,7 +46484,7 @@ Defined in: lib/system/update-prompt.ts:27
 
 > **installing**: `boolean`
 
-Defined in: lib/system/update-prompt.ts:30
+Defined in: [lib/system/update-prompt.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L30)
 
 ***
 
@@ -46492,7 +46492,7 @@ Defined in: lib/system/update-prompt.ts:30
 
 > `optional` **progress?**: [`IUpdateProgress`](../../host/interfaces/IUpdateProgress.md)
 
-Defined in: lib/system/update-prompt.ts:31
+Defined in: [lib/system/update-prompt.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L31)
 
 ***
 
@@ -46500,7 +46500,7 @@ Defined in: lib/system/update-prompt.ts:31
 
 > **status**: `"idle"` \| `"checking"` \| `"downloading"` \| `"restarting"`
 
-Defined in: lib/system/update-prompt.ts:28
+Defined in: [lib/system/update-prompt.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L28)
 
 ***
 
@@ -46508,7 +46508,7 @@ Defined in: lib/system/update-prompt.ts:28
 
 > **text**: `string`
 
-Defined in: lib/system/update-prompt.ts:29
+Defined in: [lib/system/update-prompt.ts:29](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L29)
 
 lib/system/type-aliases/TUpdatePromptResult.md
 ---
@@ -46523,7 +46523,7 @@ lib/system/type-aliases/TUpdatePromptResult.md
 
 > **TUpdatePromptResult** = `"restarting"` \| `"up-to-date"` \| `"disabled"` \| `"cancelled"` \| `"error"` \| `"busy"`
 
-Defined in: lib/system/update-prompt.ts:35
+Defined in: [lib/system/update-prompt.ts:35](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L35)
 
 内置更新交互弹窗结果
 
@@ -49790,7 +49790,7 @@ lib/tool/functions/compareVersion.md
 
 > **compareVersion**(`a`, `b`): `0` \| `1` \| `-1` \| `null`
 
-Defined in: lib/tool/version.ts:95
+Defined in: [lib/tool/version.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L95)
 
 比较两个语义版本号（与 ClickGo Native 更新器规则一致）
 
@@ -50813,7 +50813,7 @@ lib/tool/functions/isNewerVersion.md
 
 > **isNewerVersion**(`current`, `candidate`): `boolean` \| `null`
 
-Defined in: lib/tool/version.ts:128
+Defined in: [lib/tool/version.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L128)
 
 判断候选版本是否高于当前版本
 
@@ -51349,7 +51349,7 @@ lib/tool/functions/parseUpdateFeed.md
 
 > **parseUpdateFeed**(`json`): [`IUpdateFeed`](../interfaces/IUpdateFeed.md) \| `null`
 
-Defined in: lib/tool/version.ts:138
+Defined in: [lib/tool/version.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L138)
 
 校验并规范化标准 ClickGo 更新清单 latest.json
 
@@ -51409,7 +51409,7 @@ lib/tool/functions/parseVersion.md
 
 > **parseVersion**(`raw`): [`IParsedVersion`](../interfaces/IParsedVersion.md) \| `null`
 
-Defined in: lib/tool/version.ts:67
+Defined in: [lib/tool/version.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L67)
 
 解析标准语义版本号（X.Y.Z，支持可选前导 v 与 -prerelease），拒绝前导零与不安全整数
 
@@ -52977,7 +52977,7 @@ lib/tool/interfaces/IParsedVersion.md
 
 # Interface: IParsedVersion
 
-Defined in: lib/tool/version.ts:22
+Defined in: [lib/tool/version.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L22)
 
 解析后的语义版本号
 
@@ -52987,7 +52987,7 @@ Defined in: lib/tool/version.ts:22
 
 > **major**: `number`
 
-Defined in: lib/tool/version.ts:23
+Defined in: [lib/tool/version.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L23)
 
 ***
 
@@ -52995,7 +52995,7 @@ Defined in: lib/tool/version.ts:23
 
 > **minor**: `number`
 
-Defined in: lib/tool/version.ts:24
+Defined in: [lib/tool/version.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L24)
 
 ***
 
@@ -53003,7 +53003,7 @@ Defined in: lib/tool/version.ts:24
 
 > **patch**: `number`
 
-Defined in: lib/tool/version.ts:25
+Defined in: [lib/tool/version.ts:25](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L25)
 
 ***
 
@@ -53011,7 +53011,7 @@ Defined in: lib/tool/version.ts:25
 
 > **prerelease**: `string`
 
-Defined in: lib/tool/version.ts:26
+Defined in: [lib/tool/version.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L26)
 
 lib/tool/interfaces/IPostEventStreamOptions.md
 ---
@@ -53425,7 +53425,7 @@ lib/tool/interfaces/IUpdateFeedCga.md
 
 # Interface: IUpdateFeedCga
 
-Defined in: lib/tool/version.ts:36
+Defined in: [lib/tool/version.ts:36](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L36)
 
 标准 latest.json 中 .cga 热更新条目
 
@@ -53435,7 +53435,7 @@ Defined in: lib/tool/version.ts:36
 
 > `optional` **notes?**: `string`
 
-Defined in: lib/tool/version.ts:40
+Defined in: [lib/tool/version.ts:40](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L40)
 
 ***
 
@@ -53443,7 +53443,7 @@ Defined in: lib/tool/version.ts:40
 
 > **sha256**: `string`
 
-Defined in: lib/tool/version.ts:39
+Defined in: [lib/tool/version.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L39)
 
 ***
 
@@ -53451,7 +53451,7 @@ Defined in: lib/tool/version.ts:39
 
 > **url**: `string`
 
-Defined in: lib/tool/version.ts:38
+Defined in: [lib/tool/version.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L38)
 
 ***
 
@@ -53459,7 +53459,7 @@ Defined in: lib/tool/version.ts:38
 
 > **version**: `string`
 
-Defined in: lib/tool/version.ts:37
+Defined in: [lib/tool/version.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L37)
 
 lib/tool/interfaces/IUpdateFeed.md
 ---
@@ -53472,7 +53472,7 @@ lib/tool/interfaces/IUpdateFeed.md
 
 # Interface: IUpdateFeed
 
-Defined in: lib/tool/version.ts:44
+Defined in: [lib/tool/version.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L44)
 
 标准 ClickGo 更新清单 latest.json（独立网页、Native 与 WebOS 共用）
 
@@ -53482,7 +53482,7 @@ Defined in: lib/tool/version.ts:44
 
 > `optional` **cga?**: [`IUpdateFeedCga`](IUpdateFeedCga.md)
 
-Defined in: lib/tool/version.ts:48
+Defined in: [lib/tool/version.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L48)
 
 ***
 
@@ -53490,7 +53490,7 @@ Defined in: lib/tool/version.ts:48
 
 > `optional` **notes?**: `string`
 
-Defined in: lib/tool/version.ts:46
+Defined in: [lib/tool/version.ts:46](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L46)
 
 ***
 
@@ -53498,7 +53498,7 @@ Defined in: lib/tool/version.ts:46
 
 > `optional` **platforms?**: `Record`\<`string`, [`IUpdateFeedPlatform`](IUpdateFeedPlatform.md)\>
 
-Defined in: lib/tool/version.ts:47
+Defined in: [lib/tool/version.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L47)
 
 ***
 
@@ -53506,7 +53506,7 @@ Defined in: lib/tool/version.ts:47
 
 > `optional` **version?**: `string`
 
-Defined in: lib/tool/version.ts:45
+Defined in: [lib/tool/version.ts:45](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L45)
 
 lib/tool/interfaces/IUpdateFeedPlatform.md
 ---
@@ -53519,7 +53519,7 @@ lib/tool/interfaces/IUpdateFeedPlatform.md
 
 # Interface: IUpdateFeedPlatform
 
-Defined in: lib/tool/version.ts:30
+Defined in: [lib/tool/version.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L30)
 
 标准 latest.json 中单平台安装包条目
 
@@ -53529,7 +53529,7 @@ Defined in: lib/tool/version.ts:30
 
 > **sha256**: `string`
 
-Defined in: lib/tool/version.ts:32
+Defined in: [lib/tool/version.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L32)
 
 ***
 
@@ -53537,7 +53537,7 @@ Defined in: lib/tool/version.ts:32
 
 > **url**: `string`
 
-Defined in: lib/tool/version.ts:31
+Defined in: [lib/tool/version.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L31)
 
 lib/tool/interfaces/IUrl.md
 ---

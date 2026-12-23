@@ -6,7 +6,7 @@
 
 # Interface: IUpdateFeed
 
-Defined in: lib/tool/version.ts:44
+Defined in: [lib/tool/version.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L44)
 
 标准 ClickGo 更新清单 latest.json（独立网页、Native 与 WebOS 共用）
 
@@ -16,7 +16,7 @@ Defined in: lib/tool/version.ts:44
 
 > `optional` **cga?**: [`IUpdateFeedCga`](IUpdateFeedCga.md)
 
-Defined in: lib/tool/version.ts:48
+Defined in: [lib/tool/version.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L48)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/tool/version.ts:48
 
 > `optional` **notes?**: `string`
 
-Defined in: lib/tool/version.ts:46
+Defined in: [lib/tool/version.ts:46](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L46)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/tool/version.ts:46
 
 > `optional` **platforms?**: `Record`\<`string`, [`IUpdateFeedPlatform`](IUpdateFeedPlatform.md)\>
 
-Defined in: lib/tool/version.ts:47
+Defined in: [lib/tool/version.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L47)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: lib/tool/version.ts:47
 
 > `optional` **version?**: `string`
 
-Defined in: lib/tool/version.ts:45
+Defined in: [lib/tool/version.ts:45](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L45)

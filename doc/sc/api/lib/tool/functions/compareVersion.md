@@ -8,7 +8,7 @@
 
 > **compareVersion**(`a`, `b`): `0` \| `1` \| `-1` \| `null`
 
-Defined in: lib/tool/version.ts:95
+Defined in: [lib/tool/version.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L95)
 
 比较两个语义版本号（与 ClickGo Native 更新器规则一致）
 

@@ -6,7 +6,7 @@
 
 # Interface: IUpdatePromptStatus
 
-Defined in: lib/system/update-prompt.ts:27
+Defined in: [lib/system/update-prompt.ts:27](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L27)
 
 内置更新交互流程向外同步的实时状态
 
@@ -16,7 +16,7 @@ Defined in: lib/system/update-prompt.ts:27
 
 > **installing**: `boolean`
 
-Defined in: lib/system/update-prompt.ts:30
+Defined in: [lib/system/update-prompt.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L30)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/system/update-prompt.ts:30
 
 > `optional` **progress?**: [`IUpdateProgress`](../../host/interfaces/IUpdateProgress.md)
 
-Defined in: lib/system/update-prompt.ts:31
+Defined in: [lib/system/update-prompt.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L31)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/system/update-prompt.ts:31
 
 > **status**: `"idle"` \| `"checking"` \| `"downloading"` \| `"restarting"`
 
-Defined in: lib/system/update-prompt.ts:28
+Defined in: [lib/system/update-prompt.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L28)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: lib/system/update-prompt.ts:28
 
 > **text**: `string`
 
-Defined in: lib/system/update-prompt.ts:29
+Defined in: [lib/system/update-prompt.ts:29](https://github.com/maiyun/clickgo/blob/master/dist/lib/system/update-prompt.ts#L29)

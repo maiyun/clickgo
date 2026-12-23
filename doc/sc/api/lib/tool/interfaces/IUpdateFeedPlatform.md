@@ -6,7 +6,7 @@
 
 # Interface: IUpdateFeedPlatform
 
-Defined in: lib/tool/version.ts:30
+Defined in: [lib/tool/version.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L30)
 
 标准 latest.json 中单平台安装包条目
 
@@ -16,7 +16,7 @@ Defined in: lib/tool/version.ts:30
 
 > **sha256**: `string`
 
-Defined in: lib/tool/version.ts:32
+Defined in: [lib/tool/version.ts:32](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L32)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: lib/tool/version.ts:32
 
 > **url**: `string`
 
-Defined in: lib/tool/version.ts:31
+Defined in: [lib/tool/version.ts:31](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L31)

@@ -8,7 +8,7 @@
 
 > **isNewerVersion**(`current`, `candidate`): `boolean` \| `null`
 
-Defined in: lib/tool/version.ts:128
+Defined in: [lib/tool/version.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L128)
 
 判断候选版本是否高于当前版本
 

@@ -6,7 +6,7 @@
 
 # Interface: IParsedVersion
 
-Defined in: lib/tool/version.ts:22
+Defined in: [lib/tool/version.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L22)
 
 解析后的语义版本号
 
@@ -16,7 +16,7 @@ Defined in: lib/tool/version.ts:22
 
 > **major**: `number`
 
-Defined in: lib/tool/version.ts:23
+Defined in: [lib/tool/version.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L23)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: lib/tool/version.ts:23
 
 > **minor**: `number`
 
-Defined in: lib/tool/version.ts:24
+Defined in: [lib/tool/version.ts:24](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L24)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: lib/tool/version.ts:24
 
 > **patch**: `number`
 
-Defined in: lib/tool/version.ts:25
+Defined in: [lib/tool/version.ts:25](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L25)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: lib/tool/version.ts:25
 
 > **prerelease**: `string`
 
-Defined in: lib/tool/version.ts:26
+Defined in: [lib/tool/version.ts:26](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool/version.ts#L26)
