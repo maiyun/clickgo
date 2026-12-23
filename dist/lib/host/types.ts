@@ -28,6 +28,7 @@ export type THostCapability =
     'clipboard' |
     'notify' |
     'openUrl' |
+    'auth' |
     'tray' |
     'window.host' |
     'update' |
@@ -195,6 +196,63 @@ export interface IWindowDriver {
     ): void;
 }
 
+/** --- 宿主身份基础会话（仅含非敏感用户状态，不得直接暴露宿主主站会话令牌） --- */
+export interface IAuthSession {
+    /** --- 当前宿主是否已登录 --- */
+    'loggedIn': boolean;
+    /** --- 身份体系标识（如 'byterun' / 'maiyun'），供业务确认是否匹配自身账号体系 --- */
+    'provider': string;
+    /** --- 用户唯一标识（未登录时可缺省） --- */
+    'uid'?: string;
+    /** --- 用户显示名称 --- */
+    'name'?: string;
+    /** --- 用户头像地址 --- */
+    'avatar'?: string;
+    /** --- 额外非敏感资料 --- */
+    'extra'?: Record<string, any>;
+}
+
+/** --- 业务向宿主请求应用级授权凭据的参数 --- */
+export interface IAuthRequestOptions {
+    /** --- 宿主未登录时是否允许弹出统一登录窗，默认 true --- */
+    'interactive'?: boolean;
+    /** --- 可选申请权限范围 --- */
+    'scopes'?: string[];
+    /** --- 可选自定义参数（如受众 audience、state） --- */
+    'params'?: Record<string, any>;
+}
+
+/** --- 宿主按可信 ctx.appId 签发的应用专属授权凭据（交由业务后端换取自有会话） --- */
+export interface IAuthGrant {
+    /** --- 身份体系标识 --- */
+    'provider': string;
+    /** --- 一次性授权码（推荐交业务后端校验换取应用自有会话） --- */
+    'code'?: string;
+    /** --- 应用专属短期令牌（不得为宿主主站令牌） --- */
+    'token'?: string;
+    /** --- 凭据过期时间戳（毫秒） --- */
+    'expiresAt'?: number;
+    /** --- 授权完成后的最新会话状态 --- */
+    'session'?: IAuthSession;
+    /** --- 额外字段 --- */
+    'extra'?: Record<string, any>;
+}
+
+/** --- 宿主统一身份驱动（如 WebOS 接管平台通行证） --- */
+export interface IAuthDriver {
+    /** --- 身份体系标识 --- */
+    'provider': string;
+    getSession(ctx: IHostContext): Promise<IAuthSession | null>;
+    requestAuth(ctx: IHostContext, options?: IAuthRequestOptions): Promise<IAuthGrant | null>;
+}
+
+/** --- 宿主自定义扩展服务处理器（由框架自动注入可信 ctx，业务不可伪造 appId） --- */
+export type THostServiceHandler = (
+    ctx: IHostContext,
+    action: string,
+    payload?: Record<string, any>
+) => any | Promise<any>;
+
 /** --- 宿主能力提供者；Boot 注册时仅需传入要覆写的域，其余自动走框架默认驱动。云端/虚拟文件系统统一通过 fs.mount 挂载至 /mounted/，不覆写本地 /storage/ --- */
 export interface IHostProvider {
     'mode'?: THostMode | null;
@@ -207,6 +265,8 @@ export interface IHostProvider {
     'clipboard'?: IClipboardDriver;
     'notify'?: INotifyDriver;
     'openUrl'?: (ctx: IHostContext, url: string) => Promise<boolean>;
+    'auth'?: IAuthDriver | null;
+    'services'?: Record<string, THostServiceHandler | null>;
     'permission'?: IPermissionDriver;
     'tray'?: ITrayDriver | null;
     'window'?: IWindowDriver | null;

@@ -8,7 +8,7 @@
 
 > **releaseTaskResources**(`taskId`): `void`
 
-Defined in: [lib/host.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L412)
+Defined in: [lib/host.ts:571](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L571)
 
 **`Internal`**
 

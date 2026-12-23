@@ -21,6 +21,12 @@ export class AbstractForm extends AbstractCommon {
     onOpenFiles() {
         return;
     }
+    onAuthChanged() {
+        return;
+    }
+    onHostServiceEvent() {
+        return;
+    }
     // --- 以下为窗体有，但 control 没有 ---
     /** --- 当前是否完全创建完毕 --- */
     isReady = false;

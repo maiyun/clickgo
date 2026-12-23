@@ -8,6 +8,10 @@
 
 ## Interfaces
 
+- [IAuthDriver](interfaces/IAuthDriver.md)
+- [IAuthGrant](interfaces/IAuthGrant.md)
+- [IAuthRequestOptions](interfaces/IAuthRequestOptions.md)
+- [IAuthSession](interfaces/IAuthSession.md)
 - [IClipboardDriver](interfaces/IClipboardDriver.md)
 - [IDbDriver](interfaces/IDbDriver.md)
 - [IFileDialogDriver](interfaces/IFileDialogDriver.md)
@@ -31,14 +35,20 @@
 - [TColorScheme](type-aliases/TColorScheme.md)
 - [THostCapability](type-aliases/THostCapability.md)
 - [THostMode](type-aliases/THostMode.md)
+- [THostServiceHandler](type-aliases/THostServiceHandler.md)
 - [TOpenFilesSource](type-aliases/TOpenFilesSource.md)
 - [TStorageValue](type-aliases/TStorageValue.md)
 - [TThemePolicy](type-aliases/TThemePolicy.md)
+
+## Variables
+
+- [auth](variables/auth.md)
 
 ## Functions
 
 - [can](functions/can.md)
 - [dispatchOpenFiles](functions/dispatchOpenFiles.md)
+- [emitServiceEvent](functions/emitServiceEvent.md)
 - [getAppDataDriver](functions/getAppDataDriver.md)
 - [getClipboardDriver](functions/getClipboardDriver.md)
 - [getColorScheme](functions/getColorScheme.md)
@@ -55,9 +65,12 @@
 - [getTrayDriver](functions/getTrayDriver.md)
 - [getWindowDriver](functions/getWindowDriver.md)
 - [grantFilePermissions](functions/grantFilePermissions.md)
+- [hasService](functions/hasService.md)
 - [init](functions/init.md)
 - [initSysId](functions/initSysId.md)
+- [invokeService](functions/invokeService.md)
 - [isWindowManaged](functions/isWindowManaged.md)
+- [listServices](functions/listServices.md)
 - [register](functions/register.md)
 - [releaseTaskResources](functions/releaseTaskResources.md)
 - [resolveContext](functions/resolveContext.md)

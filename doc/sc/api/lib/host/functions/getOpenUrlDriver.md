@@ -8,7 +8,7 @@
 
 > **getOpenUrlDriver**(): (`ctx`, `url`) => `Promise`\<`boolean`\>
 
-Defined in: [lib/host.ts:352](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L352)
+Defined in: [lib/host.ts:511](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L511)
 
 **`Internal`**
 

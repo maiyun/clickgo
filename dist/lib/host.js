@@ -26,6 +26,8 @@ let defaultWebDbDriver = null;
 let clipboardDriver = createWebClipboardDriver();
 let notifyDriver = createWebNotifyDriver();
 let openUrlDriver = webOpenUrl;
+let authDriver = null;
+const serviceHandlers = new Map();
 let permissionDriver = null;
 let trayDriver = null;
 let windowDriver = null;
@@ -139,6 +141,8 @@ export function can(capability) {
             return Boolean(notifyDriver);
         case 'openUrl':
             return Boolean(openUrlDriver);
+        case 'auth':
+            return Boolean(authDriver);
         case 'tray':
             return Boolean(trayDriver) || hasSystemTask();
         case 'window.host':
@@ -207,6 +211,141 @@ export async function dispatchOpenFiles(current, paths, info, targetTaskId, acce
     await lCore.trigger('openFiles', sysId, {
         'paths': validPaths,
         'info': { ...info },
+        'targetTaskId': targetTaskId,
+    });
+    return true;
+}
+/**
+ * --- 宿主统一身份入口（独立网页与 Native 默认未注册，WebOS 等平台宿主可通过 host.register({ auth }) 接入） ---
+ */
+export const auth = {
+    /** --- 返回当前宿主声明的身份体系标识（未接入时返回空串） --- */
+    getProvider: () => authDriver?.provider ?? '',
+    /** --- 读取当前宿主非敏感登录态（宿主未接入或任务无效返回 null） --- */
+    getSession: async (current) => {
+        if (!authDriver) {
+            return null;
+        }
+        const ctx = resolveContext(current);
+        if (!ctx) {
+            return null;
+        }
+        try {
+            const session = await authDriver.getSession(ctx);
+            if (!session) {
+                return null;
+            }
+            return {
+                ...session,
+                'provider': session.provider || authDriver.provider,
+                ...(session.extra ? { 'extra': { ...session.extra } } : {}),
+            };
+        }
+        catch {
+            return null;
+        }
+    },
+    /** --- 向宿主申请按可信 appId 签发的应用级授权凭据（未登录时可由宿主弹出统一登录窗） --- */
+    request: async (current, options = {}) => {
+        if (!authDriver) {
+            return null;
+        }
+        const ctx = resolveContext(current);
+        if (!ctx) {
+            return null;
+        }
+        try {
+            const grant = await authDriver.requestAuth(ctx, {
+                'interactive': true,
+                ...options,
+            });
+            if (!grant) {
+                return null;
+            }
+            return {
+                ...grant,
+                'provider': grant.provider || authDriver.provider,
+                ...(grant.session ? { 'session': { ...grant.session } } : {}),
+                ...(grant.extra ? { 'extra': { ...grant.extra } } : {}),
+            };
+        }
+        catch {
+            return null;
+        }
+    },
+    /** --- 宿主在登录/登出/切换账号后调用（仅允许 sysId），向全部运行中的应用广播 onAuthChanged --- */
+    notifyChanged: async (current, session) => {
+        if (!sysId || current !== sysId) {
+            return false;
+        }
+        const normalized = {
+            ...session,
+            'loggedIn': Boolean(session.loggedIn),
+            'provider': session.provider || (authDriver?.provider ?? ''),
+            ...(session.extra ? { 'extra': { ...session.extra } } : {}),
+        };
+        await lCore.trigger('authChanged', sysId, normalized);
+        return true;
+    },
+};
+/**
+ * --- 检查当前宿主是否注册了指定命名空间的扩展服务 ---
+ * @param namespace 服务命名空间（如 'maiyun.pay'）
+ * @returns 是否已注册
+ */
+export function hasService(namespace) {
+    return typeof namespace === 'string' && serviceHandlers.has(namespace);
+}
+/**
+ * --- 列出当前宿主已注册的全部扩展服务命名空间 ---
+ * @returns 命名空间数组
+ */
+export function listServices() {
+    return Array.from(serviceHandlers.keys());
+}
+/**
+ * --- 调用宿主注册的自定义扩展服务（如 'maiyun.pay.checkout'），框架自动注入可信 ctx ---
+ * @param current 当前任务或窗体
+ * @param service 服务调用名（支持已注册命名空间 + '.action' 或精确命名空间）
+ * @param payload 可选请求载荷
+ * @returns 服务返回结果；未注册、任务无效或异常返回 null
+ */
+export async function invokeService(current, service, payload) {
+    if (typeof service !== 'string' || !service) {
+        return null;
+    }
+    const ctx = resolveContext(current);
+    if (!ctx) {
+        return null;
+    }
+    const resolved = resolveServiceHandler(service);
+    if (!resolved) {
+        return null;
+    }
+    try {
+        return await resolved.handler(ctx, resolved.action, payload);
+    }
+    catch {
+        return null;
+    }
+}
+/**
+ * --- 由宿主向应用分发自定义扩展服务事件（仅允许 sysId 调用），触发 onHostServiceEvent ---
+ * @param current 仅允许系统级 sysId 调用
+ * @param service 服务命名空间
+ * @param event 事件名
+ * @param data 可选事件数据
+ * @param targetTaskId 指定目标任务 ID；省略时广播给全部运行中任务与 Boot
+ * @returns 是否成功进入分发
+ */
+export async function emitServiceEvent(current, service, event, data, targetTaskId) {
+    if (!sysId || current !== sysId || !service || !event) {
+        return false;
+    }
+    await lCore.trigger('hostServiceEvent', sysId, {
+        'service': service,
+        'event': event,
+        'data': data,
         'targetTaskId': targetTaskId,
     });
     return true;
@@ -357,6 +496,30 @@ export function releaseTaskResources(taskId) {
 function hasSystemTask() {
     return Boolean(lTask.systemTaskInfo?.taskId);
 }
+function resolveServiceHandler(service) {
+    const direct = serviceHandlers.get(service);
+    if (direct) {
+        return { 'namespace': service, 'action': '', 'handler': direct };
+    }
+    let bestNs = '';
+    for (const ns of serviceHandlers.keys()) {
+        if (service.startsWith(`${ns}.`) && ns.length > bestNs.length) {
+            bestNs = ns;
+        }
+    }
+    if (!bestNs) {
+        return null;
+    }
+    const handler = serviceHandlers.get(bestNs);
+    if (!handler) {
+        return null;
+    }
+    return {
+        'namespace': bestNs,
+        'action': service.slice(bestNs.length + 1),
+        'handler': handler,
+    };
+}
 function applyProvider(provider) {
     if (provider.mode !== undefined) {
         explicitMode = provider.mode;
@@ -389,6 +552,22 @@ function applyProvider(provider) {
     }
     if (provider.openUrl !== undefined) {
         openUrlDriver = provider.openUrl;
+    }
+    if (provider.auth !== undefined) {
+        authDriver = provider.auth;
+    }
+    if (provider.services !== undefined) {
+        for (const [ns, handler] of Object.entries(provider.services)) {
+            if (!ns) {
+                continue;
+            }
+            if (handler === null) {
+                serviceHandlers.delete(ns);
+            }
+            else if (typeof handler === 'function') {
+                serviceHandlers.set(ns, handler);
+            }
+        }
     }
     if (provider.permission !== undefined) {
         permissionDriver = provider.permission;

@@ -10,6 +10,7 @@ const capabilities = [
     'clipboard',
     'notify',
     'openUrl',
+    'auth',
     'tray',
     'window.host',
     'update',

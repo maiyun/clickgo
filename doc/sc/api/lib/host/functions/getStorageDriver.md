@@ -8,7 +8,7 @@
 
 > **getStorageDriver**(): [`IStorageDriver`](../interfaces/IStorageDriver.md)
 
-Defined in: [lib/host.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L268)
+Defined in: [lib/host.ts:427](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L427)
 
 **`Internal`**
 

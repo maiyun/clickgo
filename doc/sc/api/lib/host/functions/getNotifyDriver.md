@@ -8,7 +8,7 @@
 
 > **getNotifyDriver**(): [`INotifyDriver`](../interfaces/INotifyDriver.md)
 
-Defined in: [lib/host.ts:344](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L344)
+Defined in: [lib/host.ts:503](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L503)
 
 **`Internal`**
 

@@ -8,7 +8,7 @@
 
 > **getPermissionDriver**(): [`IPermissionDriver`](../interfaces/IPermissionDriver.md) \| `null`
 
-Defined in: [lib/host.ts:360](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L360)
+Defined in: [lib/host.ts:519](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L519)
 
 **`Internal`**
 

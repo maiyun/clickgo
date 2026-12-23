@@ -8,7 +8,7 @@
 
 > **getAvailArea**(): [`IAvailArea`](../interfaces/IAvailArea.md)
 
-Defined in: [lib/core.ts:865](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L865)
+Defined in: [lib/core.ts:984](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L984)
 
 获取屏幕可用区域
 

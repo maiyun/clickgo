@@ -85,6 +85,28 @@ export abstract class AbstractApp {
         return;
     }
 
+    /**
+     * --- 宿主登录态变更事件（如 WebOS 登录、切换账号或退出登录时广播） ---
+     * @param session 最新宿主非敏感会话信息
+     * @returns 无返回值
+     */
+    public onAuthChanged(session: lHost.IAuthSession): void | Promise<void>;
+    public onAuthChanged(): void {
+        return;
+    }
+
+    /**
+     * --- 宿主自定义扩展服务事件（由 WebOS 经 host.emitServiceEvent 投递） ---
+     * @param service 服务命名空间
+     * @param event 事件名
+     * @param data 附加事件数据
+     * @returns 无返回值
+     */
+    public onHostServiceEvent(service: string, event: string, data?: any): void | Promise<void>;
+    public onHostServiceEvent(): void {
+        return;
+    }
+
     /** --- 当前 js 文件在包内的完整路径 --- */
     public filename: string = '';
 
@@ -447,6 +469,103 @@ export async function trigger(name: TGlobalEvent, taskId: string | boolean | Key
                     }
                 }
                 else if (!lTask.getRuntime(sysId, tid)?.permissions.includes('root')) {
+                    continue;
+                }
+                notify(task.class, tid, '');
+                for (const fid in task.forms) {
+                    const form = task.forms[fid];
+                    if (!task.ending && !form.closed) {
+                        notify(form.vroot as unknown as lForm.AbstractForm, tid, fid);
+                    }
+                }
+            }
+            break;
+        }
+        case 'authChanged': {
+            if (taskId !== sysId || !formId || typeof formId !== 'object') {
+                return;
+            }
+            const rawSession = formId as lHost.IAuthSession;
+            const cloneSession = (): lHost.IAuthSession => ({
+                ...rawSession,
+                ...(rawSession.extra ? { 'extra': lTool.clone(rawSession.extra) } : {}),
+            });
+            const notify = (
+                receiver: Partial<Pick<lCore.AbstractApp, 'onAuthChanged'>> | null,
+                receiverTaskId: string,
+                receiverFormId: string
+            ): void => {
+                if (!receiver?.onAuthChanged) {
+                    return;
+                }
+                const report = (error: unknown): void => {
+                    void trigger('error', receiverTaskId, receiverFormId,
+                        error instanceof Error ? error : new Error(String(error)), eventName).catch(() => {});
+                };
+                try {
+                    Promise.resolve(receiver.onAuthChanged(cloneSession())).catch(report);
+                }
+                catch (error) {
+                    report(error);
+                }
+            };
+            notify(boot, '', '');
+            for (const tid in taskList) {
+                const task = taskList[tid];
+                if (task.ending) {
+                    continue;
+                }
+                notify(task.class, tid, '');
+                for (const fid in task.forms) {
+                    const form = task.forms[fid];
+                    if (!task.ending && !form.closed) {
+                        notify(form.vroot as unknown as lForm.AbstractForm, tid, fid);
+                    }
+                }
+            }
+            break;
+        }
+        case 'hostServiceEvent': {
+            if (taskId !== sysId || !formId || typeof formId !== 'object') {
+                return;
+            }
+            const payload = formId as {
+                'service': string;
+                'event': string;
+                'data'?: any;
+                'targetTaskId'?: string;
+            };
+            const notify = (
+                receiver: Partial<Pick<lCore.AbstractApp, 'onHostServiceEvent'>> | null,
+                receiverTaskId: string,
+                receiverFormId: string
+            ): void => {
+                if (!receiver?.onHostServiceEvent) {
+                    return;
+                }
+                const report = (error: unknown): void => {
+                    void trigger('error', receiverTaskId, receiverFormId,
+                        error instanceof Error ? error : new Error(String(error)), eventName).catch(() => {});
+                };
+                try {
+                    const clonedData = payload.data === undefined ? undefined : lTool.clone(payload.data);
+                    Promise.resolve(
+                        receiver.onHostServiceEvent(payload.service, payload.event, clonedData)
+                    ).catch(report);
+                }
+                catch (error) {
+                    report(error);
+                }
+            };
+            if (!payload.targetTaskId) {
+                notify(boot, '', '');
+            }
+            for (const tid in taskList) {
+                const task = taskList[tid];
+                if (task.ending) {
+                    continue;
+                }
+                if (payload.targetTaskId && tid !== payload.targetTaskId) {
                     continue;
                 }
                 notify(task.class, tid, '');
@@ -1459,7 +1578,7 @@ export interface IAvailArea {
 }
 
 /** --- 全局事件类型 --- */
-export type TGlobalEvent = 'activeChanged' | 'nativeLaunch' | 'openFiles' | 'trayCreated' | 'trayChanged' | 'trayRemoved' | 'error' | 'screenResize' | 'configChanged' | 'formCreated' | 'formRemoved' | 'formTitleChanged' | 'formIconChanged' | 'formStateMinChanged' | 'formStateMaxChanged' | 'formShowChanged' | 'formFocused' | 'formBlurred' | 'formFlash' | 'formShowInSystemTaskChange' | 'formHashChange' | 'taskStarted' | 'taskEnded' | 'webMcpStatusChanged' | 'launcherShowChanged' | 'launcherFolderNameChanged' | 'hashChanged' | 'keydown' | 'keyup';
+export type TGlobalEvent = 'activeChanged' | 'nativeLaunch' | 'openFiles' | 'authChanged' | 'hostServiceEvent' | 'trayCreated' | 'trayChanged' | 'trayRemoved' | 'error' | 'screenResize' | 'configChanged' | 'formCreated' | 'formRemoved' | 'formTitleChanged' | 'formIconChanged' | 'formStateMinChanged' | 'formStateMaxChanged' | 'formShowChanged' | 'formFocused' | 'formBlurred' | 'formFlash' | 'formShowInSystemTaskChange' | 'formHashChange' | 'taskStarted' | 'taskEnded' | 'webMcpStatusChanged' | 'launcherShowChanged' | 'launcherFolderNameChanged' | 'hashChanged' | 'keydown' | 'keyup';
 
 /** --- 现场下载 app 的参数 --- */
 export interface ICoreFetchAppOptions {

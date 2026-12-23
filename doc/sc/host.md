@@ -30,6 +30,8 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
 | 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite；独立网页默认在首次 `openApp` 时按需懒加载 `@sqlite.org/sqlite-wasm`（OPFS `opfs-sahpool` VFS，零主包开销、无需 COOP/COEP）；WebOS 可接云端库 |
 | 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现 |
+| 宿主统一身份 | `clickgo.host.auth.getProvider/getSession/request` | `host.can('auth')` | WebOS 接管平台账号体系，按可信 `appId` 颁发一次性授权码/应用票据，并通过 `onAuthChanged` 广播登录/切号/登出 |
+| 宿主扩展服务 | `clickgo.host.hasService/listServices/invokeService` | `host.hasService(ns)` | WebOS 按命名空间扩展平台特有服务（如支付、配额），事件经 `onHostServiceEvent` 投递 |
 | 托盘 | `clickgo.task.createTray/updateTray/removeTray` | `host.can('tray')` | 存在外部托盘驱动或已挂载系统任务栏（`systemTask`）时为 `true`；任务栏卸载/替换期间应用已注册托盘保持保留 |
 | 强宿主专属能力 | `clickgo.native.*` | `host.can('update' \| 'autostart' \| 'mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
 
@@ -61,6 +63,14 @@ class WebOsBoot extends clickgo.AbstractBoot {
                 save: async (ctx, options) => openWebOsSavePicker(ctx, options),
             },
             'db': cloudDbDriver,
+            'auth': {
+                'provider': 'byterun',
+                getSession: async (ctx) => getCurrentUserSession(ctx),
+                requestAuth: async (ctx, options) => issueAppScopedAuthGrant(ctx, options),
+            },
+            'services': {
+                'maiyun.pay': async (ctx, action, payload) => handlePayService(ctx, action, payload),
+            },
             'notify': webOsNotificationCenterDriver,
             'permission': webOsPermissionModalDriver,
             // 不覆盖 window => 所有 Form 自动走多窗口桌面管理（最小化到任务栏、吸附、安全区）
@@ -73,6 +83,15 @@ class WebOsBoot extends clickgo.AbstractBoot {
 
 }
 ```
+
+### 宿主统一身份、扩展服务与账号切换重置
+
+- **业务侧接入统一身份**：业务应用先通过 `clickgo.host.can('auth') && clickgo.host.auth.getProvider() === '<期望标识>'` 判断当前宿主是否使用匹配账号体系；匹配时用 `host.auth.getSession(this)` 查询非敏感状态，用 `host.auth.request(this, { interactive: true })` 请宿主弹出登录窗或按可信 `ctx.appId` 静默换取一次性授权码 `code` 再交由业务自有后端鉴权（独立网页或非匹配宿主则走业务自身登录流程；自有独立账号体系的应用无需调用 `host.auth`）。
+- **账号登录、切换与退出登录**：
+  - 宿主在用户登录/切换账号/退出时，可直接调用 `await clickgo.fs.unmount('cloud', this._sysId)` **静默卸载**旧云盘（传 `sysId` 自动跳过确认弹窗），再按新用户身份 `clickgo.fs.mount(this._sysId, 'cloud', newHandler)` 重新挂载；
+  - `storage`、`appdata`、`secret`、`db` 等驱动可直接再次调用 `clickgo.host.register(this._sysId, { ... })` 热替换，或在驱动内部动态读取当前用户态；
+  - 完成后调用 `await clickgo.host.auth.notifyChanged(this._sysId, newSession)` 向所有运行中的 `App` / `Form` 广播 `onAuthChanged(session)`，让应用同步刷新或清理旧账号界面状态。
+- **平台扩展服务**：宿主可在 `host.register(sysId, { 'services': { '<ns>': handler } })` 注册自定义服务（传 `null` 注销），并通过 `clickgo.host.emitServiceEvent(sysId, ns, event, data, targetTaskId?)` 触发应用侧 `onHostServiceEvent(service, event, data)`。
 
 ### 双击文件启动应用与向运行中应用投递文件
 

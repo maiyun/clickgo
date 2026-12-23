@@ -6,7 +6,7 @@
 
 # Interface: ISecretDriver
 
-Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L81)
+Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L82)
 
 加密密钥存储驱动
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master
 
 > **get**(`ctx`, `key`): `Promise`\<`string` \| `false` \| `null`\>
 
-Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L83)
+Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L84)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master
 
 > **isAvailable**(`ctx`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L82)
+Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L83)
 
 #### Parameters
 
@@ -56,7 +56,7 @@ Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master
 
 > **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L85)
+Defined in: [lib/host/types.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L86)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: [lib/host/types.ts:85](https://github.com/maiyun/clickgo/blob/master
 
 > **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L84)
+Defined in: [lib/host/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L85)
 
 #### Parameters
 

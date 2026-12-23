@@ -48,7 +48,7 @@ Defined in: [lib/form/base.ts:14](https://github.com/maiyun/clickgo/blob/master/
 
 > **dialogResult**: `string` = `''`
 
-Defined in: [lib/form/abstract-form.ts:419](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L419)
+Defined in: [lib/form/abstract-form.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L441)
 
 本轮模态返回值，每次开始 showDialog 时清空，hide 或 close 时返回
 
@@ -58,7 +58,7 @@ Defined in: [lib/form/abstract-form.ts:419](https://github.com/maiyun/clickgo/bl
 
 > **isNativeNoFrameFirst**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L52)
+Defined in: [lib/form/abstract-form.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L74)
 
 是否是 native 下无边框的第一个窗体
 
@@ -68,7 +68,7 @@ Defined in: [lib/form/abstract-form.ts:52](https://github.com/maiyun/clickgo/blo
 
 > **isReady**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L49)
+Defined in: [lib/form/abstract-form.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L71)
 
 当前是否完全创建完毕
 
@@ -78,7 +78,7 @@ Defined in: [lib/form/abstract-form.ts:49](https://github.com/maiyun/clickgo/blo
 
 > **lockLoading**: `boolean` = `false`
 
-Defined in: [lib/form/abstract-form.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L204)
+Defined in: [lib/form/abstract-form.ts:226](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L226)
 
 是否阻止任何人修改 loading
 
@@ -90,7 +90,7 @@ Defined in: [lib/form/abstract-form.ts:204](https://github.com/maiyun/clickgo/bl
 
 > **get** **bottomMost**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L89)
+Defined in: [lib/form/abstract-form.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L111)
 
 是否是置底
 
@@ -102,7 +102,7 @@ Defined in: [lib/form/abstract-form.ts:89](https://github.com/maiyun/clickgo/blo
 
 > **set** **bottomMost**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L94)
+Defined in: [lib/form/abstract-form.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L116)
 
 ##### Parameters
 
@@ -218,7 +218,7 @@ Defined in: [lib/form/base.ts:17](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **findex**(): `number`
 
-Defined in: [lib/form/abstract-form.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L55)
+Defined in: [lib/form/abstract-form.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L77)
 
 当前的窗体创建的位数
 
@@ -234,7 +234,7 @@ Defined in: [lib/form/abstract-form.ts:55](https://github.com/maiyun/clickgo/blo
 
 > **get** **formFocus**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L119)
+Defined in: [lib/form/abstract-form.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L141)
 
 当前窗体是否是焦点
 
@@ -254,7 +254,7 @@ Defined in: [lib/form/abstract-form.ts:119](https://github.com/maiyun/clickgo/bl
 
 > **get** **formHash**(): `string`
 
-Defined in: [lib/form/abstract-form.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L61)
+Defined in: [lib/form/abstract-form.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L83)
 
 获取 form 的 hash 值，不是浏览器的 hash
 
@@ -266,7 +266,7 @@ Defined in: [lib/form/abstract-form.ts:61](https://github.com/maiyun/clickgo/blo
 
 > **set** **formHash**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L65)
+Defined in: [lib/form/abstract-form.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L87)
 
 ##### Parameters
 
@@ -286,7 +286,7 @@ Defined in: [lib/form/abstract-form.ts:65](https://github.com/maiyun/clickgo/blo
 
 > **get** **formHashData**(): `Record`\<`string`, `any`\>
 
-Defined in: [lib/form/abstract-form.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L70)
+Defined in: [lib/form/abstract-form.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L92)
 
 获取 form 的 formhash with data 值
 
@@ -298,7 +298,7 @@ Defined in: [lib/form/abstract-form.ts:70](https://github.com/maiyun/clickgo/blo
 
 > **set** **formHashData**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L74)
+Defined in: [lib/form/abstract-form.ts:96](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L96)
 
 ##### Parameters
 
@@ -338,7 +338,7 @@ Defined in: [lib/form/base.ts:43](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **inStep**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L211)
+Defined in: [lib/form/abstract-form.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L233)
 
 当前是否在 step 环节中
 
@@ -354,7 +354,7 @@ Defined in: [lib/form/abstract-form.ts:211](https://github.com/maiyun/clickgo/bl
 
 > **get** **isMask**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L101)
+Defined in: [lib/form/abstract-form.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L123)
 
 是否在本窗体上显示遮罩层
 
@@ -390,7 +390,7 @@ Defined in: [lib/form/base.ts:87](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **loading**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L192)
+Defined in: [lib/form/abstract-form.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L214)
 
 覆盖整个窗体的 loading
 
@@ -402,7 +402,7 @@ Defined in: [lib/form/abstract-form.ts:192](https://github.com/maiyun/clickgo/bl
 
 > **set** **loading**(`val`): `void`
 
-Defined in: [lib/form/abstract-form.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L196)
+Defined in: [lib/form/abstract-form.ts:218](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L218)
 
 ##### Parameters
 
@@ -562,7 +562,7 @@ Defined in: [lib/form/base.ts:136](https://github.com/maiyun/clickgo/blob/master
 
 > **get** **showInSystemTask**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L125)
+Defined in: [lib/form/abstract-form.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L147)
 
 当前窗体是否显示在任务栏
 
@@ -574,7 +574,7 @@ Defined in: [lib/form/abstract-form.ts:125](https://github.com/maiyun/clickgo/bl
 
 > **set** **showInSystemTask**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L130)
+Defined in: [lib/form/abstract-form.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L152)
 
 ##### Parameters
 
@@ -614,7 +614,7 @@ Defined in: [lib/form/base.ts:37](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **topMost**(): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L79)
+Defined in: [lib/form/abstract-form.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L101)
 
 是否是置顶
 
@@ -626,7 +626,7 @@ Defined in: [lib/form/abstract-form.ts:79](https://github.com/maiyun/clickgo/blo
 
 > **set** **topMost**(`v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L84)
+Defined in: [lib/form/abstract-form.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L106)
 
 ##### Parameters
 
@@ -670,7 +670,7 @@ Defined in: [lib/form/base.ts:156](https://github.com/maiyun/clickgo/blob/master
 
 > **close**(): `void`
 
-Defined in: [lib/form/abstract-form.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L412)
+Defined in: [lib/form/abstract-form.ts:434](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L434)
 
 关闭当前窗体
 
@@ -684,7 +684,7 @@ Defined in: [lib/form/abstract-form.ts:412](https://github.com/maiyun/clickgo/bl
 
 > **doneStep**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L258)
+Defined in: [lib/form/abstract-form.ts:280](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L280)
 
 完成当前步骤条
 
@@ -698,7 +698,7 @@ Defined in: [lib/form/abstract-form.ts:258](https://github.com/maiyun/clickgo/bl
 
 > **enterStep**(`list`): `Promise`\<`boolean`\>
 
-Defined in: [lib/form/abstract-form.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L219)
+Defined in: [lib/form/abstract-form.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L241)
 
 进入 form hash 为源的步进条
 
@@ -718,7 +718,7 @@ Defined in: [lib/form/abstract-form.ts:219](https://github.com/maiyun/clickgo/bl
 
 > **formHashBack**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L141)
+Defined in: [lib/form/abstract-form.ts:163](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L163)
 
 form hash 回退
 
@@ -732,7 +732,7 @@ form hash 回退
 
 > **hide**(): `void`
 
-Defined in: [lib/form/abstract-form.ts:398](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L398)
+Defined in: [lib/form/abstract-form.ts:420](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L420)
 
 隐藏窗体并保留实例；模态窗体同时结束本轮 showDialog
 
@@ -746,7 +746,7 @@ Defined in: [lib/form/abstract-form.ts:398](https://github.com/maiyun/clickgo/bl
 
 > **onActiveChanged**(`active`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:439](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L439)
+Defined in: [lib/form/abstract-form.ts:461](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L461)
 
 宿主活跃状态改变时广播；初始化不通知，内部切换 Form 不触发
 
@@ -763,6 +763,30 @@ Defined in: [lib/form/abstract-form.ts:439](https://github.com/maiyun/clickgo/bl
 `void` \| `Promise`\<`void`\>
 
 无
+
+***
+
+### onAuthChanged()
+
+> **onAuthChanged**(`session`): `void` \| `Promise`\<`void`\>
+
+Defined in: [lib/form/abstract-form.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L51)
+
+宿主登录态变更事件（如 WebOS 登录、切换账号或退出登录时广播）
+
+#### Parameters
+
+##### session
+
+[`IAuthSession`](../../host/interfaces/IAuthSession.md)
+
+最新宿主非敏感会话信息
+
+#### Returns
+
+`void` \| `Promise`\<`void`\>
+
+无返回值
 
 ***
 
@@ -834,7 +858,7 @@ Defined in: [lib/form/base.ts:198](https://github.com/maiyun/clickgo/blob/master
 
 > **onConfigChanged**\<`T`\>(`n`, `v`): `void`
 
-Defined in: [lib/form/abstract-form.ts:451](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L451)
+Defined in: [lib/form/abstract-form.ts:473](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L473)
 
 系统配置变更事件
 
@@ -880,7 +904,7 @@ Defined in: [lib/form/base.ts:190](https://github.com/maiyun/clickgo/blob/master
 
 > **onFormBlurred**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:507](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L507)
+Defined in: [lib/form/abstract-form.ts:529](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L529)
 
 窗体丢失焦点事件
 
@@ -904,7 +928,7 @@ Defined in: [lib/form/abstract-form.ts:507](https://github.com/maiyun/clickgo/bl
 
 > **onFormCreated**(`taskId`, `formId`, `title`, `icon`, `showInSystemTask`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L457)
+Defined in: [lib/form/abstract-form.ts:479](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L479)
 
 窗体创建事件
 
@@ -940,7 +964,7 @@ Defined in: [lib/form/abstract-form.ts:457](https://github.com/maiyun/clickgo/bl
 
 > **onFormFlash**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:513](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L513)
+Defined in: [lib/form/abstract-form.ts:535](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L535)
 
 窗体闪烁事件
 
@@ -964,7 +988,7 @@ Defined in: [lib/form/abstract-form.ts:513](https://github.com/maiyun/clickgo/bl
 
 > **onFormFocused**(`taskId`, `formId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:501](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L501)
+Defined in: [lib/form/abstract-form.ts:523](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L523)
 
 窗体获得焦点事件
 
@@ -988,7 +1012,7 @@ Defined in: [lib/form/abstract-form.ts:501](https://github.com/maiyun/clickgo/bl
 
 > **onFormHashChange**(`taskId`, `formId`, `value`, `data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:525](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L525)
+Defined in: [lib/form/abstract-form.ts:547](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L547)
 
 窗体的 formHash 改变事件
 
@@ -1020,7 +1044,7 @@ Defined in: [lib/form/abstract-form.ts:525](https://github.com/maiyun/clickgo/bl
 
 > **onFormIconChanged**(`taskId`, `formId`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:477](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L477)
+Defined in: [lib/form/abstract-form.ts:499](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L499)
 
 窗体图标改变事件
 
@@ -1048,7 +1072,7 @@ Defined in: [lib/form/abstract-form.ts:477](https://github.com/maiyun/clickgo/bl
 
 > **onFormRemoved**(`taskId`, `formId`, `title`, `icon`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:465](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L465)
+Defined in: [lib/form/abstract-form.ts:487](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L487)
 
 窗体销毁事件
 
@@ -1080,7 +1104,7 @@ Defined in: [lib/form/abstract-form.ts:465](https://github.com/maiyun/clickgo/bl
 
 > **onFormShowChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:495](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L495)
+Defined in: [lib/form/abstract-form.ts:517](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L517)
 
 窗体显示状态改变事件
 
@@ -1108,7 +1132,7 @@ Defined in: [lib/form/abstract-form.ts:495](https://github.com/maiyun/clickgo/bl
 
 > **onFormShowInSystemTaskChange**(`taskId`, `formId`, `value`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:519](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L519)
+Defined in: [lib/form/abstract-form.ts:541](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L541)
 
 窗体是否显示在任务栏属性改变事件
 
@@ -1136,7 +1160,7 @@ Defined in: [lib/form/abstract-form.ts:519](https://github.com/maiyun/clickgo/bl
 
 > **onFormStateMaxChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:489](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L489)
+Defined in: [lib/form/abstract-form.ts:511](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L511)
 
 窗体最大化状态改变事件
 
@@ -1164,7 +1188,7 @@ Defined in: [lib/form/abstract-form.ts:489](https://github.com/maiyun/clickgo/bl
 
 > **onFormStateMinChanged**(`taskId`, `formId`, `state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:483](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L483)
+Defined in: [lib/form/abstract-form.ts:505](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L505)
 
 窗体最小化状态改变事件
 
@@ -1192,7 +1216,7 @@ Defined in: [lib/form/abstract-form.ts:483](https://github.com/maiyun/clickgo/bl
 
 > **onFormTitleChanged**(`taskId`, `formId`, `title`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:471](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L471)
+Defined in: [lib/form/abstract-form.ts:493](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L493)
 
 窗体标题改变事件
 
@@ -1220,7 +1244,7 @@ Defined in: [lib/form/abstract-form.ts:471](https://github.com/maiyun/clickgo/bl
 
 > **onHashChanged**(`hash`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:625](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L625)
+Defined in: [lib/form/abstract-form.ts:647](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L647)
 
 location hash 改变事件
 
@@ -1236,11 +1260,47 @@ location hash 改变事件
 
 ***
 
+### onHostServiceEvent()
+
+> **onHostServiceEvent**(`service`, `event`, `data?`): `void` \| `Promise`\<`void`\>
+
+Defined in: [lib/form/abstract-form.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L63)
+
+宿主自定义扩展服务事件（由 WebOS 经 host.emitServiceEvent 投递）
+
+#### Parameters
+
+##### service
+
+`string`
+
+服务命名空间
+
+##### event
+
+`string`
+
+事件名
+
+##### data?
+
+`any`
+
+附加事件数据
+
+#### Returns
+
+`void` \| `Promise`\<`void`\>
+
+无返回值
+
+***
+
 ### onKeydown()
 
 > **onKeydown**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:631](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L631)
+Defined in: [lib/form/abstract-form.ts:653](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L653)
 
 键盘按下事件
 
@@ -1260,7 +1320,7 @@ Defined in: [lib/form/abstract-form.ts:631](https://github.com/maiyun/clickgo/bl
 
 > **onKeyup**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:637](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L637)
+Defined in: [lib/form/abstract-form.ts:659](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L659)
 
 键盘弹起事件
 
@@ -1280,7 +1340,7 @@ Defined in: [lib/form/abstract-form.ts:637](https://github.com/maiyun/clickgo/bl
 
 > **onLauncherFolderNameChanged**(`id`, `name`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:619](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L619)
+Defined in: [lib/form/abstract-form.ts:641](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L641)
 
 launcher 文件夹名称修改事件
 
@@ -1304,7 +1364,7 @@ launcher 文件夹名称修改事件
 
 > **onLauncherShowChanged**(`state`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:613](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L613)
+Defined in: [lib/form/abstract-form.ts:635](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L635)
 
 Launcher 显示状态改变事件
 
@@ -1328,7 +1388,7 @@ Launcher 显示状态改变事件
 
 > **onMounted**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:423](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L423)
+Defined in: [lib/form/abstract-form.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L445)
 
 #### Parameters
 
@@ -1400,7 +1460,7 @@ Defined in: [lib/form/abstract-form.ts:41](https://github.com/maiyun/clickgo/blo
 
 > **onReceive**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:429](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L429)
+Defined in: [lib/form/abstract-form.ts:451](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L451)
 
 接收 send 传递过来的 data 数据
 
@@ -1420,7 +1480,7 @@ Defined in: [lib/form/abstract-form.ts:429](https://github.com/maiyun/clickgo/bl
 
 > **onScreenResize**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L445)
+Defined in: [lib/form/abstract-form.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L467)
 
 屏幕大小改变事件
 
@@ -1434,7 +1494,7 @@ Defined in: [lib/form/abstract-form.ts:445](https://github.com/maiyun/clickgo/bl
 
 > **onTaskEnded**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:593](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L593)
+Defined in: [lib/form/abstract-form.ts:615](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L615)
 
 任务结束事件
 
@@ -1454,7 +1514,7 @@ Defined in: [lib/form/abstract-form.ts:593](https://github.com/maiyun/clickgo/bl
 
 > **onTaskStarted**(`taskId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:587](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L587)
+Defined in: [lib/form/abstract-form.ts:609](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L609)
 
 任务开始事件
 
@@ -1474,7 +1534,7 @@ Defined in: [lib/form/abstract-form.ts:587](https://github.com/maiyun/clickgo/bl
 
 > **onTrayChanged**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:549](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L549)
+Defined in: [lib/form/abstract-form.ts:571](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L571)
 
 托盘数据变更通知
 
@@ -1504,7 +1564,7 @@ Defined in: [lib/form/abstract-form.ts:549](https://github.com/maiyun/clickgo/bl
 
 > **onTrayClick**(`trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:570](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L570)
+Defined in: [lib/form/abstract-form.ts:592](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L592)
 
 自己的托盘左键点击，只投递到所属任务
 
@@ -1528,7 +1588,7 @@ Defined in: [lib/form/abstract-form.ts:570](https://github.com/maiyun/clickgo/bl
 
 > **onTrayCreated**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:538](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L538)
+Defined in: [lib/form/abstract-form.ts:560](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L560)
 
 托盘注册通知；通过 task.getTrayList(this) 读取快照
 
@@ -1558,7 +1618,7 @@ Defined in: [lib/form/abstract-form.ts:538](https://github.com/maiyun/clickgo/bl
 
 > **onTrayMenuClick**(`trayId`, `menuId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:581](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L581)
+Defined in: [lib/form/abstract-form.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L603)
 
 自己的托盘菜单命令，只投递到所属任务
 
@@ -1588,7 +1648,7 @@ Defined in: [lib/form/abstract-form.ts:581](https://github.com/maiyun/clickgo/bl
 
 > **onTrayRemoved**(`taskId`, `trayId`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:560](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L560)
+Defined in: [lib/form/abstract-form.ts:582](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L582)
 
 托盘删除通知
 
@@ -1650,7 +1710,7 @@ Defined in: [lib/form/base.ts:202](https://github.com/maiyun/clickgo/blob/master
 
 > **onWebMcpStatusChanged**(`status`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L603)
+Defined in: [lib/form/abstract-form.ts:625](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L625)
 
 页面级 WebMCP 接入状态变化，所有 Form 共用同一状态
 
@@ -1674,7 +1734,7 @@ Defined in: [lib/form/abstract-form.ts:603](https://github.com/maiyun/clickgo/bl
 
 > **ready**(`cb`): `void`
 
-Defined in: [lib/form/abstract-form.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L135)
+Defined in: [lib/form/abstract-form.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L157)
 
 将在 form 完全装载完后执行，如果已经装载完则立即执行
 
@@ -1726,7 +1786,7 @@ formId 要接收对象的 form id
 
 > **sendToPanel**(`panel`, `data`): `void`
 
-Defined in: [lib/form/abstract-form.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L184)
+Defined in: [lib/form/abstract-form.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L206)
 
 发送一段数据到 panel 控件，本质上也是调用的 panel 控件的 send 方法
 
@@ -1750,7 +1810,7 @@ Defined in: [lib/form/abstract-form.ts:184](https://github.com/maiyun/clickgo/bl
 
 > **show**(): `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-form.ts:275](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L275)
+Defined in: [lib/form/abstract-form.ts:297](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L297)
 
 按更新后的布局显示窗体，重新计算仍采用自动定位的坐标
 
@@ -1764,7 +1824,7 @@ Defined in: [lib/form/abstract-form.ts:275](https://github.com/maiyun/clickgo/bl
 
 > **showDialog**(): `Promise`\<`string`\>
 
-Defined in: [lib/form/abstract-form.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L334)
+Defined in: [lib/form/abstract-form.ts:356](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L356)
 
 以模态显示窗体，同一轮重复调用会等待同一个结果
 
@@ -1818,7 +1878,7 @@ Defined in: [lib/form/base.ts:166](https://github.com/maiyun/clickgo/blob/master
 
 > **updateStep**(`index`, `value`): `boolean`
 
-Defined in: [lib/form/abstract-form.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L246)
+Defined in: [lib/form/abstract-form.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-form.ts#L268)
 
 更新步进条，用于动态改变某个项的 hash 值时使用
 

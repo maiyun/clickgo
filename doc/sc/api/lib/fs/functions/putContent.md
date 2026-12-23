@@ -8,7 +8,7 @@
 
 > **putContent**(`current`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:378](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L378)
+Defined in: [lib/fs.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L382)
 
 写入文件内容
 

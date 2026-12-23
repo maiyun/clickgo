@@ -6,7 +6,7 @@
 
 # Interface: IStoredValue\<T\>
 
-Defined in: [lib/host/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L65)
+Defined in: [lib/host/types.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L66)
 
 KV 持久存储值包装，区分不存在与读取失败
 
@@ -22,4 +22,4 @@ KV 持久存储值包装，区分不存在与读取失败
 
 > **value**: `T`
 
-Defined in: [lib/host/types.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L66)
+Defined in: [lib/host/types.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L67)

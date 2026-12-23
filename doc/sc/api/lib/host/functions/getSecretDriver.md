@@ -8,7 +8,7 @@
 
 > **getSecretDriver**(): [`ISecretDriver`](../interfaces/ISecretDriver.md) \| `null`
 
-Defined in: [lib/host.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L276)
+Defined in: [lib/host.ts:435](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L435)
 
 **`Internal`**
 

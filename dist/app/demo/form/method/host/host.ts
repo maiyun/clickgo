@@ -11,6 +11,7 @@ const capabilities: clickgo.host.THostCapability[] = [
     'clipboard',
     'notify',
     'openUrl',
+    'auth',
     'tray',
     'window.host',
     'update',

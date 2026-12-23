@@ -137,6 +137,12 @@ export class AbstractBoot {
     onOpenFiles() {
         return;
     }
+    onAuthChanged() {
+        return;
+    }
+    onHostServiceEvent() {
+        return;
+    }
     /** --- 当前是否是 debug 模式 --- */
     _debug = false;
     /** --- 切勿传给 App --- */

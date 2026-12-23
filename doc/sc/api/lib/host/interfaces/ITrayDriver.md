@@ -6,7 +6,7 @@
 
 # Interface: ITrayDriver
 
-Defined in: [lib/host/types.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L171)
+Defined in: [lib/host/types.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L172)
 
 外部托盘同步驱动
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:171](https://github.com/maiyun/clickgo/blob/maste
 
 > **sync**(`ctx`, `trays`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L172)
+Defined in: [lib/host/types.ts:173](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L173)
 
 #### Parameters
 

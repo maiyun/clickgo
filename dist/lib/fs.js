@@ -117,16 +117,20 @@ export function mount(current, name, handler) {
     return true;
 }
 /**
- * --- 卸载 mounted ---
+ * --- 卸载 mounted（系统级 sysId 调用时静默卸载，普通调用弹出确认） ---
  * @param name 目录名
+ * @param current 可选调用方；传入 sysId 时免确认直接卸载（用于 WebOS 切换账号或登出时重置挂载）
  */
-export async function unmount(name) {
+export async function unmount(name, current) {
     if (!mounts[name]) {
         return true;
     }
-    const loc = localeData[lCore.config.locale]?.['apply-unmount'] ?? localeData['en']['apply-unmount'];
-    if (!await lForm.superConfirm(sysId, loc.replace('?', '/mount/' + lTool.escapeHTML(name) + '/'))) {
-        return false;
+    const callerId = typeof current === 'string' ? current : current?.taskId;
+    if (!(sysId && callerId === sysId)) {
+        const loc = localeData[lCore.config.locale]?.['apply-unmount'] ?? localeData['en']['apply-unmount'];
+        if (!await lForm.superConfirm(sysId, loc.replace('?', '/mounted/' + lTool.escapeHTML(name) + '/'))) {
+            return false;
+        }
     }
     delete mounts[name];
     return true;

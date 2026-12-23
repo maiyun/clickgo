@@ -201,6 +201,28 @@ export abstract class AbstractBoot {
         return;
     }
 
+    /**
+     * --- 宿主登录态变更事件 ---
+     * @param session 最新宿主非敏感会话信息
+     * @returns 无返回值
+     */
+    public onAuthChanged(session: lHost.IAuthSession): void | Promise<void>;
+    public onAuthChanged(): void {
+        return;
+    }
+
+    /**
+     * --- 宿主自定义扩展服务事件 ---
+     * @param service 服务命名空间
+     * @param event 事件名
+     * @param data 附加事件数据
+     * @returns 无返回值
+     */
+    public onHostServiceEvent(service: string, event: string, data?: any): void | Promise<void>;
+    public onHostServiceEvent(): void {
+        return;
+    }
+
     /** --- 当前是否是 debug 模式 --- */
     private readonly _debug: boolean = false;
 

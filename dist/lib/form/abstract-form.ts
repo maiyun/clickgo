@@ -43,6 +43,28 @@ export abstract class AbstractForm extends AbstractCommon {
         return;
     }
 
+    /**
+     * --- 宿主登录态变更事件（如 WebOS 登录、切换账号或退出登录时广播） ---
+     * @param session 最新宿主非敏感会话信息
+     * @returns 无返回值
+     */
+    public onAuthChanged(session: lHost.IAuthSession): void | Promise<void>;
+    public onAuthChanged(): void {
+        return;
+    }
+
+    /**
+     * --- 宿主自定义扩展服务事件（由 WebOS 经 host.emitServiceEvent 投递） ---
+     * @param service 服务命名空间
+     * @param event 事件名
+     * @param data 附加事件数据
+     * @returns 无返回值
+     */
+    public onHostServiceEvent(service: string, event: string, data?: any): void | Promise<void>;
+    public onHostServiceEvent(): void {
+        return;
+    }
+
     // --- 以下为窗体有，但 control 没有 ---
 
     /** --- 当前是否完全创建完毕 --- */

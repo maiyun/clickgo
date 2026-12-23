@@ -8,7 +8,7 @@
 
 > **setBoot**(`b`): `void`
 
-Defined in: [lib/core.ts:323](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L323)
+Defined in: [lib/core.ts:345](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L345)
 
 ## Parameters
 

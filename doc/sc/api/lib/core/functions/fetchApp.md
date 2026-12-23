@@ -8,7 +8,7 @@
 
 > **fetchApp**(`taskId`, `url`, `opt?`): `Promise`\<[`IApp`](../interfaces/IApp.md) \| `null`\>
 
-Defined in: [lib/core.ts:794](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L794)
+Defined in: [lib/core.ts:913](https://github.com/maiyun/clickgo/blob/master/dist/lib/core.ts#L913)
 
 从网址下载应用
 

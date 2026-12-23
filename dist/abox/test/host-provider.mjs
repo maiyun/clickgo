@@ -102,8 +102,9 @@ const mockCore = {
 const mockForm = {
     'elements': { 'wrap': dom.window.document.getElementById('cg-wrap') },
     notify: (opts) => { notifyCalls.push(opts); },
-    superConfirm: async () => true,
+    superConfirm: async () => { superConfirmCalls++; return true; },
 };
+let superConfirmCalls = 0;
 
 const mockTool = {
     escapeHTML: (s) => s,
@@ -914,4 +915,89 @@ await mockWebDbDriver.releaseTask('t1');
 assert.equal(workerCalls.some((c) => c.action === 'closeTask' && c.payload?.taskId === 't1'), true);
 assert.equal(await db.query('t1', 'wdb_1', 'SELECT 1'), null, 'Closed handle rejected after releaseTask');
 
-console.log('Host provider, unified storage/appdata/secret/fs/db/system, themePolicy and openFiles checks passed.');
+// =========================================================================
+// --- 6. WebOS 统一身份（host.auth）、扩展服务（host.services）与账号切换静默卸载重挂 ---
+// =========================================================================
+assert.equal(host.can('auth'), false);
+assert.equal(host.auth.getProvider(), '');
+assert.equal(await host.auth.getSession('t2'), null);
+assert.equal(await host.auth.request('t2'), null);
+assert.equal(host.hasService('maiyun.pay'), false);
+assert.equal(await host.invokeService('t2', 'maiyun.pay.createOrder'), null);
+
+let loggedUser = { 'loggedIn': true, 'provider': 'byterun', 'uid': 'u100', 'name': 'Alice' };
+const authRequests = [];
+const serviceCalls = [];
+assert.equal(host.register(sysId, {
+    'auth': {
+        'provider': 'byterun',
+        async getSession() {
+            return { ...loggedUser };
+        },
+        async requestAuth(ctx, opts) {
+            authRequests.push({ 'appId': ctx.appId, 'opts': opts });
+            return {
+                'provider': 'byterun',
+                'code': `code_for_${ctx.appId}`,
+                'session': { ...loggedUser },
+            };
+        },
+    },
+    'services': {
+        'maiyun.pay': async (ctx, action, payload) => {
+            serviceCalls.push({ 'appId': ctx.appId, action, payload });
+            return { 'ok': true, 'action': action, 'appId': ctx.appId };
+        },
+    },
+}), true);
+
+assert.equal(host.can('auth'), true);
+assert.equal(host.auth.getProvider(), 'byterun');
+const session = await host.auth.getSession('t2');
+assert.equal(session?.loggedIn, true);
+assert.equal(session?.uid, 'u100');
+const grant = await host.auth.request('t2', { 'scopes': ['profile'] });
+assert.equal(grant?.provider, 'byterun');
+assert.equal(grant?.code, 'code_for_net.maiyun.beads');
+assert.equal(authRequests[0].appId, 'net.maiyun.beads');
+assert.equal(authRequests[0].opts.interactive, true);
+
+// --- 非 sysId 禁止伪造登录态变更或平台服务事件 ---
+assert.equal(await host.auth.notifyChanged('t1', { 'loggedIn': false, 'provider': 'byterun' }), false);
+assert.equal(await host.emitServiceEvent('t1', 'maiyun.pay', 'paid', { 'id': 1 }), false);
+
+// --- sysId 切换账号：静默卸载/重挂 /mounted/cloud/（不弹 superConfirm）、切换存储驱动并广播 onAuthChanged ---
+const confirmsBeforeSilent = superConfirmCalls;
+assert.equal(await fsMod.unmount('cloud', sysId), true);
+assert.equal(superConfirmCalls, confirmsBeforeSilent, 'sysId unmount must not pop superConfirm');
+assert.equal(await fsMod.getContent('t2', '/mounted/cloud/Docs/readme.txt', 'utf8'), null);
+assert.equal(fsMod.mount(sysId, 'cloud', {
+    async getContent(relPath) {
+        return relPath === '/Docs/readme.txt' ? 'hello user B' : null;
+    },
+}), true);
+assert.equal(await fsMod.getContent('t2', '/mounted/cloud/Docs/readme.txt', 'utf8'), 'hello user B');
+// --- 普通调用（不传 sysId）仍弹出 superConfirm ---
+assert.equal(await fsMod.unmount('cloud'), true);
+assert.equal(superConfirmCalls, confirmsBeforeSilent + 1);
+
+loggedUser = { 'loggedIn': true, 'provider': 'byterun', 'uid': 'u200', 'name': 'Bob' };
+assert.equal(await host.auth.notifyChanged(sysId, loggedUser), true);
+assert.equal(triggeredEvents.at(-1).name, 'authChanged');
+assert.equal(triggeredEvents.at(-1).args[1].uid, 'u200');
+
+// --- 平台自定义扩展服务调用、事件分发与注销 ---
+assert.equal(host.hasService('maiyun.pay'), true);
+assert.deepEqual(Array.from(host.listServices()), ['maiyun.pay']);
+const payRes = await host.invokeService('t2', 'maiyun.pay.createOrder', { 'amount': 99 });
+assert.deepEqual({ ...payRes }, { 'ok': true, 'action': 'createOrder', 'appId': 'net.maiyun.beads' });
+assert.equal(await host.emitServiceEvent(sysId, 'maiyun.pay', 'paid', { 'orderId': 'o1' }, 't2'), true);
+assert.equal(triggeredEvents.at(-1).name, 'hostServiceEvent');
+assert.equal(triggeredEvents.at(-1).args[1].service, 'maiyun.pay');
+assert.equal(triggeredEvents.at(-1).args[1].event, 'paid');
+assert.equal(triggeredEvents.at(-1).args[1].targetTaskId, 't2');
+assert.equal(host.register(sysId, { 'services': { 'maiyun.pay': null }, 'auth': null }), true);
+assert.equal(host.hasService('maiyun.pay'), false);
+assert.equal(host.can('auth'), false);
+
+console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services, themePolicy and openFiles checks passed.');

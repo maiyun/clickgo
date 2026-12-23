@@ -8,7 +8,7 @@
 
 > **symlink**(`current`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:494](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L494)
+Defined in: [lib/fs.ts:498](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L498)
 
 把源文件创建一个 link
 
