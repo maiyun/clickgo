@@ -218,6 +218,23 @@ export default class extends clickgo.form.AbstractForm {
         await clickgo.form.dialog(this, clickgo.tool.escapeHTML(`Path: ${path}\nputContent: ${ok ? 'true' : 'false'}`));
     }
 
+    /**
+     * --- 演示应用专属持久化目录 /appdata/ 写入与回读（无需用户授权弹窗） ---
+     * @returns 对话框关闭后结束
+     */
+    public async appDataDemo(): Promise<void> {
+        const target = '/appdata/demo/hello.txt';
+        const payload = `AppData Demo @ ${new Date().toISOString()}`;
+        const ok = await clickgo.fs.putContent(this, target, payload);
+        if (!ok) {
+            await clickgo.form.dialog(this, 'putContent("/appdata/demo/hello.txt") failed (fs.appdata unavailable).');
+            return;
+        }
+        const content = await clickgo.fs.getContent(this, target, 'utf8');
+        await clickgo.form.dialog(this, clickgo.tool.escapeHTML(`Path: ${target}\nContent: ${content ?? 'null'}`));
+        await this.open('/appdata/demo/');
+    }
+
     public async onMounted(): Promise<void> {
         await this.open('/');
     }

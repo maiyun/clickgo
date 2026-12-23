@@ -6,7 +6,7 @@
 
 # Interface: IDbDriver
 
-Defined in: [lib/host/types.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L145)
+Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L146)
 
 数据库（SQLite / 云端关系库）驱动
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:145](https://github.com/maiyun/clickgo/blob/maste
 
 > **close**(`ctx`, `handleId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L150)
+Defined in: [lib/host/types.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L151)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/maste
 
 > **execute**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L148)
+Defined in: [lib/host/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L149)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/maste
 
 > **openApp**(`ctx`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L146)
+Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L147)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **openFile**(`ctx`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L147)
+Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L148)
 
 #### Parameters
 
@@ -112,7 +112,7 @@ Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/maste
 
 > **query**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/host/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L149)
+Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L150)
 
 #### Parameters
 

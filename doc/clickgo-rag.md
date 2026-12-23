@@ -153,8 +153,8 @@ host.md
 
 同一份 `.cga` 应用可无缝运行于三种宿主形态，业务代码只需调用统一的 ClickGo 标准 API，无需按宿主写分支：
 
-- **`standalone`（独立网页）**：未挂载系统任务栏（`systemTask`）且非 Native 时自动推导，默认浏览器驱动（`localStorage`、`/mounted/webfile/`、浏览器剪贴板、页内通知、新标签外链），`themePolicy` 为 `global`。
-- **`native`（ClickGo Native 桌面壳）**：检测到宿主注入的桥接环境时自动装配，无缝衔接本机 JSON 存储、系统密钥链、本机 `/storage/` 磁盘、原生文件框、内置 SQLite、系统剪贴板/通知/托盘与无边框首窗代理；单应用默认 `themePolicy: 'global'`，若同时挂载了 `systemTask` 自动升级为 `task-only`。
+- **`standalone`（独立网页）**：未挂载系统任务栏（`systemTask`）且非 Native 时自动推导，默认浏览器驱动（`localStorage`、OPFS `/appdata/`、`/mounted/webfile/`、按需懒加载 SQLite WASM `clickgo.db`、浏览器剪贴板、页内通知、新标签外链），`themePolicy` 为 `global`。
+- **`native`（ClickGo Native 桌面壳）**：检测到宿主注入的桥接环境时自动装配，无缝衔接本机 JSON 存储、系统密钥链、本机 `/storage/` 磁盘与 `/appdata/` 沙盒目录、原生文件框、内置 SQLite、系统剪贴板/通知/托盘与无边框首窗代理；单应用默认 `themePolicy: 'global'`，若同时挂载了 `systemTask` 自动升级为 `task-only`。
 - **`desktop`（挂载系统任务栏的多任务桌面 / WebOS，如 MAIYUN.RUN）**：只要运行了系统任务栏（`clickgo.task.setSystem`），无需额外声明即自动推导为 `mode: 'desktop'`、`themePolicy: 'task-only'` 且 `host.can('tray') === true`；完整 WebOS 宿主的 `AbstractBoot` 还可调用 `clickgo.host.register(this._sysId, provider)` 按域覆写云端驱动，并可显式锁定 `mode`/`themePolicy`（传 `null` 恢复动态推导）。
 
 ## 统一路径契约
@@ -167,6 +167,7 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | `/package/` | 当前 `.cga` 包内只读资源 |
 | `/current/` | 当前应用运行目录软链 |
 | `/storage/` | **真实本机磁盘**（仅 Native 可用，`host.can('fs.storage')` 为 `true`；纯网页与网页版 WebOS 下不可用，不允许外部宿主覆写） |
+| `/appdata/` | **应用专属持久化目录**（按 `config.id` 隔离，无需用户授权弹窗，适合二进制缓存、图片、项目历史等；独立网页直通 OPFS、Native 走本地沙盒 `<appDataDir>/appdata/<appId>/`、WebOS 可经 `host.register(..., { appdata })` 覆写到云端） |
 | `/mounted/<name>/` | **所有云端网盘、虚拟盘与第三方存储挂载点**（通过 `clickgo.fs.mount(sysId, name, handler)` 注册；独立网页文件框自动使用内部 `/mounted/webfile/`） |
 
 ## 跨宿主统一 API 对照
@@ -174,10 +175,11 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | 能力域 | 业务统一入口 | 能力探测 | 说明 |
 |---|---|---|---|
 | 应用级 KV 存储 | `clickgo.storage.get/set/remove/keys/list` | `host.can('storage')` | 全异步，按 `config.id` 隔离（缺省回退任务路径） |
+| 应用私有目录 | `clickgo.fs.*('/appdata/...')` | `host.can('fs.appdata')` | 按 `config.id` 隔离、免弹窗；Web 走 OPFS（无降级），Native 走本机沙盒，WebOS 可覆写 |
 | 加密密钥 | `clickgo.secret.isAvailable/get/set/remove` | `host.can('secret')` | 强依赖 `config.id`，宿主不支持时不回退明文 |
 | 文件选择/保存框 | `clickgo.fs.openDialog` / `saveDialog` | `host.can('dialog.open' \| 'dialog.save')` | 返回完整标准 VFS 路径并自动授予调用任务单文件读写权限 |
 | 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
-| 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite，WebOS 可接云端库或 OPFS SQLite |
+| 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite；独立网页默认在首次 `openApp` 时按需懒加载 `@sqlite.org/sqlite-wasm`（OPFS `opfs-sahpool` VFS，零主包开销、无需 COOP/COEP）；WebOS 可接云端库 |
 | 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现 |
 | 托盘 | `clickgo.task.createTray/updateTray/removeTray` | `host.can('tray')` | 存在外部托盘驱动或已挂载系统任务栏（`systemTask`）时为 `true`；任务栏卸载/替换期间应用已注册托盘保持保留 |
 | 强宿主专属能力 | `clickgo.native.*` | `host.can('update' \| 'autostart' \| 'mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
@@ -203,6 +205,7 @@ class WebOsBoot extends clickgo.AbstractBoot {
             // WebOS 显式传入 mode:'desktop'（或 themePolicy:'task-only'）可在任务栏崩溃重启间隙仍锁住主题隔离
             'mode': 'desktop',
             'storage': cloudKvDriver,
+            'appdata': cloudAppDataDriver,
             'secret': cloudVaultDriver,
             'fileDialog': {
                 open: async (ctx, options) => openWebOsFilePicker(ctx, options),
@@ -36798,7 +36801,7 @@ lib/fs/functions/chmod.md
 
 > **chmod**(`current`, `path`, `mod`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:991](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L991)
+Defined in: [lib/fs.ts:1046](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1046)
 
 修改权限
 
@@ -36839,7 +36842,7 @@ lib/fs/functions/copyFile.md
 
 > **copyFile**(`current`, `src`, `dest`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1353](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1353)
+Defined in: [lib/fs.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1436)
 
 复制文件
 
@@ -36880,7 +36883,7 @@ lib/fs/functions/copyFolder.md
 
 > **copyFolder**(`current`, `from`, `to`, `ignore?`): `Promise`\<`number`\>
 
-Defined in: [lib/fs.ts:1302](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1302)
+Defined in: [lib/fs.ts:1385](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1385)
 
 复制文件夹里的内容到另一个地方，失败不会回滚
 
@@ -36943,7 +36946,7 @@ lib/fs/functions/getContent.md
 
 > **getContent**(`current`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/fs.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L205)
+Defined in: [lib/fs.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L206)
 
 ### Parameters
 
@@ -36983,7 +36986,7 @@ Defined in: [lib/fs.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/l
 
 > **getContent**(`current`, `path`, `options`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L212)
+Defined in: [lib/fs.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L213)
 
 ### Parameters
 
@@ -37016,7 +37019,7 @@ lib/fs/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/fs.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L22)
+Defined in: [lib/fs.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L23)
 
 初始化系统级 ID，仅能设置一次
 
@@ -37045,7 +37048,7 @@ lib/fs/functions/isDir.md
 
 > **isDir**(`current`, `path`): `Promise`\<`false` \| [`IStats`](../interfaces/IStats.md)\>
 
-Defined in: [lib/fs.ts:823](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L823)
+Defined in: [lib/fs.ts:862](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L862)
 
 判断是否是目录或目录是否存在，是的话返回 stats
 
@@ -37080,7 +37083,7 @@ lib/fs/functions/isFile.md
 
 > **isFile**(`current`, `path`): `Promise`\<`false` \| [`IStats`](../interfaces/IStats.md)\>
 
-Defined in: [lib/fs.ts:836](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L836)
+Defined in: [lib/fs.ts:875](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L875)
 
 判断是否是文件或文件是否存在，是的话返回 stats
 
@@ -37115,7 +37118,7 @@ lib/fs/functions/mkdir.md
 
 > **mkdir**(`current`, `path`, `mode?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:850](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L850)
+Defined in: [lib/fs.ts:889](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L889)
 
 深度创建目录，如果最末目录存在，则自动创建成功
 
@@ -37156,7 +37159,7 @@ lib/fs/functions/mount.md
 
 > **mount**(`current`, `name`, `handler`): `boolean`
 
-Defined in: [lib/fs.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L106)
+Defined in: [lib/fs.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L107)
 
 挂载到 mounted 目录下
 
@@ -37197,7 +37200,7 @@ lib/fs/functions/openDialog.md
 
 > **openDialog**(`current`, `options?`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/fs.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L152)
+Defined in: [lib/fs.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L153)
 
 弹出跨宿主文件/目录选择框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径读写权限
 
@@ -37234,7 +37237,7 @@ lib/fs/functions/putContent.md
 
 > **putContent**(`current`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:366](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L366)
+Defined in: [lib/fs.ts:378](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L378)
 
 写入文件内容
 
@@ -37291,7 +37294,7 @@ lib/fs/functions/readDir.md
 
 > **readDir**(`current`, `path`, `encoding?`): `Promise`\<[`IDirent`](../interfaces/IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1106](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1106)
+Defined in: [lib/fs.ts:1169](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1169)
 
 获取文件夹下文件列表
 
@@ -37332,7 +37335,7 @@ lib/fs/functions/readLink.md
 
 > **readLink**(`current`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L421)
+Defined in: [lib/fs.ts:441](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L441)
 
 读取链接的 target
 
@@ -37373,7 +37376,7 @@ lib/fs/functions/rename.md
 
 > **rename**(`current`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1042](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1042)
+Defined in: [lib/fs.ts:1097](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1097)
 
 重命名/移动 文件文件夹
 
@@ -37414,7 +37417,7 @@ lib/fs/functions/rmdirDeep.md
 
 > **rmdirDeep**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:954](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L954)
+Defined in: [lib/fs.ts:1009](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1009)
 
 删除一个非空目录
 [ Danger ] [ 危险 ]
@@ -37450,7 +37453,7 @@ lib/fs/functions/rmdir.md
 
 > **rmdir**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:903](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L903)
+Defined in: [lib/fs.ts:950](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L950)
 
 删除空目录
 
@@ -37485,7 +37488,7 @@ lib/fs/functions/saveDialog.md
 
 > **saveDialog**(`current`, `options?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L184)
+Defined in: [lib/fs.ts:185](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L185)
 
 弹出跨宿主文件保存框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径写入权限
 
@@ -37522,7 +37525,7 @@ lib/fs/functions/stats.md
 
 > **stats**(`current`, `path`): `Promise`\<[`IStats`](../interfaces/IStats.md) \| `null`\>
 
-Defined in: [lib/fs.ts:661](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L661)
+Defined in: [lib/fs.ts:689](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L689)
 
 获取对象是否存在，存在则返回 stats 对象，否则返回 null
 
@@ -37557,7 +37560,7 @@ lib/fs/functions/symlink.md
 
 > **symlink**(`current`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:474](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L474)
+Defined in: [lib/fs.ts:494](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L494)
 
 把源文件创建一个 link
 
@@ -37604,7 +37607,7 @@ lib/fs/functions/unlink.md
 
 > **unlink**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:531](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L531)
+Defined in: [lib/fs.ts:551](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L551)
 
 删除一个文件
 
@@ -37639,7 +37642,7 @@ lib/fs/functions/unmount.md
 
 > **unmount**(`name`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L134)
+Defined in: [lib/fs.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L135)
 
 卸载 mounted
 
@@ -37707,7 +37710,7 @@ lib/fs/interfaces/IDirent.md
 
 # Interface: IDirent
 
-Defined in: [lib/fs.ts:1459](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1459)
+Defined in: [lib/fs.ts:1549](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1549)
 
 目录下项目
 
@@ -37717,7 +37720,7 @@ Defined in: [lib/fs.ts:1459](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **name**: `string`
 
-Defined in: [lib/fs.ts:1463](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1463)
+Defined in: [lib/fs.ts:1553](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1553)
 
 ## Methods
 
@@ -37725,7 +37728,7 @@ Defined in: [lib/fs.ts:1463](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1461)
+Defined in: [lib/fs.ts:1551](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1551)
 
 #### Returns
 
@@ -37737,7 +37740,7 @@ Defined in: [lib/fs.ts:1461](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1460](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1460)
+Defined in: [lib/fs.ts:1550](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1550)
 
 #### Returns
 
@@ -37749,7 +37752,7 @@ Defined in: [lib/fs.ts:1460](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1462](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1462)
+Defined in: [lib/fs.ts:1552](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1552)
 
 #### Returns
 
@@ -37766,7 +37769,7 @@ lib/fs/interfaces/IMountHandler.md
 
 # Interface: IMountHandler
 
-Defined in: [lib/fs.ts:1415](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1415)
+Defined in: [lib/fs.ts:1505](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1505)
 
 ## Properties
 
@@ -37774,7 +37777,7 @@ Defined in: [lib/fs.ts:1415](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **chmod?**: (`path`, `mod`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1435)
+Defined in: [lib/fs.ts:1525](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1525)
 
 #### Parameters
 
@@ -37796,7 +37799,7 @@ Defined in: [lib/fs.ts:1435](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **copyFile?**: (`src`, `dest`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1438)
+Defined in: [lib/fs.ts:1528](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1528)
 
 #### Parameters
 
@@ -37818,7 +37821,7 @@ Defined in: [lib/fs.ts:1438](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **date?**: `Date`
 
-Defined in: [lib/fs.ts:1417](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1417)
+Defined in: [lib/fs.ts:1507](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1507)
 
 挂载时间，无需设置
 
@@ -37828,7 +37831,7 @@ Defined in: [lib/fs.ts:1417](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **getContent?**: (`path`, `options?`) => `string` \| `Blob` \| `Promise`\<`string` \| `Blob` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1418](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1418)
+Defined in: [lib/fs.ts:1508](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1508)
 
 #### Parameters
 
@@ -37850,7 +37853,7 @@ Defined in: [lib/fs.ts:1418](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **mkdir?**: (`path`, `mode?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1433)
+Defined in: [lib/fs.ts:1523](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1523)
 
 #### Parameters
 
@@ -37872,7 +37875,7 @@ Defined in: [lib/fs.ts:1433](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **putContent?**: (`path`, `data`, `options?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1424](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1424)
+Defined in: [lib/fs.ts:1514](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1514)
 
 #### Parameters
 
@@ -37908,7 +37911,7 @@ Defined in: [lib/fs.ts:1424](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readDir?**: (`path`, `encoding?`) => [`IDirent`](IDirent.md)[] \| `Promise`\<[`IDirent`](IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1437)
+Defined in: [lib/fs.ts:1527](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1527)
 
 #### Parameters
 
@@ -37930,7 +37933,7 @@ Defined in: [lib/fs.ts:1437](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readLink?**: (`path`, `encoding?`) => `string` \| `Promise`\<`string` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1429)
+Defined in: [lib/fs.ts:1519](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1519)
 
 #### Parameters
 
@@ -37952,7 +37955,7 @@ Defined in: [lib/fs.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rename?**: (`oldPath`, `newPath`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1436)
+Defined in: [lib/fs.ts:1526](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1526)
 
 #### Parameters
 
@@ -37974,7 +37977,7 @@ Defined in: [lib/fs.ts:1436](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rmdir?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1434)
+Defined in: [lib/fs.ts:1524](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1524)
 
 #### Parameters
 
@@ -37992,7 +37995,7 @@ Defined in: [lib/fs.ts:1434](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **stats?**: (`path`) => [`IStats`](IStats.md) \| `Promise`\<[`IStats`](IStats.md) \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1432](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1432)
+Defined in: [lib/fs.ts:1522](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1522)
 
 #### Parameters
 
@@ -38010,7 +38013,7 @@ Defined in: [lib/fs.ts:1432](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **symlink?**: (`filePath`, `linkPath`, `type?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1430)
+Defined in: [lib/fs.ts:1520](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1520)
 
 #### Parameters
 
@@ -38036,7 +38039,7 @@ Defined in: [lib/fs.ts:1430](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **unlink?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1431](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1431)
+Defined in: [lib/fs.ts:1521](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1521)
 
 #### Parameters
 
@@ -38059,7 +38062,7 @@ lib/fs/interfaces/IStats.md
 
 # Interface: IStats
 
-Defined in: [lib/fs.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1442)
+Defined in: [lib/fs.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1532)
 
 文件/文件夹信息对象
 
@@ -38069,7 +38072,7 @@ Defined in: [lib/fs.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atime**: `Date`
 
-Defined in: [lib/fs.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1452)
+Defined in: [lib/fs.ts:1542](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1542)
 
 ***
 
@@ -38077,7 +38080,7 @@ Defined in: [lib/fs.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atimeMs**: `number`
 
-Defined in: [lib/fs.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1448)
+Defined in: [lib/fs.ts:1538](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1538)
 
 ***
 
@@ -38085,7 +38088,7 @@ Defined in: [lib/fs.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtime**: `Date`
 
-Defined in: [lib/fs.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1455)
+Defined in: [lib/fs.ts:1545](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1545)
 
 ***
 
@@ -38093,7 +38096,7 @@ Defined in: [lib/fs.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1451)
+Defined in: [lib/fs.ts:1541](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1541)
 
 ***
 
@@ -38101,7 +38104,7 @@ Defined in: [lib/fs.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **blksize**: `number`
 
-Defined in: [lib/fs.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1447)
+Defined in: [lib/fs.ts:1537](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1537)
 
 ***
 
@@ -38109,7 +38112,7 @@ Defined in: [lib/fs.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctime**: `Date`
 
-Defined in: [lib/fs.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1454)
+Defined in: [lib/fs.ts:1544](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1544)
 
 ***
 
@@ -38117,7 +38120,7 @@ Defined in: [lib/fs.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctimeMs**: `number`
 
-Defined in: [lib/fs.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1450)
+Defined in: [lib/fs.ts:1540](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1540)
 
 ***
 
@@ -38125,7 +38128,7 @@ Defined in: [lib/fs.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtime**: `Date`
 
-Defined in: [lib/fs.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1453)
+Defined in: [lib/fs.ts:1543](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1543)
 
 ***
 
@@ -38133,7 +38136,7 @@ Defined in: [lib/fs.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1449)
+Defined in: [lib/fs.ts:1539](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1539)
 
 ***
 
@@ -38141,7 +38144,7 @@ Defined in: [lib/fs.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **size**: `number`
 
-Defined in: [lib/fs.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1446)
+Defined in: [lib/fs.ts:1536](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1536)
 
 ## Methods
 
@@ -38149,7 +38152,7 @@ Defined in: [lib/fs.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1444)
+Defined in: [lib/fs.ts:1534](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1534)
 
 #### Returns
 
@@ -38161,7 +38164,7 @@ Defined in: [lib/fs.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1443)
+Defined in: [lib/fs.ts:1533](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1533)
 
 #### Returns
 
@@ -38173,7 +38176,7 @@ Defined in: [lib/fs.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1445)
+Defined in: [lib/fs.ts:1535](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1535)
 
 #### Returns
 
@@ -38192,7 +38195,7 @@ lib/host/functions/can.md
 
 > **can**(`capability`): `boolean`
 
-Defined in: [lib/host.ts:153](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L153)
+Defined in: [lib/host.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L161)
 
 查询当前宿主是否具备某项能力，替代业务侧零散的 isNative() 判断
 
@@ -38223,7 +38226,7 @@ lib/host/functions/dispatchOpenFiles.md
 
 > **dispatchOpenFiles**(`current`, `paths`, `info`, `targetTaskId?`, `access?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L229)
+Defined in: [lib/host.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L239)
 
 统一向应用投递外部文件打开请求（Native 文件关联/拖入或 MAIYUN.RUN 双击云盘文件）
 
@@ -38265,6 +38268,29 @@ Defined in: [lib/host.ts:229](https://github.com/maiyun/clickgo/blob/master/dist
 
 是否成功进入分发
 
+lib/host/functions/getAppDataDriver.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/host](../index.md) / getAppDataDriver
+
+# Function: getAppDataDriver()
+
+> **getAppDataDriver**(): [`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
+
+Defined in: [lib/host.ts:304](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L304)
+
+**`Internal`**
+
+读取应用私有数据目录 /appdata/ 驱动（未显式覆写时在网页端默认使用 OPFS）
+
+## Returns
+
+[`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
+
 lib/host/functions/getClipboardDriver.md
 ---
 
@@ -38278,7 +38304,7 @@ lib/host/functions/getClipboardDriver.md
 
 > **getClipboardDriver**(): [`IClipboardDriver`](../interfaces/IClipboardDriver.md)
 
-Defined in: [lib/host.ts:302](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L302)
+Defined in: [lib/host.ts:336](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L336)
 
 **`Internal`**
 
@@ -38301,7 +38327,7 @@ lib/host/functions/getColorScheme.md
 
 > **getColorScheme**(): [`TColorScheme`](../type-aliases/TColorScheme.md)
 
-Defined in: [lib/host.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L144)
+Defined in: [lib/host.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L152)
 
 读取当前宿主亮暗色策略
 
@@ -38324,11 +38350,11 @@ lib/host/functions/getDbDriver.md
 
 > **getDbDriver**(): [`IDbDriver`](../interfaces/IDbDriver.md) \| `null`
 
-Defined in: [lib/host.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L294)
+Defined in: [lib/host.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L319)
 
 **`Internal`**
 
-读取已解析的数据库驱动（框架内部模块使用）
+读取已解析的数据库驱动；未显式覆写且浏览器支持 Worker + OPFS 时返回懒加载 SQLite WASM 驱动
 
 ## Returns
 
@@ -38347,7 +38373,7 @@ lib/host/functions/getFileDialogDriver.md
 
 > **getFileDialogDriver**(): [`IFileDialogDriver`](../interfaces/IFileDialogDriver.md)
 
-Defined in: [lib/host.ts:286](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L286)
+Defined in: [lib/host.ts:296](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L296)
 
 **`Internal`**
 
@@ -38370,7 +38396,7 @@ lib/host/functions/getMode.md
 
 > **getMode**(): [`THostMode`](../type-aliases/THostMode.md)
 
-Defined in: [lib/host.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L106)
+Defined in: [lib/host.ts:114](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L114)
 
 获取当前宿主运行形态；未显式覆写时按 Native 环境与当前是否挂载系统任务栏动态推导
 
@@ -38393,7 +38419,7 @@ lib/host/functions/getNotifyDriver.md
 
 > **getNotifyDriver**(): [`INotifyDriver`](../interfaces/INotifyDriver.md)
 
-Defined in: [lib/host.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L310)
+Defined in: [lib/host.ts:344](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L344)
 
 **`Internal`**
 
@@ -38416,7 +38442,7 @@ lib/host/functions/getOpenUrlDriver.md
 
 > **getOpenUrlDriver**(): (`ctx`, `url`) => `Promise`\<`boolean`\>
 
-Defined in: [lib/host.ts:318](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L318)
+Defined in: [lib/host.ts:352](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L352)
 
 **`Internal`**
 
@@ -38439,7 +38465,7 @@ lib/host/functions/getPermissionDriver.md
 
 > **getPermissionDriver**(): [`IPermissionDriver`](../interfaces/IPermissionDriver.md) \| `null`
 
-Defined in: [lib/host.ts:326](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L326)
+Defined in: [lib/host.ts:360](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L360)
 
 **`Internal`**
 
@@ -38462,7 +38488,7 @@ lib/host/functions/getSecretDriver.md
 
 > **getSecretDriver**(): [`ISecretDriver`](../interfaces/ISecretDriver.md) \| `null`
 
-Defined in: [lib/host.ts:266](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L266)
+Defined in: [lib/host.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L276)
 
 **`Internal`**
 
@@ -38485,7 +38511,7 @@ lib/host/functions/getStorageDriver.md
 
 > **getStorageDriver**(): [`IStorageDriver`](../interfaces/IStorageDriver.md)
 
-Defined in: [lib/host.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L258)
+Defined in: [lib/host.ts:268](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L268)
 
 **`Internal`**
 
@@ -38508,7 +38534,7 @@ lib/host/functions/getStorageFsDriver.md
 
 > **getStorageFsDriver**(): [`IStorageFsDriver`](../interfaces/IStorageFsDriver.md) \| `null`
 
-Defined in: [lib/host.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L274)
+Defined in: [lib/host.ts:284](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L284)
 
 **`Internal`**
 
@@ -38531,7 +38557,7 @@ lib/host/functions/getThemePolicy.md
 
 > **getThemePolicy**(): [`TThemePolicy`](../type-aliases/TThemePolicy.md)
 
-Defined in: [lib/host.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L120)
+Defined in: [lib/host.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L128)
 
 获取当前宿主的主题作用域策略；未显式覆写时随系统任务栏挂载自动切至 task-only
 
@@ -38554,7 +38580,7 @@ lib/host/functions/getTrayDriver.md
 
 > **getTrayDriver**(): [`ITrayDriver`](../interfaces/ITrayDriver.md) \| `null`
 
-Defined in: [lib/host.ts:334](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L334)
+Defined in: [lib/host.ts:368](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L368)
 
 **`Internal`**
 
@@ -38577,7 +38603,7 @@ lib/host/functions/getWindowDriver.md
 
 > **getWindowDriver**(): [`IWindowDriver`](../interfaces/IWindowDriver.md) \| `null`
 
-Defined in: [lib/host.ts:342](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L342)
+Defined in: [lib/host.ts:376](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L376)
 
 **`Internal`**
 
@@ -38600,7 +38626,7 @@ lib/host/functions/grantFilePermissions.md
 
 > **grantFilePermissions**(`taskId`, `paths`, `access`): `void`
 
-Defined in: [lib/host.ts:358](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L358)
+Defined in: [lib/host.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L392)
 
 **`Internal`**
 
@@ -38637,7 +38663,7 @@ lib/host/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/host.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L77)
+Defined in: [lib/host.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L85)
 
 按当前运行环境初始化默认宿主驱动；Native 环境自动装配 Rust 宿主适配器
 
@@ -38660,7 +38686,7 @@ lib/host/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/host.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L66)
+Defined in: [lib/host.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L74)
 
 初始化系统级 ID，仅能设置一次
 
@@ -38691,7 +38717,7 @@ lib/host/functions/isWindowManaged.md
 
 > **isWindowManaged**(`findex`): `boolean`
 
-Defined in: [lib/host.ts:350](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L350)
+Defined in: [lib/host.ts:384](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L384)
 
 **`Internal`**
 
@@ -38720,7 +38746,7 @@ lib/host/functions/register.md
 
 > **register**(`current`, `provider`): `boolean`
 
-Defined in: [lib/host.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L93)
+Defined in: [lib/host.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L101)
 
 由宿主 Boot 注册或覆写宿主驱动（供 MAIYUN.RUN 等 WebOS 或定制网页壳接管能力）
 
@@ -38757,7 +38783,7 @@ lib/host/functions/releaseTaskResources.md
 
 > **releaseTaskResources**(`taskId`): `void`
 
-Defined in: [lib/host.ts:378](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L378)
+Defined in: [lib/host.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L412)
 
 **`Internal`**
 
@@ -38786,7 +38812,7 @@ lib/host/functions/resolveContext.md
 
 > **resolveContext**(`current`): [`IHostContext`](../interfaces/IHostContext.md) \| `null`
 
-Defined in: [lib/host.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L192)
+Defined in: [lib/host.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L202)
 
 由框架将当前任务或窗体解析为可信宿主上下文；任务不存在或正在退出时返回 null
 
@@ -38817,7 +38843,7 @@ lib/host/functions/setColorScheme.md
 
 > **setColorScheme**(`current`, `scheme`): `boolean`
 
-Defined in: [lib/host.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L133)
+Defined in: [lib/host.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L141)
 
 设置宿主亮暗色策略，同步驱动 clickgo.dom.is.dark（WebOS 切换主题时调用，让跟随系统的应用同步变色）
 
@@ -38885,6 +38911,7 @@ lib/host/index.md
 
 - [can](functions/can.md)
 - [dispatchOpenFiles](functions/dispatchOpenFiles.md)
+- [getAppDataDriver](functions/getAppDataDriver.md)
 - [getClipboardDriver](functions/getClipboardDriver.md)
 - [getColorScheme](functions/getColorScheme.md)
 - [getDbDriver](functions/getDbDriver.md)
@@ -38919,7 +38946,7 @@ lib/host/interfaces/IClipboardDriver.md
 
 # Interface: IClipboardDriver
 
-Defined in: [lib/host/types.ts:154](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L154)
+Defined in: [lib/host/types.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L155)
 
 剪贴板驱动
 
@@ -38929,7 +38956,7 @@ Defined in: [lib/host/types.ts:154](https://github.com/maiyun/clickgo/blob/maste
 
 > **readText**(`ctx`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/host/types.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L155)
+Defined in: [lib/host/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L156)
 
 #### Parameters
 
@@ -38947,7 +38974,7 @@ Defined in: [lib/host/types.ts:155](https://github.com/maiyun/clickgo/blob/maste
 
 > **writeText**(`ctx`, `text`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L156)
+Defined in: [lib/host/types.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L157)
 
 #### Parameters
 
@@ -38974,7 +39001,7 @@ lib/host/interfaces/IDbDriver.md
 
 # Interface: IDbDriver
 
-Defined in: [lib/host/types.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L145)
+Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L146)
 
 数据库（SQLite / 云端关系库）驱动
 
@@ -38984,7 +39011,7 @@ Defined in: [lib/host/types.ts:145](https://github.com/maiyun/clickgo/blob/maste
 
 > **close**(`ctx`, `handleId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L150)
+Defined in: [lib/host/types.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L151)
 
 #### Parameters
 
@@ -39006,7 +39033,7 @@ Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/maste
 
 > **execute**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L148)
+Defined in: [lib/host/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L149)
 
 #### Parameters
 
@@ -39036,7 +39063,7 @@ Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/maste
 
 > **openApp**(`ctx`, `name?`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L146)
+Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L147)
 
 #### Parameters
 
@@ -39058,7 +39085,7 @@ Defined in: [lib/host/types.ts:146](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **openFile**(`ctx`, `path`): `Promise`\<\{ `handleId`: `string`; \} \| `null`\>
 
-Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L147)
+Defined in: [lib/host/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L148)
 
 #### Parameters
 
@@ -39080,7 +39107,7 @@ Defined in: [lib/host/types.ts:147](https://github.com/maiyun/clickgo/blob/maste
 
 > **query**(`ctx`, `handleId`, `sql`, `params?`): `Promise`\<`Record`\<`string`, `any`\> \| `null`\>
 
-Defined in: [lib/host/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L149)
+Defined in: [lib/host/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L150)
 
 #### Parameters
 
@@ -39115,7 +39142,7 @@ lib/host/interfaces/IFileDialogDriver.md
 
 # Interface: IFileDialogDriver
 
-Defined in: [lib/host/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L139)
+Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L140)
 
 文件打开/保存对话框驱动，统一返回完整 ClickGo 标准路径
 
@@ -39125,7 +39152,7 @@ Defined in: [lib/host/types.ts:139](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **open**(`ctx`, `options`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L140)
+Defined in: [lib/host/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L141)
 
 #### Parameters
 
@@ -39147,7 +39174,7 @@ Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **save**(`ctx`, `options`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/host/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L141)
+Defined in: [lib/host/types.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L142)
 
 #### Parameters
 
@@ -39174,7 +39201,7 @@ lib/host/interfaces/IFileDialogFilter.md
 
 # Interface: IFileDialogFilter
 
-Defined in: [lib/host/types.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L113)
+Defined in: [lib/host/types.ts:114](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L114)
 
 文件选择/保存对话框扩展名过滤项
 
@@ -39184,7 +39211,7 @@ Defined in: [lib/host/types.ts:113](https://github.com/maiyun/clickgo/blob/maste
 
 > **accept**: `string`[]
 
-Defined in: [lib/host/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L115)
+Defined in: [lib/host/types.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L116)
 
 ***
 
@@ -39192,7 +39219,7 @@ Defined in: [lib/host/types.ts:115](https://github.com/maiyun/clickgo/blob/maste
 
 > **name**: `string`
 
-Defined in: [lib/host/types.ts:114](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L114)
+Defined in: [lib/host/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L115)
 
 lib/host/interfaces/IHostContext.md
 ---
@@ -39205,7 +39232,7 @@ lib/host/interfaces/IHostContext.md
 
 # Interface: IHostContext
 
-Defined in: [lib/host/types.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L47)
+Defined in: [lib/host/types.ts:48](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L48)
 
 框架解析后的可信任务上下文，业务代码不可伪造
 
@@ -39215,7 +39242,7 @@ Defined in: [lib/host/types.ts:47](https://github.com/maiyun/clickgo/blob/master
 
 > **appId**: `string`
 
-Defined in: [lib/host/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L51)
+Defined in: [lib/host/types.ts:52](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L52)
 
 应用隔离标识：优先 config.id，缺省回退任务路径
 
@@ -39225,7 +39252,7 @@ Defined in: [lib/host/types.ts:51](https://github.com/maiyun/clickgo/blob/master
 
 > **hasStableAppId**: `boolean`
 
-Defined in: [lib/host/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L53)
+Defined in: [lib/host/types.ts:54](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L54)
 
 是否具备显式声明的稳定 config.id
 
@@ -39235,7 +39262,7 @@ Defined in: [lib/host/types.ts:53](https://github.com/maiyun/clickgo/blob/master
 
 > **isSys**: `boolean`
 
-Defined in: [lib/host/types.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L57)
+Defined in: [lib/host/types.ts:58](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L58)
 
 是否为系统级调用
 
@@ -39245,7 +39272,7 @@ Defined in: [lib/host/types.ts:57](https://github.com/maiyun/clickgo/blob/master
 
 > **path**: `string`
 
-Defined in: [lib/host/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L55)
+Defined in: [lib/host/types.ts:56](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L56)
 
 应用运行路径
 
@@ -39255,7 +39282,7 @@ Defined in: [lib/host/types.ts:55](https://github.com/maiyun/clickgo/blob/master
 
 > **taskId**: `string`
 
-Defined in: [lib/host/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L49)
+Defined in: [lib/host/types.ts:50](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L50)
 
 当前任务 ID 或 sysId
 
@@ -39270,17 +39297,25 @@ lib/host/interfaces/IHostProvider.md
 
 # Interface: IHostProvider
 
-Defined in: [lib/host/types.ts:198](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L198)
+Defined in: [lib/host/types.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L199)
 
 宿主能力提供者；Boot 注册时仅需传入要覆写的域，其余自动走框架默认驱动。云端/虚拟文件系统统一通过 fs.mount 挂载至 /mounted/，不覆写本地 /storage/
 
 ## Properties
 
+### appdata?
+
+> `optional` **appdata?**: [`IStorageFsDriver`](IStorageFsDriver.md) \| `null`
+
+Defined in: [lib/host/types.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L203)
+
+***
+
 ### clipboard?
 
 > `optional` **clipboard?**: [`IClipboardDriver`](IClipboardDriver.md)
 
-Defined in: [lib/host/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L205)
+Defined in: [lib/host/types.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L207)
 
 ***
 
@@ -39288,7 +39323,7 @@ Defined in: [lib/host/types.ts:205](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **db?**: [`IDbDriver`](IDbDriver.md) \| `null`
 
-Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L204)
+Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L206)
 
 ***
 
@@ -39296,7 +39331,7 @@ Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **fileDialog?**: [`IFileDialogDriver`](IFileDialogDriver.md)
 
-Defined in: [lib/host/types.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L203)
+Defined in: [lib/host/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L205)
 
 ***
 
@@ -39304,7 +39339,7 @@ Defined in: [lib/host/types.ts:203](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **mode?**: [`THostMode`](../type-aliases/THostMode.md) \| `null`
 
-Defined in: [lib/host/types.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L199)
+Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L200)
 
 ***
 
@@ -39312,7 +39347,7 @@ Defined in: [lib/host/types.ts:199](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **notify?**: [`INotifyDriver`](INotifyDriver.md)
 
-Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L206)
+Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L208)
 
 ***
 
@@ -39320,7 +39355,7 @@ Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **openUrl?**: (`ctx`, `url`) => `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L207)
+Defined in: [lib/host/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L209)
 
 #### Parameters
 
@@ -39342,7 +39377,7 @@ Defined in: [lib/host/types.ts:207](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **permission?**: [`IPermissionDriver`](IPermissionDriver.md)
 
-Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L208)
+Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L210)
 
 ***
 
@@ -39350,7 +39385,7 @@ Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **secret?**: [`ISecretDriver`](ISecretDriver.md) \| `null`
 
-Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L202)
+Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L204)
 
 ***
 
@@ -39358,7 +39393,7 @@ Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **storage?**: [`IStorageDriver`](IStorageDriver.md)
 
-Defined in: [lib/host/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L201)
+Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L202)
 
 ***
 
@@ -39366,7 +39401,7 @@ Defined in: [lib/host/types.ts:201](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **themePolicy?**: [`TThemePolicy`](../type-aliases/TThemePolicy.md) \| `null`
 
-Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L200)
+Defined in: [lib/host/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L201)
 
 ***
 
@@ -39374,7 +39409,7 @@ Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **tray?**: [`ITrayDriver`](ITrayDriver.md) \| `null`
 
-Defined in: [lib/host/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L209)
+Defined in: [lib/host/types.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L211)
 
 ***
 
@@ -39382,7 +39417,7 @@ Defined in: [lib/host/types.ts:209](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **window?**: [`IWindowDriver`](IWindowDriver.md) \| `null`
 
-Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L210)
+Defined in: [lib/host/types.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L212)
 
 lib/host/interfaces/INotifyDriver.md
 ---
@@ -39395,7 +39430,7 @@ lib/host/interfaces/INotifyDriver.md
 
 # Interface: INotifyDriver
 
-Defined in: [lib/host/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L160)
+Defined in: [lib/host/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L161)
 
 通知驱动
 
@@ -39405,7 +39440,7 @@ Defined in: [lib/host/types.ts:160](https://github.com/maiyun/clickgo/blob/maste
 
 > **send**(`ctx`, `title`, `body`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L161)
+Defined in: [lib/host/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L162)
 
 #### Parameters
 
@@ -39436,7 +39471,7 @@ lib/host/interfaces/IOpenDialogOptions.md
 
 # Interface: IOpenDialogOptions
 
-Defined in: [lib/host/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L119)
+Defined in: [lib/host/types.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L120)
 
 打开文件/目录对话框选项
 
@@ -39446,7 +39481,7 @@ Defined in: [lib/host/types.ts:119](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
 
-Defined in: [lib/host/types.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L122)
+Defined in: [lib/host/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L123)
 
 ***
 
@@ -39454,7 +39489,7 @@ Defined in: [lib/host/types.ts:122](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L121)
+Defined in: [lib/host/types.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L122)
 
 ***
 
@@ -39462,7 +39497,7 @@ Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **props?**: `object`
 
-Defined in: [lib/host/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L123)
+Defined in: [lib/host/types.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L124)
 
 #### directory?
 
@@ -39482,7 +39517,7 @@ Defined in: [lib/host/types.ts:123](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **title?**: `string`
 
-Defined in: [lib/host/types.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L120)
+Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L121)
 
 lib/host/interfaces/IOpenFilesInfo.md
 ---
@@ -39495,7 +39530,7 @@ lib/host/interfaces/IOpenFilesInfo.md
 
 # Interface: IOpenFilesInfo
 
-Defined in: [lib/host/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L41)
+Defined in: [lib/host/types.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L42)
 
 外部文件打开事件上下文
 
@@ -39505,7 +39540,7 @@ Defined in: [lib/host/types.ts:41](https://github.com/maiyun/clickgo/blob/master
 
 > **requestId**: `number`
 
-Defined in: [lib/host/types.ts:42](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L42)
+Defined in: [lib/host/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L43)
 
 ***
 
@@ -39513,7 +39548,7 @@ Defined in: [lib/host/types.ts:42](https://github.com/maiyun/clickgo/blob/master
 
 > **source**: [`TOpenFilesSource`](../type-aliases/TOpenFilesSource.md)
 
-Defined in: [lib/host/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L43)
+Defined in: [lib/host/types.ts:44](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L44)
 
 lib/host/interfaces/IPermissionDriver.md
 ---
@@ -39526,7 +39561,7 @@ lib/host/interfaces/IPermissionDriver.md
 
 # Interface: IPermissionDriver
 
-Defined in: [lib/host/types.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L165)
+Defined in: [lib/host/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L166)
 
 权限审批驱动（供 WebOS / 自定义宿主接管弹窗）
 
@@ -39536,7 +39571,7 @@ Defined in: [lib/host/types.ts:165](https://github.com/maiyun/clickgo/blob/maste
 
 > **approve**(`ctx`, `permissions`, `highRisk`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L166)
+Defined in: [lib/host/types.ts:167](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L167)
 
 #### Parameters
 
@@ -39567,7 +39602,7 @@ lib/host/interfaces/ISaveDialogOptions.md
 
 # Interface: ISaveDialogOptions
 
-Defined in: [lib/host/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L131)
+Defined in: [lib/host/types.ts:132](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L132)
 
 保存文件对话框选项
 
@@ -39577,7 +39612,7 @@ Defined in: [lib/host/types.ts:131](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **defaultName?**: `string`
 
-Defined in: [lib/host/types.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L133)
+Defined in: [lib/host/types.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L134)
 
 ***
 
@@ -39585,7 +39620,7 @@ Defined in: [lib/host/types.ts:133](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
 
-Defined in: [lib/host/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L135)
+Defined in: [lib/host/types.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L136)
 
 ***
 
@@ -39593,7 +39628,7 @@ Defined in: [lib/host/types.ts:135](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/host/types.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L134)
+Defined in: [lib/host/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L135)
 
 ***
 
@@ -39601,7 +39636,7 @@ Defined in: [lib/host/types.ts:134](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **title?**: `string`
 
-Defined in: [lib/host/types.ts:132](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L132)
+Defined in: [lib/host/types.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L133)
 
 lib/host/interfaces/ISecretDriver.md
 ---
@@ -39614,7 +39649,7 @@ lib/host/interfaces/ISecretDriver.md
 
 # Interface: ISecretDriver
 
-Defined in: [lib/host/types.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L80)
+Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L81)
 
 加密密钥存储驱动
 
@@ -39624,7 +39659,7 @@ Defined in: [lib/host/types.ts:80](https://github.com/maiyun/clickgo/blob/master
 
 > **get**(`ctx`, `key`): `Promise`\<`string` \| `false` \| `null`\>
 
-Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L82)
+Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L83)
 
 #### Parameters
 
@@ -39646,7 +39681,7 @@ Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master
 
 > **isAvailable**(`ctx`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L81)
+Defined in: [lib/host/types.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L82)
 
 #### Parameters
 
@@ -39664,7 +39699,7 @@ Defined in: [lib/host/types.ts:81](https://github.com/maiyun/clickgo/blob/master
 
 > **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L84)
+Defined in: [lib/host/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L85)
 
 #### Parameters
 
@@ -39686,7 +39721,7 @@ Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master
 
 > **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L83)
+Defined in: [lib/host/types.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L84)
 
 #### Parameters
 
@@ -39717,7 +39752,7 @@ lib/host/interfaces/IStorageDriver.md
 
 # Interface: IStorageDriver
 
-Defined in: [lib/host/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L69)
+Defined in: [lib/host/types.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L70)
 
 应用级 KV 持久存储驱动
 
@@ -39727,7 +39762,7 @@ Defined in: [lib/host/types.ts:69](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **all**(): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/host/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L75)
+Defined in: [lib/host/types.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L76)
 
 #### Returns
 
@@ -39739,7 +39774,7 @@ Defined in: [lib/host/types.ts:75](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **clear**(`appId`): `Promise`\<`number`\>
 
-Defined in: [lib/host/types.ts:76](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L76)
+Defined in: [lib/host/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L77)
 
 #### Parameters
 
@@ -39757,7 +39792,7 @@ Defined in: [lib/host/types.ts:76](https://github.com/maiyun/clickgo/blob/master
 
 > **get**(`ctx`, `key`): `Promise`\<`false` \| [`IStoredValue`](IStoredValue.md)\<[`TStorageValue`](../type-aliases/TStorageValue.md)\> \| `null`\>
 
-Defined in: [lib/host/types.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L70)
+Defined in: [lib/host/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L71)
 
 #### Parameters
 
@@ -39779,7 +39814,7 @@ Defined in: [lib/host/types.ts:70](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **keys**(`ctx`): `Promise`\<`string`[]\>
 
-Defined in: [lib/host/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L73)
+Defined in: [lib/host/types.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L74)
 
 #### Parameters
 
@@ -39797,7 +39832,7 @@ Defined in: [lib/host/types.ts:73](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **list**(`ctx`): `Promise`\<`Record`\<`string`, `number`\>\>
 
-Defined in: [lib/host/types.ts:74](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L74)
+Defined in: [lib/host/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L75)
 
 #### Parameters
 
@@ -39815,7 +39850,7 @@ Defined in: [lib/host/types.ts:74](https://github.com/maiyun/clickgo/blob/master
 
 > **remove**(`ctx`, `key`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L72)
+Defined in: [lib/host/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L73)
 
 #### Parameters
 
@@ -39837,7 +39872,7 @@ Defined in: [lib/host/types.ts:72](https://github.com/maiyun/clickgo/blob/master
 
 > **set**(`ctx`, `key`, `value`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L71)
+Defined in: [lib/host/types.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L72)
 
 #### Parameters
 
@@ -39868,7 +39903,7 @@ lib/host/interfaces/IStorageFsDriver.md
 
 # Interface: IStorageFsDriver
 
-Defined in: [lib/host/types.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L88)
+Defined in: [lib/host/types.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L89)
 
 /storage/ 根目录的文件系统驱动，路径为去除 /storage 前缀后的 / 开头标准路径
 
@@ -39878,7 +39913,7 @@ Defined in: [lib/host/types.ts:88](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **chmod**(`ctx`, `path`, `mod`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L106)
+Defined in: [lib/host/types.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L107)
 
 #### Parameters
 
@@ -39904,7 +39939,7 @@ Defined in: [lib/host/types.ts:106](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **copyFile**(`ctx`, `src`, `dest`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:109](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L109)
+Defined in: [lib/host/types.ts:110](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L110)
 
 #### Parameters
 
@@ -39930,7 +39965,7 @@ Defined in: [lib/host/types.ts:109](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **getContent**(`ctx`, `path`, `options?`): `Promise`\<`string` \| `Blob` \| `null`\>
 
-Defined in: [lib/host/types.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L89)
+Defined in: [lib/host/types.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L90)
 
 #### Parameters
 
@@ -39970,7 +40005,7 @@ Defined in: [lib/host/types.ts:89](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **mkdir**(`ctx`, `path`, `mode?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:104](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L104)
+Defined in: [lib/host/types.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L105)
 
 #### Parameters
 
@@ -39996,7 +40031,7 @@ Defined in: [lib/host/types.ts:104](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **putContent**(`ctx`, `path`, `data`, `options?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L95)
+Defined in: [lib/host/types.ts:96](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L96)
 
 #### Parameters
 
@@ -40036,7 +40071,7 @@ Defined in: [lib/host/types.ts:95](https://github.com/maiyun/clickgo/blob/master
 
 > `optional` **readDir**(`ctx`, `path`, `encoding?`): `Promise`\<[`IDirent`](../../fs/interfaces/IDirent.md)[]\>
 
-Defined in: [lib/host/types.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L108)
+Defined in: [lib/host/types.ts:109](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L109)
 
 #### Parameters
 
@@ -40062,7 +40097,7 @@ Defined in: [lib/host/types.ts:108](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **readLink**(`ctx`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/host/types.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L100)
+Defined in: [lib/host/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L101)
 
 #### Parameters
 
@@ -40088,7 +40123,7 @@ Defined in: [lib/host/types.ts:100](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **rename**(`ctx`, `oldPath`, `newPath`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L107)
+Defined in: [lib/host/types.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L108)
 
 #### Parameters
 
@@ -40114,7 +40149,7 @@ Defined in: [lib/host/types.ts:107](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **rmdir**(`ctx`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L105)
+Defined in: [lib/host/types.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L106)
 
 #### Parameters
 
@@ -40136,7 +40171,7 @@ Defined in: [lib/host/types.ts:105](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **stats**(`ctx`, `path`): `Promise`\<[`IStats`](../../fs/interfaces/IStats.md) \| `null`\>
 
-Defined in: [lib/host/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L103)
+Defined in: [lib/host/types.ts:104](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L104)
 
 #### Parameters
 
@@ -40158,7 +40193,7 @@ Defined in: [lib/host/types.ts:103](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **symlink**(`ctx`, `filePath`, `linkPath`, `type?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L101)
+Defined in: [lib/host/types.ts:102](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L102)
 
 #### Parameters
 
@@ -40188,7 +40223,7 @@ Defined in: [lib/host/types.ts:101](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **unlink**(`ctx`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:102](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L102)
+Defined in: [lib/host/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L103)
 
 #### Parameters
 
@@ -40215,7 +40250,7 @@ lib/host/interfaces/IStoredValue.md
 
 # Interface: IStoredValue\<T\>
 
-Defined in: [lib/host/types.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L64)
+Defined in: [lib/host/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L65)
 
 KV 持久存储值包装，区分不存在与读取失败
 
@@ -40231,7 +40266,7 @@ KV 持久存储值包装，区分不存在与读取失败
 
 > **value**: `T`
 
-Defined in: [lib/host/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L65)
+Defined in: [lib/host/types.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L66)
 
 lib/host/interfaces/ITrayDriver.md
 ---
@@ -40244,7 +40279,7 @@ lib/host/interfaces/ITrayDriver.md
 
 # Interface: ITrayDriver
 
-Defined in: [lib/host/types.ts:170](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L170)
+Defined in: [lib/host/types.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L171)
 
 外部托盘同步驱动
 
@@ -40254,7 +40289,7 @@ Defined in: [lib/host/types.ts:170](https://github.com/maiyun/clickgo/blob/maste
 
 > **sync**(`ctx`, `trays`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L171)
+Defined in: [lib/host/types.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L172)
 
 #### Parameters
 
@@ -40281,7 +40316,7 @@ lib/host/interfaces/IWindowDriver.md
 
 # Interface: IWindowDriver
 
-Defined in: [lib/host/types.ts:175](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L175)
+Defined in: [lib/host/types.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L176)
 
 宿主窗口代理驱动（如 Native 无边框实体首窗）
 
@@ -40291,7 +40326,7 @@ Defined in: [lib/host/types.ts:175](https://github.com/maiyun/clickgo/blob/maste
 
 > **close**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L186)
+Defined in: [lib/host/types.ts:187](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L187)
 
 #### Parameters
 
@@ -40309,7 +40344,7 @@ Defined in: [lib/host/types.ts:186](https://github.com/maiyun/clickgo/blob/maste
 
 > **isManaged**(`findex`): `boolean`
 
-Defined in: [lib/host/types.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L177)
+Defined in: [lib/host/types.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L178)
 
 判断指定序号的窗体是否由外部宿主窗口代理
 
@@ -40329,7 +40364,7 @@ Defined in: [lib/host/types.ts:177](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **isMax**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L188)
+Defined in: [lib/host/types.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L189)
 
 #### Parameters
 
@@ -40347,7 +40382,7 @@ Defined in: [lib/host/types.ts:188](https://github.com/maiyun/clickgo/blob/maste
 
 > **max**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:179](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L179)
+Defined in: [lib/host/types.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L180)
 
 #### Parameters
 
@@ -40365,7 +40400,7 @@ Defined in: [lib/host/types.ts:179](https://github.com/maiyun/clickgo/blob/maste
 
 > **maximizable**(`current`, `val`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L184)
+Defined in: [lib/host/types.ts:185](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L185)
 
 #### Parameters
 
@@ -40387,7 +40422,7 @@ Defined in: [lib/host/types.ts:184](https://github.com/maiyun/clickgo/blob/maste
 
 > **min**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L178)
+Defined in: [lib/host/types.ts:179](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L179)
 
 #### Parameters
 
@@ -40405,7 +40440,7 @@ Defined in: [lib/host/types.ts:178](https://github.com/maiyun/clickgo/blob/maste
 
 > **minSize**(`current`, `width`, `height`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L183)
+Defined in: [lib/host/types.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L184)
 
 #### Parameters
 
@@ -40431,7 +40466,7 @@ Defined in: [lib/host/types.ts:183](https://github.com/maiyun/clickgo/blob/maste
 
 > **on**(`current`, `event`, `handler`, `formId?`): `void`
 
-Defined in: [lib/host/types.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L189)
+Defined in: [lib/host/types.ts:190](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L190)
 
 #### Parameters
 
@@ -40461,7 +40496,7 @@ Defined in: [lib/host/types.ts:189](https://github.com/maiyun/clickgo/blob/maste
 
 > **restore**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:181](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L181)
+Defined in: [lib/host/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L182)
 
 #### Parameters
 
@@ -40479,7 +40514,7 @@ Defined in: [lib/host/types.ts:181](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **setTitle**(`current`, `title`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:187](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L187)
+Defined in: [lib/host/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L188)
 
 #### Parameters
 
@@ -40501,7 +40536,7 @@ Defined in: [lib/host/types.ts:187](https://github.com/maiyun/clickgo/blob/maste
 
 > **size**(`current`, `width`, `height`, `center?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L182)
+Defined in: [lib/host/types.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L183)
 
 #### Parameters
 
@@ -40531,7 +40566,7 @@ Defined in: [lib/host/types.ts:182](https://github.com/maiyun/clickgo/blob/maste
 
 > **startDragging**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:185](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L185)
+Defined in: [lib/host/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L186)
 
 #### Parameters
 
@@ -40549,7 +40584,7 @@ Defined in: [lib/host/types.ts:185](https://github.com/maiyun/clickgo/blob/maste
 
 > **unmaximize**(`current`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L180)
+Defined in: [lib/host/types.ts:181](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L181)
 
 #### Parameters
 
@@ -40589,7 +40624,7 @@ lib/host/type-aliases/THostCapability.md
 
 # Type Alias: THostCapability
 
-> **THostCapability** = `"storage"` \| `"secret"` \| `"fs.storage"` \| `"dialog.open"` \| `"dialog.save"` \| `"db"` \| `"clipboard"` \| `"notify"` \| `"openUrl"` \| `"tray"` \| `"window.host"` \| `"update"` \| `"autostart"` \| `"mcp"` \| `"net.raw"`
+> **THostCapability** = `"storage"` \| `"secret"` \| `"fs.storage"` \| `"fs.appdata"` \| `"dialog.open"` \| `"dialog.save"` \| `"db"` \| `"clipboard"` \| `"notify"` \| `"openUrl"` \| `"tray"` \| `"window.host"` \| `"update"` \| `"autostart"` \| `"mcp"` \| `"net.raw"`
 
 Defined in: [lib/host/types.ts:20](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L20)
 
@@ -40625,7 +40660,7 @@ lib/host/type-aliases/TOpenFilesSource.md
 
 > **TOpenFilesSource** = `"startup"` \| `"second-instance"` \| `"association"` \| `"drop"` \| `"host"`
 
-Defined in: [lib/host/types.ts:38](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L38)
+Defined in: [lib/host/types.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L39)
 
 外部文件打开请求来源
 
@@ -40642,7 +40677,7 @@ lib/host/type-aliases/TStorageValue.md
 
 > **TStorageValue** = [`TJson`](../../tool/type-aliases/TJson.md) \| `Record`\<`string`, `any`\> \| `any`[]
 
-Defined in: [lib/host/types.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L61)
+Defined in: [lib/host/types.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L62)
 
 KV 持久存储允许保存的可序列化 JSON 值
 

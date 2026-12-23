@@ -6,7 +6,7 @@
 
 # Interface: INotifyDriver
 
-Defined in: [lib/host/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L160)
+Defined in: [lib/host/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L161)
 
 通知驱动
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:160](https://github.com/maiyun/clickgo/blob/maste
 
 > **send**(`ctx`, `title`, `body`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L161)
+Defined in: [lib/host/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L162)
 
 #### Parameters
 

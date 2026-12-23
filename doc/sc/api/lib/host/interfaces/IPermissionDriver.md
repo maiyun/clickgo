@@ -6,7 +6,7 @@
 
 # Interface: IPermissionDriver
 
-Defined in: [lib/host/types.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L165)
+Defined in: [lib/host/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L166)
 
 权限审批驱动（供 WebOS / 自定义宿主接管弹窗）
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:165](https://github.com/maiyun/clickgo/blob/maste
 
 > **approve**(`ctx`, `permissions`, `highRisk`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L166)
+Defined in: [lib/host/types.ts:167](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L167)
 
 #### Parameters
 

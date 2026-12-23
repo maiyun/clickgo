@@ -4,6 +4,7 @@ const capabilities: clickgo.host.THostCapability[] = [
     'storage',
     'secret',
     'fs.storage',
+    'fs.appdata',
     'dialog.open',
     'dialog.save',
     'db',

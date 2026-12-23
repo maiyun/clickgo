@@ -3,6 +3,7 @@ const capabilities = [
     'storage',
     'secret',
     'fs.storage',
+    'fs.appdata',
     'dialog.open',
     'dialog.save',
     'db',

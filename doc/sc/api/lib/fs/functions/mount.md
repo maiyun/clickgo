@@ -8,7 +8,7 @@
 
 > **mount**(`current`, `name`, `handler`): `boolean`
 
-Defined in: [lib/fs.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L106)
+Defined in: [lib/fs.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L107)
 
 挂载到 mounted 目录下
 

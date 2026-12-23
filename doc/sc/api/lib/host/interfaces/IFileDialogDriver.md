@@ -6,7 +6,7 @@
 
 # Interface: IFileDialogDriver
 
-Defined in: [lib/host/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L139)
+Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L140)
 
 文件打开/保存对话框驱动，统一返回完整 ClickGo 标准路径
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:139](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **open**(`ctx`, `options`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L140)
+Defined in: [lib/host/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L141)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **save**(`ctx`, `options`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/host/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L141)
+Defined in: [lib/host/types.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L142)
 
 #### Parameters
 

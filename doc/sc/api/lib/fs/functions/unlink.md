@@ -8,7 +8,7 @@
 
 > **unlink**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:531](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L531)
+Defined in: [lib/fs.ts:551](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L551)
 
 删除一个文件
 

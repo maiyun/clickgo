@@ -39,6 +39,7 @@
 
 - [can](functions/can.md)
 - [dispatchOpenFiles](functions/dispatchOpenFiles.md)
+- [getAppDataDriver](functions/getAppDataDriver.md)
 - [getClipboardDriver](functions/getClipboardDriver.md)
 - [getColorScheme](functions/getColorScheme.md)
 - [getDbDriver](functions/getDbDriver.md)

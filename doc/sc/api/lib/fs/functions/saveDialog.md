@@ -8,7 +8,7 @@
 
 > **saveDialog**(`current`, `options?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L184)
+Defined in: [lib/fs.ts:185](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L185)
 
 弹出跨宿主文件保存框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径写入权限
 

@@ -8,11 +8,11 @@
 
 > **getDbDriver**(): [`IDbDriver`](../interfaces/IDbDriver.md) \| `null`
 
-Defined in: [lib/host.ts:294](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L294)
+Defined in: [lib/host.ts:319](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L319)
 
 **`Internal`**
 
-读取已解析的数据库驱动（框架内部模块使用）
+读取已解析的数据库驱动；未显式覆写且浏览器支持 Worker + OPFS 时返回懒加载 SQLite WASM 驱动
 
 ## Returns
 

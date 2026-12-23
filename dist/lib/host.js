@@ -2,7 +2,8 @@ import * as clickgo from '../clickgo';
 import * as lCore from './core';
 import * as lDom from './dom';
 import * as lTask from './task';
-import { createWebClipboardDriver, createWebFileDialogDriver, createWebNotifyDriver, createWebStorageDriver, releaseWebFiles, webOpenUrl, } from './host/web';
+import { createWebAppDataDriver, createWebClipboardDriver, createWebFileDialogDriver, createWebNotifyDriver, createWebStorageDriver, isWebAppDataSupported, releaseWebFiles, webOpenUrl, } from './host/web';
+import { createWebDbDriver, isWebDbSupported } from './host/web-db';
 import { createNativeHostProvider, createNativeStorageFsDriver } from './host/native';
 export * from './host/types';
 // ================
@@ -13,10 +14,15 @@ let initialized = false;
 let explicitMode = null;
 let explicitThemePolicy = null;
 let storageDriver = createWebStorageDriver();
+let appDataDriver = null;
+let appDataExplicit = false;
 let secretDriver = null;
 let localFsDriver = null;
 let fileDialogDriver = createWebFileDialogDriver(() => sysId);
 let dbDriver = null;
+let dbExplicit = false;
+let defaultWebAppDataDriver = null;
+let defaultWebDbDriver = null;
 let clipboardDriver = createWebClipboardDriver();
 let notifyDriver = createWebNotifyDriver();
 let openUrlDriver = webOpenUrl;
@@ -119,12 +125,14 @@ export function can(capability) {
             return Boolean(secretDriver);
         case 'fs.storage':
             return Boolean(getStorageFsDriver());
+        case 'fs.appdata':
+            return Boolean(getAppDataDriver());
         case 'dialog.open':
             return Boolean(fileDialogDriver.open);
         case 'dialog.save':
             return Boolean(fileDialogDriver.save);
         case 'db':
-            return Boolean(dbDriver);
+            return Boolean(getDbDriver());
         case 'clipboard':
             return Boolean(clipboardDriver);
         case 'notify':
@@ -236,11 +244,34 @@ export function getFileDialogDriver() {
     return fileDialogDriver;
 }
 /**
- * --- 读取已解析的数据库驱动（框架内部模块使用） ---
+ * --- 读取应用私有数据目录 /appdata/ 驱动（未显式覆写时在网页端默认使用 OPFS） ---
+ * @internal
+ */
+export function getAppDataDriver() {
+    if (appDataExplicit) {
+        return appDataDriver;
+    }
+    if (!isWebAppDataSupported()) {
+        return null;
+    }
+    defaultWebAppDataDriver ??= createWebAppDataDriver();
+    return defaultWebAppDataDriver;
+}
+/**
+ * --- 读取已解析的数据库驱动；未显式覆写且浏览器支持 Worker + OPFS 时返回懒加载 SQLite WASM 驱动 ---
  * @internal
  */
 export function getDbDriver() {
-    return dbDriver;
+    if (dbExplicit) {
+        return dbDriver;
+    }
+    if (!isWebDbSupported()) {
+        return null;
+    }
+    defaultWebDbDriver ??= createWebDbDriver({
+        getCdn: () => clickgo.getCdn(),
+    });
+    return defaultWebDbDriver;
 }
 /**
  * --- 读取已解析的剪贴板驱动（框架内部模块使用） ---
@@ -316,6 +347,9 @@ export function grantFilePermissions(taskId, paths, access) {
  */
 export function releaseTaskResources(taskId) {
     releaseWebFiles(taskId);
+    if (defaultWebDbDriver) {
+        defaultWebDbDriver.releaseTask(taskId).catch(() => { });
+    }
 }
 // ================
 // --- 内部辅助函数 ---
@@ -333,6 +367,10 @@ function applyProvider(provider) {
     if (provider.storage !== undefined) {
         storageDriver = provider.storage;
     }
+    if (provider.appdata !== undefined) {
+        appDataExplicit = true;
+        appDataDriver = provider.appdata;
+    }
     if (provider.secret !== undefined) {
         secretDriver = provider.secret;
     }
@@ -340,6 +378,7 @@ function applyProvider(provider) {
         fileDialogDriver = provider.fileDialog;
     }
     if (provider.db !== undefined) {
+        dbExplicit = true;
         dbDriver = provider.db;
     }
     if (provider.clipboard !== undefined) {

@@ -9,10 +9,11 @@
             <button @click="stats">Stats</button>
             <button style="flex: 1;" @click="up">Up</button>
         </layout>
-        <!-- 跨宿主统一 VFS 文件选择与保存框演示 -->
+        <!-- 跨宿主统一 VFS 文件选择、保存框与 /appdata/ 演示 -->
         <layout gutter="10">
             <button style="flex: 1;" @click="openDialogDemo">openDialog()</button>
             <button style="flex: 1;" @click="saveDialogDemo">saveDialog()</button>
+            <button style="flex: 1;" @click="appDataDemo">/appdata/</button>
         </layout>
         <layout gutter="10">
             <button style="flex: 1;" @click="mount">Mount "test"</button>

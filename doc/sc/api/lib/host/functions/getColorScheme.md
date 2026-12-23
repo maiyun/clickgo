@@ -8,7 +8,7 @@
 
 > **getColorScheme**(): [`TColorScheme`](../type-aliases/TColorScheme.md)
 
-Defined in: [lib/host.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L144)
+Defined in: [lib/host.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L152)
 
 读取当前宿主亮暗色策略
 

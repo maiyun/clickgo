@@ -117,11 +117,183 @@ export function createNativeStorageFsDriver(): IStorageFsDriver {
 }
 
 /**
+ * --- 创建 Native 应用私有目录 /appdata/ 驱动（由 Rust 按 auth.app_id 严格沙箱隔离，无需全局磁盘 fs.* 权限） ---
+ * @returns Native /appdata/ 驱动
+ */
+export function createNativeAppDataDriver(): IStorageFsDriver {
+    const decodeBase64 = (b64: string): Uint8Array => {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; ++i) {
+            out[i] = bin.charCodeAt(i);
+        }
+        return out;
+    };
+    const encodeBase64 = (bytes: Uint8Array): string => {
+        let bin = '';
+        for (const byte of bytes) {
+            bin += String.fromCharCode(byte);
+        }
+        return btoa(bin);
+    };
+
+    return {
+        getContent: async (ctx: IHostContext, path: string, options = {}): Promise<Blob | string | null> => {
+            try {
+                if (options.encoding && options.start === undefined && options.end === undefined) {
+                    const text = await lNative.invoke(ctx.taskId, 'appdata.readText', { 'path': path });
+                    return typeof text === 'string' ? text : null;
+                }
+                const b64 = await lNative.invoke(ctx.taskId, 'appdata.readBase64', { 'path': path });
+                if (typeof b64 !== 'string') {
+                    return null;
+                }
+                const bytes = decodeBase64(b64);
+                const blob = new Blob([bytes.buffer as ArrayBuffer], {
+                    'type': lTool.getMimeByPath(path).mime,
+                });
+                const sliced = (options.start !== undefined || options.end !== undefined)
+                    ? blob.slice(options.start ?? 0, options.end, blob.type)
+                    : blob;
+                if (options.encoding) {
+                    return await sliced.text();
+                }
+                return sliced;
+            }
+            catch {
+                return null;
+            }
+        },
+        putContent: async (ctx: IHostContext, path: string, data: string | Blob): Promise<boolean> => {
+            try {
+                if (typeof data === 'string') {
+                    return await lNative.invoke(ctx.taskId, 'appdata.writeText', {
+                        'path': path,
+                        'content': data,
+                        'createParents': true,
+                    }) === true;
+                }
+                const bytes = new Uint8Array(await data.arrayBuffer());
+                return await lNative.invoke(ctx.taskId, 'appdata.writeBase64', {
+                    'path': path,
+                    'dataBase64': encodeBase64(bytes),
+                    'createParents': true,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+        unlink: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            try {
+                return await lNative.invoke(ctx.taskId, 'appdata.remove', {
+                    'path': path,
+                    'recursive': false,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+        stats: async (ctx: IHostContext, path: string): Promise<lFs.IStats | null> => {
+            try {
+                const item = await lNative.invoke(ctx.taskId, 'appdata.stat', { 'path': path });
+                if (!item) {
+                    return null;
+                }
+                const mtimeMs = item.modifiedMs ?? 0;
+                const mdate = new Date(mtimeMs);
+                return {
+                    isFile: (): boolean => Boolean(item.isFile),
+                    isDirectory: (): boolean => Boolean(item.isDir),
+                    isSymbolicLink: (): boolean => Boolean(item.isSymlink),
+                    'size': item.size ?? 0,
+                    'blksize': 4096,
+                    'atimeMs': mtimeMs,
+                    'mtimeMs': mtimeMs,
+                    'ctimeMs': item.createdMs ?? mtimeMs,
+                    'birthtimeMs': item.createdMs ?? mtimeMs,
+                    'atime': mdate,
+                    'mtime': mdate,
+                    'ctime': mdate,
+                    'birthtime': mdate,
+                };
+            }
+            catch {
+                return null;
+            }
+        },
+        mkdir: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            try {
+                return await lNative.invoke(ctx.taskId, 'appdata.mkdir', {
+                    'path': path,
+                    'recursive': true,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+        rmdir: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            try {
+                return await lNative.invoke(ctx.taskId, 'appdata.remove', {
+                    'path': path,
+                    'recursive': true,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+        rename: async (ctx: IHostContext, oldPath: string, newPath: string): Promise<boolean> => {
+            try {
+                return await lNative.invoke(ctx.taskId, 'appdata.rename', {
+                    'from': oldPath,
+                    'to': newPath,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+        readDir: async (ctx: IHostContext, path: string): Promise<lFs.IDirent[]> => {
+            try {
+                const ls = await lNative.invoke(ctx.taskId, 'appdata.listDir', { 'path': path });
+                if (!Array.isArray(ls)) {
+                    return [];
+                }
+                return ls.map((item: any) => ({
+                    isFile: (): boolean => Boolean(item.isFile),
+                    isDirectory: (): boolean => Boolean(item.isDir),
+                    isSymbolicLink: (): boolean => false,
+                    'name': String(item.name ?? ''),
+                }));
+            }
+            catch {
+                return [];
+            }
+        },
+        copyFile: async (ctx: IHostContext, src: string, dest: string): Promise<boolean> => {
+            try {
+                return await lNative.invoke(ctx.taskId, 'appdata.copyFile', {
+                    'from': src,
+                    'to': dest,
+                }) === true;
+            }
+            catch {
+                return false;
+            }
+        },
+    };
+}
+
+/**
  * --- 创建内置 Native 宿主驱动，将统一 ClickGo API 透明桥接到 Rust 宿主 ---
  * @returns Native 宿主提供者
  */
 export function createNativeHostProvider(): IHostProvider {
     return {
+        'appdata': createNativeAppDataDriver(),
         'storage': {
             get: async (ctx: IHostContext, key: string): Promise<IStoredValue | null | false> => {
                 try {

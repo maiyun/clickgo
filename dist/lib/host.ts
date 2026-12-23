@@ -22,13 +22,16 @@ import type {
     TThemePolicy,
 } from './host/types';
 import {
+    createWebAppDataDriver,
     createWebClipboardDriver,
     createWebFileDialogDriver,
     createWebNotifyDriver,
     createWebStorageDriver,
+    isWebAppDataSupported,
     releaseWebFiles,
     webOpenUrl,
 } from './host/web';
+import { createWebDbDriver, isWebDbSupported, type IWebDbDriver } from './host/web-db';
 import { createNativeHostProvider, createNativeStorageFsDriver } from './host/native';
 
 export * from './host/types';
@@ -43,10 +46,15 @@ let explicitMode: THostMode | null = null;
 let explicitThemePolicy: TThemePolicy | null = null;
 
 let storageDriver: IStorageDriver = createWebStorageDriver();
+let appDataDriver: IStorageFsDriver | null = null;
+let appDataExplicit = false;
 let secretDriver: ISecretDriver | null = null;
 let localFsDriver: IStorageFsDriver | null = null;
 let fileDialogDriver: IFileDialogDriver = createWebFileDialogDriver(() => sysId);
 let dbDriver: IDbDriver | null = null;
+let dbExplicit = false;
+let defaultWebAppDataDriver: IStorageFsDriver | null = null;
+let defaultWebDbDriver: IWebDbDriver | null = null;
 let clipboardDriver: IClipboardDriver = createWebClipboardDriver();
 let notifyDriver: INotifyDriver = createWebNotifyDriver();
 let openUrlDriver: (ctx: IHostContext, url: string) => Promise<boolean> = webOpenUrl;
@@ -158,12 +166,14 @@ export function can(capability: THostCapability): boolean {
             return Boolean(secretDriver);
         case 'fs.storage':
             return Boolean(getStorageFsDriver());
+        case 'fs.appdata':
+            return Boolean(getAppDataDriver());
         case 'dialog.open':
             return Boolean(fileDialogDriver.open);
         case 'dialog.save':
             return Boolean(fileDialogDriver.save);
         case 'db':
-            return Boolean(dbDriver);
+            return Boolean(getDbDriver());
         case 'clipboard':
             return Boolean(clipboardDriver);
         case 'notify':
@@ -288,11 +298,35 @@ export function getFileDialogDriver(): IFileDialogDriver {
 }
 
 /**
- * --- 读取已解析的数据库驱动（框架内部模块使用） ---
+ * --- 读取应用私有数据目录 /appdata/ 驱动（未显式覆写时在网页端默认使用 OPFS） ---
+ * @internal
+ */
+export function getAppDataDriver(): IStorageFsDriver | null {
+    if (appDataExplicit) {
+        return appDataDriver;
+    }
+    if (!isWebAppDataSupported()) {
+        return null;
+    }
+    defaultWebAppDataDriver ??= createWebAppDataDriver();
+    return defaultWebAppDataDriver;
+}
+
+/**
+ * --- 读取已解析的数据库驱动；未显式覆写且浏览器支持 Worker + OPFS 时返回懒加载 SQLite WASM 驱动 ---
  * @internal
  */
 export function getDbDriver(): IDbDriver | null {
-    return dbDriver;
+    if (dbExplicit) {
+        return dbDriver;
+    }
+    if (!isWebDbSupported()) {
+        return null;
+    }
+    defaultWebDbDriver ??= createWebDbDriver({
+        getCdn: (): string => clickgo.getCdn(),
+    });
+    return defaultWebDbDriver;
 }
 
 /**
@@ -377,6 +411,9 @@ export function grantFilePermissions(taskId: string, paths: string[], access: 'r
  */
 export function releaseTaskResources(taskId: string): void {
     releaseWebFiles(taskId);
+    if (defaultWebDbDriver) {
+        defaultWebDbDriver.releaseTask(taskId).catch(() => {});
+    }
 }
 
 // ================
@@ -397,6 +434,10 @@ function applyProvider(provider: IHostProvider): void {
     if (provider.storage !== undefined) {
         storageDriver = provider.storage;
     }
+    if (provider.appdata !== undefined) {
+        appDataExplicit = true;
+        appDataDriver = provider.appdata;
+    }
     if (provider.secret !== undefined) {
         secretDriver = provider.secret;
     }
@@ -404,6 +445,7 @@ function applyProvider(provider: IHostProvider): void {
         fileDialogDriver = provider.fileDialog;
     }
     if (provider.db !== undefined) {
+        dbExplicit = true;
         dbDriver = provider.db;
     }
     if (provider.clipboard !== undefined) {

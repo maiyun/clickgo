@@ -6,7 +6,7 @@
 
 # Interface: IStats
 
-Defined in: [lib/fs.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1442)
+Defined in: [lib/fs.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1532)
 
 文件/文件夹信息对象
 
@@ -16,7 +16,7 @@ Defined in: [lib/fs.ts:1442](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atime**: `Date`
 
-Defined in: [lib/fs.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1452)
+Defined in: [lib/fs.ts:1542](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1542)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/fs.ts:1452](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **atimeMs**: `number`
 
-Defined in: [lib/fs.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1448)
+Defined in: [lib/fs.ts:1538](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1538)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/fs.ts:1448](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtime**: `Date`
 
-Defined in: [lib/fs.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1455)
+Defined in: [lib/fs.ts:1545](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1545)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/fs.ts:1455](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **birthtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1451)
+Defined in: [lib/fs.ts:1541](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1541)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [lib/fs.ts:1451](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **blksize**: `number`
 
-Defined in: [lib/fs.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1447)
+Defined in: [lib/fs.ts:1537](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1537)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [lib/fs.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctime**: `Date`
 
-Defined in: [lib/fs.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1454)
+Defined in: [lib/fs.ts:1544](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1544)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/fs.ts:1454](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **ctimeMs**: `number`
 
-Defined in: [lib/fs.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1450)
+Defined in: [lib/fs.ts:1540](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1540)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [lib/fs.ts:1450](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtime**: `Date`
 
-Defined in: [lib/fs.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1453)
+Defined in: [lib/fs.ts:1543](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1543)
 
 ***
 
@@ -80,7 +80,7 @@ Defined in: [lib/fs.ts:1453](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **mtimeMs**: `number`
 
-Defined in: [lib/fs.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1449)
+Defined in: [lib/fs.ts:1539](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1539)
 
 ***
 
@@ -88,7 +88,7 @@ Defined in: [lib/fs.ts:1449](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **size**: `number`
 
-Defined in: [lib/fs.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1446)
+Defined in: [lib/fs.ts:1536](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1536)
 
 ## Methods
 
@@ -96,7 +96,7 @@ Defined in: [lib/fs.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isDirectory**(): `boolean`
 
-Defined in: [lib/fs.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1444)
+Defined in: [lib/fs.ts:1534](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1534)
 
 #### Returns
 
@@ -108,7 +108,7 @@ Defined in: [lib/fs.ts:1444](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isFile**(): `boolean`
 
-Defined in: [lib/fs.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1443)
+Defined in: [lib/fs.ts:1533](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1533)
 
 #### Returns
 
@@ -120,7 +120,7 @@ Defined in: [lib/fs.ts:1443](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > **isSymbolicLink**(): `boolean`
 
-Defined in: [lib/fs.ts:1445](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1445)
+Defined in: [lib/fs.ts:1535](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1535)
 
 #### Returns
 

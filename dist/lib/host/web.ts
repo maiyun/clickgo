@@ -9,6 +9,7 @@ import type {
     IOpenDialogOptions,
     ISaveDialogOptions,
     IStorageDriver,
+    IStorageFsDriver,
     IStoredValue,
     TStorageValue,
 } from './types';
@@ -37,9 +38,20 @@ interface IBrowserFileWritable {
 }
 
 interface IBrowserFileHandle {
+    'kind'?: 'file';
     'name': string;
     getFile(): Promise<File>;
     createWritable?(): Promise<IBrowserFileWritable>;
+    move?(parent: IBrowserDirHandle, newName?: string): Promise<void>;
+}
+
+interface IBrowserDirHandle {
+    'kind': 'directory';
+    'name': string;
+    getDirectoryHandle(name: string, options?: { 'create'?: boolean; }): Promise<IBrowserDirHandle>;
+    getFileHandle(name: string, options?: { 'create'?: boolean; }): Promise<IBrowserFileHandle>;
+    removeEntry(name: string, options?: { 'recursive'?: boolean; }): Promise<void>;
+    entries(): AsyncIterableIterator<[string, IBrowserFileHandle | IBrowserDirHandle]>;
 }
 
 interface IBrowserPickerWindow {
@@ -213,6 +225,301 @@ export function createWebStorageDriver(): IStorageDriver {
                 ++count;
             }
             return Promise.resolve(count);
+        },
+    };
+}
+
+/**
+ * --- 判断当前浏览器是否支持 OPFS（Origin Private File System） ---
+ * @returns 是否支持
+ */
+export function isWebAppDataSupported(): boolean {
+    return typeof navigator !== 'undefined' && typeof navigator.storage?.getDirectory === 'function';
+}
+
+/**
+ * --- 创建基于浏览器 OPFS 的 /appdata/ 应用私有目录驱动（按 appId 隔离，无冗余 IDB 降级） ---
+ * @returns OPFS 应用私有目录驱动
+ */
+export function createWebAppDataDriver(): IStorageFsDriver {
+    const getAppRoot = async (appId: string, create: boolean): Promise<IBrowserDirHandle | null> => {
+        if (!isWebAppDataSupported()) {
+            return null;
+        }
+        try {
+            const root = await (navigator.storage as unknown as {
+                getDirectory(): Promise<IBrowserDirHandle>;
+            }).getDirectory();
+            const base = await root.getDirectoryHandle('clickgo-appdata', { 'create': create });
+            return await base.getDirectoryHandle(encodeAppDataDir(appId), { 'create': create });
+        }
+        catch {
+            return null;
+        }
+    };
+
+    const resolveDir = async (
+        root: IBrowserDirHandle, segments: string[], create: boolean
+    ): Promise<IBrowserDirHandle | null> => {
+        let dir = root;
+        for (const seg of segments) {
+            try {
+                dir = await dir.getDirectoryHandle(seg, { 'create': create });
+            }
+            catch {
+                return null;
+            }
+        }
+        return dir;
+    };
+
+    const copyFileInOpfs = async (
+        root: IBrowserDirHandle, srcSegs: string[], destSegs: string[]
+    ): Promise<boolean> => {
+        const srcParent = await resolveDir(root, srcSegs.slice(0, -1), false);
+        if (!srcParent) {
+            return false;
+        }
+        try {
+            const srcHandle = await srcParent.getFileHandle(srcSegs[srcSegs.length - 1], { 'create': false });
+            const file = await srcHandle.getFile();
+            const destParent = await resolveDir(root, destSegs.slice(0, -1), true);
+            if (!destParent) {
+                return false;
+            }
+            const destHandle = await destParent.getFileHandle(destSegs[destSegs.length - 1], { 'create': true });
+            if (!destHandle.createWritable) {
+                return false;
+            }
+            const writable = await destHandle.createWritable();
+            await writable.write(file);
+            await writable.close();
+            return true;
+        }
+        catch {
+            return false;
+        }
+    };
+
+    return {
+        getContent: async (ctx: IHostContext, path: string, options = {}): Promise<Blob | string | null> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs || segs.length === 0) {
+                return null;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return null;
+            }
+            const parent = await resolveDir(root, segs.slice(0, -1), false);
+            if (!parent) {
+                return null;
+            }
+            try {
+                const fh = await parent.getFileHandle(segs[segs.length - 1], { 'create': false });
+                const file = await fh.getFile();
+                const sliced = (options.start !== undefined || options.end !== undefined)
+                    ? file.slice(options.start ?? 0, options.end, file.type)
+                    : file;
+                if (!options.encoding) {
+                    return sliced;
+                }
+                return await readBlobAsText(sliced, options.encoding);
+            }
+            catch {
+                return null;
+            }
+        },
+        putContent: async (ctx: IHostContext, path: string, data: string | Blob): Promise<boolean> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs || segs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, true);
+            if (!root) {
+                return false;
+            }
+            const parent = await resolveDir(root, segs.slice(0, -1), true);
+            if (!parent) {
+                return false;
+            }
+            try {
+                const fh = await parent.getFileHandle(segs[segs.length - 1], { 'create': true });
+                if (!fh.createWritable) {
+                    return false;
+                }
+                const writable = await fh.createWritable();
+                await writable.write(data);
+                await writable.close();
+                return true;
+            }
+            catch {
+                return false;
+            }
+        },
+        unlink: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs || segs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return false;
+            }
+            const parent = await resolveDir(root, segs.slice(0, -1), false);
+            if (!parent) {
+                return false;
+            }
+            try {
+                await parent.getFileHandle(segs[segs.length - 1], { 'create': false });
+                await parent.removeEntry(segs[segs.length - 1], { 'recursive': false });
+                return true;
+            }
+            catch {
+                return false;
+            }
+        },
+        stats: async (ctx: IHostContext, path: string): Promise<lFs.IStats | null> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs) {
+                return null;
+            }
+            if (segs.length === 0) {
+                return isWebAppDataSupported() ? buildStats(true, 0, new Date()) : null;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return null;
+            }
+            const parent = await resolveDir(root, segs.slice(0, -1), false);
+            if (!parent) {
+                return null;
+            }
+            const name = segs[segs.length - 1];
+            try {
+                const fh = await parent.getFileHandle(name, { 'create': false });
+                const file = await fh.getFile();
+                return buildStats(false, file.size, new Date(file.lastModified || Date.now()));
+            }
+            catch {}
+            try {
+                await parent.getDirectoryHandle(name, { 'create': false });
+                return buildStats(true, 0, new Date());
+            }
+            catch {
+                return null;
+            }
+        },
+        mkdir: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs || segs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, true);
+            if (!root) {
+                return false;
+            }
+            return (await resolveDir(root, segs, true)) !== null;
+        },
+        rmdir: async (ctx: IHostContext, path: string): Promise<boolean> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs || segs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return false;
+            }
+            const parent = await resolveDir(root, segs.slice(0, -1), false);
+            if (!parent) {
+                return false;
+            }
+            try {
+                await parent.getDirectoryHandle(segs[segs.length - 1], { 'create': false });
+                await parent.removeEntry(segs[segs.length - 1], { 'recursive': false });
+                return true;
+            }
+            catch {
+                return false;
+            }
+        },
+        rename: async (ctx: IHostContext, oldPath: string, newPath: string): Promise<boolean> => {
+            const oldSegs = splitAppDataSegments(oldPath);
+            const newSegs = splitAppDataSegments(newPath);
+            if (!oldSegs || !newSegs || oldSegs.length === 0 || newSegs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return false;
+            }
+            const srcParent = await resolveDir(root, oldSegs.slice(0, -1), false);
+            if (!srcParent) {
+                return false;
+            }
+            try {
+                const srcHandle = await srcParent.getFileHandle(oldSegs[oldSegs.length - 1], { 'create': false });
+                const destParent = await resolveDir(root, newSegs.slice(0, -1), true);
+                if (!destParent) {
+                    return false;
+                }
+                const destName = newSegs[newSegs.length - 1];
+                if (typeof srcHandle.move === 'function') {
+                    await srcHandle.move(destParent, destName);
+                    return true;
+                }
+                const copied = await copyFileInOpfs(root, oldSegs, newSegs);
+                if (!copied) {
+                    return false;
+                }
+                await srcParent.removeEntry(oldSegs[oldSegs.length - 1], { 'recursive': false });
+                return true;
+            }
+            catch {
+                return false;
+            }
+        },
+        readDir: async (ctx: IHostContext, path: string): Promise<lFs.IDirent[]> => {
+            const segs = splitAppDataSegments(path);
+            if (!segs) {
+                return [];
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return [];
+            }
+            const dir = await resolveDir(root, segs, false);
+            if (!dir) {
+                return [];
+            }
+            const out: lFs.IDirent[] = [];
+            try {
+                for await (const [name, handle] of dir.entries()) {
+                    const isDir = handle.kind === 'directory';
+                    out.push({
+                        isFile: (): boolean => !isDir,
+                        isDirectory: (): boolean => isDir,
+                        isSymbolicLink: (): boolean => false,
+                        'name': name,
+                    });
+                }
+            }
+            catch {
+                return [];
+            }
+            return out;
+        },
+        copyFile: async (ctx: IHostContext, src: string, dest: string): Promise<boolean> => {
+            const srcSegs = splitAppDataSegments(src);
+            const destSegs = splitAppDataSegments(dest);
+            if (!srcSegs || !destSegs || srcSegs.length === 0 || destSegs.length === 0) {
+                return false;
+            }
+            const root = await getAppRoot(ctx.appId, false);
+            if (!root) {
+                return false;
+            }
+            return copyFileInOpfs(root, srcSegs, destSegs);
         },
     };
 }
@@ -408,6 +715,58 @@ export function webOpenUrl(_ctx: IHostContext, url: string): Promise<boolean> {
 function sanitizeFileName(name: string): string {
     const cleaned = name.replace(/[\\/]/g, '_').trim();
     return cleaned || 'untitled.txt';
+}
+
+function encodeAppDataDir(appId: string): string {
+    const cleaned = appId.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '_');
+    if (cleaned && cleaned === appId && cleaned.length <= 96) {
+        return cleaned;
+    }
+    let hash = 2166136261;
+    for (let i = 0; i < appId.length; ++i) {
+        hash ^= appId.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return `${(cleaned || 'app').slice(0, 48)}_${(hash >>> 0).toString(16)}`;
+}
+
+function splitAppDataSegments(relPath: string): string[] | null {
+    const segs: string[] = [];
+    for (const seg of relPath.split(/[\\/]/)) {
+        if (!seg) {
+            continue;
+        }
+        if (seg === '.' || seg === '..' || seg.includes('\0') || seg.includes(':')) {
+            return null;
+        }
+        segs.push(seg);
+    }
+    return segs;
+}
+
+function readBlobAsText(blob: Blob, encoding: string): Promise<string | null> {
+    const lower = encoding.toLowerCase();
+    if ((lower === 'utf8' || lower === 'utf-8') && typeof blob.text === 'function') {
+        return blob.text().catch(() => null);
+    }
+    if (typeof FileReader === 'undefined') {
+        return blob.text().catch(() => null);
+    }
+    return new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+            resolve(typeof reader.result === 'string' ? reader.result : null);
+        });
+        reader.addEventListener('error', () => {
+            resolve(null);
+        });
+        try {
+            reader.readAsText(blob, encoding);
+        }
+        catch {
+            resolve(null);
+        }
+    });
 }
 
 function parseWebFileId(relPath: string): { 'id': string; 'fileName': string; } | null {

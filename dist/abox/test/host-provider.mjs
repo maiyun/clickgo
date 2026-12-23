@@ -36,6 +36,8 @@ async function loadModule(relPath, modules, extra = {}) {
         FileReader: dom.window.FileReader,
         TextEncoder,
         URL: dom.window.URL,
+        atob,
+        btoa,
         setTimeout,
         clearTimeout,
         ...extra,
@@ -146,7 +148,111 @@ const mockClickgo = {
     hasFrame: () => nativeFrame,
     getPlatform: () => 'linux',
     getDirname: () => 'https://example.test/clickgo',
+    getCdn: () => 'https://cdn.jsdelivr.net',
 };
+
+// --- 内存 OPFS 桩（用于验证纯 OPFS /appdata/ 与 Web SQLite 能力探测） ---
+let opfsEnabled = false;
+function createMemoryOpfsRoot() {
+    function makeDir(name) {
+        const children = new Map();
+        return {
+            'kind': 'directory',
+            'name': name,
+            async getDirectoryHandle(childName, opts = {}) {
+                const existing = children.get(childName);
+                if (existing) {
+                    if (existing.kind !== 'directory') {
+                        throw new Error('TypeMismatchError');
+                    }
+                    return existing;
+                }
+                if (opts.create) {
+                    const dir = makeDir(childName);
+                    children.set(childName, dir);
+                    return dir;
+                }
+                throw new Error('NotFoundError');
+            },
+            async getFileHandle(childName, opts = {}) {
+                const existing = children.get(childName);
+                if (existing) {
+                    if (existing.kind !== 'file') {
+                        throw new Error('TypeMismatchError');
+                    }
+                    return existing;
+                }
+                if (opts.create) {
+                    let bytes = new Uint8Array(0);
+                    let mtime = Date.now();
+                    const fileHandle = {
+                        'kind': 'file',
+                        'name': childName,
+                        async getFile() {
+                            const blob = new Blob([bytes]);
+                            Object.defineProperty(blob, 'lastModified', { 'value': mtime });
+                            return blob;
+                        },
+                        async createWritable() {
+                            const chunks = [];
+                            return {
+                                async write(data) {
+                                    if (typeof data === 'string') {
+                                        chunks.push(new TextEncoder().encode(data));
+                                    }
+                                    else if (data instanceof Blob) {
+                                        chunks.push(new Uint8Array(await data.arrayBuffer()));
+                                    }
+                                    else if (data instanceof Uint8Array) {
+                                        chunks.push(new Uint8Array(data));
+                                    }
+                                },
+                                async close() {
+                                    const total = chunks.reduce((sum, c) => sum + c.byteLength, 0);
+                                    const merged = new Uint8Array(total);
+                                    let offset = 0;
+                                    for (const c of chunks) {
+                                        merged.set(c, offset);
+                                        offset += c.byteLength;
+                                    }
+                                    bytes = merged;
+                                    mtime = Date.now();
+                                },
+                            };
+                        },
+                    };
+                    children.set(childName, fileHandle);
+                    return fileHandle;
+                }
+                throw new Error('NotFoundError');
+            },
+            async removeEntry(childName, opts = {}) {
+                const existing = children.get(childName);
+                if (!existing) {
+                    throw new Error('NotFoundError');
+                }
+                if (existing.kind === 'directory' && !opts.recursive && existing._size() > 0) {
+                    throw new Error('InvalidModificationError');
+                }
+                children.delete(childName);
+            },
+            async *entries() {
+                for (const entry of children.entries()) {
+                    yield entry;
+                }
+            },
+            _size() {
+                return children.size;
+            },
+        };
+    }
+    return makeDir('');
+}
+let opfsRoot = createMemoryOpfsRoot();
+Object.defineProperty(dom.window.navigator, 'storage', {
+    'configurable': true,
+    get: () => (opfsEnabled ? { getDirectory: async () => opfsRoot } : undefined),
+});
 
 const mockNative = {
     parsePath: (p) => p.replace(/\\/g, '/'),
@@ -176,6 +282,22 @@ const mockNative = {
         }
         if (cmd === 'system.dialog.save') {
             return '/home/user/out.txt';
+        }
+        if (cmd === 'appdata.writeText' || cmd === 'appdata.writeBase64' || cmd === 'appdata.mkdir'
+            || cmd === 'appdata.remove' || cmd === 'appdata.rename' || cmd === 'appdata.copyFile') {
+            return true;
+        }
+        if (cmd === 'appdata.readText') {
+            return `native-appdata:${payload.path}`;
+        }
+        if (cmd === 'appdata.readBase64') {
+            return Buffer.from(`native-appdata:${payload.path}`, 'utf8').toString('base64');
+        }
+        if (cmd === 'appdata.stat') {
+            return { 'isFile': true, 'isDir': false, 'isSymlink': false, 'size': 20, 'modifiedMs': 2000 };
+        }
+        if (cmd === 'appdata.listDir') {
+            return [{ 'name': 'history.json', 'isFile': true, 'isDir': false }];
         }
         return null;
     },
@@ -226,11 +348,12 @@ const mockFsForWeb = {
     },
 };
 
-// --- 加载 host/web, host/native, host, storage, secret, db, system, fs, theme ---
+// --- 加载 host/web, host/web-db, host/native, host, storage, secret, db, system, fs, theme ---
 const hostWeb = await loadModule('../../lib/host/web.ts', {
     '../form': mockForm,
     '../fs': mockFsForWeb,
 });
+const hostWebDb = await loadModule('../../lib/host/web-db.ts', {});
 const hostNative = await loadModule('../../lib/host/native.ts', {
     '../../clickgo': mockClickgo,
     '../native': mockNative,
@@ -243,6 +366,7 @@ const host = await loadModule('../../lib/host.ts', {
     './task': mockTask,
     './host/types': {},
     './host/web': hostWeb,
+    './host/web-db': hostWebDb,
     './host/native': hostNative,
 });
 const storage = await loadModule('../../lib/storage.ts', {
@@ -298,11 +422,40 @@ assert.equal(host.getThemePolicy(), 'global');
 assert.equal(host.can('storage'), true);
 assert.equal(host.can('secret'), false);
 assert.equal(host.can('fs.storage'), false);
+assert.equal(host.can('fs.appdata'), false, 'OPFS unavailable => fs.appdata is false (no IDB fallback)');
+assert.equal(await fsMod.stats('t2', '/appdata'), null);
+assert.equal(await fsMod.putContent('t2', '/appdata/a.txt', 'fail'), false);
 assert.equal(host.can('db'), false);
 assert.equal(host.can('dialog.open'), true);
 assert.equal(host.can('dialog.save'), true);
 assert.equal(host.can('tray'), false);
 assert.equal(host.can('update'), false);
+
+// --- 启用浏览器 OPFS 后：/appdata/ 按 appId 隔离、免权限弹窗、支持文本/二进制与跨空间复制 ---
+opfsEnabled = true;
+opfsRoot = createMemoryOpfsRoot();
+assert.equal(host.can('fs.appdata'), true);
+assert.equal((await fsMod.stats('t2', '/appdata'))?.isDirectory(), true);
+assert.equal((await fsMod.readDir('t2', '/')).some((item) => item.name === 'appdata' && item.isDirectory()), true);
+assert.equal(await fsMod.mkdir('t2', '/appdata/history/images'), true);
+assert.equal(await fsMod.putContent('t2', '/appdata/history/index.json', '{"items":1}'), true);
+assert.equal(await fsMod.getContent('t2', '/appdata/history/index.json', 'utf8'), '{"items":1}');
+assert.equal(await fsMod.getContent('t1', '/appdata/history/index.json', 'utf8'), null, 'appId isolation between t1 and t2');
+assert.equal(await fsMod.putContent('t2', '/appdata/history/images/a.bin', new Blob([new Uint8Array([1, 2, 3, 4])])), true);
+const appDataSlice = await fsMod.getContent('t2', '/appdata/history/images/a.bin', { 'start': 1, 'end': 3 });
+assert.ok(appDataSlice instanceof Blob);
+assert.deepEqual(Array.from(new Uint8Array(await appDataSlice.arrayBuffer())), [2, 3]);
+assert.equal((await fsMod.stats('t2', '/appdata/history/images/a.bin'))?.size, 4);
+assert.equal(await fsMod.copyFile('t2', '/appdata/history/index.json', '/appdata/history/index.bak.json'), true);
+assert.equal(await fsMod.rename('t2', '/appdata/history/index.bak.json', '/appdata/history/index.moved.json'), true);
+assert.equal(await fsMod.getContent('t2', '/appdata/history/index.moved.json', 'utf8'), '{"items":1}');
+assert.equal((await fsMod.readDir('t2', '/appdata/history')).some((item) => item.name === 'index.moved.json'), true);
+assert.equal(await fsMod.unlink('t2', '/appdata/history/index.moved.json'), true);
+assert.equal(await fsMod.unlink('t2', '/appdata/history/images/a.bin'), true);
+assert.equal(await fsMod.rmdir('t2', '/appdata/history/images'), true);
+assert.equal(await fsMod.stats('t2', '/appdata/history/images'), null);
+assert.equal(await fsMod.putContent('t2', '/appdata/../escape.txt', 'nope'), false);
+opfsEnabled = false;
 
 // --- 非 sysId 禁止注册宿主驱动 ---
 assert.equal(host.register('t1', { 'mode': 'desktop' }), false);
@@ -323,7 +476,8 @@ assert.equal(await secret.isAvailable('t1'), false);
 assert.equal(await secret.set('t1', 'token', 'abc'), false);
 assert.equal(await secret.get('t1', 'token'), false);
 
-// --- 独立网页 saveDialog 返回统一标准 /mounted/webfile/... 路径，非 root 任务 t2 也能直接读写 ---
+// --- 独立网页 saveDialog 返回统一标准 /mounted/webfile/... 路径，非 root 任务 t2 也能直接读写，并支持跨空间复制到 /appdata/ ---
+opfsEnabled = true;
 const webSavePath = await fsMod.saveDialog('t2', { 'defaultName': 'hello.txt' });
 assert.ok(webSavePath?.startsWith('/mounted/webfile/'));
 assert.ok(webSavePath?.endsWith('/hello.txt'));
@@ -331,6 +485,9 @@ assert.equal(await fsMod.putContent('t2', webSavePath, 'web saved text'), true);
 const readBackBlob = await fsMod.getContent('t2', webSavePath);
 assert.ok(readBackBlob instanceof Blob);
 assert.equal(await readBackBlob.text(), 'web saved text');
+assert.equal(await fsMod.copyFile('t2', webSavePath, '/appdata/imported.txt'), true);
+assert.equal(await fsMod.getContent('t2', '/appdata/imported.txt', 'utf8'), 'web saved text');
+opfsEnabled = false;
 
 // --- 任务结束释放 webfile 句柄 ---
 host.releaseTaskResources('t2');
@@ -370,6 +527,16 @@ assert.equal(nativeSavePath, '/storage/home/user/out.txt');
 // --- Native db.openFile 自动剥离 /storage 前缀 ---
 const nativeDb = await db.openFile('t1', '/storage/home/user/data.db');
 assert.deepEqual({ ...nativeDb }, { 'handleId': 'file:/home/user/data.db' });
+
+// --- Native /appdata/ 路由到 appdata.* 沙盒命令，非 root 任务 t2 无需 fs.* 权限即可读写 ---
+assert.equal(host.can('fs.appdata'), true);
+assert.equal(await fsMod.putContent('t2', '/appdata/notes/a.txt', 'hello native appdata'), true);
+assert.equal(nativeInvokes.some((item) => item.cmd === 'appdata.writeText' && item.current === 't2' && item.payload.path === '/notes/a.txt'), true);
+assert.equal(await fsMod.getContent('t2', '/appdata/notes/a.txt', 'utf8'), 'native-appdata:/notes/a.txt');
+const nativeAppDataBlob = await fsMod.getContent('t2', '/appdata/notes/bin.dat');
+assert.ok(nativeAppDataBlob instanceof Blob);
+assert.equal(await nativeAppDataBlob.text(), 'native-appdata:/notes/bin.dat');
+assert.equal((await fsMod.readDir('t2', '/appdata/'))[0]?.name, 'history.json');
 
 // ========================================================
 // --- 3. MAIYUN.RUN（Desktop WebOS 自定义云端宿主驱动） ---
@@ -642,4 +809,109 @@ assert.equal(host.can('tray'), true);
 mockTask.systemTaskInfo.taskId = '';
 assert.equal(host.getThemePolicy(), 'global');
 
-console.log('Host provider, unified storage/secret/fs/db/system, themePolicy and openFiles checks passed.');
+// =========================================================================
+// --- 5. WebOS 覆写 /appdata/ 与 Web 懒加载 SQLite WASM 驱动验证 ---
+// =========================================================================
+nativeMode = false;
+const cloudAppData = new Map();
+assert.equal(host.register(sysId, {
+    'mode': 'desktop',
+    'appdata': {
+        async getContent(ctx, relPath) {
+            return cloudAppData.get(`${ctx.appId}:${relPath}`) ?? null;
+        },
+        async putContent(ctx, relPath, data) {
+            cloudAppData.set(`${ctx.appId}:${relPath}`, typeof data === 'string' ? data : await data.text());
+            return true;
+        },
+        async unlink(ctx, relPath) {
+            return cloudAppData.delete(`${ctx.appId}:${relPath}`);
+        },
+        async stats(ctx, relPath) {
+            if (!cloudAppData.has(`${ctx.appId}:${relPath}`)) {
+                return null;
+            }
+            const d = new Date();
+            return {
+                isFile: () => true,
+                isDirectory: () => false,
+                isSymbolicLink: () => false,
+                'size': cloudAppData.get(`${ctx.appId}:${relPath}`).length,
+                'blksize': 4096,
+                'atimeMs': d.getTime(),
+                'mtimeMs': d.getTime(),
+                'ctimeMs': d.getTime(),
+                'birthtimeMs': d.getTime(),
+                'atime': d,
+                'mtime': d,
+                'ctime': d,
+                'birthtime': d,
+            };
+        },
+        async mkdir() { return true; },
+        async rmdir() { return true; },
+        async rename() { return true; },
+        async readDir() { return []; },
+        async copyFile() { return true; },
+    },
+}), true);
+assert.equal(host.can('fs.appdata'), true);
+assert.equal(await fsMod.putContent('t2', '/appdata/state.json', '{"v":1}'), true);
+assert.equal(await fsMod.getContent('t2', '/appdata/state.json', 'utf8'), '{"v":1}');
+assert.equal(await fsMod.getContent('t1', '/appdata/state.json', 'utf8'), null);
+
+// --- Web SQLite WASM 驱动：首次 openApp 才创建 Worker（零闲时开销）、按任务隔离句柄并随 releaseTask 回收 ---
+let workerCreatedCount = 0;
+const workerCalls = [];
+const mockWebDbDriver = hostWebDb.createWebDbDriver({
+    getCdn: () => 'https://cdn.jsdelivr.net',
+    createWorker: () => {
+        workerCreatedCount++;
+        let seq = 0;
+        const mockWorker = {
+            'onmessage': null,
+            'onerror': null,
+            postMessage(msg) {
+                workerCalls.push(msg);
+                let data = null;
+                if (msg.action === 'openApp') {
+                    data = { 'handleId': `wdb_${++seq}` };
+                }
+                else if (msg.action === 'execute') {
+                    data = { 'rowsAffected': 1, 'lastInsertRowid': 42 };
+                }
+                else if (msg.action === 'query') {
+                    data = { 'columns': ['id', 'name'], 'rows': [[42, 'beads']] };
+                }
+                else if (msg.action === 'close' || msg.action === 'closeTask') {
+                    data = true;
+                }
+                queueMicrotask(() => {
+                    mockWorker.onmessage?.({ 'data': { 'id': msg.id, 'ok': true, 'data': data } });
+                });
+            },
+            terminate() {},
+        };
+        return mockWorker;
+    },
+});
+assert.equal(workerCreatedCount, 0, 'Worker must be lazy-created on first openApp');
+assert.equal(host.register(sysId, { 'db': mockWebDbDriver }), true);
+assert.equal(host.can('db'), true);
+assert.equal(await db.openApp('t1', '../escape'), null, 'Invalid DB name rejected before spawning worker');
+assert.equal(workerCreatedCount, 0);
+const wdb = await db.openApp('t1', 'app_cache');
+assert.equal(workerCreatedCount, 1);
+assert.equal(wdb?.handleId, 'wdb_1');
+assert.equal(await db.openFile('t1', '/storage/a.db'), null, 'Web SQLite does not support raw openFile');
+const execRes = await db.execute('t1', 'wdb_1', 'INSERT INTO t VALUES (?)', ['beads']);
+assert.deepEqual({ ...execRes }, { 'rowsAffected': 1, 'lastInsertRowid': 42 });
+assert.equal(await db.execute('t2', 'wdb_1', 'DELETE FROM t'), null, 'Other task cannot access t1 handle');
+const queryRes = await db.query('t1', 'wdb_1', 'SELECT id, name FROM t');
+assert.deepEqual(Array.from(queryRes.columns), ['id', 'name']);
+assert.equal(queryRes.rows[0][1], 'beads');
+await mockWebDbDriver.releaseTask('t1');
+assert.equal(workerCalls.some((c) => c.action === 'closeTask' && c.payload?.taskId === 't1'), true);
+assert.equal(await db.query('t1', 'wdb_1', 'SELECT 1'), null, 'Closed handle rejected after releaseTask');
+
+console.log('Host provider, unified storage/appdata/secret/fs/db/system, themePolicy and openFiles checks passed.');

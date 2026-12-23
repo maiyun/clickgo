@@ -21,6 +21,7 @@ export type THostCapability =
     'storage' |
     'secret' |
     'fs.storage' |
+    'fs.appdata' |
     'dialog.open' |
     'dialog.save' |
     'db' |
@@ -199,6 +200,7 @@ export interface IHostProvider {
     'mode'?: THostMode | null;
     'themePolicy'?: TThemePolicy | null;
     'storage'?: IStorageDriver;
+    'appdata'?: IStorageFsDriver | null;
     'secret'?: ISecretDriver | null;
     'fileDialog'?: IFileDialogDriver;
     'db'?: IDbDriver | null;

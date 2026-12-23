@@ -2,8 +2,8 @@
 
 同一份 `.cga` 应用可无缝运行于三种宿主形态，业务代码只需调用统一的 ClickGo 标准 API，无需按宿主写分支：
 
-- **`standalone`（独立网页）**：未挂载系统任务栏（`systemTask`）且非 Native 时自动推导，默认浏览器驱动（`localStorage`、`/mounted/webfile/`、浏览器剪贴板、页内通知、新标签外链），`themePolicy` 为 `global`。
-- **`native`（ClickGo Native 桌面壳）**：检测到宿主注入的桥接环境时自动装配，无缝衔接本机 JSON 存储、系统密钥链、本机 `/storage/` 磁盘、原生文件框、内置 SQLite、系统剪贴板/通知/托盘与无边框首窗代理；单应用默认 `themePolicy: 'global'`，若同时挂载了 `systemTask` 自动升级为 `task-only`。
+- **`standalone`（独立网页）**：未挂载系统任务栏（`systemTask`）且非 Native 时自动推导，默认浏览器驱动（`localStorage`、OPFS `/appdata/`、`/mounted/webfile/`、按需懒加载 SQLite WASM `clickgo.db`、浏览器剪贴板、页内通知、新标签外链），`themePolicy` 为 `global`。
+- **`native`（ClickGo Native 桌面壳）**：检测到宿主注入的桥接环境时自动装配，无缝衔接本机 JSON 存储、系统密钥链、本机 `/storage/` 磁盘与 `/appdata/` 沙盒目录、原生文件框、内置 SQLite、系统剪贴板/通知/托盘与无边框首窗代理；单应用默认 `themePolicy: 'global'`，若同时挂载了 `systemTask` 自动升级为 `task-only`。
 - **`desktop`（挂载系统任务栏的多任务桌面 / WebOS，如 MAIYUN.RUN）**：只要运行了系统任务栏（`clickgo.task.setSystem`），无需额外声明即自动推导为 `mode: 'desktop'`、`themePolicy: 'task-only'` 且 `host.can('tray') === true`；完整 WebOS 宿主的 `AbstractBoot` 还可调用 `clickgo.host.register(this._sysId, provider)` 按域覆写云端驱动，并可显式锁定 `mode`/`themePolicy`（传 `null` 恢复动态推导）。
 
 ## 统一路径契约
@@ -16,6 +16,7 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | `/package/` | 当前 `.cga` 包内只读资源 |
 | `/current/` | 当前应用运行目录软链 |
 | `/storage/` | **真实本机磁盘**（仅 Native 可用，`host.can('fs.storage')` 为 `true`；纯网页与网页版 WebOS 下不可用，不允许外部宿主覆写） |
+| `/appdata/` | **应用专属持久化目录**（按 `config.id` 隔离，无需用户授权弹窗，适合二进制缓存、图片、项目历史等；独立网页直通 OPFS、Native 走本地沙盒 `<appDataDir>/appdata/<appId>/`、WebOS 可经 `host.register(..., { appdata })` 覆写到云端） |
 | `/mounted/<name>/` | **所有云端网盘、虚拟盘与第三方存储挂载点**（通过 `clickgo.fs.mount(sysId, name, handler)` 注册；独立网页文件框自动使用内部 `/mounted/webfile/`） |
 
 ## 跨宿主统一 API 对照
@@ -23,10 +24,11 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | 能力域 | 业务统一入口 | 能力探测 | 说明 |
 |---|---|---|---|
 | 应用级 KV 存储 | `clickgo.storage.get/set/remove/keys/list` | `host.can('storage')` | 全异步，按 `config.id` 隔离（缺省回退任务路径） |
+| 应用私有目录 | `clickgo.fs.*('/appdata/...')` | `host.can('fs.appdata')` | 按 `config.id` 隔离、免弹窗；Web 走 OPFS（无降级），Native 走本机沙盒，WebOS 可覆写 |
 | 加密密钥 | `clickgo.secret.isAvailable/get/set/remove` | `host.can('secret')` | 强依赖 `config.id`，宿主不支持时不回退明文 |
 | 文件选择/保存框 | `clickgo.fs.openDialog` / `saveDialog` | `host.can('dialog.open' \| 'dialog.save')` | 返回完整标准 VFS 路径并自动授予调用任务单文件读写权限 |
 | 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
-| 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite，WebOS 可接云端库或 OPFS SQLite |
+| 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite；独立网页默认在首次 `openApp` 时按需懒加载 `@sqlite.org/sqlite-wasm`（OPFS `opfs-sahpool` VFS，零主包开销、无需 COOP/COEP）；WebOS 可接云端库 |
 | 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现 |
 | 托盘 | `clickgo.task.createTray/updateTray/removeTray` | `host.can('tray')` | 存在外部托盘驱动或已挂载系统任务栏（`systemTask`）时为 `true`；任务栏卸载/替换期间应用已注册托盘保持保留 |
 | 强宿主专属能力 | `clickgo.native.*` | `host.can('update' \| 'autostart' \| 'mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
@@ -52,6 +54,7 @@ class WebOsBoot extends clickgo.AbstractBoot {
             // WebOS 显式传入 mode:'desktop'（或 themePolicy:'task-only'）可在任务栏崩溃重启间隙仍锁住主题隔离
             'mode': 'desktop',
             'storage': cloudKvDriver,
+            'appdata': cloudAppDataDriver,
             'secret': cloudVaultDriver,
             'fileDialog': {
                 open: async (ctx, options) => openWebOsFilePicker(ctx, options),

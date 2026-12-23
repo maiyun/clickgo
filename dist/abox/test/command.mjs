@@ -1084,13 +1084,15 @@ const hostWebMod = await load('../../lib/host/web.ts', {
     '../form': { notify() {} },
     '../fs': { mount: () => true },
 }, { TextEncoder });
+const hostWebDbMod = await load('../../lib/host/web-db.ts', {});
 const hostMod = await load('../../lib/host.ts', {
-    '../clickgo': { isNative: () => nativeEnvironment },
+    '../clickgo': { isNative: () => nativeEnvironment, getCdn: () => 'https://cdn.jsdelivr.net' },
     './core': {},
     './dom': { setColorScheme: () => true, getColorScheme: () => 'system' },
     './task': { getOrigin: id => tasks[id], getRuntime: () => ({ 'permissions': [] }) },
     './host/types': {},
     './host/web': hostWebMod,
+    './host/web-db': hostWebDbMod,
     './host/native': hostNativeMod,
 });
 hostMod.initSysId('test-sys');

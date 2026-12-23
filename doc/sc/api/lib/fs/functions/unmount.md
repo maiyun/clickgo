@@ -8,7 +8,7 @@
 
 > **unmount**(`name`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L134)
+Defined in: [lib/fs.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L135)
 
 卸载 mounted
 

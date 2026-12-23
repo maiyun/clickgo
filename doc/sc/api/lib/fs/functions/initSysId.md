@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/fs.ts:22](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L22)
+Defined in: [lib/fs.ts:23](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L23)
 
 初始化系统级 ID，仅能设置一次
 
