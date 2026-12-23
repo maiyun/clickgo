@@ -6,7 +6,7 @@
 
 # Interface: ITask
 
-Defined in: [lib/task.ts:2181](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2181)
+Defined in: [lib/task.ts:2185](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2185)
 
 运行中的任务对象
 
@@ -16,7 +16,7 @@ Defined in: [lib/task.ts:2181](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **app**: [`IApp`](../../core/interfaces/IApp.md)
 
-Defined in: [lib/task.ts:2187](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2187)
+Defined in: [lib/task.ts:2191](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2191)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/task.ts:2187](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `readonly` `optional` **appId?**: `string`
 
-Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2186)
+Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2190)
 
 启动时确定的固定 App ID，与运行实例 ID 和加载路径无关
 
@@ -34,7 +34,7 @@ Defined in: [lib/task.ts:2186](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **class**: [`AbstractApp`](../../core/classes/AbstractApp.md)
 
-Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2188)
+Defined in: [lib/task.ts:2192](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2192)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **controls**: `Record`\<`string`, \{ `access`: `Record`\<`string`, `any`\>; `computed`: `Record`\<`string`, `any`\>; `config`: [`IControlConfig`](../../control/interfaces/IControlConfig.md); `data`: `Record`\<`string`, `any`\>; `emits`: `Record`\<`string`, `any`\>; `files`: `Record`\<`string`, `Blob` \| `string`\>; `layout`: `string`; `methods`: `Record`\<`string`, `any`\>; `props`: `Record`\<`string`, `any`\>; \}\>
 
-Defined in: [lib/task.ts:2202](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2202)
+Defined in: [lib/task.ts:2206](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2206)
 
 已解析的控件处理后的对象，任务启动时解析，窗体创建时部分复用
 
@@ -52,7 +52,7 @@ Defined in: [lib/task.ts:2202](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **current**: `string`
 
-Defined in: [lib/task.ts:2197](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2197)
+Defined in: [lib/task.ts:2201](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2201)
 
 当前 app 运行路径，末尾不含 /
 
@@ -62,7 +62,7 @@ Defined in: [lib/task.ts:2197](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **customTheme**: `boolean`
 
-Defined in: [lib/task.ts:2189](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2189)
+Defined in: [lib/task.ts:2193](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2193)
 
 ***
 
@@ -70,7 +70,7 @@ Defined in: [lib/task.ts:2189](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **ending?**: `boolean`
 
-Defined in: [lib/task.ts:2183](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2183)
+Defined in: [lib/task.ts:2187](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2187)
 
 已开始退出；框架释放异步资源期间拒绝新命令
 
@@ -80,7 +80,7 @@ Defined in: [lib/task.ts:2183](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **forms**: `Record`\<`string`, [`IForm`](../../form/interfaces/IForm.md)\>
 
-Defined in: [lib/task.ts:2200](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2200)
+Defined in: [lib/task.ts:2204](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2204)
 
 窗体对象列表
 
@@ -90,7 +90,7 @@ Defined in: [lib/task.ts:2200](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2184)
+Defined in: [lib/task.ts:2188](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2188)
 
 ***
 
@@ -98,7 +98,7 @@ Defined in: [lib/task.ts:2184](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `object`
 
-Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2190)
+Defined in: [lib/task.ts:2194](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2194)
 
 #### data
 
@@ -114,7 +114,7 @@ Defined in: [lib/task.ts:2190](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **path**: `string`
 
-Defined in: [lib/task.ts:2195](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2195)
+Defined in: [lib/task.ts:2199](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2199)
 
 当前 app 自己的完整路径，如 /x/xx.cga，或 /x/x，末尾不含 /
 
@@ -124,7 +124,7 @@ Defined in: [lib/task.ts:2195](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **threads**: `Record`\<`string`, [`IThread`](IThread.md)\>
 
-Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2219)
+Defined in: [lib/task.ts:2223](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2223)
 
 文件名 -> thread 控制对象
 
@@ -134,6 +134,6 @@ Defined in: [lib/task.ts:2219](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **timers**: `Record`\<`string`, `string`\>
 
-Defined in: [lib/task.ts:2217](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2217)
+Defined in: [lib/task.ts:2221](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2221)
 
 任务中的 timer 列表

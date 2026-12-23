@@ -8,7 +8,7 @@
 
 > **hasFrame**(): `boolean`
 
-Defined in: [clickgo.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L176)
+Defined in: [clickgo.ts:177](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L177)
 
 是否含有窗体外边框
 

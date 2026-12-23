@@ -8,7 +8,7 @@
 
 > **createTimer**(`current`, `fun`, `delay`, `opt?`): `number`
 
-Defined in: [lib/task.ts:1626](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1626)
+Defined in: [lib/task.ts:1630](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1630)
 
 创建 timer
 

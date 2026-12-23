@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/task.ts:1952](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1952)
+Defined in: [lib/task.ts:1956](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1956)
 
 ## Returns
 

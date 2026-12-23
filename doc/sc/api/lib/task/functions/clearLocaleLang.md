@@ -8,7 +8,7 @@
 
 > **clearLocaleLang**(`current`): `void`
 
-Defined in: [lib/task.ts:1607](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1607)
+Defined in: [lib/task.ts:1611](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1611)
 
 清除 task 的语言设置
 

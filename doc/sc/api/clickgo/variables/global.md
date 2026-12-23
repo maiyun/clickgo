@@ -8,6 +8,6 @@
 
 > `const` **global**: `any`
 
-Defined in: [clickgo.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L117)
+Defined in: [clickgo.ts:118](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L118)
 
 用户定义的全局对象

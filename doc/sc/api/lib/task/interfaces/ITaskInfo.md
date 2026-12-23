@@ -6,7 +6,7 @@
 
 # Interface: ITaskInfo
 
-Defined in: [lib/task.ts:2271](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2271)
+Defined in: [lib/task.ts:2275](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2275)
 
 Task 及其应用包的简略信息，通常在 list 当中
 
@@ -16,7 +16,7 @@ Task 及其应用包的简略信息，通常在 list 当中
 
 > **author**: `string`
 
-Defined in: [lib/task.ts:2281](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2281)
+Defined in: [lib/task.ts:2285](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2285)
 
 作者
 
@@ -26,7 +26,7 @@ Defined in: [lib/task.ts:2281](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **current**: `string`
 
-Defined in: [lib/task.ts:2287](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2287)
+Defined in: [lib/task.ts:2291](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2291)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [lib/task.ts:2287](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **customTheme**: `boolean`
 
-Defined in: [lib/task.ts:2283](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2283)
+Defined in: [lib/task.ts:2287](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2287)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [lib/task.ts:2283](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **formCount**: `number`
 
-Defined in: [lib/task.ts:2284](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2284)
+Defined in: [lib/task.ts:2288](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2288)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [lib/task.ts:2284](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **icon**: `string`
 
-Defined in: [lib/task.ts:2285](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2285)
+Defined in: [lib/task.ts:2289](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2289)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: [lib/task.ts:2285](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **id**: `string`
 
-Defined in: [lib/task.ts:2273](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2273)
+Defined in: [lib/task.ts:2277](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2277)
 
 任务 ID
 
@@ -68,7 +68,7 @@ Defined in: [lib/task.ts:2273](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **locale**: `string`
 
-Defined in: [lib/task.ts:2282](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2282)
+Defined in: [lib/task.ts:2286](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2286)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [lib/task.ts:2282](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/task.ts:2275](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2275)
+Defined in: [lib/task.ts:2279](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2279)
 
 应用名
 
@@ -86,7 +86,7 @@ Defined in: [lib/task.ts:2275](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **path**: `string`
 
-Defined in: [lib/task.ts:2286](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2286)
+Defined in: [lib/task.ts:2290](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2290)
 
 ***
 
@@ -94,7 +94,7 @@ Defined in: [lib/task.ts:2286](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ver**: `number`
 
-Defined in: [lib/task.ts:2277](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2277)
+Defined in: [lib/task.ts:2281](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2281)
 
 发行版本
 
@@ -104,6 +104,6 @@ Defined in: [lib/task.ts:2277](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/task.ts:2279](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2279)
+Defined in: [lib/task.ts:2283](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2283)
 
 发行版本字符串

@@ -8,7 +8,7 @@
 
 > **getDevice**(): `object`
 
-Defined in: [clickgo.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L145)
+Defined in: [clickgo.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/clickgo.ts#L146)
 
 获取当前设备信息（支持 native 和 web）
 
