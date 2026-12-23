@@ -8,7 +8,7 @@
 
 > **getBoolean**(`param`): `boolean`
 
-Defined in: [lib/tool.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L271)
+Defined in: [lib/tool.ts:273](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L273)
 
 根据参数获取最终的布尔值
 

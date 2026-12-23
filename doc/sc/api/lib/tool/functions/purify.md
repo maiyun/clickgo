@@ -8,7 +8,7 @@
 
 > **purify**(`text`): `string`
 
-Defined in: [lib/tool.ts:146](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L146)
+Defined in: [lib/tool.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L148)
 
 去除 html 的空白符、换行以及注释
 

@@ -34,14 +34,17 @@ import {
     createWebFileDialogDriver,
     createWebNotifyDriver,
     createWebStorageDriver,
+    createWebUpdateDriver,
     isWebAppDataSupported,
     releaseWebFiles,
+    releaseWebUpdateState,
     webOpenUrl,
 } from './host/web';
 import { createWebDbDriver, isWebDbSupported, type IWebDbDriver } from './host/web-db';
 import { createNativeHostProvider, createNativeStorageFsDriver } from './host/native';
 
 export * from './host/types';
+export { createWebUpdateDriver } from './host/web';
 
 // ================
 // --- 内部状态 ---
@@ -67,7 +70,10 @@ let notifyDriver: INotifyDriver = createWebNotifyDriver();
 let openUrlDriver: (ctx: IHostContext, url: string) => Promise<boolean> = webOpenUrl;
 let authDriver: IAuthDriver | null = null;
 const serviceHandlers = new Map<string, THostServiceHandler>();
+const taskReleaseListeners = new Set<(taskId: string) => void>();
 let updateDriver: IUpdateDriver | null = null;
+let updateExplicit = false;
+let defaultWebUpdateDriver: IUpdateDriver | null = null;
 let autostartDriver: IAutostartDriver | null = null;
 let reloadDriver: ((ctx: IHostContext) => Promise<boolean>) | null = null;
 let reloadExplicit = false;
@@ -169,9 +175,10 @@ export function getColorScheme(): TColorScheme {
 /**
  * --- 查询当前宿主是否具备某项能力，替代业务侧零散的 isNative() 判断 ---
  * @param capability 能力标识
+ * @param current 可选任务或窗体；查询 'update' 时传入可精确判断当前应用是否声明了独立网页更新源
  * @returns 当前宿主是否支持该能力
  */
-export function can(capability: THostCapability): boolean {
+export function can(capability: THostCapability, current?: lCore.TCurrent): boolean {
     switch (capability) {
         case 'storage':
             return Boolean(storageDriver);
@@ -199,8 +206,18 @@ export function can(capability: THostCapability): boolean {
             return Boolean(trayDriver) || hasSystemTask();
         case 'window.host':
             return Boolean(windowDriver);
-        case 'update':
-            return Boolean(updateDriver);
+        case 'update': {
+            if (updateExplicit) {
+                return Boolean(updateDriver);
+            }
+            if (getMode() !== 'standalone') {
+                return false;
+            }
+            if (current !== undefined) {
+                return Boolean(resolveContext(current)?.update?.trim());
+            }
+            return typeof lTask.hasUpdateFeedTask === 'function' ? lTask.hasUpdateFeedTask() : false;
+        }
         case 'autostart':
             return Boolean(autostartDriver);
         case 'mcp':
@@ -524,11 +541,18 @@ export function getOpenUrlDriver(): (ctx: IHostContext, url: string) => Promise<
 }
 
 /**
- * --- 读取已解析的应用更新驱动（框架内部模块使用） ---
+ * --- 读取已解析的应用更新驱动；独立网页未显式覆写时默认提供读取 latest.json 的内置驱动 ---
  * @internal
  */
 export function getUpdateDriver(): IUpdateDriver | null {
-    return updateDriver;
+    if (updateExplicit) {
+        return updateDriver;
+    }
+    if (getMode() === 'standalone') {
+        defaultWebUpdateDriver ??= createWebUpdateDriver();
+        return defaultWebUpdateDriver;
+    }
+    return null;
 }
 
 /**
@@ -609,13 +633,31 @@ export function grantFilePermissions(taskId: string, paths: string[], access: 'r
 }
 
 /**
+ * --- 注册任务结束时的宿主资源清理回调（框架内部模块使用） ---
+ * @param listener 清理回调
+ * @internal
+ */
+export function onTaskRelease(listener: (taskId: string) => void): void {
+    taskReleaseListeners.add(listener);
+}
+
+/**
  * --- 任务结束时清理宿主层为其分配的临时资源（如 Web 虚拟文件句柄） ---
  * @internal
  */
 export function releaseTaskResources(taskId: string): void {
     releaseWebFiles(taskId);
+    releaseWebUpdateState(taskId);
     if (defaultWebDbDriver) {
         defaultWebDbDriver.releaseTask(taskId).catch(() => {});
+    }
+    for (const listener of taskReleaseListeners) {
+        try {
+            listener(taskId);
+        }
+        catch {
+            // --- 单个模块清理异常不阻断其余资源释放 ---
+        }
     }
 }
 
@@ -706,6 +748,7 @@ function applyProvider(provider: IHostProvider): void {
         }
     }
     if (provider.update !== undefined) {
+        updateExplicit = true;
         updateDriver = provider.update;
     }
     if (provider.autostart !== undefined) {

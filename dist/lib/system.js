@@ -1,4 +1,5 @@
 import * as lHost from './host';
+import { promptUpdate, } from './system/update-prompt';
 // ================
 // --- 公开 API ---
 // ================
@@ -91,6 +92,7 @@ export const update = {
             : current.formId;
         driver.onState(ctx, handler, formId);
     },
+    prompt: promptUpdate,
 };
 /** --- 跨宿主自启设置（Native 为系统开机自启，WebOS 可接管为登录桌面后自动启动） --- */
 export const autostart = {

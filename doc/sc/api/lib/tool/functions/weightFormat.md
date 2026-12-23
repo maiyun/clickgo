@@ -8,7 +8,7 @@
 
 > **weightFormat**(`weight`, `spliter?`): `string`
 
-Defined in: [lib/tool.ts:106](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L106)
+Defined in: [lib/tool.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L108)
 
 将毫克重量格式化为带单位的字符串
 

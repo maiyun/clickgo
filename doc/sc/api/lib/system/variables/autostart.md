@@ -8,7 +8,7 @@
 
 > `const` **autostart**: `object`
 
-Defined in: [lib/system.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/system.ts#L120)
+Defined in: [lib/system.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/system.ts#L128)
 
 跨宿主自启设置（Native 为系统开机自启，WebOS 可接管为登录桌面后自动启动）
 

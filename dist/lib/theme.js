@@ -38,6 +38,41 @@ export let global = null;
 const taskIdPlaceholder = '__CLICKGO_THEME_TASK_ID__';
 /** --- 主题对象对应的预处理样式 --- */
 const styleCache = new WeakMap();
+/** --- 处于 system 模式的任务主题目标，用于独立宿主在运行中自动跟随 dom.is.dark 切换 --- */
+const systemModeTargets = new Map();
+let darkListenerBound = false;
+function ensureDarkListener() {
+    if (darkListenerBound || typeof lDom.onDarkChange !== 'function') {
+        return;
+    }
+    darkListenerBound = true;
+    if (typeof lHost.onTaskRelease === 'function') {
+        lHost.onTaskRelease((taskId) => {
+            systemModeTargets.delete(taskId);
+        });
+    }
+    lDom.onDarkChange(() => {
+        for (const [taskId, targets] of Array.from(systemModeTargets.entries())) {
+            const task = taskId === sysId ? true : lTask.getOrigin(taskId);
+            if (!task || (typeof task === 'object' && task.ending)) {
+                systemModeTargets.delete(taskId);
+                continue;
+            }
+            if (lHost.getThemePolicy() === 'task-only' && taskId !== sysId) {
+                continue;
+            }
+            applyMode(taskId, 'system', targets).catch(() => { });
+        }
+    });
+}
+/**
+ * --- 任务结束时清理其自动跟随系统亮暗色的主题绑定（框架内部调用） ---
+ * @param taskId 已结束的任务 ID
+ * @internal
+ */
+export function releaseTaskTheme(taskId) {
+    systemModeTargets.delete(taskId);
+}
 /**
  * --- 预处理主题样式，任务 ID 在实际加载时再替换 ---
  * @param theme 主题对象
@@ -254,6 +289,13 @@ export async function applyMode(current, mode, themes = {}) {
     const callerId = typeof current === 'string' ? current : current.taskId;
     if (!callerId) {
         return 0;
+    }
+    if (mode === 'system') {
+        systemModeTargets.set(callerId, { ...themes });
+        ensureDarkListener();
+    }
+    else {
+        systemModeTargets.delete(callerId);
     }
     if (lHost.getThemePolicy() === 'task-only' && callerId !== sysId) {
         if (mode === 'system') {

@@ -85,6 +85,9 @@ const mockTask = {
     getOrigin: (id) => tasks[id] ?? null,
     getOriginList: async () => tasks,
     getRuntime: (_sys, id) => runtimes[id] ?? null,
+    hasUpdateFeedTask: () => Object.values(tasks).some(
+        (item) => !item.ending && typeof item.app?.config?.update === 'string' && Boolean(item.app.config.update.trim())
+    ),
     checkPermission: async (taskId, perm) => {
         if (taskId === sysId) {
             return [true];
@@ -107,8 +110,17 @@ const mockCore = {
     },
 };
 
+const dialogCalls = [];
+const dialogReplies = [];
+const aliveForms = new Set(['f1']);
 const mockForm = {
     'elements': { 'wrap': dom.window.document.getElementById('cg-wrap') },
+    get: (id) => aliveForms.has(id) ? { 'formId': id } : null,
+    dialog: async (_owner, opts) => {
+        dialogCalls.push(opts);
+        const reply = dialogReplies.shift();
+        return typeof reply === 'function' ? reply(opts) : reply;
+    },
     notify: (opts) => { notifyCalls.push(opts); },
     superConfirm: async () => { superConfirmCalls++; return true; },
 };
@@ -128,8 +140,13 @@ const mockTool = {
 let mockColorScheme = 'system';
 const pushedThemeStyles = [];
 const removedThemeTasks = [];
+const darkListeners = new Set();
 const mockDom = {
     'is': { 'dark': false },
+    onDarkChange: (fn) => {
+        darkListeners.add(fn);
+        return () => darkListeners.delete(fn);
+    },
     pushStyle: (taskId, style, type, name) => {
         if (type === 'theme') {
             pushedThemeStyles.push({ taskId, style, name });
@@ -143,7 +160,14 @@ const mockDom = {
     getStyleCount: () => 0,
     setColorScheme: (_sys, scheme) => {
         mockColorScheme = scheme;
-        mockDom.is.dark = scheme === 'dark';
+        const next = scheme === 'dark';
+        const changed = mockDom.is.dark !== next;
+        mockDom.is.dark = next;
+        if (changed) {
+            for (const fn of darkListeners) {
+                fn(next);
+            }
+        }
         return true;
     },
     getColorScheme: () => mockColorScheme,
@@ -366,9 +390,26 @@ const mockFsForWeb = {
 };
 
 // --- 加载 host/web, host/web-db, host/native, host, storage, secret, db, system, fs, theme ---
+const webFeedRequests = [];
+let mockWebFeedFetch = async (url, opts) => {
+    webFeedRequests.push({ url, opts });
+    return {
+        'ok': true,
+        'json': async () => ({
+            'version': '4.0.7',
+            'platforms': {},
+            'cga': { 'version': '4.0.9', 'url': 'https://example.test/notepad/app.cga', 'sha256': 'abc' },
+        }),
+    };
+};
+const toolVersion = await loadModule('../../lib/tool/version.ts', {});
 const hostWeb = await loadModule('../../lib/host/web.ts', {
     '../form': mockForm,
     '../fs': mockFsForWeb,
+    '../tool/version': toolVersion,
+}, {
+    'fetch': (url, opts) => mockWebFeedFetch(url, opts),
+    'AbortSignal': AbortSignal,
 });
 const hostWebDb = await loadModule('../../lib/host/web-db.ts', {});
 const hostNative = await loadModule('../../lib/host/native.ts', {
@@ -400,8 +441,17 @@ const db = await loadModule('../../lib/db.ts', {
     './task': mockTask,
     './tool': mockTool,
 });
+const updateLocale = await loadModule('../../lib/system/update-locale.ts', {});
+const updatePrompt = await loadModule('../../lib/system/update-prompt.ts', {
+    '../core': mockCore,
+    '../form': mockForm,
+    '../host': host,
+    '../tool': mockTool,
+    './update-locale': updateLocale,
+});
 const system = await loadModule('../../lib/system.ts', {
     './host': host,
+    './system/update-prompt': updatePrompt,
 });
 const fsMod = await loadModule('../../lib/fs.ts', {
     '../clickgo': mockClickgo,
@@ -446,7 +496,58 @@ assert.equal(host.can('db'), false);
 assert.equal(host.can('dialog.open'), true);
 assert.equal(host.can('dialog.save'), true);
 assert.equal(host.can('tray'), false);
-assert.equal(host.can('update'), false);
+assert.equal(host.can('update', 't1'), true, 'Standalone web task with config.update supports built-in update check');
+assert.equal(host.can('update', 't2'), false, 'Standalone web task without config.update reports update=false');
+assert.equal(host.can('update'), true);
+
+// --- 内置语义版本比较与 latest.json 清单解析 ---
+assert.equal(toolVersion.compareVersion('2.9.99', '2.10.0'), -1);
+assert.equal(toolVersion.isNewerVersion('2.2.10', '2.2.11'), true);
+assert.equal(toolVersion.isNewerVersion('2.2.10-beta.1', '2.2.10'), true);
+assert.equal(toolVersion.isNewerVersion('2.2.10', '2.2.10-beta.1'), false);
+assert.equal(toolVersion.isNewerVersion('2.2.10-rc.1', '2.2.10-rc.2'), true);
+assert.equal(toolVersion.isNewerVersion('02.0.1', '2.0.2'), null);
+assert.equal(toolVersion.parseUpdateFeed({
+    'version': 'v4.0.0',
+    'platforms': { 'linux-x64': { 'url': 'https://example.test/a.deb', 'sha256': '11' } },
+    'cga': { 'version': 'v4.0.9', 'url': 'https://example.test/app.cga', 'sha256': '22' },
+})?.cga?.version, '4.0.9');
+assert.equal(toolVersion.parseUpdateFeed({ 'version': 'bad' }), null);
+
+// --- 独立网页默认更新驱动自动读取 config.update 指向的 latest.json ---
+const webUpdateAvailable = await system.update.check('t1');
+assert.deepEqual({ ...webUpdateAvailable }, { 'status': 'downloaded', 'currentVersion': '4.0.7', 'version': '4.0.9' });
+assert.match(webFeedRequests[0].url, /^https:\/\/example\.test\/notepad\/latest\.json\?t=\d+$/);
+assert.equal(webFeedRequests[0].opts.cache, 'no-store');
+assert.equal(webFeedRequests[0].opts.credentials, 'omit');
+assert.deepEqual({ ...(await system.update.check('t2')) }, {
+    'status': 'disabled', 'currentVersion': '2.2.10', 'reason': 'not-enabled',
+});
+mockWebFeedFetch = async (url, opts) => {
+    webFeedRequests.push({ url, opts });
+    return { 'ok': true, 'json': async () => ({ 'version': '4.0.7', 'cga': { 'version': '4.0.7' } }) };
+};
+assert.deepEqual({ ...(await system.update.check('t1')) }, { 'status': 'up-to-date', 'currentVersion': '4.0.7' });
+mockWebFeedFetch = async () => Promise.reject(new TypeError('offline'));
+assert.deepEqual({ ...(await system.update.check('t1')) }, {
+    'status': 'error', 'currentVersion': '4.0.7', 'errorCode': 'check-failed',
+});
+const customWebUpdater = host.createWebUpdateDriver({
+    resolveEndpoint: () => '/stc/latest.json',
+});
+mockWebFeedFetch = async (url, opts) => {
+    webFeedRequests.push({ url, opts });
+    return { 'ok': true, 'json': async () => ({ 'version': '5.0.0' }) };
+};
+assert.deepEqual({
+    ...(await customWebUpdater.check({
+        'taskId': 't1', 'appId': 'net.maiyun.notepad', 'hasStableAppId': true, 'path': '/apps/notepad.cga',
+        'version': '4.0.7', 'update': 'https://example.test/notepad/latest.json', 'isSys': false,
+    })),
+}, { 'status': 'downloaded', 'currentVersion': '4.0.7', 'version': '5.0.0' });
+assert.match(webFeedRequests.at(-1).url, /^\/stc\/latest\.json\?t=\d+$/);
+host.releaseTaskResources('t1');
+assert.equal((await system.update.getState('t1'))?.status, 'idle');
 
 // --- 启用浏览器 OPFS 后：/appdata/ 按 appId 隔离、免权限弹窗、支持文本/二进制与跨空间复制 ---
 opfsEnabled = true;
@@ -1128,5 +1229,63 @@ assert.equal(fsMod.mount('t1', 'sneaky', {
 }), true);
 assert.equal(await fsMod.getContent('t2', '/mounted/sneaky/a.txt', 'utf8'), null, 'Non-sysId mount cannot grant publicRead');
 assert.equal(await fsMod.unmount('sneaky'), true, 'Non-sysId mount cannot lock protected');
+
+// --- 8. system.update.prompt 内置 16 语种更新交互 & theme.applyMode 自动跟随 dom.is.dark ---
+const promptForm = { 'taskId': 't1', 'formId': 'f1', 'locale': 'sc' };
+const promptStatuses = [];
+// WebOS 更新驱动返回 available -> 用户确认下载 -> 收到进度 -> beforeInstall 取消
+dialogCalls.length = 0;
+dialogReplies.length = 0;
+dialogReplies.push('立即下载', '重启并更新');
+const cancelledByHook = await system.update.prompt(promptForm, {
+    'automatic': true,
+    beforeInstall: async () => false,
+    onStatus: (info) => promptStatuses.push(info),
+});
+assert.equal(cancelledByHook, 'cancelled');
+assert.equal(promptStatuses.at(-1)?.installing, false);
+assert.equal(promptStatuses.at(-1)?.status, 'idle');
+
+// beforeInstall 放行 -> install 成功返回 restarting
+dialogCalls.length = 0;
+dialogReplies.length = 0;
+promptStatuses.length = 0;
+dialogReplies.push('立即下载', '重启并更新');
+const restartingPrompt = await system.update.prompt(promptForm, {
+    'automatic': false,
+    beforeInstall: async () => true,
+    onStatus: (info) => promptStatuses.push(info),
+});
+assert.equal(restartingPrompt, 'restarting');
+assert.equal(promptStatuses.at(-1)?.installing, true);
+assert.equal(promptStatuses.at(-1)?.status, 'restarting');
+
+// 异步收到 install-failed 事件后恢复编辑态并仅弹一次错误提示
+dialogCalls.length = 0;
+for (const fn of updateListeners) {
+    await fn({ 'status': 'error', 'currentVersion': '4.0.7', 'errorCode': 'install-failed' });
+}
+assert.equal(promptStatuses.at(-1)?.installing, false);
+assert.equal(dialogCalls.length, 1);
+
+// 独立宿主（global）下 applyMode('system') 自动响应 dom.is.dark 切换；task-only 下不擅自加载自定义主题
+const lightThemeObj = { 'type': 'theme', 'config': { 'name': 'auto-light', 'ver': 1, 'version': '1.0.0', 'author': 't', 'style': 's', 'files': [] }, 'files': { 's.css': '.a{color:#fff}' } };
+const darkThemeObj = { 'type': 'theme', 'config': { 'name': 'auto-dark', 'ver': 1, 'version': '1.0.0', 'author': 't', 'style': 's', 'files': [] }, 'files': { 's.css': '.a{color:#000}' } };
+assert.equal(host.register(sysId, { 'mode': 'standalone', 'themePolicy': null }), true);
+mockDom.setColorScheme(sysId, 'light');
+pushedThemeStyles.length = 0;
+assert.equal(await theme.applyMode('t1', 'system', { 'light': lightThemeObj, 'dark': darkThemeObj }), 1);
+assert.equal(pushedThemeStyles.at(-1)?.name, 'auto-light');
+mockDom.setColorScheme(sysId, 'dark');
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(pushedThemeStyles.at(-1)?.name, 'auto-dark', 'Standalone system mode must auto-switch to dark theme');
+// 切到显式 light 后不再跟随 dom.is.dark
+assert.equal(await theme.applyMode('t1', 'light', { 'light': lightThemeObj, 'dark': darkThemeObj }), 1);
+const countAfterExplicitLight = pushedThemeStyles.length;
+mockDom.setColorScheme(sysId, 'light');
+mockDom.setColorScheme(sysId, 'dark');
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(pushedThemeStyles.length, countAfterExplicitLight, 'Explicit light mode must not auto-switch on dark change');
+theme.releaseTaskTheme('t1');
 
 console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services/update/autostart/mount-guards, themePolicy and openFiles checks passed.');

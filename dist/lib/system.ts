@@ -15,8 +15,15 @@
  */
 import type * as lCore from './core';
 import * as lHost from './host';
+import {
+    promptUpdate,
+    type IUpdatePromptOptions,
+    type IUpdatePromptStatus,
+    type TUpdatePromptResult,
+} from './system/update-prompt';
 
 export type { IUpdateProgress, IUpdateState } from './host/types';
+export type { IUpdatePromptOptions, IUpdatePromptStatus, TUpdatePromptResult };
 
 // ================
 // --- 公开 API ---
@@ -114,6 +121,7 @@ export const update = {
             : (current as { 'formId'?: string; }).formId;
         driver.onState(ctx, handler, formId);
     },
+    prompt: promptUpdate,
 };
 
 /** --- 跨宿主自启设置（Native 为系统开机自启，WebOS 可接管为登录桌面后自动启动） --- */

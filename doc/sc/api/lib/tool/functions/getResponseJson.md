@@ -8,7 +8,7 @@
 
 > **getResponseJson**(`url`, `init?`): `Promise`\<`any`\>
 
-Defined in: [lib/tool.ts:431](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L431)
+Defined in: [lib/tool.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L433)
 
 发起 GET 请求并解析 JSON 响应
 

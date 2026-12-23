@@ -49,6 +49,7 @@
 - [getPermissions](functions/getPermissions.md)
 - [getRuntime](functions/getRuntime.md)
 - [getTrayList](functions/getTrayList.md)
+- [hasUpdateFeedTask](functions/hasUpdateFeedTask.md)
 - [init](functions/init.md)
 - [initSysId](functions/initSysId.md)
 - [loadLocale](functions/loadLocale.md)

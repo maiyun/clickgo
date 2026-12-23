@@ -8,7 +8,7 @@
 
 > **parseUrl**(`url`): [`IUrl`](../interfaces/IUrl.md)
 
-Defined in: [lib/tool.ts:530](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L530)
+Defined in: [lib/tool.ts:532](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L532)
 
 传输 url 并解析为 IUrl 对象
 

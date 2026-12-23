@@ -8,7 +8,7 @@
 
 > **getPermissions**(`current`): `string`[]
 
-Defined in: [lib/task.ts:619](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L619)
+Defined in: [lib/task.ts:632](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L632)
 
 获取某个任务的已授权权限列表
 

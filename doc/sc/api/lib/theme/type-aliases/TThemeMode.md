@@ -8,6 +8,6 @@
 
 > **TThemeMode** = `"system"` \| `"light"` \| `"dark"`
 
-Defined in: [lib/theme.ts:412](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L412)
+Defined in: [lib/theme.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L457)
 
 应用主题偏好模式

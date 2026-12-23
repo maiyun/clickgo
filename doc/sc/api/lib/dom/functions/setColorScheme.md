@@ -8,7 +8,7 @@
 
 > **setColorScheme**(`current`, `scheme`): `boolean`
 
-Defined in: [lib/dom.ts:2381](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2381)
+Defined in: [lib/dom.ts:2413](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2413)
 
 由宿主（如 WebOS）覆盖或恢复 ClickGo 系统亮暗态（驱动 dom.is.dark）
 

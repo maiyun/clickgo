@@ -8,7 +8,7 @@
 
 > **layoutClassPrepend**(`layout`, `preps`): `string`
 
-Defined in: [lib/tool.ts:197](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L197)
+Defined in: [lib/tool.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L199)
 
 给 class 增加 scope 的随机前缀，给 id 新增前缀
 

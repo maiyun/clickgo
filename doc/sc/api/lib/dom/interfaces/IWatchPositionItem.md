@@ -6,7 +6,7 @@
 
 # Interface: IWatchPositionItem
 
-Defined in: [lib/dom.ts:2531](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2531)
+Defined in: [lib/dom.ts:2561](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2561)
 
 监视位置中的元素
 
@@ -16,7 +16,7 @@ Defined in: [lib/dom.ts:2531](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **el**: `HTMLElement`
 
-Defined in: [lib/dom.ts:2532](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2532)
+Defined in: [lib/dom.ts:2562](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2562)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/dom.ts:2532](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **handler**: (`state`) => `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/dom.ts:2534](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2534)
+Defined in: [lib/dom.ts:2564](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2564)
 
 #### Parameters
 
@@ -48,4 +48,4 @@ Defined in: [lib/dom.ts:2534](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **rect**: `DOMRect`
 
-Defined in: [lib/dom.ts:2533](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2533)
+Defined in: [lib/dom.ts:2563](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2563)

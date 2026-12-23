@@ -28,6 +28,7 @@
 - [initSysId](functions/initSysId.md)
 - [load](functions/load.md)
 - [read](functions/read.md)
+- [releaseTaskTheme](functions/releaseTaskTheme.md)
 - [remove](functions/remove.md)
 - [setGlobal](functions/setGlobal.md)
 - [setMain](functions/setMain.md)

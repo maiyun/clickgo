@@ -6,7 +6,7 @@
 
 # Interface: IDomSize
 
-Defined in: [lib/dom.ts:2503](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2503)
+Defined in: [lib/dom.ts:2533](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2533)
 
 Element 的大小
 
@@ -16,7 +16,7 @@ Element 的大小
 
 > **border**: `object`
 
-Defined in: [lib/dom.ts:2516](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2516)
+Defined in: [lib/dom.ts:2546](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2546)
 
 #### bottom
 
@@ -40,7 +40,7 @@ Defined in: [lib/dom.ts:2516](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **bottom**: `number`
 
-Defined in: [lib/dom.ts:2506](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2506)
+Defined in: [lib/dom.ts:2536](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2536)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [lib/dom.ts:2506](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **clientHeight**: `number`
 
-Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2522)
+Defined in: [lib/dom.ts:2552](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2552)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [lib/dom.ts:2522](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **clientWidth**: `number`
 
-Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2523)
+Defined in: [lib/dom.ts:2553](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2553)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/dom.ts:2523](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **height**: `number`
 
-Defined in: [lib/dom.ts:2509](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2509)
+Defined in: [lib/dom.ts:2539](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2539)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [lib/dom.ts:2509](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **innerHeight**: `number`
 
-Defined in: [lib/dom.ts:2525](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2525)
+Defined in: [lib/dom.ts:2555](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2555)
 
 ***
 
@@ -80,7 +80,7 @@ Defined in: [lib/dom.ts:2525](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **innerWidth**: `number`
 
-Defined in: [lib/dom.ts:2524](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2524)
+Defined in: [lib/dom.ts:2554](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2554)
 
 ***
 
@@ -88,7 +88,7 @@ Defined in: [lib/dom.ts:2524](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **left**: `number`
 
-Defined in: [lib/dom.ts:2507](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2507)
+Defined in: [lib/dom.ts:2537](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2537)
 
 ***
 
@@ -96,7 +96,7 @@ Defined in: [lib/dom.ts:2507](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **padding**: `object`
 
-Defined in: [lib/dom.ts:2510](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2510)
+Defined in: [lib/dom.ts:2540](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2540)
 
 #### bottom
 
@@ -120,7 +120,7 @@ Defined in: [lib/dom.ts:2510](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **right**: `number`
 
-Defined in: [lib/dom.ts:2505](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2505)
+Defined in: [lib/dom.ts:2535](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2535)
 
 ***
 
@@ -128,7 +128,7 @@ Defined in: [lib/dom.ts:2505](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **scrollHeight**: `number`
 
-Defined in: [lib/dom.ts:2527](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2527)
+Defined in: [lib/dom.ts:2557](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2557)
 
 ***
 
@@ -136,7 +136,7 @@ Defined in: [lib/dom.ts:2527](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **scrollWidth**: `number`
 
-Defined in: [lib/dom.ts:2526](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2526)
+Defined in: [lib/dom.ts:2556](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2556)
 
 ***
 
@@ -144,7 +144,7 @@ Defined in: [lib/dom.ts:2526](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **top**: `number`
 
-Defined in: [lib/dom.ts:2504](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2504)
+Defined in: [lib/dom.ts:2534](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2534)
 
 ***
 
@@ -152,4 +152,4 @@ Defined in: [lib/dom.ts:2504](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **width**: `number`
 
-Defined in: [lib/dom.ts:2508](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2508)
+Defined in: [lib/dom.ts:2538](https://github.com/maiyun/clickgo/blob/master/dist/lib/dom.ts#L2538)

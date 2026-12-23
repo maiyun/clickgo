@@ -8,7 +8,7 @@
 
 > **blob2ArrayBuffer**(`blob`): `Promise`\<`ArrayBuffer`\>
 
-Defined in: [lib/tool.ts:88](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L88)
+Defined in: [lib/tool.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L90)
 
 将 blob 对象转换为 ArrayBuffer
 

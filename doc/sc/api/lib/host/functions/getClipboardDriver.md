@@ -8,7 +8,7 @@
 
 > **getClipboardDriver**(): [`IClipboardDriver`](../interfaces/IClipboardDriver.md)
 
-Defined in: [lib/host.ts:506](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L506)
+Defined in: [lib/host.ts:523](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L523)
 
 **`Internal`**
 

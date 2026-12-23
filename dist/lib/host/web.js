@@ -1,5 +1,6 @@
 import * as lForm from '../form';
 import * as lFs from '../fs';
+import { isNewerVersion, parseUpdateFeed } from '../tool/version';
 // ================
 // --- 内部常量与状态 ---
 // ================
@@ -10,6 +11,8 @@ const textEncoder = new TextEncoder();
 const webFiles = new Map();
 let webFileSeq = 0;
 let webFileMounted = false;
+/** --- 独立网页更新驱动按任务缓存的最新状态（taskId -> state） --- */
+const webUpdateStates = new Map();
 // ================
 // --- 公开 API ---
 // ================
@@ -702,6 +705,112 @@ function buildStats(isDir, size, date) {
         'ctime': date,
         'birthtime': date,
     };
+}
+/**
+ * --- 创建读取标准 ClickGo latest.json 清单的默认独立网页更新驱动 ---
+ * @param options 可选清单地址解析器与超时设置；默认直接读取应用 config.json 的 update 字段
+ * @returns 独立网页更新驱动
+ */
+export function createWebUpdateDriver(options = {}) {
+    const timeoutMs = options.timeoutMs ?? 15000;
+    return {
+        check: async (ctx) => {
+            const currentVersion = ctx.version ?? '';
+            const rawEndpoint = options.resolveEndpoint ? options.resolveEndpoint(ctx) : ctx.update;
+            const endpoint = typeof rawEndpoint === 'string' ? rawEndpoint.trim() : '';
+            if (!endpoint) {
+                const disabled = {
+                    'status': 'disabled',
+                    'currentVersion': currentVersion,
+                    'reason': 'not-enabled',
+                };
+                webUpdateStates.set(ctx.taskId, disabled);
+                return disabled;
+            }
+            const failed = {
+                'status': 'error',
+                'currentVersion': currentVersion,
+                'errorCode': 'check-failed',
+            };
+            const url = `${endpoint}${endpoint.includes('?') ? '&' : '?'}t=${Date.now()}`;
+            try {
+                const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                    ? AbortSignal.timeout(timeoutMs)
+                    : undefined;
+                const response = await fetch(url, {
+                    'method': 'GET',
+                    'credentials': 'omit',
+                    'cache': 'no-store',
+                    ...(signal ? { 'signal': signal } : {}),
+                });
+                if (!response.ok) {
+                    webUpdateStates.set(ctx.taskId, failed);
+                    return failed;
+                }
+                const feed = parseUpdateFeed(await response.json());
+                const remoteVersion = feed?.cga?.version ?? feed?.version ?? '';
+                const newer = remoteVersion ? isNewerVersion(currentVersion, remoteVersion) : null;
+                if (!remoteVersion || newer === null) {
+                    webUpdateStates.set(ctx.taskId, failed);
+                    return failed;
+                }
+                const state = newer
+                    ? { 'status': 'downloaded', 'currentVersion': currentVersion, 'version': remoteVersion }
+                    : { 'status': 'up-to-date', 'currentVersion': currentVersion };
+                webUpdateStates.set(ctx.taskId, state);
+                return state;
+            }
+            catch {
+                webUpdateStates.set(ctx.taskId, failed);
+                return failed;
+            }
+        },
+        download: (ctx) => {
+            const state = {
+                'status': 'downloaded',
+                'currentVersion': ctx.version ?? '',
+                'version': webUpdateStates.get(ctx.taskId)?.version,
+            };
+            webUpdateStates.set(ctx.taskId, state);
+            return Promise.resolve(state);
+        },
+        install: (ctx) => {
+            const currentVersion = ctx.version ?? '';
+            const version = webUpdateStates.get(ctx.taskId)?.version;
+            if (typeof window === 'undefined' || typeof window.location?.reload !== 'function') {
+                const failed = {
+                    'status': 'error',
+                    'currentVersion': currentVersion,
+                    ...(version ? { 'version': version } : {}),
+                    'errorCode': 'install-failed',
+                };
+                webUpdateStates.set(ctx.taskId, failed);
+                return Promise.resolve(failed);
+            }
+            const restarting = {
+                'status': 'restarting',
+                'currentVersion': currentVersion,
+                ...(version ? { 'version': version } : {}),
+            };
+            webUpdateStates.set(ctx.taskId, restarting);
+            window.location.reload();
+            return Promise.resolve(restarting);
+        },
+        getState: (ctx) => {
+            return Promise.resolve(webUpdateStates.get(ctx.taskId) ?? {
+                'status': 'idle',
+                'currentVersion': ctx.version ?? '',
+            });
+        },
+    };
+}
+/**
+ * --- 释放指定任务在默认网页更新驱动中缓存的状态 ---
+ * @param taskId 已结束的任务 ID
+ * @returns 无返回值
+ */
+export function releaseWebUpdateState(taskId) {
+    webUpdateStates.delete(taskId);
 }
 function createWebFileMountHandler() {
     return {

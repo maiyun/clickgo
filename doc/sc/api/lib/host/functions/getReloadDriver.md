@@ -8,7 +8,7 @@
 
 > **getReloadDriver**(): ((`ctx`) => `Promise`\<`boolean`\>) \| `null`
 
-Defined in: [lib/host.ts:546](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L546)
+Defined in: [lib/host.ts:570](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L570)
 
 **`Internal`**
 

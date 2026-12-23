@@ -8,7 +8,7 @@
 
 > **getNumber**(`param`): `number`
 
-Defined in: [lib/tool.ts:279](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L279)
+Defined in: [lib/tool.ts:281](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L281)
 
 根据参数获取最终的数字型
 

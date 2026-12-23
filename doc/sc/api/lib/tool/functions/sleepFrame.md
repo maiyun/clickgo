@@ -8,7 +8,7 @@
 
 > **sleepFrame**(`count`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L138)
+Defined in: [lib/tool.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L140)
 
 等待浏览器帧
 

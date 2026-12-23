@@ -8,7 +8,7 @@
 
 > **getClassPrototype**(`obj`, `over?`, `level?`): [`IClassPrototype`](../interfaces/IClassPrototype.md)
 
-Defined in: [lib/tool.ts:80](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L80)
+Defined in: [lib/tool.ts:82](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L82)
 
 获取 class 的所有 method 和 get/set
 

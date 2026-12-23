@@ -6,7 +6,7 @@
 
 # Interface: IThemeModeTargets
 
-Defined in: [lib/theme.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L415)
+Defined in: [lib/theme.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L460)
 
 亮/暗模式对应的目标主题（传 null 表示默认无主题包基础皮肤）
 
@@ -16,7 +16,7 @@ Defined in: [lib/theme.ts:415](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **dark?**: `string` \| [`ITheme`](ITheme.md) \| `null`
 
-Defined in: [lib/theme.ts:417](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L417)
+Defined in: [lib/theme.ts:462](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L462)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: [lib/theme.ts:417](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `optional` **light?**: `string` \| [`ITheme`](ITheme.md) \| `null`
 
-Defined in: [lib/theme.ts:416](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L416)
+Defined in: [lib/theme.ts:461](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L461)

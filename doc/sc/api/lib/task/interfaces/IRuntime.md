@@ -6,7 +6,7 @@
 
 # Interface: IRuntime
 
-Defined in: [lib/task.ts:2209](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2209)
+Defined in: [lib/task.ts:2222](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2222)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/task.ts:2209](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **dialogCreating**: `number`
 
-Defined in: [lib/task.ts:2212](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2212)
+Defined in: [lib/task.ts:2225](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2225)
 
 正在异步创建 dialog 的数量，用于防止快速重复调用产生多个 dialog
 
@@ -24,7 +24,7 @@ Defined in: [lib/task.ts:2212](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **dialogFormIds**: `string`[]
 
-Defined in: [lib/task.ts:2210](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2210)
+Defined in: [lib/task.ts:2223](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2223)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/task.ts:2210](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **index**: `number`
 
-Defined in: [lib/task.ts:2214](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2214)
+Defined in: [lib/task.ts:2227](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2227)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: [lib/task.ts:2214](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **permissions**: `string`[]
 
-Defined in: [lib/task.ts:2213](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2213)
+Defined in: [lib/task.ts:2226](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2226)

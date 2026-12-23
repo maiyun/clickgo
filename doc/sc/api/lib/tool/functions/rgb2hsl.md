@@ -8,7 +8,7 @@
 
 > **rgb2hsl**(`r`, `g?`, `b?`, `a?`, `decimal?`): `object`
 
-Defined in: [lib/tool.ts:347](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L347)
+Defined in: [lib/tool.ts:349](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L349)
 
 rgb 字符串转 hsl 数组
 

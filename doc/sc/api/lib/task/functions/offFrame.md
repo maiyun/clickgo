@@ -8,7 +8,7 @@
 
 > **offFrame**(`current`, `ft`): `void`
 
-Defined in: [lib/task.ts:599](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L599)
+Defined in: [lib/task.ts:612](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L612)
 
 移除 frame 监听
 

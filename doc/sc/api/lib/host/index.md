@@ -32,6 +32,7 @@
 - [IUpdateDriver](interfaces/IUpdateDriver.md)
 - [IUpdateProgress](interfaces/IUpdateProgress.md)
 - [IUpdateState](interfaces/IUpdateState.md)
+- [IWebUpdateDriverOptions](interfaces/IWebUpdateDriverOptions.md)
 - [IWindowDriver](interfaces/IWindowDriver.md)
 
 ## Type Aliases
@@ -51,6 +52,7 @@
 ## Functions
 
 - [can](functions/can.md)
+- [createWebUpdateDriver](functions/createWebUpdateDriver.md)
 - [dispatchOpenFiles](functions/dispatchOpenFiles.md)
 - [emitServiceEvent](functions/emitServiceEvent.md)
 - [getAppDataDriver](functions/getAppDataDriver.md)
@@ -78,6 +80,7 @@
 - [invokeService](functions/invokeService.md)
 - [isWindowManaged](functions/isWindowManaged.md)
 - [listServices](functions/listServices.md)
+- [onTaskRelease](functions/onTaskRelease.md)
 - [register](functions/register.md)
 - [releaseTaskResources](functions/releaseTaskResources.md)
 - [resolveContext](functions/resolveContext.md)

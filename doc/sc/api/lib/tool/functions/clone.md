@@ -8,7 +8,7 @@
 
 > **clone**\<`T`\>(`obj`): `T`
 
-Defined in: [lib/tool.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L115)
+Defined in: [lib/tool.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L117)
 
 完整的克隆一份数组/对象
 

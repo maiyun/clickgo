@@ -8,7 +8,7 @@
 
 > **postResponseEventStream**(`url`, `data`, `opts?`): `AbortController`
 
-Defined in: [lib/tool.ts:505](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L505)
+Defined in: [lib/tool.ts:507](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L507)
 
 发起 JSON POST 请求并消费标准 SSE 事件流
 正确透传 opts.init（如自定义 X-Session 头、credentials、外部 signal），支持 WHATWG SSE 多行 data、

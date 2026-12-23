@@ -8,7 +8,7 @@
 
 > **clearGlobal**(`current?`): `Promise`\<`void`\>
 
-Defined in: [lib/theme.ts:306](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L306)
+Defined in: [lib/theme.ts:351](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L351)
 
 清除全局主题；多任务桌面宿主（task-only）下仅允许系统级调用
 

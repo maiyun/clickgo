@@ -8,7 +8,7 @@
 
 > **applyMode**(`current`, `mode`, `themes?`): `Promise`\<`number`\>
 
-Defined in: [lib/theme.ts:266](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L266)
+Defined in: [lib/theme.ts:304](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L304)
 
 按系统/亮色/暗色语义应用主题，自动适配独占宿主与 WebOS 多应用宿主
 

@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/host.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L87)
+Defined in: [lib/host.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L93)
 
 初始化系统级 ID，仅能设置一次
 

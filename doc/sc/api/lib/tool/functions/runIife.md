@@ -8,7 +8,7 @@
 
 > **runIife**(`code`): `any`
 
-Defined in: [lib/tool.ts:28](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L28)
+Defined in: [lib/tool.ts:30](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L30)
 
 运行 iife 代码
 

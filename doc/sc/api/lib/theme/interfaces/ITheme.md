@@ -6,7 +6,7 @@
 
 # Interface: ITheme
 
-Defined in: [lib/theme.ts:421](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L421)
+Defined in: [lib/theme.ts:466](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L466)
 
 主题对象
 
@@ -16,7 +16,7 @@ Defined in: [lib/theme.ts:421](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **config**: [`IThemeConfig`](IThemeConfig.md)
 
-Defined in: [lib/theme.ts:424](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L424)
+Defined in: [lib/theme.ts:469](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L469)
 
 主题对象配置文件
 
@@ -26,7 +26,7 @@ Defined in: [lib/theme.ts:424](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **files**: `Record`\<`string`, `Blob` \| `string`\>
 
-Defined in: [lib/theme.ts:426](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L426)
+Defined in: [lib/theme.ts:471](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L471)
 
 所有已加载的文件内容
 
@@ -36,4 +36,4 @@ Defined in: [lib/theme.ts:426](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **type**: `"theme"`
 
-Defined in: [lib/theme.ts:422](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L422)
+Defined in: [lib/theme.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L467)

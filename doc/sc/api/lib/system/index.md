@@ -6,6 +6,15 @@
 
 # lib/system
 
+## Interfaces
+
+- [IUpdatePromptOptions](interfaces/IUpdatePromptOptions.md)
+- [IUpdatePromptStatus](interfaces/IUpdatePromptStatus.md)
+
+## Type Aliases
+
+- [TUpdatePromptResult](type-aliases/TUpdatePromptResult.md)
+
 ## Variables
 
 - [autostart](variables/autostart.md)

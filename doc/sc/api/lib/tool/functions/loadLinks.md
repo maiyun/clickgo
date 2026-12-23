@@ -8,7 +8,7 @@
 
 > **loadLinks**(`urls`, `opt?`): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:741](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L741)
+Defined in: [lib/tool.ts:743](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L743)
 
 批量加载 css 文件
 

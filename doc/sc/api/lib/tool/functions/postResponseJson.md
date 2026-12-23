@@ -8,7 +8,7 @@
 
 > **postResponseJson**(`url`, `data`, `init?`): `Promise`\<`any`\>
 
-Defined in: [lib/tool.ts:520](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L520)
+Defined in: [lib/tool.ts:522](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L522)
 
 发起 POST 请求并解析 JSON 响应
 

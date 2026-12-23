@@ -8,7 +8,7 @@
 
 > **run**(`current`, `url`, `opt?`): `Promise`\<`string` \| `number`\>
 
-Defined in: [lib/task.ts:662](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L662)
+Defined in: [lib/task.ts:675](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L675)
 
 运行一个应用
 

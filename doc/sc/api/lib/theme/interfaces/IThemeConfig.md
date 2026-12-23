@@ -6,7 +6,7 @@
 
 # Interface: IThemeConfig
 
-Defined in: [lib/theme.ts:430](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L430)
+Defined in: [lib/theme.ts:475](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L475)
 
 主题文件包的 config
 
@@ -16,7 +16,7 @@ Defined in: [lib/theme.ts:430](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **author**: `string`
 
-Defined in: [lib/theme.ts:434](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L434)
+Defined in: [lib/theme.ts:479](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L479)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/theme.ts:434](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **files**: `string`[]
 
-Defined in: [lib/theme.ts:440](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L440)
+Defined in: [lib/theme.ts:485](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L485)
 
 将要加载的文件
 
@@ -34,7 +34,7 @@ Defined in: [lib/theme.ts:440](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **name**: `string`
 
-Defined in: [lib/theme.ts:431](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L431)
+Defined in: [lib/theme.ts:476](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L476)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [lib/theme.ts:431](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **style**: `string`
 
-Defined in: [lib/theme.ts:437](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L437)
+Defined in: [lib/theme.ts:482](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L482)
 
 不带扩展名，系统会在末尾添加 .css
 
@@ -52,7 +52,7 @@ Defined in: [lib/theme.ts:437](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **ver**: `number`
 
-Defined in: [lib/theme.ts:432](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L432)
+Defined in: [lib/theme.ts:477](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L477)
 
 ***
 
@@ -60,4 +60,4 @@ Defined in: [lib/theme.ts:432](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **version**: `string`
 
-Defined in: [lib/theme.ts:433](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L433)
+Defined in: [lib/theme.ts:478](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L478)

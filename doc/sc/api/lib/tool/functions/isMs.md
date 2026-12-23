@@ -8,7 +8,7 @@
 
 > **isMs**(`time`): `boolean`
 
-Defined in: [lib/tool.ts:607](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L607)
+Defined in: [lib/tool.ts:609](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L609)
 
 是否是毫秒
 

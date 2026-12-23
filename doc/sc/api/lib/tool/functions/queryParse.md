@@ -8,7 +8,7 @@
 
 > **queryParse**(`query`): `Record`\<`string`, `string` \| `string`[]\>
 
-Defined in: [lib/tool.ts:624](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L624)
+Defined in: [lib/tool.ts:626](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L626)
 
 将 query string 转换为对象
 

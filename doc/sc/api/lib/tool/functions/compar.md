@@ -8,7 +8,7 @@
 
 > **compar**(`before`, `after`): `object`
 
-Defined in: [lib/tool.ts:574](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L574)
+Defined in: [lib/tool.ts:576](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L576)
 
 - 对比老值和新值，看看新值中哪些移除了，哪些新增了
 

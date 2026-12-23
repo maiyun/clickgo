@@ -8,7 +8,7 @@
 
 > `const` **lang**: `object`
 
-Defined in: [lib/tool.ts:802](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L802)
+Defined in: [lib/tool.ts:804](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L804)
 
 语言相关
 

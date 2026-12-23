@@ -8,7 +8,7 @@
 
 > **urlAtom**(`url`): `string`
 
-Defined in: [lib/tool.ts:544](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L544)
+Defined in: [lib/tool.ts:546](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L546)
 
 处理 URL 中的 .. / . 等
 

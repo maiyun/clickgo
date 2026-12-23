@@ -8,7 +8,7 @@
 
 > **formatColor**(`color`): `number`[]
 
-Defined in: [lib/tool.ts:311](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L311)
+Defined in: [lib/tool.ts:313](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L313)
 
 将 rgb 或 hsl 等颜色转换为数字数组
 

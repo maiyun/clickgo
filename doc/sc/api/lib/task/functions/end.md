@@ -8,7 +8,7 @@
 
 > **end**(`taskId`): `Promise`\<`boolean`\>
 
-Defined in: [lib/task.ts:1394](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1394)
+Defined in: [lib/task.ts:1407](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1407)
 
 完全结束任务
 

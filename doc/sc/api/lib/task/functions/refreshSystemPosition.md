@@ -8,7 +8,7 @@
 
 > **refreshSystemPosition**(): `void`
 
-Defined in: [lib/task.ts:1839](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1839)
+Defined in: [lib/task.ts:1852](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1852)
 
 刷新系统任务的 form 的位置以及 length
 

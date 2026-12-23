@@ -8,7 +8,7 @@
 
 > **getFocus**(`current`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/task.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L401)
+Defined in: [lib/task.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L414)
 
 获取当前有焦点的任务 ID
 

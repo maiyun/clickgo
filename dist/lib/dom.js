@@ -2084,6 +2084,36 @@ export const mic = {
 /** --- 系统级亮暗色覆写状态：system 跟随浏览器/OS，light/dark 由宿主（如 WebOS）主导 --- */
 let colorSchemeMode = 'system';
 let osDarkMode = false;
+const darkChangeListeners = new Set();
+/**
+ * --- 订阅系统亮暗态（dom.is.dark）变化，供框架内部模块（如 theme.applyMode）自动响应 ---
+ * @param listener 变化回调，参数为最新是否深色
+ * @returns 取消订阅函数
+ * @internal
+ */
+export function onDarkChange(listener) {
+    darkChangeListeners.add(listener);
+    return () => {
+        darkChangeListeners.delete(listener);
+    };
+}
+function setDarkState(next) {
+    if (!is) {
+        return;
+    }
+    const prev = Boolean(is.dark);
+    is.dark = next;
+    if (prev !== next) {
+        for (const listener of darkChangeListeners) {
+            try {
+                listener(next);
+            }
+            catch {
+                // --- 单个订阅异常不影响其他主题响应 ---
+            }
+        }
+    }
+}
 /**
  * --- 由宿主（如 WebOS）覆盖或恢复 ClickGo 系统亮暗态（驱动 dom.is.dark） ---
  * @param current 仅允许系统级 sysId 调用
@@ -2095,9 +2125,7 @@ export function setColorScheme(current, scheme) {
         return false;
     }
     colorSchemeMode = scheme;
-    if (is) {
-        is.dark = scheme === 'system' ? osDarkMode : scheme === 'dark';
-    }
+    setDarkState(scheme === 'system' ? osDarkMode : scheme === 'dark');
     return true;
 }
 /**
@@ -2194,7 +2222,7 @@ export function init() {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
         osDarkMode = e.matches;
         if (colorSchemeMode === 'system') {
-            is.dark = e.matches;
+            setDarkState(e.matches);
         }
     });
     // --- 按需启动 timer（存在订阅时才调度） ---

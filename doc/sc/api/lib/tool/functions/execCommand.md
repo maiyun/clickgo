@@ -8,7 +8,7 @@
 
 > **execCommand**(`ac`): `void`
 
-Defined in: [lib/tool.ts:565](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L565)
+Defined in: [lib/tool.ts:567](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L567)
 
 ## Parameters
 

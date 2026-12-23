@@ -8,7 +8,7 @@
 
 > **setFocus**(`id?`): `boolean`
 
-Defined in: [lib/task.ts:388](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L388)
+Defined in: [lib/task.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L401)
 
 设置 task focus id
 

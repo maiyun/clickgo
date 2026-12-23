@@ -8,7 +8,7 @@
 
 > **setGlobal**(`theme`, `current?`): `Promise`\<`number`\>
 
-Defined in: [lib/theme.ts:222](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L222)
+Defined in: [lib/theme.ts:260](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L260)
 
 将 cgt 主题设置到全局所有任务；多任务桌面宿主（task-only）下普通任务调用自动降级为仅对本任务生效
 

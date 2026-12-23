@@ -8,7 +8,7 @@
 
 > **load**(`taskId`, `theme?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/theme.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L120)
+Defined in: [lib/theme.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/theme.ts#L158)
 
 加载 theme 给任务
 

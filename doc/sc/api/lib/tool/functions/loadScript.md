@@ -8,7 +8,7 @@
 
 > **loadScript**(`url`, `ordered?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:710](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L710)
+Defined in: [lib/tool.ts:712](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L712)
 
 加载脚本
 

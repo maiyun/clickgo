@@ -6,7 +6,7 @@
 
 # Interface: IEventStreamEndInfo
 
-Defined in: [lib/tool.ts:464](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L464)
+Defined in: [lib/tool.ts:466](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L466)
 
 SSE 流结束信息
 
@@ -16,7 +16,7 @@ SSE 流结束信息
 
 > **aborted**: `boolean`
 
-Defined in: [lib/tool.ts:466](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L466)
+Defined in: [lib/tool.ts:468](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L468)
 
 是否由调用方主动调用 AbortController.abort() 中止
 
@@ -26,6 +26,6 @@ Defined in: [lib/tool.ts:466](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **lastEventId**: `string`
 
-Defined in: [lib/tool.ts:468](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L468)
+Defined in: [lib/tool.ts:470](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L470)
 
 流期间收到的最后一条有效事件 ID

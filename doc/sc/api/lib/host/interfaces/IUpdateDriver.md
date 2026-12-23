@@ -8,7 +8,7 @@
 
 Defined in: [lib/host/types.ts:280](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L280)
 
-跨宿主应用更新驱动（Native 自动桥接 Rust 更新器，独立网页与 WebOS 可按需注册）
+跨宿主应用更新驱动（Native 自动桥接 Rust 更新器，独立网页默认内置读取 latest.json，WebOS 可按需覆写）
 
 ## Methods
 

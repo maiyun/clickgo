@@ -8,7 +8,7 @@
 
 > **unescapeHTML**(`html`): `string`
 
-Defined in: [lib/tool.ts:303](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L303)
+Defined in: [lib/tool.ts:305](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L305)
 
 还原转义后的 HTML
 

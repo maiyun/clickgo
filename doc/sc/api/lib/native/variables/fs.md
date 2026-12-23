@@ -52,7 +52,7 @@ Defined in: [lib/native.ts:924](https://github.com/maiyun/clickgo/blob/master/di
 
 ##### algorithm?
 
-`"blake3"` \| `"sha256"`
+`"sha256"` \| `"blake3"`
 
 #### Returns
 

@@ -276,13 +276,21 @@ export interface IUpdateState {
     'errorCode'?: 'check-failed' | 'download-failed' | 'not-ready' | 'install-failed';
 }
 
-/** --- 跨宿主应用更新驱动（Native 自动桥接 Rust 更新器，独立网页与 WebOS 可按需注册） --- */
+/** --- 跨宿主应用更新驱动（Native 自动桥接 Rust 更新器，独立网页默认内置读取 latest.json，WebOS 可按需覆写） --- */
 export interface IUpdateDriver {
     check(ctx: IHostContext): Promise<IUpdateState | null | false>;
     download(ctx: IHostContext): Promise<IUpdateState | null | false>;
     install(ctx: IHostContext): Promise<IUpdateState | null | false>;
     getState(ctx: IHostContext): Promise<IUpdateState | null | false>;
     onState?(ctx: IHostContext, handler: (state: IUpdateState) => void | Promise<void>, formId?: string): void;
+}
+
+/** --- 独立网页标准 latest.json 更新驱动选项 --- */
+export interface IWebUpdateDriverOptions {
+    /** --- 自定义更新清单地址解析器；默认读取应用 config.json 声明的 update 地址 --- */
+    resolveEndpoint?: (ctx: IHostContext) => string | null | undefined;
+    /** --- 清单请求超时时间（毫秒），默认 15000 --- */
+    'timeoutMs'?: number;
 }
 
 /** --- 跨宿主自启驱动（Native 为开机自启，WebOS 可接管为登录桌面后自动启动） --- */

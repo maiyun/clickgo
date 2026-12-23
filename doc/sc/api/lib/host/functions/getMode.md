@@ -8,7 +8,7 @@
 
 > **getMode**(): [`THostMode`](../type-aliases/THostMode.md)
 
-Defined in: [lib/host.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L127)
+Defined in: [lib/host.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L133)
 
 获取当前宿主运行形态；未显式覆写时按 Native 环境与当前是否挂载系统任务栏动态推导
 

@@ -8,7 +8,7 @@
 
 > **getWindowDriver**(): [`IWindowDriver`](../interfaces/IWindowDriver.md) \| `null`
 
-Defined in: [lib/host.ts:579](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L579)
+Defined in: [lib/host.ts:603](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L603)
 
 **`Internal`**
 

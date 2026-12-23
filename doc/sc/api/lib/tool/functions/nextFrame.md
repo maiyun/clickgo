@@ -8,7 +8,7 @@
 
 > **nextFrame**(): `Promise`\<`void`\>
 
-Defined in: [lib/tool.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L130)
+Defined in: [lib/tool.ts:132](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L132)
 
 等待浏览器帧
 

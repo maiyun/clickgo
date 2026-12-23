@@ -3,6 +3,8 @@ export { decodeText, encodeText } from './tool/encoding.js';
 export type { TTextEncoding, ITextEncoding, IDecodedText } from './tool/encoding.js';
 export { createDraft } from './tool/draft.js';
 export type { IDraft, IDraftOptions } from './tool/draft.js';
+export { parseVersion, compareVersion, isNewerVersion, parseUpdateFeed } from './tool/version.js';
+export type { IParsedVersion, IUpdateFeed, IUpdateFeedCga, IUpdateFeedPlatform } from './tool/version.js';
 
 /**
  * Copyright 2007-2025 MAIYUN.NET

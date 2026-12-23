@@ -8,7 +8,7 @@
 
 > **stylePrepend**(`style`, `prep?`): `object`
 
-Defined in: [lib/tool.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L223)
+Defined in: [lib/tool.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L225)
 
 给 class 前部增加唯一标识符
 

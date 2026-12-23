@@ -8,4 +8,4 @@
 
 > `const` **RANDOM\_LUNS**: `string`
 
-Defined in: [lib/tool.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L254)
+Defined in: [lib/tool.ts:256](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L256)

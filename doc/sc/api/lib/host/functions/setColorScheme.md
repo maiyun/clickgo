@@ -8,7 +8,7 @@
 
 > **setColorScheme**(`current`, `scheme`): `boolean`
 
-Defined in: [lib/host.ts:154](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L154)
+Defined in: [lib/host.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L160)
 
 设置宿主亮暗色策略，同步驱动 clickgo.dom.is.dark（WebOS 切换主题时调用，让跟随系统的应用同步变色）
 

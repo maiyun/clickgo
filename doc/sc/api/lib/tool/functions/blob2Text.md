@@ -8,7 +8,7 @@
 
 > **blob2Text**(`blob`): `Promise`\<`string`\>
 
-Defined in: [lib/tool.ts:552](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L552)
+Defined in: [lib/tool.ts:554](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L554)
 
 将 blob 对象转换为 text
 

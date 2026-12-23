@@ -8,7 +8,7 @@
 
 > **getAutostartDriver**(): [`IAutostartDriver`](../interfaces/IAutostartDriver.md) \| `null`
 
-Defined in: [lib/host.ts:538](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L538)
+Defined in: [lib/host.ts:562](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L562)
 
 **`Internal`**
 

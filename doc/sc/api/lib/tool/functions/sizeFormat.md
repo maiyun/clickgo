@@ -8,7 +8,7 @@
 
 > **sizeFormat**(`size`, `spliter?`): `string`
 
-Defined in: [lib/tool.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L97)
+Defined in: [lib/tool.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L99)
 
 将文件大小格式化为带单位的字符串
 

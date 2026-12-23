@@ -8,6 +8,6 @@
 
 > **TJson** = `null` \| `boolean` \| `number` \| `string` \| `TJson`[] \| \{\[`key`: `string`\]: `TJson`; \}
 
-Defined in: [lib/tool.ts:941](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L941)
+Defined in: [lib/tool.ts:943](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L943)
 
 JSON 数据值，不包含 undefined、BigInt、函数和非有限数

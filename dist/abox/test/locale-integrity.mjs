@@ -15,6 +15,10 @@ const codes = [
 const placeholderKeys = new Set([
     'dist/lib/fs.ts:apply-unmount',
     'dist/lib/storage.ts:sure-clear',
+    'dist/lib/system/update-locale.ts:available',
+    'dist/lib/system/update-locale.ts:ready-version',
+    'dist/lib/system/update-locale.ts:up-to-date',
+    'dist/lib/system/update-locale.ts:downloading-progress',
     'dist/sources/control/page/code.ts:total-of',
 ]);
 
@@ -151,7 +155,7 @@ for (const path of localeSources) {
         tables.push({ ...table, path });
     }
 }
-assert.equal(tables.length, 35, 'all 35 built-in TypeScript locale tables must be present');
+assert.equal(tables.length, 36, 'all 36 built-in TypeScript locale tables must be present');
 for (const { node, path, line } of tables) {
     const tableCodes = node.properties.map(getPropertyName);
     assert.deepEqual([...tableCodes].sort(), [...codes].sort(), `${path}:${line} must contain exactly 16 locale entries`);

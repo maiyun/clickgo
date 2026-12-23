@@ -378,6 +378,19 @@ export function getOrigin(taskId: lCore.TCurrent): ITask | null {
     return list[taskId];
 }
 
+/**
+ * --- 检查当前运行中的任务是否存在声明了 config.update 的应用（框架宿主层内部使用） ---
+ * @internal
+ */
+export function hasUpdateFeedTask(): boolean {
+    for (const item of Object.values(list)) {
+        if (!item.ending && typeof item.app?.config?.update === 'string' && item.app.config.update.trim()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** --- 当前有焦点的任务 ID --- */
 let focusId: string | null = null;
 

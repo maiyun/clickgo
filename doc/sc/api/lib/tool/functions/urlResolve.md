@@ -8,7 +8,7 @@
 
 > **urlResolve**(`from`, `to`): `string`
 
-Defined in: [lib/tool.ts:539](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L539)
+Defined in: [lib/tool.ts:541](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L541)
 
 将相对路径根据基准路径进行转换
 

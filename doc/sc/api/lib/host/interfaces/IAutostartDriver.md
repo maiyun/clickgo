@@ -6,7 +6,7 @@
 
 # Interface: IAutostartDriver
 
-Defined in: [lib/host/types.ts:289](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L289)
+Defined in: [lib/host/types.ts:297](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L297)
 
 跨宿主自启驱动（Native 为开机自启，WebOS 可接管为登录桌面后自动启动）
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:289](https://github.com/maiyun/clickgo/blob/maste
 
 > **get**(`ctx`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:290](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L290)
+Defined in: [lib/host/types.ts:298](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L298)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [lib/host/types.ts:290](https://github.com/maiyun/clickgo/blob/maste
 
 > **set**(`ctx`, `enabled`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:291](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L291)
+Defined in: [lib/host/types.ts:299](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L299)
 
 #### Parameters
 

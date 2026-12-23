@@ -6,7 +6,7 @@
 
 # Interface: IEventStreamError
 
-Defined in: [lib/tool.ts:450](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L450)
+Defined in: [lib/tool.ts:452](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L452)
 
 SSE 请求失败或返回非流式响应时的错误详情
 
@@ -16,7 +16,7 @@ SSE 请求失败或返回非流式响应时的错误详情
 
 > `optional` **body?**: `string`
 
-Defined in: [lib/tool.ts:456](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L456)
+Defined in: [lib/tool.ts:458](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L458)
 
 响应文本正文（如有）
 
@@ -26,7 +26,7 @@ Defined in: [lib/tool.ts:456](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **contentType**: `string`
 
-Defined in: [lib/tool.ts:454](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L454)
+Defined in: [lib/tool.ts:456](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L456)
 
 响应 Content-Type 头部
 
@@ -36,7 +36,7 @@ Defined in: [lib/tool.ts:454](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **error?**: `unknown`
 
-Defined in: [lib/tool.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L460)
+Defined in: [lib/tool.ts:462](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L462)
 
 原始网络或读取异常（如有）
 
@@ -46,7 +46,7 @@ Defined in: [lib/tool.ts:460](https://github.com/maiyun/clickgo/blob/master/dist
 
 > `optional` **json?**: `unknown`
 
-Defined in: [lib/tool.ts:458](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L458)
+Defined in: [lib/tool.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L460)
 
 响应正文为合法 JSON 时的解析结果（如业务鉴权错误对象）
 
@@ -56,6 +56,6 @@ Defined in: [lib/tool.ts:458](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **status**: `number`
 
-Defined in: [lib/tool.ts:452](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L452)
+Defined in: [lib/tool.ts:454](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L454)
 
 HTTP 状态码，网络层异常时为 0

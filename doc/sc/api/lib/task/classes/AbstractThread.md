@@ -6,7 +6,7 @@
 
 # Abstract Class: AbstractThread
 
-Defined in: [lib/task.ts:1989](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1989)
+Defined in: [lib/task.ts:2002](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2002)
 
 线程抽象类
 
@@ -26,7 +26,7 @@ Defined in: [lib/task.ts:1989](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **taskId**: `string` = `''`
 
-Defined in: [lib/task.ts:1998](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1998)
+Defined in: [lib/task.ts:2011](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2011)
 
 系统会自动设置本项
 
@@ -38,7 +38,7 @@ Defined in: [lib/task.ts:1998](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **get** **filename**(): `string`
 
-Defined in: [lib/task.ts:1992](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L1992)
+Defined in: [lib/task.ts:2005](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2005)
 
 当前文件在包内的路径
 
@@ -52,7 +52,7 @@ Defined in: [lib/task.ts:1992](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **close**(): `void`
 
-Defined in: [lib/task.ts:2027](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2027)
+Defined in: [lib/task.ts:2040](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2040)
 
 关闭线程
 
@@ -66,7 +66,7 @@ Defined in: [lib/task.ts:2027](https://github.com/maiyun/clickgo/blob/master/dis
 
 > `abstract` **main**(`data`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2001](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2001)
+Defined in: [lib/task.ts:2014](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2014)
 
 线程入口
 
@@ -86,7 +86,7 @@ Defined in: [lib/task.ts:2001](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onEnded**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2010](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2010)
+Defined in: [lib/task.ts:2023](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2023)
 
 线程结束事件
 
@@ -100,7 +100,7 @@ Defined in: [lib/task.ts:2010](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onError**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2016](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2016)
+Defined in: [lib/task.ts:2029](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2029)
 
 报错
 
@@ -120,7 +120,7 @@ Defined in: [lib/task.ts:2016](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **onMessage**(`e`): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/task.ts:2004](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2004)
+Defined in: [lib/task.ts:2017](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2017)
 
 线程接收事件
 
@@ -140,7 +140,7 @@ Defined in: [lib/task.ts:2004](https://github.com/maiyun/clickgo/blob/master/dis
 
 > **send**(`data`): `void`
 
-Defined in: [lib/task.ts:2022](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2022)
+Defined in: [lib/task.ts:2035](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L2035)
 
 发送数据
 

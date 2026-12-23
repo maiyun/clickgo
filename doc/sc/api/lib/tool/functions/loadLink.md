@@ -8,7 +8,7 @@
 
 > **loadLink**(`url`, `pos?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/tool.ts:732](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L732)
+Defined in: [lib/tool.ts:734](https://github.com/maiyun/clickgo/blob/master/dist/lib/tool.ts#L734)
 
 加载 css 文件
 

@@ -6,7 +6,7 @@
 
 # Enumeration: EIPTYPE
 
-Defined in: [lib/task.ts:644](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L644)
+Defined in: [lib/task.ts:657](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L657)
 
 initProgress 的 type
 
@@ -16,7 +16,7 @@ initProgress 的 type
 
 > **APP**: `0`
 
-Defined in: [lib/task.ts:645](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L645)
+Defined in: [lib/task.ts:658](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L658)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/task.ts:645](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **CONTROL**: `2`
 
-Defined in: [lib/task.ts:647](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L647)
+Defined in: [lib/task.ts:660](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L660)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/task.ts:647](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **DONE**: `7`
 
-Defined in: [lib/task.ts:652](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L652)
+Defined in: [lib/task.ts:665](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L665)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/task.ts:652](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **LOCAL**: `1`
 
-Defined in: [lib/task.ts:646](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L646)
+Defined in: [lib/task.ts:659](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L659)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [lib/task.ts:646](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **PERMISSION**: `5`
 
-Defined in: [lib/task.ts:650](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L650)
+Defined in: [lib/task.ts:663](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L663)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [lib/task.ts:650](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **START**: `6`
 
-Defined in: [lib/task.ts:651](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L651)
+Defined in: [lib/task.ts:664](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L664)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [lib/task.ts:651](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **STYLE**: `4`
 
-Defined in: [lib/task.ts:649](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L649)
+Defined in: [lib/task.ts:662](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L662)
 
 ***
 
@@ -72,4 +72,4 @@ Defined in: [lib/task.ts:649](https://github.com/maiyun/clickgo/blob/master/dist
 
 > **THEME**: `3`
 
-Defined in: [lib/task.ts:648](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L648)
+Defined in: [lib/task.ts:661](https://github.com/maiyun/clickgo/blob/master/dist/lib/task.ts#L661)

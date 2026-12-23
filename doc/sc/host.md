@@ -30,7 +30,7 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
 | 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite；独立网页默认在首次 `openApp` 时按需懒加载 `@sqlite.org/sqlite-wasm`（OPFS `opfs-sahpool` VFS，零主包开销、无需 COOP/COEP）；WebOS 可接云端库 |
 | 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` / `reload` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现；`reload` 在独立网页刷新页面、在 WebOS 仅由宿主重启单应用 |
-| 应用更新 | `clickgo.system.update.check/download/install/getState/onState` | `host.can('update')` | Native 自动桥接 Rust 更新器（整包 + `.cga` 热更）；独立网页与 WebOS 可经 `host.register({ update })` 接入，同一份 `latest.json` 可服务三端，`ctx.update` 自动透传 `config.json` 声明的更新地址 |
+| 应用更新 | `clickgo.system.update.{prompt, check, download, install, getState, onState}` | `host.can('update', this)` | Native 自动桥接 Rust 更新器（整包 + `.cga` 热更）；独立网页默认内置读取 `config.json` 中 `update` 指向的标准 `latest.json` 并刷新页面（零额外代码，也可经 `host.createWebUpdateDriver` 覆写调试地址）；业务直接调 `system.update.prompt(this, { automatic, beforeInstall, onStatus })` 即可复用框架内置 16 语种更新交互弹窗；WebOS 经 `host.register({ update })` 接管并复用 `clickgo.tool.parseUpdateFeed` / `isNewerVersion` |
 | 自启设置 | `clickgo.system.autostart.get/set` | `host.can('autostart')` | Native 为系统开机自启，WebOS 可接管为登录桌面后自动启动，独立网页默认不可用 |
 | 宿主统一身份 | `clickgo.host.auth.getProvider/getSession/request` | `host.can('auth')` | WebOS 接管平台账号体系，按可信 `appId` 颁发一次性授权码/应用票据，并通过 `onAuthChanged` 广播登录/切号/登出 |
 | 宿主扩展服务 | `clickgo.host.hasService/listServices/invokeService` | `host.hasService(ns)` | WebOS 按命名空间扩展平台特有服务（如支付、配额），事件经 `onHostServiceEvent` 投递 |
