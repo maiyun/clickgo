@@ -8,7 +8,7 @@
 
 > **resolveContext**(`current`): [`IHostContext`](../interfaces/IHostContext.md) \| `null`
 
-Defined in: [lib/host.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L211)
+Defined in: [lib/host.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L219)
 
 由框架将当前任务或窗体解析为可信宿主上下文；任务不存在或正在退出时返回 null
 

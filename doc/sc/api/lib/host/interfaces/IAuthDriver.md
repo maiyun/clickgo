@@ -6,7 +6,7 @@
 
 # Interface: IAuthDriver
 
-Defined in: [lib/host/types.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L242)
+Defined in: [lib/host/types.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L246)
 
 宿主统一身份驱动（如 WebOS 接管平台通行证）
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:242](https://github.com/maiyun/clickgo/blob/maste
 
 > **provider**: `string`
 
-Defined in: [lib/host/types.ts:244](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L244)
+Defined in: [lib/host/types.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L248)
 
 身份体系标识
 
@@ -26,7 +26,7 @@ Defined in: [lib/host/types.ts:244](https://github.com/maiyun/clickgo/blob/maste
 
 > **getSession**(`ctx`): `Promise`\<[`IAuthSession`](IAuthSession.md) \| `null`\>
 
-Defined in: [lib/host/types.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L245)
+Defined in: [lib/host/types.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L249)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [lib/host/types.ts:245](https://github.com/maiyun/clickgo/blob/maste
 
 > **requestAuth**(`ctx`, `options?`): `Promise`\<[`IAuthGrant`](IAuthGrant.md) \| `null`\>
 
-Defined in: [lib/host/types.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L246)
+Defined in: [lib/host/types.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L250)
 
 #### Parameters
 

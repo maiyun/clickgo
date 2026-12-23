@@ -381,6 +381,19 @@ export function createNativeHostProvider() {
             send: (ctx, title, body) => lNative.notify(ctx.taskId, title, body),
         },
         openUrl: (ctx, url) => lNative.openUrl(ctx.taskId, url),
+        'update': {
+            check: (ctx) => lNative.checkUpdates(ctx.taskId),
+            download: (ctx) => lNative.downloadUpdate(ctx.taskId),
+            install: (ctx) => lNative.installUpdate(ctx.taskId),
+            getState: (ctx) => lNative.getUpdateState(ctx.taskId),
+            onState: (ctx, handler, formId) => {
+                lNative.on(ctx.taskId, 'update-state', handler, false, formId);
+            },
+        },
+        'autostart': {
+            get: (ctx) => lNative.autostart.get(ctx.taskId),
+            set: (ctx, enabled) => lNative.autostart.set(ctx.taskId, enabled),
+        },
         'tray': {
             sync: (ctx, trays) => {
                 const first = Object.values(trays).find((item) => item.taskId === ctx.taskId);

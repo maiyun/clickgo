@@ -6,7 +6,7 @@
 
 # Function: invokeUpdate()
 
-> **invokeUpdate**(`current`, `action`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+> **invokeUpdate**(`current`, `action`): `Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>
 
 Defined in: [lib/native.ts:1070](https://github.com/maiyun/clickgo/blob/master/dist/lib/native.ts#L1070)
 
@@ -24,4 +24,4 @@ Defined in: [lib/native.ts:1070](https://github.com/maiyun/clickgo/blob/master/d
 
 ## Returns
 
-`Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+`Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>

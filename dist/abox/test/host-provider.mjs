@@ -55,8 +55,16 @@ async function loadModule(relPath, modules, extra = {}) {
 // --- 共享桩状态 ---
 const sysId = 'test-sys-id';
 const tasks = {
-    't1': { 'id': 't1', 'appId': 'net.maiyun.notepad', 'path': '/apps/notepad.cga', 'current': '/storage/', 'ending': false, 'customTheme': false },
-    't2': { 'id': 't2', 'appId': 'net.maiyun.beads', 'path': '/apps/beads.cga', 'current': '/storage/', 'ending': false, 'customTheme': false },
+    't1': {
+        'id': 't1', 'appId': 'net.maiyun.notepad', 'path': '/apps/notepad.cga', 'current': '/storage/',
+        'ending': false, 'customTheme': false,
+        'app': { 'config': { 'version': '4.0.7', 'update': 'https://example.test/notepad/latest.json' } },
+    },
+    't2': {
+        'id': 't2', 'appId': 'net.maiyun.beads', 'path': '/mounted/store/beads.cga', 'current': '/storage/',
+        'ending': false, 'customTheme': false,
+        'app': { 'config': { 'version': '2.2.10' } },
+    },
 };
 const runtimes = {
     't1': { 'permissions': ['root'] },
@@ -327,6 +335,14 @@ const mockNative = {
     },
     notify: async () => true,
     openUrl: async () => true,
+    checkUpdates: async () => ({ 'status': 'available', 'currentVersion': '4.0.7', 'version': '4.0.8' }),
+    downloadUpdate: async () => ({ 'status': 'downloaded', 'currentVersion': '4.0.7', 'version': '4.0.8' }),
+    installUpdate: async () => ({ 'status': 'restarting', 'currentVersion': '4.0.7', 'version': '4.0.8' }),
+    getUpdateState: async () => ({ 'status': 'idle', 'currentVersion': '4.0.7' }),
+    autostart: {
+        get: async () => true,
+        set: async () => true,
+    },
     tray: { update: async () => true },
     min: async () => true,
     max: async () => true,
@@ -1000,4 +1016,117 @@ assert.equal(host.register(sysId, { 'services': { 'maiyun.pay': null }, 'auth': 
 assert.equal(host.hasService('maiyun.pay'), false);
 assert.equal(host.can('auth'), false);
 
-console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services, themePolicy and openFiles checks passed.');
+// =========================================================================
+// --- 7. 跨宿主 update / autostart / reload 与 fs.mount protected / publicRead ---
+// =========================================================================
+// --- Native 模式下 system.update 与 system.autostart 自动桥接 Rust 宿主 ---
+nativeMode = true;
+assert.equal(host.register(sysId, hostNative.createNativeHostProvider()), true);
+assert.equal(host.can('update'), true);
+assert.equal(host.can('autostart'), true);
+assert.equal((await system.update.check('t1'))?.version, '4.0.8');
+assert.equal((await system.update.download('t1'))?.status, 'downloaded');
+assert.equal((await system.update.install('t1'))?.status, 'restarting');
+assert.equal(await system.autostart.get('t1'), true);
+assert.equal(await system.autostart.set('t1', false), true);
+assert.equal(await system.reload('t1'), false, 'Native without explicit reload driver returns false');
+
+// --- WebOS 覆写 update / autostart / reload，上下文携带可信 version/update/path ---
+nativeMode = false;
+const webOsUpdateCalls = [];
+const webOsReloadCalls = [];
+let webOsAutostart = false;
+const updateListeners = [];
+assert.equal(host.register(sysId, {
+    'mode': 'desktop',
+    'update': {
+        async check(ctx) {
+            webOsUpdateCalls.push({ 'op': 'check', 'appId': ctx.appId, 'path': ctx.path, 'version': ctx.version, 'update': ctx.update });
+            return { 'status': 'available', 'currentVersion': ctx.version ?? '', 'version': '9.0.0' };
+        },
+        async download(ctx) {
+            webOsUpdateCalls.push({ 'op': 'download', 'appId': ctx.appId });
+            const st = { 'status': 'downloaded', 'currentVersion': ctx.version ?? '', 'version': '9.0.0' };
+            for (const fn of updateListeners) {
+                await fn(st);
+            }
+            return st;
+        },
+        async install(ctx) {
+            webOsUpdateCalls.push({ 'op': 'install', 'appId': ctx.appId });
+            return { 'status': 'restarting', 'currentVersion': ctx.version ?? '', 'version': '9.0.0' };
+        },
+        async getState(ctx) {
+            return { 'status': 'idle', 'currentVersion': ctx.version ?? '' };
+        },
+        onState(_ctx, handler) {
+            updateListeners.push(handler);
+        },
+    },
+    'autostart': {
+        async get() { return webOsAutostart; },
+        async set(_ctx, enabled) { webOsAutostart = enabled; return true; },
+    },
+    'reload': null,
+}), true);
+assert.equal(host.can('update'), true);
+assert.equal(host.can('autostart'), true);
+assert.equal(await system.reload('t2'), false, 'Desktop host without reload driver must not reload whole page');
+let seenUpdateEvent = '';
+system.update.onState('t1', (st) => { seenUpdateEvent = st.status; });
+assert.equal((await system.update.check('t1'))?.version, '9.0.0');
+assert.equal(webOsUpdateCalls[0].update, 'https://example.test/notepad/latest.json');
+assert.equal(webOsUpdateCalls[0].version, '4.0.7');
+assert.equal((await system.update.download('t1'))?.status, 'downloaded');
+assert.equal(seenUpdateEvent, 'downloaded');
+assert.equal(await system.autostart.set('t2', true), true);
+assert.equal(await system.autostart.get('t2'), true);
+
+assert.equal(host.register(sysId, {
+    async reload(ctx) {
+        webOsReloadCalls.push({ 'taskId': ctx.taskId, 'appId': ctx.appId, 'path': ctx.path });
+        return true;
+    },
+}), true);
+assert.equal(await system.reload('t2'), true);
+assert.equal(webOsReloadCalls[0].path, '/mounted/store/beads.cga');
+
+// --- fs.mount 的 protected 与 publicRead 仅 sysId 挂载时生效 ---
+assert.equal(fsMod.mount(sysId, 'store', {
+    'protected': true,
+    async getContent(relPath) {
+        return relPath === '/beads.cga' ? 'cga-bytes' : null;
+    },
+}), true);
+assert.equal(fsMod.mount(sysId, 'public', {
+    'protected': true,
+    'publicRead': true,
+    async getContent(relPath) {
+        return relPath === '/wall.txt' ? 'shared-wallpaper' : null;
+    },
+    async putContent() {
+        return true;
+    },
+}), true);
+// 非 root 任务 t2 不能偷读 /mounted/store/，但可免弹窗读 /mounted/public/，且仍不能写 /mounted/public/
+assert.equal(await fsMod.getContent('t2', '/mounted/store/beads.cga', 'utf8'), null);
+assert.equal(await fsMod.getContent('t2', '/mounted/public/wall.txt', 'utf8'), 'shared-wallpaper');
+assert.equal(await fsMod.putContent('t2', '/mounted/public/wall.txt', 'tamper'), false);
+// 非 sysId 禁止卸载 protected 挂载点（且不弹 superConfirm）
+const confirmsBeforeProtected = superConfirmCalls;
+assert.equal(await fsMod.unmount('store'), false);
+assert.equal(await fsMod.unmount('store', 't1'), false);
+assert.equal(superConfirmCalls, confirmsBeforeProtected);
+// sysId 可静默卸载
+assert.equal(await fsMod.unmount('store', sysId), true);
+assert.equal(await fsMod.unmount('public', sysId), true);
+// 普通任务挂载声明 protected / publicRead 会被框架剥离
+assert.equal(fsMod.mount('t1', 'sneaky', {
+    'protected': true,
+    'publicRead': true,
+    async getContent() { return 'secret'; },
+}), true);
+assert.equal(await fsMod.getContent('t2', '/mounted/sneaky/a.txt', 'utf8'), null, 'Non-sysId mount cannot grant publicRead');
+assert.equal(await fsMod.unmount('sneaky'), true, 'Non-sysId mount cannot lock protected');
+
+console.log('Host provider, unified storage/appdata/secret/fs/db/system/auth/services/update/autostart/mount-guards, themePolicy and openFiles checks passed.');

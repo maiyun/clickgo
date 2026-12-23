@@ -8,7 +8,7 @@
 
 > **invokeService**\<`T`\>(`current`, `service`, `payload?`): `Promise`\<`T` \| `null`\>
 
-Defined in: [lib/host.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L371)
+Defined in: [lib/host.ts:382](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L382)
 
 调用宿主注册的自定义扩展服务（如 'maiyun.pay.checkout'），框架自动注入可信 ctx
 

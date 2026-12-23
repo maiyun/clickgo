@@ -6,9 +6,9 @@
 
 # Function: downloadUpdate()
 
-> **downloadUpdate**(`current`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+> **downloadUpdate**(`current`): `Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>
 
-Defined in: [lib/native/update.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L37)
+Defined in: [lib/native/update.ts:21](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L21)
 
 下载检测到的版本，合并并发下载，由 Native 校验文件
 
@@ -22,6 +22,6 @@ Defined in: [lib/native/update.ts:37](https://github.com/maiyun/clickgo/blob/mas
 
 ## Returns
 
-`Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+`Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>
 
 downloaded 表示校验完成，未就绪/失败为 error；无权限为 false，不支持为 null

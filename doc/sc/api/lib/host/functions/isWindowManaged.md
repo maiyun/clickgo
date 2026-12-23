@@ -8,7 +8,7 @@
 
 > **isWindowManaged**(`findex`): `boolean`
 
-Defined in: [lib/host.ts:543](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L543)
+Defined in: [lib/host.ts:587](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L587)
 
 **`Internal`**
 

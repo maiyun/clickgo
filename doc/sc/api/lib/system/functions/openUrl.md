@@ -8,7 +8,7 @@
 
 > **openUrl**(`current`, `url`): `Promise`\<`boolean`\>
 
-Defined in: [lib/system.ts:62](https://github.com/maiyun/clickgo/blob/master/dist/lib/system.ts#L62)
+Defined in: [lib/system.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/system.ts#L64)
 
 打开外部链接（Native 走默认浏览器，独立网页走新标签，WebOS 可接管路由）
 

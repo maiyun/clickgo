@@ -36,7 +36,7 @@ Defined in: [lib/host/types.ts:55](https://github.com/maiyun/clickgo/blob/master
 
 > **isSys**: `boolean`
 
-Defined in: [lib/host/types.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L59)
+Defined in: [lib/host/types.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L63)
 
 是否为系统级调用
 
@@ -59,3 +59,23 @@ Defined in: [lib/host/types.ts:57](https://github.com/maiyun/clickgo/blob/master
 Defined in: [lib/host/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L51)
 
 当前任务 ID 或 sysId
+
+***
+
+### update?
+
+> `optional` **update?**: `string`
+
+Defined in: [lib/host/types.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L61)
+
+当前应用声明的更新清单地址（来自 config.json 的 update）
+
+***
+
+### version?
+
+> `optional` **version?**: `string`
+
+Defined in: [lib/host/types.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L59)
+
+当前应用版本字符串（来自 config.json）

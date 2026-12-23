@@ -6,7 +6,7 @@
 
 # Interface: IClipboardDriver
 
-Defined in: [lib/host/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L156)
+Defined in: [lib/host/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L160)
 
 剪贴板驱动
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:156](https://github.com/maiyun/clickgo/blob/maste
 
 > **readText**(`ctx`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/host/types.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L157)
+Defined in: [lib/host/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L161)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [lib/host/types.ts:157](https://github.com/maiyun/clickgo/blob/maste
 
 > **writeText**(`ctx`, `text`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host/types.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L158)
+Defined in: [lib/host/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L162)
 
 #### Parameters
 

@@ -8,7 +8,7 @@
 
 > **rmdir**(`current`, `path`): `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:954](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L954)
+Defined in: [lib/fs.ts:977](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L977)
 
 删除空目录
 

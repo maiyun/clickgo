@@ -6,7 +6,7 @@
 
 # Interface: IOpenDialogOptions
 
-Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L121)
+Defined in: [lib/host/types.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L125)
 
 打开文件/目录对话框选项
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
 
-Defined in: [lib/host/types.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L124)
+Defined in: [lib/host/types.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L128)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/host/types.ts:124](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/host/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L123)
+Defined in: [lib/host/types.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L127)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/host/types.ts:123](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **props?**: `object`
 
-Defined in: [lib/host/types.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L125)
+Defined in: [lib/host/types.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L129)
 
 #### directory?
 
@@ -52,4 +52,4 @@ Defined in: [lib/host/types.ts:125](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **title?**: `string`
 
-Defined in: [lib/host/types.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L122)
+Defined in: [lib/host/types.ts:126](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L126)

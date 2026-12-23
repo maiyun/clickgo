@@ -900,6 +900,7 @@ export async function fetchApp(
     if (
         !url.startsWith('/clickgo/') &&
         !url.startsWith('/storage/') &&
+        !url.startsWith('/appdata/') &&
         !url.startsWith('/mounted/') &&
         !url.startsWith('/package/') &&
         !url.startsWith('/current/') &&
@@ -1624,6 +1625,8 @@ export interface IAppConfig {
     'style'?: string;
     /** --- 图标路径，需包含扩展名 --- */
     'icon'?: string;
+    /** --- 可选更新清单（latest.json）HTTPS 地址，供独立网页或 WebOS 宿主执行用户自持 .cga 更新 --- */
+    'update'?: string;
 
     /** --- 将要加载的非 js 文件列表，打包为 cga 模式下此配置可省略 --- */
     'files'?: string[];

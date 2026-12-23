@@ -11,6 +11,7 @@ import type {
     ISaveDialogOptions,
     IStorageFsDriver,
     IStoredValue,
+    IUpdateState,
     TStorageValue,
 } from './types';
 
@@ -424,6 +425,28 @@ export function createNativeHostProvider(): IHostProvider {
         },
         openUrl: (ctx: IHostContext, url: string): Promise<boolean> =>
             lNative.openUrl(ctx.taskId, url),
+        'update': {
+            check: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
+                lNative.checkUpdates(ctx.taskId),
+            download: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
+                lNative.downloadUpdate(ctx.taskId),
+            install: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
+                lNative.installUpdate(ctx.taskId),
+            getState: (ctx: IHostContext): Promise<IUpdateState | null | false> =>
+                lNative.getUpdateState(ctx.taskId),
+            onState: (
+                ctx: IHostContext,
+                handler: (state: IUpdateState) => void | Promise<void>,
+                formId?: string
+            ): void => {
+                lNative.on(ctx.taskId, 'update-state', handler, false, formId);
+            },
+        },
+        'autostart': {
+            get: (ctx: IHostContext): Promise<boolean> => lNative.autostart.get(ctx.taskId),
+            set: (ctx: IHostContext, enabled: boolean): Promise<boolean> =>
+                lNative.autostart.set(ctx.taskId, enabled),
+        },
         'tray': {
             sync: (ctx: IHostContext, trays: Record<string, lTask.ITrayInfo>): Promise<boolean> => {
                 const first = Object.values(trays).find((item) => item.taskId === ctx.taskId);

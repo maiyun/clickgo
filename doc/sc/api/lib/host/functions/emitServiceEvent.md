@@ -8,7 +8,7 @@
 
 > **emitServiceEvent**(`current`, `service`, `event`, `data?`, `targetTaskId?`): `Promise`\<`boolean`\>
 
-Defined in: [lib/host.ts:404](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L404)
+Defined in: [lib/host.ts:415](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L415)
 
 由宿主向应用分发自定义扩展服务事件（仅允许 sysId 调用），触发 onHostServiceEvent
 

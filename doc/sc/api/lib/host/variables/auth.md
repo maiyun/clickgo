@@ -8,7 +8,7 @@
 
 > `const` **auth**: `object`
 
-Defined in: [lib/host.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L276)
+Defined in: [lib/host.ts:287](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L287)
 
 宿主统一身份入口（独立网页与 Native 默认未注册，WebOS 等平台宿主可通过 host.register({ auth }) 接入）
 

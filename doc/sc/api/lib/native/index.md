@@ -14,8 +14,6 @@
 - [IPermissionScope](interfaces/IPermissionScope.md)
 - [IRegisteredSession](interfaces/IRegisteredSession.md)
 - [ITrayMenuItem](interfaces/ITrayMenuItem.md)
-- [IUpdateProgress](interfaces/IUpdateProgress.md)
-- [IUpdateState](interfaces/IUpdateState.md)
 
 ## Type Aliases
 
@@ -82,3 +80,15 @@
 - [toggleMaximize](functions/toggleMaximize.md)
 - [unmaximize](functions/unmaximize.md)
 - [unregisterTaskSession](functions/unregisterTaskSession.md)
+
+## References
+
+### IUpdateProgress
+
+Re-exports [IUpdateProgress](../host/interfaces/IUpdateProgress.md)
+
+***
+
+### IUpdateState
+
+Re-exports [IUpdateState](../host/interfaces/IUpdateState.md)

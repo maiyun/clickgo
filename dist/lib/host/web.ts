@@ -802,6 +802,7 @@ function buildStats(isDir: boolean, size: number, date: Date): lFs.IStats {
 
 function createWebFileMountHandler(): lFs.IMountHandler {
     return {
+        'protected': true,
         getContent: async (relPath, options): Promise<Blob | string | null> => {
             const parsed = parseWebFileId(relPath);
             if (!parsed?.fileName) {

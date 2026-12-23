@@ -8,7 +8,7 @@
 
 > **register**(`current`, `provider`): `boolean`
 
-Defined in: [lib/host.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L108)
+Defined in: [lib/host.ts:114](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L114)
 
 由宿主 Boot 注册或覆写宿主驱动（供 MAIYUN.RUN 等 WebOS 或定制网页壳接管能力）
 

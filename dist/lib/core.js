@@ -675,6 +675,7 @@ export async function fetchApp(taskId, url, opt = {}) {
     }
     if (!url.startsWith('/clickgo/') &&
         !url.startsWith('/storage/') &&
+        !url.startsWith('/appdata/') &&
         !url.startsWith('/mounted/') &&
         !url.startsWith('/package/') &&
         !url.startsWith('/current/') &&

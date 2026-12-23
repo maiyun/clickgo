@@ -6,7 +6,7 @@
 
 # Interface: IAuthSession
 
-Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L200)
+Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L204)
 
 宿主身份基础会话（仅含非敏感用户状态，不得直接暴露宿主主站会话令牌）
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:200](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **avatar?**: `string`
 
-Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L210)
+Defined in: [lib/host/types.ts:214](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L214)
 
 用户头像地址
 
@@ -26,7 +26,7 @@ Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **extra?**: `Record`\<`string`, `any`\>
 
-Defined in: [lib/host/types.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L212)
+Defined in: [lib/host/types.ts:216](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L216)
 
 额外非敏感资料
 
@@ -36,7 +36,7 @@ Defined in: [lib/host/types.ts:212](https://github.com/maiyun/clickgo/blob/maste
 
 > **loggedIn**: `boolean`
 
-Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L202)
+Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L206)
 
 当前宿主是否已登录
 
@@ -46,7 +46,7 @@ Defined in: [lib/host/types.ts:202](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L208)
+Defined in: [lib/host/types.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L212)
 
 用户显示名称
 
@@ -56,7 +56,7 @@ Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/maste
 
 > **provider**: `string`
 
-Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L204)
+Defined in: [lib/host/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L208)
 
 身份体系标识（如 'byterun' / 'maiyun'），供业务确认是否匹配自身账号体系
 
@@ -66,6 +66,6 @@ Defined in: [lib/host/types.ts:204](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **uid?**: `string`
 
-Defined in: [lib/host/types.ts:206](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L206)
+Defined in: [lib/host/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L210)
 
 用户唯一标识（未登录时可缺省）

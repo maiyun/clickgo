@@ -55,6 +55,10 @@ export interface IHostContext {
     'hasStableAppId': boolean;
     /** --- 应用运行路径 --- */
     'path': string;
+    /** --- 当前应用版本字符串（来自 config.json） --- */
+    'version'?: string;
+    /** --- 当前应用声明的更新清单地址（来自 config.json 的 update） --- */
+    'update'?: string;
     /** --- 是否为系统级调用 --- */
     'isSys': boolean;
 }
@@ -253,6 +257,40 @@ export type THostServiceHandler = (
     payload?: Record<string, any>
 ) => any | Promise<any>;
 
+/** --- 更新下载进度：百分比 0–100，其余值为字节数或字节/秒 --- */
+export interface IUpdateProgress {
+    'percent': number;
+    'transferred': number;
+    'total': number;
+    'bytesPerSecond': number;
+}
+
+/** --- 跨宿主软件更新状态，不含敏感更新源凭据与内部路径 --- */
+export interface IUpdateState {
+    'status': 'idle' | 'checking' | 'available' | 'up-to-date' | 'disabled' | 'error' |
+        'downloading' | 'downloaded' | 'restarting';
+    'currentVersion': string;
+    'version'?: string;
+    'progress'?: IUpdateProgress;
+    'reason'?: 'not-enabled' | 'development' | 'portable';
+    'errorCode'?: 'check-failed' | 'download-failed' | 'not-ready' | 'install-failed';
+}
+
+/** --- 跨宿主应用更新驱动（Native 自动桥接 Rust 更新器，独立网页与 WebOS 可按需注册） --- */
+export interface IUpdateDriver {
+    check(ctx: IHostContext): Promise<IUpdateState | null | false>;
+    download(ctx: IHostContext): Promise<IUpdateState | null | false>;
+    install(ctx: IHostContext): Promise<IUpdateState | null | false>;
+    getState(ctx: IHostContext): Promise<IUpdateState | null | false>;
+    onState?(ctx: IHostContext, handler: (state: IUpdateState) => void | Promise<void>, formId?: string): void;
+}
+
+/** --- 跨宿主自启驱动（Native 为开机自启，WebOS 可接管为登录桌面后自动启动） --- */
+export interface IAutostartDriver {
+    get(ctx: IHostContext): Promise<boolean>;
+    set(ctx: IHostContext, enabled: boolean): Promise<boolean>;
+}
+
 /** --- 宿主能力提供者；Boot 注册时仅需传入要覆写的域，其余自动走框架默认驱动。云端/虚拟文件系统统一通过 fs.mount 挂载至 /mounted/，不覆写本地 /storage/ --- */
 export interface IHostProvider {
     'mode'?: THostMode | null;
@@ -267,6 +305,9 @@ export interface IHostProvider {
     'openUrl'?: (ctx: IHostContext, url: string) => Promise<boolean>;
     'auth'?: IAuthDriver | null;
     'services'?: Record<string, THostServiceHandler | null>;
+    'update'?: IUpdateDriver | null;
+    'autostart'?: IAutostartDriver | null;
+    'reload'?: ((ctx: IHostContext) => Promise<boolean>) | null;
     'permission'?: IPermissionDriver;
     'tray'?: ITrayDriver | null;
     'window'?: IWindowDriver | null;

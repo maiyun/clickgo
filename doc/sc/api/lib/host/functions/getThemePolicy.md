@@ -8,7 +8,7 @@
 
 > **getThemePolicy**(): [`TThemePolicy`](../type-aliases/TThemePolicy.md)
 
-Defined in: [lib/host.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L135)
+Defined in: [lib/host.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L141)
 
 获取当前宿主的主题作用域策略；未显式覆写时随系统任务栏挂载自动切至 task-only
 

@@ -114,7 +114,8 @@ export function mount(current: lCore.TCurrent, name: string, handler: IMountHand
     if (!/^[a-zA-Z][\w]+$/.test(name)) {
         return false;
     }
-    if ((current !== sysId) && lTask.getOrigin(current)) {
+    const isSysCaller = Boolean(sysId && current === sysId);
+    if (!isSysCaller && lTask.getOrigin(current)) {
         const val = 'fs./mounted/' + name + '/w';
         const runtime = lTask.getRuntime(sysId, current);
         if (runtime) {
@@ -123,22 +124,30 @@ export function mount(current: lCore.TCurrent, name: string, handler: IMountHand
             }
         }
     }
-    handler.date = new Date();
-    mounts[name] = handler;
+    const stored: IMountHandler = isSysCaller
+        ? handler
+        : { ...handler, 'protected': false, 'publicRead': false };
+    stored.date = new Date();
+    mounts[name] = stored;
     return true;
 }
 
 /**
- * --- 卸载 mounted（系统级 sysId 调用时静默卸载，普通调用弹出确认） ---
+ * --- 卸载 mounted（受保护挂载点仅允许 sysId 卸载；系统级 sysId 调用时静默卸载，普通调用弹出确认） ---
  * @param name 目录名
  * @param current 可选调用方；传入 sysId 时免确认直接卸载（用于 WebOS 切换账号或登出时重置挂载）
  */
 export async function unmount(name: string, current?: lCore.TCurrent): Promise<boolean> {
-    if (!mounts[name]) {
+    const target = mounts[name];
+    if (!target) {
         return true;
     }
     const callerId = typeof current === 'string' ? current : current?.taskId;
-    if (!(sysId && callerId === sysId)) {
+    const isSysCaller = Boolean(sysId && callerId === sysId);
+    if (target.protected && !isSysCaller) {
+        return false;
+    }
+    if (!isSysCaller) {
         const loc = localeData[lCore.config.locale]?.['apply-unmount'] ?? localeData['en']['apply-unmount'];
         if (!await lForm.superConfirm(sysId, loc.replace('?', '/mounted/' + lTool.escapeHTML(name) + '/'))) {
             return false;
@@ -301,17 +310,23 @@ export async function getContent(current: lCore.TCurrent | null, path: string, o
         if (!current) {
             return null;
         }
-        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false, undefined);
-        if (!r[0]) {
-            return null;
-        }
         if (path.startsWith('/mounted/')) {
             const name = getMountName(path);
             const hanlder = mounts[name];
             if (!hanlder) {
                 return null;
             }
+            if (!hanlder.publicRead) {
+                const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false, undefined);
+                if (!r[0]) {
+                    return null;
+                }
+            }
             return hanlder.getContent?.(path.slice(9 + name.length), options) ?? null;
+        }
+        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false, undefined);
+        if (!r[0]) {
+            return null;
         }
         // --- storage（路由到当前宿主的 /storage/ 驱动） ---
         const driver = lHost.getStorageFsDriver();
@@ -453,17 +468,23 @@ export async function readLink(
         return null;
     }
     else if (path.startsWith('/storage/') || path.startsWith('/mounted/')) {
-        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
-        if (!r[0]) {
-            return null;
-        }
         if (path.startsWith('/mounted/')) {
             const name = getMountName(path);
             const hanlder = mounts[name];
             if (!hanlder) {
                 return null;
             }
+            if (!hanlder.publicRead) {
+                const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
+                if (!r[0]) {
+                    return null;
+                }
+            }
             return hanlder.readLink?.(path.slice(9 + name.length), encoding) ?? null;
+        }
+        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
+        if (!r[0]) {
+            return null;
         }
         // --- storage ---
         const driver = lHost.getStorageFsDriver();
@@ -811,9 +832,11 @@ export async function stats(current: lCore.TCurrent, path: string): Promise<ISta
                 'birthtime': hanlder.date!
             };
         }
-        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
-        if (!r[0]) {
-            return null;
+        if (!hanlder.publicRead) {
+            const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
+            if (!r[0]) {
+                return null;
+            }
         }
         return hanlder.stats?.(path.slice(9 + name.length)) ?? null;
     }
@@ -1325,17 +1348,23 @@ export async function readDir(current: lCore.TCurrent, path: string, encoding?: 
             }
             return list;
         }
-        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
-        if (!r[0]) {
-            return [];
-        }
         if (path.startsWith('/mounted/')) {
             const name = getMountName(path);
             const hanlder = mounts[name];
             if (!hanlder) {
                 return [];
             }
+            if (!hanlder.publicRead) {
+                const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
+                if (!r[0]) {
+                    return [];
+                }
+            }
             return hanlder.readDir?.(path.slice(9 + name.length), encoding) ?? [];
+        }
+        const r = await lTask.checkPermission(current, 'fs.' + path + 'r', false);
+        if (!r[0]) {
+            return [];
         }
         // --- storage ---
         const driver = lHost.getStorageFsDriver();
@@ -1509,6 +1538,10 @@ export async function copyFile(current: lCore.TCurrent, src: string, dest: strin
 export interface IMountHandler {
     /** --- 挂载时间，无需设置 --- */
     'date'?: Date;
+    /** --- 受保护挂载点（仅 sysId 挂载时生效）：禁止非 sysId 卸载 --- */
+    'protected'?: boolean;
+    /** --- 公共只读授权（仅 sysId 挂载时生效）：读操作免权限弹窗，写操作仍受权限与实现约束 --- */
+    'publicRead'?: boolean;
     getContent?: (path: string, options?: BufferEncoding | {
         'encoding'?: BufferEncoding;
         'start'?: number;

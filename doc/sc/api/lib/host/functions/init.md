@@ -8,7 +8,7 @@
 
 > **init**(): `void`
 
-Defined in: [lib/host.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L92)
+Defined in: [lib/host.ts:98](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L98)
 
 按当前运行环境初始化默认宿主驱动；Native 环境自动装配 Rust 宿主适配器
 

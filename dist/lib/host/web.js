@@ -705,6 +705,7 @@ function buildStats(isDir, size, date) {
 }
 function createWebFileMountHandler() {
     return {
+        'protected': true,
         getContent: async (relPath, options) => {
             const parsed = parseWebFileId(relPath);
             if (!parsed?.fileName) {

@@ -6,7 +6,7 @@
 
 # Interface: ISaveDialogOptions
 
-Defined in: [lib/host/types.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L133)
+Defined in: [lib/host/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L137)
 
 保存文件对话框选项
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:133](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **defaultName?**: `string`
 
-Defined in: [lib/host/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L135)
+Defined in: [lib/host/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L139)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/host/types.ts:135](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **filters?**: [`IFileDialogFilter`](IFileDialogFilter.md)[]
 
-Defined in: [lib/host/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L137)
+Defined in: [lib/host/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L141)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/host/types.ts:137](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/host/types.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L136)
+Defined in: [lib/host/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L140)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: [lib/host/types.ts:136](https://github.com/maiyun/clickgo/blob/maste
 
 > `optional` **title?**: `string`
 
-Defined in: [lib/host/types.ts:134](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L134)
+Defined in: [lib/host/types.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L138)

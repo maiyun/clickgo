@@ -7,6 +7,7 @@ import type {
     IAuthGrant,
     IAuthRequestOptions,
     IAuthSession,
+    IAutostartDriver,
     IClipboardDriver,
     IDbDriver,
     IFileDialogDriver,
@@ -19,6 +20,7 @@ import type {
     IStorageDriver,
     IStorageFsDriver,
     ITrayDriver,
+    IUpdateDriver,
     IWindowDriver,
     TColorScheme,
     THostCapability,
@@ -65,6 +67,10 @@ let notifyDriver: INotifyDriver = createWebNotifyDriver();
 let openUrlDriver: (ctx: IHostContext, url: string) => Promise<boolean> = webOpenUrl;
 let authDriver: IAuthDriver | null = null;
 const serviceHandlers = new Map<string, THostServiceHandler>();
+let updateDriver: IUpdateDriver | null = null;
+let autostartDriver: IAutostartDriver | null = null;
+let reloadDriver: ((ctx: IHostContext) => Promise<boolean>) | null = null;
+let reloadExplicit = false;
 let permissionDriver: IPermissionDriver | null = null;
 let trayDriver: ITrayDriver | null = null;
 let windowDriver: IWindowDriver | null = null;
@@ -194,7 +200,9 @@ export function can(capability: THostCapability): boolean {
         case 'window.host':
             return Boolean(windowDriver);
         case 'update':
+            return Boolean(updateDriver);
         case 'autostart':
+            return Boolean(autostartDriver);
         case 'mcp':
         case 'net.raw':
             return clickgo.isNative();
@@ -227,11 +235,14 @@ export function resolveContext(current: lCore.TCurrent): IHostContext | null {
         return null;
     }
     const hasStableAppId = Boolean(task.appId);
+    const appConfig = task.app?.config;
     return {
         'taskId': task.id,
         'appId': task.appId ?? task.path,
         'hasStableAppId': hasStableAppId,
         'path': task.path,
+        'version': appConfig?.version ?? '',
+        'update': typeof appConfig?.update === 'string' ? appConfig.update : '',
         'isSys': false,
     };
 }
@@ -513,6 +524,39 @@ export function getOpenUrlDriver(): (ctx: IHostContext, url: string) => Promise<
 }
 
 /**
+ * --- 读取已解析的应用更新驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getUpdateDriver(): IUpdateDriver | null {
+    return updateDriver;
+}
+
+/**
+ * --- 读取已解析的自启驱动（框架内部模块使用） ---
+ * @internal
+ */
+export function getAutostartDriver(): IAutostartDriver | null {
+    return autostartDriver;
+}
+
+/**
+ * --- 读取已解析的应用重载驱动；仅独立网页默认支持刷新页面，多任务桌面须由宿主覆写以免误刷整个桌面 ---
+ * @internal
+ */
+export function getReloadDriver(): ((ctx: IHostContext) => Promise<boolean>) | null {
+    if (reloadExplicit) {
+        return reloadDriver;
+    }
+    if (getMode() === 'standalone' && typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+        return (): Promise<boolean> => {
+            window.location.reload();
+            return Promise.resolve(true);
+        };
+    }
+    return null;
+}
+
+/**
  * --- 读取已解析的权限审批驱动（框架内部模块使用） ---
  * @internal
  */
@@ -660,6 +704,16 @@ function applyProvider(provider: IHostProvider): void {
                 serviceHandlers.set(ns, handler);
             }
         }
+    }
+    if (provider.update !== undefined) {
+        updateDriver = provider.update;
+    }
+    if (provider.autostart !== undefined) {
+        autostartDriver = provider.autostart;
+    }
+    if (provider.reload !== undefined) {
+        reloadExplicit = true;
+        reloadDriver = provider.reload;
     }
     if (provider.permission !== undefined) {
         permissionDriver = provider.permission;

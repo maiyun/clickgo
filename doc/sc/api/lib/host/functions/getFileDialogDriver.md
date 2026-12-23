@@ -8,7 +8,7 @@
 
 > **getFileDialogDriver**(): [`IFileDialogDriver`](../interfaces/IFileDialogDriver.md)
 
-Defined in: [lib/host.ts:455](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L455)
+Defined in: [lib/host.ts:466](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L466)
 
 **`Internal`**
 

@@ -6,7 +6,7 @@
 
 # Interface: IMountHandler
 
-Defined in: [lib/fs.ts:1509](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1509)
+Defined in: [lib/fs.ts:1538](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1538)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/fs.ts:1509](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **chmod?**: (`path`, `mod`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1529](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1529)
+Defined in: [lib/fs.ts:1562](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1562)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [lib/fs.ts:1529](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **copyFile?**: (`src`, `dest`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1532)
+Defined in: [lib/fs.ts:1565](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1565)
 
 #### Parameters
 
@@ -58,7 +58,7 @@ Defined in: [lib/fs.ts:1532](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **date?**: `Date`
 
-Defined in: [lib/fs.ts:1511](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1511)
+Defined in: [lib/fs.ts:1540](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1540)
 
 挂载时间，无需设置
 
@@ -68,7 +68,7 @@ Defined in: [lib/fs.ts:1511](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **getContent?**: (`path`, `options?`) => `string` \| `Blob` \| `Promise`\<`string` \| `Blob` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1512](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1512)
+Defined in: [lib/fs.ts:1545](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1545)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: [lib/fs.ts:1512](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **mkdir?**: (`path`, `mode?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1527](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1527)
+Defined in: [lib/fs.ts:1560](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1560)
 
 #### Parameters
 
@@ -108,11 +108,31 @@ Defined in: [lib/fs.ts:1527](https://github.com/maiyun/clickgo/blob/master/dist/
 
 ***
 
+### protected?
+
+> `optional` **protected?**: `boolean`
+
+Defined in: [lib/fs.ts:1542](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1542)
+
+受保护挂载点（仅 sysId 挂载时生效）：禁止非 sysId 卸载
+
+***
+
+### publicRead?
+
+> `optional` **publicRead?**: `boolean`
+
+Defined in: [lib/fs.ts:1544](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1544)
+
+公共只读授权（仅 sysId 挂载时生效）：读操作免权限弹窗，写操作仍受权限与实现约束
+
+***
+
 ### putContent?
 
 > `optional` **putContent?**: (`path`, `data`, `options?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1518](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1518)
+Defined in: [lib/fs.ts:1551](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1551)
 
 #### Parameters
 
@@ -148,7 +168,7 @@ Defined in: [lib/fs.ts:1518](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readDir?**: (`path`, `encoding?`) => [`IDirent`](IDirent.md)[] \| `Promise`\<[`IDirent`](IDirent.md)[]\>
 
-Defined in: [lib/fs.ts:1531](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1531)
+Defined in: [lib/fs.ts:1564](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1564)
 
 #### Parameters
 
@@ -170,7 +190,7 @@ Defined in: [lib/fs.ts:1531](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **readLink?**: (`path`, `encoding?`) => `string` \| `Promise`\<`string` \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1523](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1523)
+Defined in: [lib/fs.ts:1556](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1556)
 
 #### Parameters
 
@@ -192,7 +212,7 @@ Defined in: [lib/fs.ts:1523](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rename?**: (`oldPath`, `newPath`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1530](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1530)
+Defined in: [lib/fs.ts:1563](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1563)
 
 #### Parameters
 
@@ -214,7 +234,7 @@ Defined in: [lib/fs.ts:1530](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **rmdir?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1528](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1528)
+Defined in: [lib/fs.ts:1561](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1561)
 
 #### Parameters
 
@@ -232,7 +252,7 @@ Defined in: [lib/fs.ts:1528](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **stats?**: (`path`) => [`IStats`](IStats.md) \| `Promise`\<[`IStats`](IStats.md) \| `null`\> \| `null`
 
-Defined in: [lib/fs.ts:1526](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1526)
+Defined in: [lib/fs.ts:1559](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1559)
 
 #### Parameters
 
@@ -250,7 +270,7 @@ Defined in: [lib/fs.ts:1526](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **symlink?**: (`filePath`, `linkPath`, `type?`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1524](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1524)
+Defined in: [lib/fs.ts:1557](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1557)
 
 #### Parameters
 
@@ -276,7 +296,7 @@ Defined in: [lib/fs.ts:1524](https://github.com/maiyun/clickgo/blob/master/dist/
 
 > `optional` **unlink?**: (`path`) => `boolean` \| `Promise`\<`boolean`\>
 
-Defined in: [lib/fs.ts:1525](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1525)
+Defined in: [lib/fs.ts:1558](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L1558)
 
 #### Parameters
 

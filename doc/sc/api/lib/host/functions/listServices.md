@@ -8,7 +8,7 @@
 
 > **listServices**(): `string`[]
 
-Defined in: [lib/host.ts:360](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L360)
+Defined in: [lib/host.ts:371](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L371)
 
 列出当前宿主已注册的全部扩展服务命名空间
 

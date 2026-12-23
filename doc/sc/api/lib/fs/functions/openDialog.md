@@ -8,7 +8,7 @@
 
 > **openDialog**(`current`, `options?`): `Promise`\<`string`[] \| `null`\>
 
-Defined in: [lib/fs.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L157)
+Defined in: [lib/fs.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L166)
 
 弹出跨宿主文件/目录选择框，统一返回完整 ClickGo 标准路径并自动授予当前任务单路径读写权限
 

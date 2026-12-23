@@ -8,7 +8,7 @@
 
 > **readLink**(`current`, `path`, `encoding?`): `Promise`\<`string` \| `null`\>
 
-Defined in: [lib/fs.ts:445](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L445)
+Defined in: [lib/fs.ts:460](https://github.com/maiyun/clickgo/blob/master/dist/lib/fs.ts#L460)
 
 读取链接的 target
 

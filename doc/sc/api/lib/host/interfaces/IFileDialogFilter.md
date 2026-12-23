@@ -6,7 +6,7 @@
 
 # Interface: IFileDialogFilter
 
-Defined in: [lib/host/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L115)
+Defined in: [lib/host/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L119)
 
 文件选择/保存对话框扩展名过滤项
 
@@ -16,7 +16,7 @@ Defined in: [lib/host/types.ts:115](https://github.com/maiyun/clickgo/blob/maste
 
 > **accept**: `string`[]
 
-Defined in: [lib/host/types.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L117)
+Defined in: [lib/host/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L121)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: [lib/host/types.ts:117](https://github.com/maiyun/clickgo/blob/maste
 
 > **name**: `string`
 
-Defined in: [lib/host/types.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L116)
+Defined in: [lib/host/types.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/host/types.ts#L120)

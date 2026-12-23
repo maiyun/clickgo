@@ -8,7 +8,7 @@
 
 > **getTrayDriver**(): [`ITrayDriver`](../interfaces/ITrayDriver.md) \| `null`
 
-Defined in: [lib/host.ts:527](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L527)
+Defined in: [lib/host.ts:571](https://github.com/maiyun/clickgo/blob/master/dist/lib/host.ts#L571)
 
 **`Internal`**
 

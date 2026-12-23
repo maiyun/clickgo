@@ -17,7 +17,7 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | `/current/` | 当前应用运行目录软链 |
 | `/storage/` | **真实本机磁盘**（仅 Native 可用，`host.can('fs.storage')` 为 `true`；纯网页与网页版 WebOS 下不可用，不允许外部宿主覆写） |
 | `/appdata/` | **应用专属持久化目录**（按 `config.id` 隔离，无需用户授权弹窗，适合二进制缓存、图片、项目历史等；独立网页直通 OPFS、Native 走本地沙盒 `<appDataDir>/appdata/<appId>/`、WebOS 可经 `host.register(..., { appdata })` 覆写到云端） |
-| `/mounted/<name>/` | **所有云端网盘、虚拟盘与第三方存储挂载点**（通过 `clickgo.fs.mount(sysId, name, handler)` 注册；独立网页文件框自动使用内部 `/mounted/webfile/`） |
+| `/mounted/<name>/` | **所有云端网盘、应用商店只读资源与第三方存储挂载点**（通过 `clickgo.fs.mount(sysId, name, handler)` 注册；`sysId` 挂载支持 `'protected': true` 防非系统卸载与 `'publicRead': true` 免权限只读；独立网页文件框自动使用受保护的 `/mounted/webfile/`） |
 
 ## 跨宿主统一 API 对照
 
@@ -29,11 +29,13 @@ ClickGo 全程只有一套标准虚拟路径，业务代码不得手拼 `/storag
 | 文件选择/保存框 | `clickgo.fs.openDialog` / `saveDialog` | `host.can('dialog.open' \| 'dialog.save')` | 返回完整标准 VFS 路径并自动授予调用任务单文件读写权限 |
 | 外部打开文件 | `onOpenFiles(paths, info)` | — | `Boot` / `AbstractApp` / `AbstractForm` 统一接收完整标准 VFS 路径 |
 | 数据库 | `clickgo.db.openApp/openFile/execute/query/close` | `host.can('db')` | Native 为内置 SQLite；独立网页默认在首次 `openApp` 时按需懒加载 `@sqlite.org/sqlite-wasm`（OPFS `opfs-sahpool` VFS，零主包开销、无需 COOP/COEP）；WebOS 可接云端库 |
-| 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现 |
+| 系统交互 | `clickgo.system.clipboard` / `notify` / `openUrl` / `reload` | `host.can('clipboard' \| 'notify' \| 'openUrl')` | 自动路由至原生、浏览器或 WebOS 自定义实现；`reload` 在独立网页刷新页面、在 WebOS 仅由宿主重启单应用 |
+| 应用更新 | `clickgo.system.update.check/download/install/getState/onState` | `host.can('update')` | Native 自动桥接 Rust 更新器（整包 + `.cga` 热更）；独立网页与 WebOS 可经 `host.register({ update })` 接入，同一份 `latest.json` 可服务三端，`ctx.update` 自动透传 `config.json` 声明的更新地址 |
+| 自启设置 | `clickgo.system.autostart.get/set` | `host.can('autostart')` | Native 为系统开机自启，WebOS 可接管为登录桌面后自动启动，独立网页默认不可用 |
 | 宿主统一身份 | `clickgo.host.auth.getProvider/getSession/request` | `host.can('auth')` | WebOS 接管平台账号体系，按可信 `appId` 颁发一次性授权码/应用票据，并通过 `onAuthChanged` 广播登录/切号/登出 |
 | 宿主扩展服务 | `clickgo.host.hasService/listServices/invokeService` | `host.hasService(ns)` | WebOS 按命名空间扩展平台特有服务（如支付、配额），事件经 `onHostServiceEvent` 投递 |
 | 托盘 | `clickgo.task.createTray/updateTray/removeTray` | `host.can('tray')` | 存在外部托盘驱动或已挂载系统任务栏（`systemTask`）时为 `true`；任务栏卸载/替换期间应用已注册托盘保持保留 |
-| 强宿主专属能力 | `clickgo.native.*` | `host.can('update' \| 'autostart' \| 'mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
+| 强宿主专属能力 | `clickgo.native.*` | `host.can('mcp' \| 'net.raw')` | 仅在能力为 `true` 时展示对应入口 |
 
 ## WebOS / 自定义桌面宿主接入指南
 
@@ -47,8 +49,9 @@ class WebOsBoot extends clickgo.AbstractBoot {
     public async main(): Promise<void> {
         const sysId = this._sysId;
 
-        // 1. 挂载用户云盘到 /mounted/cloud/（不占用本地 /storage/）
-        clickgo.fs.mount(sysId, 'cloud', cloudMountHandler);
+        // 1. 挂载用户云盘（可读写）与商店只读应用源（均设 protected 防非 sysId 卸载）
+        clickgo.fs.mount(sysId, 'cloud', { ...cloudMountHandler, 'protected': true });
+        clickgo.fs.mount(sysId, 'store', { ...storeReadOnlyHandler, 'protected': true });
 
         // 2. 注册宿主驱动（仅覆写需要接管的域，其余保留默认）
         clickgo.host.register(sysId, {
@@ -71,6 +74,9 @@ class WebOsBoot extends clickgo.AbstractBoot {
             'services': {
                 'maiyun.pay': async (ctx, action, payload) => handlePayService(ctx, action, payload),
             },
+            'update': webOsUpdateDriver,
+            'autostart': webOsAutostartDriver,
+            reload: async (ctx) => restartSingleAppTask(ctx),
             'notify': webOsNotificationCenterDriver,
             'permission': webOsPermissionModalDriver,
             // 不覆盖 window => 所有 Form 自动走多窗口桌面管理（最小化到任务栏、吸附、安全区）

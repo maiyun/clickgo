@@ -1,24 +1,8 @@
 import * as lCore from '../core';
 import * as lNative from '../native';
+import type { IUpdateProgress, IUpdateState } from '../host/types';
 
-/** --- 下载进度：百分比 0–100，其余值为字节数或字节/秒 --- */
-export interface IUpdateProgress {
-    'percent': number;
-    'transferred': number;
-    'total': number;
-    'bytesPerSecond': number;
-}
-
-/** --- Native 软件级更新状态，不含更新源、凭据和安装路径 --- */
-export interface IUpdateState {
-    'status': 'idle' | 'checking' | 'available' | 'up-to-date' | 'disabled' | 'error' |
-        'downloading' | 'downloaded' | 'restarting';
-    'currentVersion': string;
-    'version'?: string;
-    'progress'?: IUpdateProgress;
-    'reason'?: 'not-enabled' | 'development' | 'portable';
-    'errorCode'?: 'check-failed' | 'download-failed' | 'not-ready' | 'install-failed';
-}
+export type { IUpdateProgress, IUpdateState };
 
 /**
  * --- 检测软件更新，宿主须在 manifest.json 启用 update 并配置受信任的更新清单地址 ---

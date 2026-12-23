@@ -6,9 +6,9 @@
 
 # Function: getUpdateState()
 
-> **getUpdateState**(`current`): `Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+> **getUpdateState**(`current`): `Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>
 
-Defined in: [lib/native/update.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L55)
+Defined in: [lib/native/update.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/native/update.ts#L39)
 
 读取 Native 软件级更新状态快照
 
@@ -22,6 +22,6 @@ Defined in: [lib/native/update.ts:55](https://github.com/maiyun/clickgo/blob/mas
 
 ## Returns
 
-`Promise`\<`false` \| [`IUpdateState`](../interfaces/IUpdateState.md) \| `null`\>
+`Promise`\<`false` \| [`IUpdateState`](../../host/interfaces/IUpdateState.md) \| `null`\>
 
 当前状态，无权限为 false，网页或旧宿主不支持为 null
