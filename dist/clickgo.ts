@@ -73,7 +73,7 @@ export const modules: {
     'clickgo': clickgo,
 } as any;
 
-const version = '10.4.1';
+const version = '10.4.2';
 /** --- 获取当前版本 --- */
 export function getVersion(): string {
     return version;
