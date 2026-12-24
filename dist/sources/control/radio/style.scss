@@ -15,6 +15,9 @@
 
     .label {
         margin-inline-start: 5px; position: relative; flex: 1; display: flex;
+        &:empty {
+            display: none;
+        }
         &::before {
             content: ''; pointer-events: none; position: absolute; left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); display: none; transition: var(--g-transition);
         }
