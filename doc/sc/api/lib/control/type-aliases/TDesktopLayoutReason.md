@@ -8,6 +8,6 @@
 
 > **TDesktopLayoutReason** = `"data"` \| `"positions"` \| `"resize"` \| `"options"` \| `"arrange"` \| `"drag"`
 
-Defined in: [lib/control.ts:1422](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1422)
+Defined in: [lib/control.ts:1491](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1491)
 
 布局变化的来源

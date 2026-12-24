@@ -6,7 +6,7 @@
 
 # Interface: IChecklistAddEvent
 
-Defined in: [lib/control.ts:1497](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1497)
+Defined in: [lib/control.ts:1566](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1566)
 
 Custom Event
 
@@ -20,7 +20,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1498](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1498)
+Defined in: [lib/control.ts:1567](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1567)
 
 #### index
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1498](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:1047](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1047)
+Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1116)
 
 #### Inherited from
 
@@ -48,7 +48,7 @@ Defined in: [lib/control.ts:1047](https://github.com/maiyun/clickgo/blob/master/
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:1048](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1048)
+Defined in: [lib/control.ts:1117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1117)
 
 #### Returns
 

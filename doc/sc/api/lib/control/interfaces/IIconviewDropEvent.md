@@ -6,7 +6,7 @@
 
 # Interface: IIconviewDropEvent
 
-Defined in: [lib/control.ts:1359](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1359)
+Defined in: [lib/control.ts:1428](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1428)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1359](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1360](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1360)
+Defined in: [lib/control.ts:1429](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1429)
 
 #### event?
 

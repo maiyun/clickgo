@@ -6,7 +6,7 @@
 
 # Interface: IChatMessageEvent
 
-Defined in: [lib/control.ts:2188](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2188)
+Defined in: [lib/control.ts:2257](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2257)
 
 聊天消息交互事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2188](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2189](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2189)
+Defined in: [lib/control.ts:2258](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2258)
 
 #### message
 

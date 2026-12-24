@@ -84,6 +84,62 @@ export function clearComponents(taskId: string): void {
     componentCache.delete(taskId);
 }
 
+/**
+ * --- 递归判断插槽 VNode 列表是否包含可渲染内容（非空白文本、元素、组件或非空片段），忽略注释与空文本 ---
+ * @param nodes 插槽返回的 VNode 列表
+ * @returns 是否存在至少一个可见节点
+ */
+export function hasRenderableSlotNodes(nodes: unknown[]): boolean {
+    if (!Array.isArray(nodes)) {
+        return false;
+    }
+    const vue = clickgo.modules.vue;
+    for (const node of nodes) {
+        if (node === null || node === undefined || typeof node === 'boolean') {
+            continue;
+        }
+        if (typeof node === 'string') {
+            if (node.trim() !== '') {
+                return true;
+            }
+            continue;
+        }
+        if (typeof node === 'number') {
+            return true;
+        }
+        if (typeof node !== 'object') {
+            continue;
+        }
+        const vnode = node as { 'type'?: unknown; 'children'?: unknown; };
+        const type = vnode.type;
+        if (type === vue?.Comment || (typeof type === 'symbol' && type.description === 'v-cmt')) {
+            continue;
+        }
+        if (type === vue?.Text || (typeof type === 'symbol' && type.description === 'v-txt')) {
+            if (typeof vnode.children === 'string' && vnode.children.trim() !== '') {
+                return true;
+            }
+            continue;
+        }
+        if (type === vue?.Fragment || (typeof type === 'symbol' && type.description === 'v-fgt')) {
+            if (Array.isArray(vnode.children) && hasRenderableSlotNodes(vnode.children)) {
+                return true;
+            }
+            continue;
+        }
+        if (type === vue?.Static || (typeof type === 'symbol' && type.description === 'v-stc')) {
+            if (typeof vnode.children === 'string' && vnode.children.trim() !== '') {
+                return true;
+            }
+            continue;
+        }
+        if (type !== undefined && type !== null) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** --- 控件的抽象类 --- */
 export abstract class AbstractControl {
 
@@ -362,6 +418,19 @@ export abstract class AbstractControl {
                 rtn.push(slot);
             }
             return rtn;
+        };
+    }
+
+    /**
+     * --- 判断指定插槽是否存在可渲染内容（非空白文本、元素、组件或非空片段），忽略注释与空文本 ---
+     * @returns 按插槽名判断是否存在可见内容的函数
+     */
+    public get hasSlot() {
+        return (name: string = 'default'): boolean => {
+            if (!this.slots[name]) {
+                return false;
+            }
+            return hasRenderableSlotNodes(this.slots[name]());
         };
     }
 

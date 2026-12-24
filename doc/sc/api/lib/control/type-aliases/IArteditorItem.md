@@ -8,6 +8,6 @@
 
 > **IArteditorItem** = [`IArteditorParagraphItem`](../interfaces/IArteditorParagraphItem.md) \| [`IArteditorImageItem`](../interfaces/IArteditorImageItem.md)
 
-Defined in: [lib/control.ts:1953](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1953)
+Defined in: [lib/control.ts:2022](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2022)
 
 文章编辑器内容项

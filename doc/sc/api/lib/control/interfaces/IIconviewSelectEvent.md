@@ -6,7 +6,7 @@
 
 # Interface: IIconviewSelectEvent
 
-Defined in: [lib/control.ts:1377](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1377)
+Defined in: [lib/control.ts:1446](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1446)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1377](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1378](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1378)
+Defined in: [lib/control.ts:1447](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1447)
 
 #### area
 

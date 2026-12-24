@@ -155,8 +155,12 @@
 [data-cg-disabled] {
     cursor: not-allowed;
 }
-#cg-wrap [data-cg-scroll] {
+// --- 仅最外层滚动容器拦截向浏览器视口的滚动链传递，嵌套滚动容器（如 table 内的 flow）允许向父级滚动容器链式滚动；使用 :where 保持零权重，避免覆盖控件自身声明 ---
+:where(#cg-wrap [data-cg-scroll]) {
     touch-action: auto; overscroll-behavior: contain;
+}
+:where(#cg-wrap [data-cg-scroll] [data-cg-scroll]) {
+    overscroll-behavior: auto;
 }
 
 #cg-form-list {

@@ -6,7 +6,7 @@
 
 # Interface: ISelectChangedEvent
 
-Defined in: [lib/control.ts:1687](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1687)
+Defined in: [lib/control.ts:1756](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1756)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1687](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1688](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1688)
+Defined in: [lib/control.ts:1757](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1757)
 
 #### before
 

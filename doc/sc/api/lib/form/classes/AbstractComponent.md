@@ -252,6 +252,24 @@ Defined in: [lib/form/base.ts:43](https://github.com/maiyun/clickgo/blob/master/
 
 ***
 
+### hasSlot
+
+#### Get Signature
+
+> **get** **hasSlot**(): (`name?`) => `boolean`
+
+Defined in: [lib/form/abstract-component.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L103)
+
+判断指定插槽是否存在可渲染内容（非空白文本、元素、组件或非空片段），忽略注释与空文本
+
+##### Returns
+
+按插槽名判断是否存在可见内容的函数
+
+(`name?`) => `boolean`
+
+***
+
 ### l
 
 #### Get Signature
@@ -358,7 +376,7 @@ Defined in: [lib/form/base.ts:148](https://github.com/maiyun/clickgo/blob/master
 
 > **get** **parent**(): `never`
 
-Defined in: [lib/form/abstract-component.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L125)
+Defined in: [lib/form/abstract-component.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L138)
 
 获取上层控件或组件
 
@@ -374,7 +392,7 @@ Defined in: [lib/form/abstract-component.ts:125](https://github.com/maiyun/click
 
 > **get** **parentByAccess**(): (`name`, `val`) => `Record`\<`string`, `any`\> \| `null`
 
-Defined in: [lib/form/abstract-component.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L144)
+Defined in: [lib/form/abstract-component.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L157)
 
 根据 access 查询上层对象
 
@@ -390,7 +408,7 @@ Defined in: [lib/form/abstract-component.ts:144](https://github.com/maiyun/click
 
 > **get** **parentByName**(): (`controlName`) => `Record`\<`string`, `any`\> \| `null`
 
-Defined in: [lib/form/abstract-component.ts:130](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L130)
+Defined in: [lib/form/abstract-component.ts:143](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L143)
 
 根据 controlName 查询上层对象
 
@@ -446,7 +464,7 @@ Defined in: [lib/form/base.ts:63](https://github.com/maiyun/clickgo/blob/master/
 
 > **get** **propArray**(): (`name`) => `any`[]
 
-Defined in: [lib/form/abstract-component.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L115)
+Defined in: [lib/form/abstract-component.ts:128](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L128)
 
 获取 props 中的 array 类型值
 
@@ -462,7 +480,7 @@ Defined in: [lib/form/abstract-component.ts:115](https://github.com/maiyun/click
 
 > **get** **propBoolean**(): (`name`) => `boolean`
 
-Defined in: [lib/form/abstract-component.ts:100](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L100)
+Defined in: [lib/form/abstract-component.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L113)
 
 获取 props 中的 boolean 类型值
 
@@ -478,7 +496,7 @@ Defined in: [lib/form/abstract-component.ts:100](https://github.com/maiyun/click
 
 > **get** **propInt**(): (`name`) => `number`
 
-Defined in: [lib/form/abstract-component.ts:110](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L110)
+Defined in: [lib/form/abstract-component.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L123)
 
 获取 props 中的 int 类型值
 
@@ -494,7 +512,7 @@ Defined in: [lib/form/abstract-component.ts:110](https://github.com/maiyun/click
 
 > **get** **propNumber**(): (`name`) => `number`
 
-Defined in: [lib/form/abstract-component.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L105)
+Defined in: [lib/form/abstract-component.ts:118](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L118)
 
 获取 props 中的 number 类型值
 
@@ -604,7 +622,7 @@ Defined in: [lib/form/base.ts:156](https://github.com/maiyun/clickgo/blob/master
 
 > **emit**(`name`, ...`v`): `void`
 
-Defined in: [lib/form/abstract-component.ts:120](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L120)
+Defined in: [lib/form/abstract-component.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L133)
 
 向上触发组件事件
 
@@ -708,7 +726,7 @@ Defined in: [lib/form/base.ts:190](https://github.com/maiyun/clickgo/blob/master
 
 > **onMounted**(): `void` \| `Promise`\<`void`\>
 
-Defined in: [lib/form/abstract-component.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L158)
+Defined in: [lib/form/abstract-component.ts:171](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/abstract-component.ts#L171)
 
 组件挂载好后触发
 

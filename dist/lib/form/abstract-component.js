@@ -1,4 +1,5 @@
 import * as lTool from '../tool';
+import * as lControl from '../control';
 import { AbstractCommon } from './base';
 import { notify } from './notification';
 /** --- Form/Panel 内使用的应用局部组件抽象类 --- */
@@ -77,6 +78,18 @@ export class AbstractComponent extends AbstractCommon {
                 }
             }
             return rtn;
+        };
+    }
+    /**
+     * --- 判断指定插槽是否存在可渲染内容（非空白文本、元素、组件或非空片段），忽略注释与空文本 ---
+     * @returns 按插槽名判断是否存在可见内容的函数
+     */
+    get hasSlot() {
+        return (name = 'default') => {
+            if (!this.slots[name]) {
+                return false;
+            }
+            return lControl.hasRenderableSlotNodes(this.slots[name]());
         };
     }
     /** --- 获取 props 中的 boolean 类型值 --- */

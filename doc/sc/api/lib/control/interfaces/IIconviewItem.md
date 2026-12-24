@@ -6,7 +6,7 @@
 
 # Interface: IIconviewItem
 
-Defined in: [lib/control.ts:1332](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1332)
+Defined in: [lib/control.ts:1401](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1401)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1332](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badge?**: `string`
 
-Defined in: [lib/control.ts:1341](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1341)
+Defined in: [lib/control.ts:1410](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1410)
 
 图标角标：内置 'link'（快捷方式箭头）或图片路径/URL
 
@@ -24,7 +24,7 @@ Defined in: [lib/control.ts:1341](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **badgePosition?**: [`TIconBadgePosition`](../type-aliases/TIconBadgePosition.md)
 
-Defined in: [lib/control.ts:1343](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1343)
+Defined in: [lib/control.ts:1412](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1412)
 
 单项角标位置，缺省沿用控件 badgePosition
 
@@ -34,7 +34,7 @@ Defined in: [lib/control.ts:1343](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **icon?**: `string`
 
-Defined in: [lib/control.ts:1338](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1338)
+Defined in: [lib/control.ts:1407](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1407)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [lib/control.ts:1338](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **id?**: `string`
 
-Defined in: [lib/control.ts:1333](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1333)
+Defined in: [lib/control.ts:1402](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1402)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [lib/control.ts:1333](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/control.ts:1336](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1336)
+Defined in: [lib/control.ts:1405](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1405)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: [lib/control.ts:1336](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **path?**: `string`
 
-Defined in: [lib/control.ts:1339](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1339)
+Defined in: [lib/control.ts:1408](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1408)
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: [lib/control.ts:1339](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **time?**: `number`
 
-Defined in: [lib/control.ts:1337](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1337)
+Defined in: [lib/control.ts:1406](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1406)
 
 ***
 
@@ -74,6 +74,6 @@ Defined in: [lib/control.ts:1337](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **type?**: `0` \| `1` \| `-1`
 
-Defined in: [lib/control.ts:1335](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1335)
+Defined in: [lib/control.ts:1404](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1404)
 
 0: 文件夹, 1: 文件

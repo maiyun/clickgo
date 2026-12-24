@@ -6,7 +6,7 @@
 
 # Interface: IChatContextMenuEvent
 
-Defined in: [lib/control.ts:2212](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2212)
+Defined in: [lib/control.ts:2281](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2281)
 
 聊天消息右键事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2212](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2213](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2213)
+Defined in: [lib/control.ts:2282](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2282)
 
 #### clientX
 

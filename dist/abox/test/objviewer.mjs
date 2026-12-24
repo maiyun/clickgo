@@ -272,6 +272,7 @@ async function component(name) {
             exposed.emit = (event, value) => context.emit(event, value);
             exposed.parentByName = target => target === 'objviewer' ? parent : null;
             exposed.slotsAll = name => context.slots[name]?.() ?? [];
+            exposed.hasSlot = (name = 'default') => Boolean(context.slots[name]?.().length);
             exposed.l = key => exposed.localeData.en[key];
             vue.markRaw(exposed);
             if (name === 'objviewer') vue.provide(parentKey, exposed);

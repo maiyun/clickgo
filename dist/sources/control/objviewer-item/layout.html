@@ -5,7 +5,7 @@
             <div class="heading"><cg-circle :type="statusType" size="m" :pulse="propBoolean('pulse') &amp;&amp; status === 'online'"></cg-circle><span class="name">{{label || nodeId}}</span></div>
             <div v-if="description" class="description">{{description}}</div>
             <div class="status">{{statusLabel || l(status)}}</div>
-            <div v-if="slotsAll('default').length" class="extra"><slot></slot></div>
+            <div v-if="hasSlot('default')" class="extra"><slot></slot></div>
         </div>
     </div>
 </div>

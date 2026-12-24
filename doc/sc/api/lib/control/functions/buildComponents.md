@@ -8,7 +8,7 @@
 
 > **buildComponents**(`taskId`, `path`): `false` \| `Record`\<`string`, `any`\>
 
-Defined in: [lib/control.ts:856](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L856)
+Defined in: [lib/control.ts:925](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L925)
 
 初始化获取控件 component 定义（按 taskId 与 path 缓存，init 后执行）
 

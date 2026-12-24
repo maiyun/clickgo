@@ -6,7 +6,7 @@
 
 # Interface: IObjviewerContextMenuEvent
 
-Defined in: [lib/control.ts:1896](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1896)
+Defined in: [lib/control.ts:1965](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1965)
 
 节点或分区右键菜单事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1896](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1897](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1897)
+Defined in: [lib/control.ts:1966](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1966)
 
 #### clientX
 

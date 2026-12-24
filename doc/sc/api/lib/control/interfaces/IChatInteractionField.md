@@ -6,7 +6,7 @@
 
 # Interface: IChatInteractionField
 
-Defined in: [lib/control.ts:2067](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2067)
+Defined in: [lib/control.ts:2136](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2136)
 
 聊天底部内联交互卡片的单个输入或选择字段
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2067](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **allowCustom?**: `boolean`
 
-Defined in: [lib/control.ts:2079](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2079)
+Defined in: [lib/control.ts:2148](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2148)
 
 单选或多选是否附带“其他”自定义文本输入
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:2079](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **defaultValue?**: `string` \| `string`[]
 
-Defined in: [lib/control.ts:2085](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2085)
+Defined in: [lib/control.ts:2154](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2154)
 
 默认值（单选/文本为 string，多选为 string[]）
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:2085](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **desc?**: `string`
 
-Defined in: [lib/control.ts:2075](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2075)
+Defined in: [lib/control.ts:2144](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2144)
 
 可选辅助说明
 
@@ -46,7 +46,7 @@ Defined in: [lib/control.ts:2075](https://github.com/maiyun/clickgo/blob/master/
 
 > **key**: `string`
 
-Defined in: [lib/control.ts:2069](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2069)
+Defined in: [lib/control.ts:2138](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2138)
 
 字段提交键
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:2069](https://github.com/maiyun/clickgo/blob/master/
 
 > **label**: `string`
 
-Defined in: [lib/control.ts:2071](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2071)
+Defined in: [lib/control.ts:2140](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2140)
 
 问题或字段标题
 
@@ -66,7 +66,7 @@ Defined in: [lib/control.ts:2071](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **options?**: [`IChatInteractionOption`](IChatInteractionOption.md)[]
 
-Defined in: [lib/control.ts:2077](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2077)
+Defined in: [lib/control.ts:2146](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2146)
 
 单选或多选候选列表
 
@@ -76,7 +76,7 @@ Defined in: [lib/control.ts:2077](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **placeholder?**: `string`
 
-Defined in: [lib/control.ts:2081](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2081)
+Defined in: [lib/control.ts:2150](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2150)
 
 输入框或自定义项占位提示
 
@@ -86,7 +86,7 @@ Defined in: [lib/control.ts:2081](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **required?**: `boolean`
 
-Defined in: [lib/control.ts:2083](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2083)
+Defined in: [lib/control.ts:2152](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2152)
 
 是否必填，默认 false
 
@@ -96,6 +96,6 @@ Defined in: [lib/control.ts:2083](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"textarea"` \| `"text"` \| `"radio"` \| `"checkbox"`
 
-Defined in: [lib/control.ts:2073](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2073)
+Defined in: [lib/control.ts:2142](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2142)
 
 控件形态：radio 单选、checkbox 多选、text 单行文本、textarea 多行文本

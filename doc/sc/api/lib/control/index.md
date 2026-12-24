@@ -141,6 +141,7 @@
 - [buildComponents](functions/buildComponents.md)
 - [clearComponents](functions/clearComponents.md)
 - [getControlInstance](functions/getControlInstance.md)
+- [hasRenderableSlotNodes](functions/hasRenderableSlotNodes.md)
 - [init](functions/init.md)
 - [initSysId](functions/initSysId.md)
 - [read](functions/read.md)

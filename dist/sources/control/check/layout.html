@@ -2,7 +2,7 @@
     <div class="check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>
-    <div v-if="slotsAll('default').length" class="label">
+    <div v-if="hasSlot('default')" class="label">
         <slot></slot>
     </div>
 </div>

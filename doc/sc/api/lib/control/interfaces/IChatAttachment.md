@@ -6,7 +6,7 @@
 
 # Interface: IChatAttachment
 
-Defined in: [lib/control.ts:1970](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1970)
+Defined in: [lib/control.ts:2039](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2039)
 
 聊天附件/图片项（发送前预览与发送后展示共用）
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1970](https://github.com/maiyun/clickgo/blob/master/
 
 > **id**: `string`
 
-Defined in: [lib/control.ts:1972](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1972)
+Defined in: [lib/control.ts:2041](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2041)
 
 唯一标识
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:1972](https://github.com/maiyun/clickgo/blob/master/
 
 > **name**: `string`
 
-Defined in: [lib/control.ts:1976](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1976)
+Defined in: [lib/control.ts:2045](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2045)
 
 文件或图片展示名称
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1976](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **size?**: `number`
 
-Defined in: [lib/control.ts:1980](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1980)
+Defined in: [lib/control.ts:2049](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2049)
 
 可选文件字节大小
 
@@ -46,7 +46,7 @@ Defined in: [lib/control.ts:1980](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: `"error"` \| `"uploading"` \| `"ready"`
 
-Defined in: [lib/control.ts:1982](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1982)
+Defined in: [lib/control.ts:2051](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2051)
 
 可选上传状态
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:1982](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"image"` \| `"file"`
 
-Defined in: [lib/control.ts:1974](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1974)
+Defined in: [lib/control.ts:2043](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2043)
 
 附件类型：image 图片、file 普通文件
 
@@ -66,6 +66,6 @@ Defined in: [lib/control.ts:1974](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **url?**: `string`
 
-Defined in: [lib/control.ts:1978](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1978)
+Defined in: [lib/control.ts:2047](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2047)
 
 资源地址（图片地址或文件链接）

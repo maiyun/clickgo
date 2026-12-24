@@ -6,7 +6,7 @@
 
 # Interface: ILevelselectLevelEvent
 
-Defined in: [lib/control.ts:1477](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1477)
+Defined in: [lib/control.ts:1546](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1546)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1477](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1478](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1478)
+Defined in: [lib/control.ts:1547](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1547)
 
 #### labels
 

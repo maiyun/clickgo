@@ -6,7 +6,7 @@
 
 # Interface: IChatInteractionCancelEvent
 
-Defined in: [lib/control.ts:2252](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2252)
+Defined in: [lib/control.ts:2321](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2321)
 
 聊天底部内联交互卡片取消/拒绝事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2252](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2253](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2253)
+Defined in: [lib/control.ts:2322](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2322)
 
 #### interaction
 

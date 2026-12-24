@@ -6,7 +6,7 @@
 
 # Interface: IChatSender
 
-Defined in: [lib/control.ts:1958](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1958)
+Defined in: [lib/control.ts:2027](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2027)
 
 聊天发送方信息
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:1958](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **avatar?**: `string`
 
-Defined in: [lib/control.ts:1962](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1962)
+Defined in: [lib/control.ts:2031](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2031)
 
 头像地址，缺省且展示头像时回退首字头像
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:1962](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/control.ts:1960](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1960)
+Defined in: [lib/control.ts:2029](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2029)
 
 发送方名称
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1960](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **tag?**: `string`
 
-Defined in: [lib/control.ts:1964](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1964)
+Defined in: [lib/control.ts:2033](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2033)
 
 角色徽标文案，如 AI、客服
 
@@ -46,6 +46,6 @@ Defined in: [lib/control.ts:1964](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **tagType?**: `"default"` \| `"danger"` \| `"primary"` \| `"info"` \| `"warning"` \| `"cg"`
 
-Defined in: [lib/control.ts:1966](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1966)
+Defined in: [lib/control.ts:2035](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2035)
 
 角色徽标语义色

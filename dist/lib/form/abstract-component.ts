@@ -96,6 +96,19 @@ export abstract class AbstractComponent extends AbstractCommon {
         };
     }
 
+    /**
+     * --- 判断指定插槽是否存在可渲染内容（非空白文本、元素、组件或非空片段），忽略注释与空文本 ---
+     * @returns 按插槽名判断是否存在可见内容的函数
+     */
+    public get hasSlot(): (name?: string) => boolean {
+        return (name: string = 'default'): boolean => {
+            if (!this.slots[name]) {
+                return false;
+            }
+            return lControl.hasRenderableSlotNodes(this.slots[name]());
+        };
+    }
+
     /** --- 获取 props 中的 boolean 类型值 --- */
     public get propBoolean(): (name: keyof this['props']) => boolean {
         return (name: keyof this['props']): boolean => lTool.getBoolean((this.props as any)[name]);
