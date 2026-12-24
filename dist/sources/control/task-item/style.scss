@@ -1,11 +1,8 @@
 .wrap {
     --task-indicator-offset: 0px;
-    display: flex; position: relative; flex: 0 0 auto; padding: 10px 12px; margin-inline-end: 1px; transition: var(--g-transition);
-    &.top, &.bottom {
-        display: inline-block;
-    }
+    display: flex; align-items: center; justify-content: center; position: relative; flex: 0 0 auto; padding: 10px 12px; margin-inline-end: 1px; transition: var(--g-transition);
     &.left, &.right {
-        align-items: center; justify-content: center; margin-inline-end: 0;
+        margin-inline-end: 0;
     }
 
     &:hover {
