@@ -142,22 +142,15 @@ export default class extends clickgo.control.AbstractControl {
             const isAutoScroll = this._autoScrollTarget !== null
                 && Math.abs(rawTop - this._autoScrollTarget) <= 1;
             this._autoScrollTarget = null;
-            if (!isAutoScroll) {
-                if (this._smoothToBottom) {
-                    if (this._isAtBottom()) {
-                        this._smoothToBottom = false;
-                        if (this.propBoolean('autoBottom')) {
-                            this._stickBottom = true;
-                        }
-                    }
-                    else if (rawTop < this._lastScrollTop) {
-                        // --- 平滑滚底期间用户向上滚动，立即取消贴底 ---
-                        this._smoothToBottom = false;
-                        this._stickBottom = false;
-                    }
+            if (!isAutoScroll && this.propBoolean('autoBottom')) {
+                if (this._isAtBottom()) {
+                    this._smoothToBottom = false;
+                    this._stickBottom = true;
                 }
-                else if (this.propBoolean('autoBottom')) {
-                    this._stickBottom = this._isAtBottom();
+                else if (rawTop < this._lastScrollTop - 0.5) {
+                    // --- 仅用户主动向上滚动时才脱离贴底，避免流式吐字撑高 scrollHeight 导致的滞后 scroll 事件误取消贴底 ---
+                    this._smoothToBottom = false;
+                    this._stickBottom = false;
                 }
             }
             this._lastScrollTop = rawTop;
