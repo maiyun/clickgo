@@ -51,6 +51,7 @@ function inferAction(control, options) {
             return (options.value !== undefined || options.clear) ? 'input' : 'read';
         }
         case 'select':
+        case 'list':
         case 'daterange':
         case 'levelselect': {
             return (options.value !== undefined || options.label !== undefined || options.clear) ? 'select' : 'read';
@@ -1410,6 +1411,189 @@ async function performLevelSelect(ctrl, options, visual, signal) {
     }
 }
 /**
+ * --- 执行 <list> 控件的选择/勾选（支持普通列表、multi 多选、tree 树形与 check 勾选模式） ---
+ * @param ctrl list 控件实例
+ * @param options 动作配置
+ * @param visual 可视化指针配置
+ * @param signal 可选取消信号
+ * @returns 错误文案；空串表示成功
+ */
+async function performListSelect(ctrl, options, visual, signal) {
+    if (!ctrl) {
+        return 'List control instance is not available';
+    }
+    const emit = typeof ctrl['emit'] === 'function'
+        ? (ev, val) => {
+            ctrl['emit'](ev, val);
+        }
+        : () => { };
+    const propBool = typeof ctrl['propBoolean'] === 'function'
+        ? (k) => ctrl['propBoolean'](k)
+        : (k) => {
+            const p = ctrl['props']?.[k];
+            return p === true || p === 'true' || p === '';
+        };
+    const isCheck = propBool('check');
+    const isMulti = isCheck || propBool('multi');
+    const isTree = propBool('tree');
+    if (options.clear && options.value === undefined && options.label === undefined) {
+        ctrl['values'] = [];
+        emit('update:modelValue', []);
+        emit('label', []);
+        emit('item', []);
+        emit('changed', { 'detail': { 'value': [] } });
+        return '';
+    }
+    const allNodes = [];
+    const walk = (nodes, prefix, parents) => {
+        const leaves = [];
+        for (const entry of nodes) {
+            if (!entry || typeof entry !== 'object') {
+                continue;
+            }
+            const item = entry;
+            const rawVal = item['value'];
+            const val = typeof rawVal === 'string' || typeof rawVal === 'number' || typeof rawVal === 'boolean'
+                ? String(rawVal)
+                : '';
+            const rawLab = item['label'];
+            const lab = (typeof rawLab === 'string' || typeof rawLab === 'number' || typeof rawLab === 'boolean'
+                ? String(rawLab)
+                : val).trim() || val;
+            const fullLab = prefix ? `${prefix} / ${lab}` : lab;
+            const disabled = item['disabled'] === true || item['unavailable'] === true;
+            const fmt = item['format'];
+            const children = Array.isArray(fmt?.['children'])
+                ? fmt['children']
+                : (Array.isArray(item['children']) ? item['children'] : []);
+            const childLeaves = isTree && children.length
+                ? walk(children, fullLab, [...parents, item])
+                : [];
+            const nodeLeaves = children.length ? childLeaves : (val && !disabled ? [val] : []);
+            if (val) {
+                allNodes.push({
+                    'value': val,
+                    'label': lab,
+                    'fullLabel': fullLab,
+                    'disabled': disabled,
+                    'raw': item,
+                    'parents': parents,
+                    'leafValues': nodeLeaves,
+                });
+            }
+            leaves.push(...nodeLeaves);
+        }
+        return leaves;
+    };
+    const srcNodes = Array.isArray(ctrl['dataFormat'])
+        ? ctrl['dataFormat']
+        : (Array.isArray(ctrl['dataGl']) ? ctrl['dataGl'] : []);
+    walk(srcNodes, '', []);
+    const wantedTokens = [];
+    if (Array.isArray(options.value)) {
+        for (const v of options.value) {
+            const s = String(v).trim();
+            if (s) {
+                wantedTokens.push(s);
+            }
+        }
+    }
+    else if (typeof options.value === 'string' && options.value.trim()) {
+        for (const part of options.value.split(/\s*[,|]\s*/)) {
+            if (part.trim()) {
+                wantedTokens.push(part.trim());
+            }
+        }
+    }
+    else if (typeof options.label === 'string' && options.label.trim()) {
+        for (const part of options.label.split(/\s*[,|]\s*/)) {
+            if (part.trim()) {
+                wantedTokens.push(part.trim());
+            }
+        }
+    }
+    if (!wantedTokens.length) {
+        return 'No list item value or label provided';
+    }
+    const matchNode = (token) => {
+        const lower = token.toLowerCase();
+        return allNodes.find(n => n.value === token)
+            ?? allNodes.find(n => n.fullLabel === token || n.label === token)
+            ?? allNodes.find(n => (n.value.toLowerCase() === lower
+                || n.fullLabel.toLowerCase() === lower
+                || n.label.toLowerCase() === lower));
+    };
+    const nextValues = [];
+    const matchedNodes = [];
+    for (const token of wantedTokens) {
+        const hit = matchNode(token);
+        if (!hit) {
+            return `List option "${token}" was not found`;
+        }
+        if (hit.disabled) {
+            return `List option "${token}" is disabled`;
+        }
+        matchedNodes.push(hit);
+        const expandVals = isTree && isCheck && hit.leafValues.length ? hit.leafValues : [hit.value];
+        for (const v of expandVals) {
+            if (!nextValues.includes(v)) {
+                nextValues.push(v);
+            }
+        }
+    }
+    const finalValues = isMulti ? nextValues : [nextValues[0]];
+    const finalLabels = finalValues.map(v => allNodes.find(n => n.value === v)?.label ?? v);
+    const finalItems = finalValues.map(v => allNodes.find(n => n.value === v)?.raw).filter(Boolean);
+    // --- 展开命中项及其树父节点并滚动高亮首项，保持可视化动画反馈 ---
+    const firstHit = matchedNodes[0];
+    if (isTree) {
+        for (const hit of matchedNodes) {
+            for (const parent of hit.parents) {
+                const fmt = parent['format'];
+                if (fmt?.['tree'] === 0) {
+                    fmt['tree'] = 1;
+                }
+            }
+            const selfFmt = hit.raw['format'];
+            if (selfFmt?.['tree'] === 0) {
+                selfFmt['tree'] = 1;
+            }
+        }
+    }
+    const refs = ctrl['refs'];
+    const gl = refs?.['gl'] ?? null;
+    if (visual.showPointer && gl && firstHit && !signal?.aborted) {
+        const dataGl = Array.isArray(ctrl['dataGl']) ? ctrl['dataGl'] : [];
+        const rowIndex = dataGl.findIndex(r => String(r?.value ?? '') === firstHit.value);
+        if (rowIndex >= 0) {
+            await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
+            if (signal?.aborted) {
+                return 'Action was cancelled';
+            }
+            const rowEl = findGreatlistRowElement(gl, rowIndex);
+            if (rowEl) {
+                const rowRect = getElementRect(rowEl);
+                if (rowRect.width > 0 && rowRect.height > 0) {
+                    const actText = actionDisplayName('select', visual.taskId);
+                    lOverlay.setHighlight(rowRect, false);
+                    lOverlay.setCursorLabel(`${actText} · ${firstHit.label}`);
+                    await lOverlay.moveCursor(rowRect.x + rowRect.width / 2, rowRect.y + rowRect.height / 2, Math.max(160, Math.round(visual.duration * 0.7)), signal);
+                    if (signal?.aborted) {
+                        return 'Action was cancelled';
+                    }
+                    lOverlay.pulseClick(false);
+                }
+            }
+        }
+    }
+    ctrl['values'] = [...finalValues];
+    emit('update:modelValue', [...finalValues]);
+    emit('label', finalLabels);
+    emit('item', finalItems);
+    emit('changed', { 'detail': { 'value': [...finalValues] } });
+    return '';
+}
+/**
  * --- 执行滚动容器的定向滚动 ---
  * @param el 目标容器元素
  * @param direction 滚动方向
@@ -1634,6 +1818,13 @@ export async function executeAction(target, options, hooks) {
             }
             else if (node.control === 'levelselect') {
                 errMsg = await performLevelSelect(rec, options, {
+                    'showPointer': showPointer,
+                    'duration': duration,
+                    'taskId': resolved.taskId,
+                }, signal);
+            }
+            else if (node.control === 'list') {
+                errMsg = await performListSelect(rec, options, {
                     'showPointer': showPointer,
                     'duration': duration,
                     'taskId': resolved.taskId,

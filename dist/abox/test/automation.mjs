@@ -1221,6 +1221,54 @@ assert.ok(scrollGlCtrl.offset > 200, 'select must scroll greatlist offset to bri
 assert.equal(scrollSelHidePop, 1, 'select must close dropdown pop after selection');
 assert.deepEqual(plain(scrollSelCtrl.value), ['r13']);
 
+// --- 测试 8.5：list（tree + check + multi）快照导出与按节点/分组勾选与清空 ---
+const treeListEl = doc.createElement('div');
+treeListEl.setAttribute('data-cg-control', 'list');
+treeListEl.setAttribute('ai-name', 'Permission Tree');
+const orderGroupNode = {
+    value: 'group_order',
+    label: 'Orders',
+    format: {
+        tree: 0,
+        children: [
+            { value: 'order.list', label: 'List', format: { tree: -1, children: [] } },
+            { value: 'order.update', label: 'Update', format: { tree: -1, children: [] } },
+        ],
+    },
+};
+const treeListEmits = [];
+const treeListCtrl = {
+    controlName: 'list',
+    values: ['order.list'],
+    dataFormat: [
+        orderGroupNode,
+        { value: 'ai.chat', label: 'AI Chat', format: { tree: -1, children: [] } },
+    ],
+    props: { tree: true, check: true, multi: true, modelValue: ['order.list'] },
+    propBoolean: (k) => k === 'tree' || k === 'check' || k === 'multi',
+    emit: (ev, val) => { treeListEmits.push([ev, val]); },
+};
+controlMap.set(treeListEl, treeListCtrl);
+formEl.appendChild(treeListEl);
+
+const snapTree = automation.snapshot(formId);
+const treeNode = snapTree.data.nodes.find(n => n.name === 'Permission Tree');
+assert.ok(treeNode);
+assert.equal(treeNode.multi, true);
+assert.deepEqual(plain(treeNode.value), ['order.list']);
+assert.ok(treeNode.options.some(o => o.value === 'order.update' && o.label === 'Orders / Update'));
+
+// 传入父分组名 "Orders" + 叶子值 "ai.chat" 自动展开组内全部叶子并勾选
+const actTreeGroup = await automation.act(formId, { name: 'Permission Tree', value: ['Orders', 'ai.chat'], duration: 0 });
+assert.equal(actTreeGroup.ok, true);
+assert.equal(orderGroupNode.format.tree, 1, 'tree parent group must auto-expand');
+assert.deepEqual(plain(treeListCtrl.values), ['order.list', 'order.update', 'ai.chat']);
+
+// clear 清空全部勾选
+const actTreeClear = await automation.act(formId, { name: 'Permission Tree', clear: true, duration: 0 });
+assert.equal(actTreeClear.ok, true);
+assert.deepEqual(plain(treeListCtrl.values), []);
+
 // --- 测试 9：任务销毁时 clearOwner 自动清理会话与保留命令 ---
 automation.start(formId);
 assert.equal(automation.isActive(formId), true);

@@ -841,6 +841,65 @@ export function inspectControlNode(
             }
             break;
         }
+        case 'list': {
+            const rawValues = Array.isArray(rec?.['values'])
+                ? (rec['values'] as unknown[]).map(v => toScalarText(v)).filter(Boolean)
+                : (Array.isArray(props['modelValue'])
+                    ? (props['modelValue'] as unknown[]).map(v => toScalarText(v)).filter(Boolean)
+                    : (typeof props['modelValue'] === 'string' && props['modelValue'] ? [props['modelValue']] : []));
+            value = rawValues;
+            if (propBool?.('multi') || propBool?.('check')) {
+                multi = true;
+            }
+            const isTree = Boolean(propBool?.('tree'));
+            const flatOpts: IOptionSummary[] = [];
+            const labelMap = new Map<string, string>();
+            const walkList = (nodes: unknown[], prefix: string): void => {
+                for (const raw of nodes) {
+                    if (!raw || typeof raw !== 'object') {
+                        continue;
+                    }
+                    const item = raw as Record<string, unknown>;
+                    const itemVal = toScalarText(item['value']);
+                    const itemLab = toScalarText(item['label'], itemVal).trim() || itemVal;
+                    const fullLab = prefix ? `${prefix} / ${itemLab}` : itemLab;
+                    if (itemVal) {
+                        labelMap.set(itemVal, fullLab);
+                    }
+                    const fmt = item['format'] as Record<string, unknown> | undefined;
+                    const children = Array.isArray(fmt?.['children'])
+                        ? fmt['children'] as unknown[]
+                        : (Array.isArray(item['children']) ? item['children'] as unknown[] : []);
+                    if (flatOpts.length < MAX_NAV_OPTIONS && itemVal) {
+                        const opt: IOptionSummary = {
+                            'value': itemVal,
+                            'label': fullLab,
+                        };
+                        if (item['disabled'] === true || item['unavailable'] === true) {
+                            opt.disabled = true;
+                        }
+                        flatOpts.push(opt);
+                    }
+                    if (isTree && children.length) {
+                        walkList(children, fullLab);
+                    }
+                }
+            };
+            const srcNodes = Array.isArray(rec?.['dataFormat'])
+                ? rec['dataFormat'] as unknown[]
+                : (Array.isArray(rec?.['dataGl']) ? rec['dataGl'] as unknown[] : []);
+            walkList(srcNodes, '');
+            if (flatOpts.length) {
+                options = flatOpts;
+            }
+            if (rawValues.length) {
+                const selectedLabels = rawValues.map(v => labelMap.get(v) ?? v);
+                label = selectedLabels.length <= 6
+                    ? selectedLabels.join(', ')
+                    : `${selectedLabels.slice(0, 6).join(', ')} (+${selectedLabels.length - 6})`;
+            }
+            break;
+        }
         case 'tab': {
             value = toScalarText(rec?.['value'] ?? props['modelValue']);
             const tabs = Array.isArray(rec?.['tabsComp']) ? rec['tabsComp'] as Array<Record<string, unknown>> : [];
