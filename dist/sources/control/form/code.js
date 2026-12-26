@@ -1027,6 +1027,15 @@ export default class extends clickgo.control.AbstractControl {
             }
         });
     }
+    /**
+     * --- 首帧渲染前同步原生首窗标识，避免挂载初期闪现边框与入场位移 ---
+     * @returns 无返回值
+     */
+    onCreated() {
+        if (this.parent?.controlName === 'root') {
+            this.isNativeNoFrameFirst = Boolean(this.parent.isNativeNoFrameFirst);
+        }
+    }
     onMounted() {
         this.watch('icon', async () => {
             /*

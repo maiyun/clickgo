@@ -716,5 +716,47 @@ for (const outsidePress of [false, true]) {
     opening.hide();
     await within(result);
 }
+
+// Native 无边框首窗调用 show() 跳过异步 nextTick 自动居中，直接同步设为可见；普通窗体保持原有居中流程
+{
+    resetEndingTask();
+    const nativeFirst = create('native-first');
+    nativeFirst.isNativeNoFrameFirst = true;
+    nativeFirst.$refs.form.left = -1;
+    nativeFirst.$refs.form.top = -1;
+    let nextTickCalled = 0;
+    let propSetCalls = 0;
+    nativeFirst._nextTick = () => {
+        ++nextTickCalled;
+        return Promise.resolve();
+    };
+    nativeFirst.$refs.form.setPropData = () => {
+        ++propSetCalls;
+    };
+    const showing = nativeFirst.show();
+    assert.equal(nativeFirst.$refs.form.$data.isShow, true, 'native first form sets isShow synchronously without waiting nextTick');
+    await showing;
+    assert.equal(nextTickCalled, 0, 'native first form skips layout centering nextTick');
+    assert.equal(propSetCalls, 0, 'native first form does not overwrite left/top with web auto-center coordinates');
+    assert.equal(state.focusId, 'native-first');
+
+    const regular = create('regular-centered');
+    regular.$refs.form.left = -1;
+    regular.$refs.form.top = -1;
+    let regularNextTick = 0;
+    const regularProps = [];
+    regular._nextTick = () => {
+        ++regularNextTick;
+        return Promise.resolve();
+    };
+    regular.$refs.form.setPropData = (axis, value) => {
+        regularProps.push([axis, value]);
+    };
+    await regular.show();
+    assert.equal(regularNextTick, 1, 'ordinary form still awaits nextTick for centering');
+    assert.equal(regularProps.length, 2, 'ordinary form still computes centered left and top');
+    assert.equal(regular.$refs.form.$data.isShow, true);
+}
+
 dom.window.close();
 console.log('Form dialog lifecycle: repeated, reopened, nested, hide and close passed.');

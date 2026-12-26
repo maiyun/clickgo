@@ -9,14 +9,17 @@ for (const name of ['window', 'document', 'Element', 'SVGElement', 'Node', 'HTML
 }
 const { createApp, compile, nextTick } = await import('vue');
 const template = await readFile(new URL('../../sources/control/form/layout.html', import.meta.url), 'utf8');
+const controlCss = await readFile(new URL('../../sources/control/form/style.css', import.meta.url), 'utf8');
 const render = compile(template);
+const baseStyle = document.createElement('style');
+baseStyle.textContent = controlCss;
 const theme = document.createElement('style');
 theme.textContent = `
     .wrap { border: 3px solid black !important; border-radius: 24px !important; box-shadow: 0 0 8px black !important; }
     .wrap > .inner, .wrap > .inner > .header, .wrap > .inner > .content, .wrap > .inner > .footer { border-radius: 24px !important; }
     .child-control { border: 1px solid blue; border-radius: 12px; }
 `;
-document.head.append(theme);
+document.head.append(baseStyle, theme);
 
 for (const mode of ['web', 'native-framed', 'native-frameless']) {
     const nativeFirst = mode === 'native-frameless';
@@ -30,7 +33,7 @@ for (const mode of ['web', 'native-framed', 'native-frameless']) {
                 border, isNative: nativeMode, isNativeNoFrameFirst: nativeFirst, flashTimer: undefined,
                 stateMinData: false, stateMaxData: false, taskPosition: 'bottom',
                 isShow: true, isInside: false, formFocus: false, widthData: 500,
-                heightData: 400, leftData: 0, topData: 0, zIndex: 1,
+                heightData: 400, leftData: 0, topData: 0, zIndex: 1, hideZIndex: 0,
                 isMask: false, isResize: false, iconDataUrl: '', title: 'Notepad',
                 isMin: true, isMax: true, isClose: true, direction: 'v',
                 background: '', backgroundStyle: {}, padding: '', contentPadding: undefined, stepShowData: false, stepData: [],
@@ -42,6 +45,31 @@ for (const mode of ['web', 'native-framed', 'native-frameless']) {
         app.component('cg-loading', { render: () => null });
         const form = app.mount(host);
         const wrap = host.querySelector('.wrap');
+        assert.equal(wrap.classList.contains('native-first'), nativeFirst);
+        // --- 校验进入动画：Native 无边框首窗禁入场缓动与位移，普通与有边框窗体保留原有动效 ---
+        form.isShow = false;
+        await nextTick();
+        const hiddenStyle = dom.window.getComputedStyle(wrap);
+        assert.equal(hiddenStyle.opacity, '0');
+        if (nativeFirst) {
+            assert.equal(hiddenStyle.transition, 'none');
+            assert.equal(hiddenStyle.transform, 'none');
+        }
+        else {
+            assert.ok(hiddenStyle.transition.includes('.3s'));
+            assert.ok(hiddenStyle.transform.includes('translateX(10px)'));
+        }
+        form.isShow = true;
+        await nextTick();
+        const shownStyle = dom.window.getComputedStyle(wrap);
+        assert.equal(shownStyle.opacity, '1');
+        if (nativeFirst) {
+            assert.equal(shownStyle.transition, 'none');
+            assert.equal(shownStyle.transform, 'none');
+        }
+        else {
+            assert.ok(shownStyle.transform.includes('translateX(0px)'));
+        }
         assert.equal(wrap.style.maxWidth, nativeMode ? '' : '100vw');
         assert.equal(wrap.style.maxHeight, nativeMode ? '' : '100vh');
         const inner = host.querySelector('.inner');

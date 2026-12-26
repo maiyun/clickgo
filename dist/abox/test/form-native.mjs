@@ -48,6 +48,8 @@ await mod.link(() => clickgo);
 await mod.evaluate();
 const Form = mod.namespace.default;
 const form = new Form();
+form.onCreated();
+assert.equal(form.isNativeNoFrameFirst, true);
 form.onMounted();
 assert.deepEqual(minimums.at(-1), [200, 100]);
 form.props.minWidth = '360';
@@ -84,6 +86,15 @@ assert.equal(drags, 4);
 const web = new Form();
 web.parent.isNativeNoFrameFirst = false;
 const before = minimums.length;
+web.onCreated();
+assert.equal(web.isNativeNoFrameFirst, false);
 web.onMounted();
 assert.equal(minimums.length, before);
-console.log('Form native minimum-size and cancellable close-event checks passed.');
+
+const inside = new Form();
+inside.parent.controlName = 'panel';
+inside.parent.isNativeNoFrameFirst = true;
+inside.onCreated();
+assert.equal(inside.isNativeNoFrameFirst, false);
+
+console.log('Form native minimum-size, enter-state init and cancellable close-event checks passed.');
