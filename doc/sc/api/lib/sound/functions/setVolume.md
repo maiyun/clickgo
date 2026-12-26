@@ -10,7 +10,7 @@
 
 Defined in: [lib/sound.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L329)
 
-设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
+设置全局声音音量并写入 core.config['sound.volume']；设为 0 仅将主增益静音，不中止当前正在播放的声音
 
 ## Parameters
 

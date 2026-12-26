@@ -239,22 +239,39 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     const brandEnd = Math.max(...brandVoices.map(v => v.stoppedAt));
     assert.ok(brandEnd - brandStart > 5, 'brand jingle should span more than 5 seconds');
 
-    // --- 播放中途设为 0（静音）：已起播声部平滑淡出，未来声部直接断开取消 ---
+    // --- 播放中途设为 0（静音）：仅平滑拉低主增益，不中止当前声部与后续已调度乐句 ---
+    const masterGain = harness.gains[0];
+    const alreadyStarted = brandVoices[0];
+    const futureVoice = brandVoices[brandVoices.length - 1];
+    const alreadyStartedStopBeforeMute = alreadyStarted.stoppedAt;
+    const futureVoiceStopBeforeMute = futureVoice.stoppedAt;
     harness.contexts[0].currentTime = 2;
     assert.equal(sound.setVolume(0), 0);
     assert.equal(core.config['sound.volume'], 0);
-    const alreadyStarted = brandVoices[0];
-    const futureVoice = brandVoices[brandVoices.length - 1];
-    assert.equal(alreadyStarted.stoppedAt, 2.02, 'already-playing voice fades out smoothly');
-    assert.equal(futureVoice.disconnected, true, 'future scheduled voice disconnects immediately on mute');
-    assert.equal(futureVoice.stoppedAt, futureVoice.startedAt);
+    assert.equal(masterGain.gain.value, 0, 'master gain should mute to 0');
+    assert.deepEqual(masterGain.gain.calls.at(-1), ['setTargetAtTime', 0, 2, 0.015]);
+    assert.equal(alreadyStarted.stoppedAt, alreadyStartedStopBeforeMute, 'already-playing voice keeps playing while muted');
+    assert.equal(futureVoice.disconnected, false, 'future scheduled voice stays connected while muted');
+    assert.equal(futureVoice.stoppedAt, futureVoiceStopBeforeMute);
     nowRef.value += 500;
     const countAfterBrand = harness.oscillators.length;
     assert.equal(sound.play('brand'), false);
     assert.equal(harness.oscillators.length, countAfterBrand);
 
-    // --- 恢复音量并测试自定义音符、和弦与非法音符过滤 ---
+    // --- 恢复音量：主增益平滑回升，原有声部仍未中断；显式调用 stop() 才会淡出并取消未来声部 ---
+    harness.contexts[0].currentTime = 2.5;
     assert.equal(sound.setVolume(0.6), 0.6);
+    assert.ok(Math.abs(masterGain.gain.value - 0.6 * 0.42) < 1e-6, 'master gain should smoothly restore');
+    assert.equal(alreadyStarted.stoppedAt, alreadyStartedStopBeforeMute);
+    assert.equal(futureVoice.disconnected, false);
+
+    harness.contexts[0].currentTime = 3;
+    sound.stop();
+    assert.equal(alreadyStarted.stoppedAt, 3.02, 'stop() fades out already-playing voice smoothly');
+    assert.equal(futureVoice.disconnected, true, 'stop() disconnects future scheduled voice immediately');
+    assert.equal(futureVoice.stoppedAt, futureVoice.startedAt);
+
+    // --- 测试自定义音符、和弦与非法音符过滤 ---
     assert.equal(sound.playTone({ frequency: 5, duration: 0.1 }), false, 'out-of-range frequency rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0 }), false, 'zero duration rejected');
     assert.equal(sound.playTone({ frequency: 440, duration: 0.1 }, { volume: 0 }), false, 'zero local volume skipped');

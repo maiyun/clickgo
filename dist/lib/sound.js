@@ -201,7 +201,7 @@ export function getVolume() {
     return normalizeVolume(lCore.config['sound.volume']);
 }
 /**
- * --- 设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音 ---
+ * --- 设置全局声音音量并写入 core.config['sound.volume']；设为 0 仅将主增益静音，不中止当前正在播放的声音 ---
  * @param volume 目标音量（0 - 1）
  * @returns 归一化后的实际音量
  */
@@ -214,16 +214,12 @@ export function setVolume(volume) {
     return normalized;
 }
 /**
- * --- 同步全局音量到当前主增益节点；音量为 0 时立即柔和中止全部发声 ---
+ * --- 同步全局音量到当前主增益节点；音量为 0 时平滑降至静音而不中止当前发声 ---
  * @param volume 新的全局音量（0 - 1）
  * @returns 无返回值
  */
 export function syncVolume(volume) {
     const normalized = normalizeVolume(volume);
-    if (normalized <= 0) {
-        stop();
-        return;
-    }
     if (!audioContext || !masterGainNode) {
         return;
     }

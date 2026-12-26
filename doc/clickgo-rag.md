@@ -45421,7 +45421,7 @@ lib/sound/functions/playChord.md
 
 > **playChord**(`pitches`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:392](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L392)
+Defined in: [lib/sound.ts:388](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L388)
 
 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波
 
@@ -45458,7 +45458,7 @@ lib/sound/functions/play.md
 
 > **play**(`preset`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:368](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L368)
+Defined in: [lib/sound.ts:364](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L364)
 
 播放框架内置声音预设
 
@@ -45495,7 +45495,7 @@ lib/sound/functions/playTone.md
 
 > **playTone**(`notes`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:418](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L418)
+Defined in: [lib/sound.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L414)
 
 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束
 
@@ -45534,7 +45534,7 @@ lib/sound/functions/setVolume.md
 
 Defined in: [lib/sound.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L329)
 
-设置全局声音音量并写入 core.config['sound.volume']；设为 0 即静音并中止当前声音
+设置全局声音音量并写入 core.config['sound.volume']；设为 0 仅将主增益静音，不中止当前正在播放的声音
 
 ## Parameters
 
@@ -45563,7 +45563,7 @@ lib/sound/functions/stop.md
 
 > **stop**(): `void`
 
-Defined in: [lib/sound.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L467)
+Defined in: [lib/sound.ts:463](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L463)
 
 柔和中止当前全部正在播放的内置合成音，并使待恢复播放失效
 
@@ -45588,7 +45588,7 @@ lib/sound/functions/syncVolume.md
 
 Defined in: [lib/sound.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L343)
 
-同步全局音量到当前主增益节点；音量为 0 时立即柔和中止全部发声
+同步全局音量到当前主增益节点；音量为 0 时平滑降至静音而不中止当前发声
 
 ## Parameters
 
