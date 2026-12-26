@@ -2039,6 +2039,28 @@ export default class extends clickgo.control.AbstractControl {
         }
     }
 
+    /** --- 工具状态圆点样式类（compact 简洁态：绿灯完成、黄灯进行中/未返回、红灯失败） --- */
+    public toolStatusDotClass(tool: clickgo.control.IChatToolCall): string {
+        if (tool.builtin || tool.status === 'builtin') {
+            return 'done';
+        }
+        switch (tool.status) {
+            case 'running':
+            case 'waiting': {
+                return 'running';
+            }
+            case 'error': {
+                return 'error';
+            }
+            case 'incomplete': {
+                return 'warning';
+            }
+            default: {
+                return 'done';
+            }
+        }
+    }
+
     /** --- 工具状态标签语义色 --- */
     public toolStatusTagType(tool: clickgo.control.IChatToolCall): TTagType {
         if (tool.builtin || tool.status === 'builtin') {

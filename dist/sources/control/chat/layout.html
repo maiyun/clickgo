@@ -107,9 +107,9 @@
                                             </div>
                                         </div>
 
-                                        <!-- compact 简洁态（面向终端用户） -->
-                                        <div v-if="toolMode === 'compact'" class="tool-compact">
-                                            <cg-tag :type="toolStatusTagType(tool)" size="xs" plain>{{toolStatusText(tool)}}</cg-tag>
+                                        <!-- compact 简洁态（面向终端用户：状态圆点 + 工具名） -->
+                                        <div v-if="toolMode === 'compact'" class="tool-compact" :title="toolStatusText(tool)">
+                                            <span class="tool-dot" :class="toolStatusDotClass(tool)" aria-hidden="true"></span>
                                             <cg-label mode="tip" class="tool-compact-name">{{tool.display || tool.name}}</cg-label>
                                         </div>
 

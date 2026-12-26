@@ -140,7 +140,26 @@
     }
 
     .tool-compact {
-        display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--chat-card-bg); align-self: flex-start;
+        display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius-l); background: var(--chat-card-bg); align-self: flex-start;
+    }
+
+    .tool-dot {
+        width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--success);
+        &.running {
+            background: var(--warning);
+            animation: chat-tool-dot-pulse 1.4s ease-in-out infinite;
+        }
+        &.warning {
+            background: var(--warning);
+        }
+        &.error {
+            background: var(--danger);
+        }
+    }
+
+    @keyframes chat-tool-dot-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .35; }
     }
 
     .tool-compact-name {
