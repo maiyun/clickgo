@@ -14,11 +14,8 @@
                     <cg-label v-else mode="tip">{{l('loadingMore')}}</cg-label>
                 </div>
 
-                <!-- 首屏加载与空态 -->
-                <div v-if="propBoolean('loading') && !messages.length" class="empty">
-                    <cg-label mode="tip">{{l('loading')}}</cg-label>
-                </div>
-                <div v-else-if="!messages.length && !propBoolean('pending')" class="empty">
+                <!-- 空态（加载中不显示空态文案） -->
+                <div v-if="!propBoolean('loading') && !messages.length && !propBoolean('pending')" class="empty">
                     <slot name="empty">
                         <cg-label mode="tip">{{emptyMessageText}}</cg-label>
                     </slot>
@@ -300,6 +297,10 @@
                 </div>
             </div>
         </cg-eflow>
+        <!-- 首屏加载态：整块消息区垂直水平居中显示 cg-loading -->
+        <div v-if="propBoolean('loading') && !messages.length" class="body-loading">
+            <cg-loading></cg-loading>
+        </div>
     </div>
 
     <!-- 底部一体化胶囊输入区 -->
