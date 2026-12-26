@@ -1556,24 +1556,39 @@ async function performLevelSelect(
         const gl = listRefs?.['gl'] ?? null;
         const actText = actionDisplayName('select', visual.taskId);
         const moveDur = Math.max(160, Math.round(visual.duration * 0.7));
-        let steppedAll = true;
 
-        for (const seg of path) {
+        for (let segIdx = 0; segIdx < path.length; ++segIdx) {
+            const seg = path[segIdx];
             if (signal?.aborted) {
                 return 'Action was cancelled';
             }
-            const dataGl = Array.isArray(list['dataGl'])
-                ? list['dataGl'] as Array<{ 'value'?: string | number; 'label'?: string | number; }>
-                : [];
+            // --- 等待异步层级加载完成并同步列表项 ---
+            const preDeadline = Date.now() + 5000;
+            while (Boolean(ctrl['loading']) && Date.now() < preDeadline && !signal?.aborted) {
+                await sleepAbortable(60, signal);
+            }
+            const rawList = Array.isArray(list['dataGl']) && list['dataGl'].length
+                ? list['dataGl']
+                : (Array.isArray(ctrl['nowlist']) ? ctrl['nowlist'] : []);
+            const dataGl = rawList as Array<{ 'value'?: string | number; 'label'?: string | number; }>;
             const lower = seg.toLowerCase();
-            const rowIndex = dataGl.findIndex(r => {
+            let rowIndex = dataGl.findIndex(r => {
                 const v = String(r.value ?? '');
                 const l = String(r.label ?? '');
                 return v === seg || l === seg || v.toLowerCase() === lower || l.toLowerCase() === lower;
             });
             if (rowIndex < 0) {
-                steppedAll = false;
-                break;
+                // --- 兼容简称匹配（如 "四川" 匹配 "四川省"、"成都" 匹配 "成都市"） ---
+                rowIndex = dataGl.findIndex(r => {
+                    const l = String(r.label ?? '').toLowerCase();
+                    return l.length > 0 && (l.startsWith(lower) || lower.startsWith(l));
+                });
+            }
+            if (rowIndex < 0) {
+                const sample = dataGl.slice(0, 8).map(r => String(r.label ?? r.value ?? '')).filter(Boolean).join(', ');
+                return sample
+                    ? `LevelSelect option "${seg}" was not found at level ${segIdx} (e.g. ${sample})`
+                    : `LevelSelect option "${seg}" was not found at level ${segIdx}`;
             }
             const matchedVal = String(dataGl[rowIndex].value ?? seg);
             const matchedLab = String(dataGl[rowIndex].label ?? matchedVal);
@@ -1601,19 +1616,17 @@ async function performLevelSelect(
                     }
                 }
             }
-            await (ctrl['listItemClicked'] as (ev: { 'detail': { 'value': string; 'arrow': boolean; }; }) => Promise<void>)({
-                'detail': { 'value': matchedVal, 'arrow': false },
-            });
-            const deadline = Date.now() + 2000;
+            // --- levelselect.listItemClicked() 从 listValue / listLabel 读取当前选中项 ---
+            ctrl['listValue'] = [matchedVal];
+            ctrl['listLabel'] = [matchedLab];
+            await (ctrl['listItemClicked'] as () => Promise<void>)();
+            const deadline = Date.now() + 5000;
             while (Boolean(ctrl['loading']) && Date.now() < deadline && !signal?.aborted) {
                 await sleepAbortable(60, signal);
             }
-            await sleepAbortable(visual.duration > 0 ? 150 : 0, signal);
+            await sleepAbortable(visual.duration > 0 ? 150 : 30, signal);
         }
 
-        if (!steppedAll && !signal?.aborted) {
-            await (ctrl['selectLevelValue'] as (list: string[]) => Promise<void>)(path);
-        }
         return signal?.aborted ? 'Action was cancelled' : '';
     }
     finally {
