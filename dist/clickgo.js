@@ -50,7 +50,7 @@ lAutomation.initSysId(sysId);
 export const modules = {
     'clickgo': clickgo,
 };
-const version = '10.4.4';
+const version = '10.5.0';
 /** --- 获取当前版本 --- */
 export function getVersion() {
     return version;
