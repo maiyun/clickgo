@@ -1,9 +1,10 @@
 import * as lCommand from '../command';
+import * as lFormPopup from '../form/popup';
 import * as lFormSystem from '../form/system';
 import * as lTool from '../tool';
 import { getLocale } from './locale';
 import * as lOverlay from './overlay';
-import { collectNavEntries, extractSelectOptions, getElementRect, inspectControlNode, resolveBinding, } from './snapshot';
+import { collectMenuBarEntries, collectNavEntries, collectPopupMenuEntries, extractSelectOptions, getElementRect, getPopupRoot, inspectControlNode, resolveBinding, } from './snapshot';
 /** --- 可取消延时，支持中途接管立即返回 --- */
 function sleepAbortable(ms, signal) {
     if (ms <= 0 || signal?.aborted) {
@@ -38,24 +39,40 @@ function inferAction(control, options) {
         return 'scroll';
     }
     switch (control) {
-        case 'text': {
+        case 'text':
+        case 'number':
+        case 'slider':
+        case 'colorist':
+        case 'mdeditor': {
             return options.value !== undefined ? 'input' : 'read';
         }
-        case 'select': {
+        case 'date': {
+            return (options.value !== undefined || options.clear) ? 'input' : 'read';
+        }
+        case 'select':
+        case 'daterange':
+        case 'levelselect': {
             return (options.value !== undefined || options.label !== undefined || options.clear) ? 'select' : 'read';
         }
+        case 'page':
+        case 'tab':
+        case 'nav':
+        case 'menu': {
+            return (options.value !== undefined || options.label !== undefined) ? 'select' : 'read';
+        }
         case 'switch':
-        case 'check': {
+        case 'check':
+        case 'accordion-item': {
             return 'toggle';
         }
         case 'radio':
-        case 'button':
-        case 'link': {
+        case 'menulist-item': {
             return 'click';
         }
-        case 'tab':
-        case 'nav': {
-            return (options.value !== undefined || options.label !== undefined) ? 'select' : 'read';
+        case 'button':
+        case 'link':
+        case 'menu-item': {
+            return (options.value !== undefined || options.label !== undefined) ? 'select' : 'click';
         }
         case 'nav-item': {
             return 'click';
@@ -450,6 +467,568 @@ async function performNavSelect(navEl, navCtrl, options, visual, signal) {
     return '';
 }
 /**
+ * --- 统一高危操作确认流程（优先交由内联确认处理器，未承接时回退 #cg-confirm 系统确认框） ---
+ * @param params 目标节点、动作信息、确认钩子与取消信号
+ * @returns 用户批准返回 true，取消或中断返回 false
+ */
+async function requestDangerConfirm(params) {
+    lOverlay.setHighlight(getElementRect(params.visualEl), true);
+    const loc = getLocale(params.taskId);
+    const warnMsg = (params.node.dangerMessage && params.node.dangerMessage.length > 0)
+        ? params.node.dangerMessage
+        : loc.dangerDefault;
+    const confirmReq = {
+        'taskId': params.taskId,
+        'formId': params.formId,
+        'node': params.node,
+        'action': params.action,
+        'actionLabel': params.actText,
+        'title': loc.dangerTitle,
+        'message': warnMsg,
+        ...(params.reason ? { 'reason': params.reason } : {}),
+        ...(params.value !== undefined ? { 'value': params.value } : {}),
+        'okText': loc.confirm,
+        'cancelText': loc.cancel,
+        ...(params.signal ? { 'signal': params.signal } : {}),
+    };
+    params.pauseIdle?.();
+    let decision;
+    try {
+        if (params.confirmDanger) {
+            try {
+                decision = await params.confirmDanger(confirmReq);
+            }
+            catch {
+                // --- 外部确认处理器异常按安全默认拒绝执行 ---
+                decision = false;
+            }
+        }
+        if (decision === null || decision === undefined) {
+            const metaRows = [
+                `<div>${lTool.escapeHTML(loc.dangerTarget)}: ${lTool.escapeHTML(params.node.name)}</div>`,
+                `<div>${lTool.escapeHTML(loc.dangerAction)}: ${lTool.escapeHTML(params.actText)}</div>`,
+            ];
+            if (params.reason) {
+                metaRows.push(`<div>${lTool.escapeHTML(params.reason)}</div>`);
+            }
+            const html = `<div class="cg-confirm-msg">${lTool.escapeHTML(warnMsg)}</div>` +
+                `<div class="cg-confirm-meta">${metaRows.join('')}</div>`;
+            decision = await lFormSystem.superConfirm(params.sysId, html, {
+                'title': loc.dangerTitle,
+                'okText': loc.confirm,
+                'cancelText': loc.cancel,
+                'danger': true,
+                'signal': params.signal,
+            });
+        }
+    }
+    finally {
+        params.touchActivity?.();
+    }
+    return Boolean(decision && !params.signal?.aborted);
+}
+/**
+ * --- 打开 link / button 的弹出菜单，按需逐层展开嵌套子菜单并点击目标菜单项（含高危确认） ---
+ * @param triggerEl 触发器 DOM 根元素
+ * @param triggerRec 触发器控件实例
+ * @param node 触发器快照节点
+ * @param options 动作配置
+ * @param visual 指针动画与宿主上下文
+ * @param hooks 确认与活动回调
+ * @param signal 取消信号
+ * @returns 执行结果或失败原因
+ */
+async function performPopupMenuSelect(triggerEl, triggerRec, node, options, visual, hooks, signal) {
+    const rawWanted = options.value !== undefined
+        ? String(options.value).trim()
+        : (options.label ?? '').trim();
+    if (!rawWanted) {
+        return { 'ok': false, 'code': 'action-failed', 'message': 'Menu item value or label is required' };
+    }
+    const cleanedWanted = rawWanted.replace(/\s+\[danger\]$/i, '').trim();
+    const entries = node.control === 'menu'
+        ? collectMenuBarEntries(triggerEl)
+        : collectPopupMenuEntries(triggerRec);
+    if (!entries.length) {
+        return { 'ok': false, 'code': 'action-failed', 'message': `Control "${node.name}" has no popup menu items` };
+    }
+    const matchEntry = (candidate) => {
+        const lower = candidate.toLowerCase();
+        return entries.find(e => e.value === candidate) ??
+            entries.find(e => e.fullPath === candidate) ??
+            entries.find(e => e.label === candidate) ??
+            entries.find(e => (e.value.toLowerCase() === lower ||
+                e.fullPath.toLowerCase() === lower ||
+                e.label.toLowerCase() === lower));
+    };
+    const target = matchEntry(rawWanted) ?? matchEntry(cleanedWanted);
+    if (!target) {
+        return { 'ok': false, 'code': 'action-failed', 'message': `Menu item "${rawWanted}" was not found` };
+    }
+    if (target.disabled) {
+        return { 'ok': false, 'code': 'disabled', 'message': `Menu item "${target.label}" is disabled` };
+    }
+    const popEl = target.menuTrigger?.popEl ?? getPopupRoot(triggerRec);
+    if (!popEl) {
+        return { 'ok': false, 'code': 'action-failed', 'message': `Popup container for "${node.name}" is unavailable` };
+    }
+    const actText = actionDisplayName('click', visual.taskId);
+    const props = triggerRec?.['props'] ?? {};
+    const refs = triggerRec?.['refs'] ?? {};
+    const buttonArea = node.control === 'button' && typeof props['area'] === 'string' ? props['area'] : 'all';
+    const anchorEl = target.menuTrigger?.element ??
+        ((node.control === 'button' && (buttonArea === 'split' || buttonArea === 'mark') &&
+            refs['arrow'] instanceof HTMLElement)
+            ? refs['arrow']
+            : triggerEl);
+    const triggerLabel = target.menuTrigger?.label ?? node.name;
+    // --- 1. 虚拟指针移动到触发控件（如“更多”/下拉按钮/顶栏菜单项）并打开弹出菜单 ---
+    ensureInView(anchorEl);
+    if (visual.showPointer) {
+        const trigRect = getElementRect(anchorEl);
+        lOverlay.setHighlight(trigRect, false);
+        lOverlay.setCursorLabel(`${actText} · ${triggerLabel}`);
+        await lOverlay.moveCursor(trigRect.x + trigRect.width / 2, trigRect.y + trigRect.height / 2, visual.duration, signal);
+        if (signal?.aborted) {
+            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
+        }
+        lOverlay.pulseClick(false);
+    }
+    if (node.control === 'link' && typeof triggerRec?.['down'] === 'function') {
+        triggerRec['down']();
+    }
+    else if (node.control === 'menu' || node.control === 'menu-item') {
+        lFormPopup.showPop(anchorEl, popEl, 'v', { 'null': true });
+    }
+    else {
+        const dir = (node.control === 'button' && buttonArea === 'mark') ? 'h' : 'v';
+        lFormPopup.showPop(anchorEl, popEl, dir, {
+            'autoScroll': true,
+            ...(node.control === 'button' ? { 'way': 'click' } : {}),
+        });
+    }
+    await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 40, signal);
+    if (signal?.aborted) {
+        lFormPopup.hidePop();
+        return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
+    }
+    // --- 2. 若目标位于子菜单中，逐层移动虚拟指针并展开子菜单 ---
+    for (const anc of target.ancestors) {
+        ensureInView(anc.element);
+        if (visual.showPointer) {
+            const ancRect = getElementRect(anc.element);
+            lOverlay.setHighlight(ancRect, false);
+            lOverlay.setCursorLabel(`${actText} · ${anc.label}`);
+            await lOverlay.moveCursor(ancRect.x + ancRect.width / 2, ancRect.y + ancRect.height / 2, visual.duration, signal);
+            if (signal?.aborted) {
+                lFormPopup.hidePop();
+                return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
+            }
+        }
+        lFormPopup.showPop(anc.element, anc.popEl, 'h');
+        await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 40, signal);
+        if (signal?.aborted) {
+            lFormPopup.hidePop();
+            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
+        }
+    }
+    // --- 3. 移动虚拟指针至目标菜单项；若该项或触发器标有 ai-danger，先红框高亮并人工确认 ---
+    const isDanger = target.danger || node.danger;
+    ensureInView(target.element);
+    if (visual.showPointer) {
+        const itemRect = getElementRect(target.element);
+        lOverlay.setHighlight(itemRect, isDanger);
+        lOverlay.setCursorLabel(`${actText} · ${target.label}`);
+        await lOverlay.moveCursor(itemRect.x + itemRect.width / 2, itemRect.y + itemRect.height / 2, visual.duration, signal);
+        if (signal?.aborted) {
+            lFormPopup.hidePop();
+            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
+        }
+    }
+    let confirmed = false;
+    if (isDanger) {
+        const dangerNode = {
+            ...node,
+            'control': 'menulist-item',
+            'name': `${node.name} / ${target.label}`,
+            'label': target.fullPath,
+            'danger': true,
+            ...(target.dangerMessage || node.dangerMessage
+                ? { 'dangerMessage': target.dangerMessage || node.dangerMessage }
+                : {}),
+        };
+        const approved = await requestDangerConfirm({
+            'sysId': hooks.sysId,
+            'taskId': visual.taskId,
+            'formId': visual.formId,
+            'node': dangerNode,
+            'visualEl': target.element,
+            'action': 'click',
+            'actText': actText,
+            'reason': options.reason,
+            'value': target.value,
+            'signal': signal,
+            'pauseIdle': hooks.pauseIdle,
+            'touchActivity': hooks.touchActivity,
+            'confirmDanger': hooks.confirmDanger,
+        });
+        if (!approved) {
+            lFormPopup.hidePop();
+            return {
+                'ok': false,
+                'code': signal?.aborted ? 'user-aborted' : 'user-cancelled',
+                'message': `High-risk action "${actText}" on "${dangerNode.name}" was cancelled by user`,
+            };
+        }
+        confirmed = true;
+    }
+    if (visual.showPointer) {
+        lOverlay.pulseClick(isDanger);
+    }
+    const clickTarget = target.element.firstElementChild ?? target.element;
+    triggerElementClick(clickTarget);
+    return {
+        'ok': true,
+        'value': target.value,
+        'label': target.fullPath,
+        'confirmed': confirmed,
+    };
+}
+/**
+ * --- 解析日期字符串或时间戳为毫秒时间戳（无显式时区时按控件时区 tzHours 折算） ---
+ * @param raw 原始字符串或数字
+ * @param tzHours 控件时区偏移（小时）
+ * @param endOfDay 仅传日期（无时分秒）时是否归一到当日 23:59:59.999
+ * @returns 毫秒时间戳，无法解析时返回 null
+ */
+function parseDateValue(raw, tzHours, endOfDay = false) {
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+        return raw < 1e11 ? Math.trunc(raw * 1000) : Math.trunc(raw);
+    }
+    const text = String(raw).trim();
+    if (!text) {
+        return null;
+    }
+    if (/^-?\d+$/.test(text)) {
+        const n = Number(text);
+        if (!Number.isFinite(n)) {
+            return null;
+        }
+        return Math.abs(n) < 1e11 ? Math.trunc(n * 1000) : Math.trunc(n);
+    }
+    // --- 年月 YYYY-MM ---
+    const ym = /^(\d{4})-(\d{1,2})$/.exec(text);
+    if (ym) {
+        const y = Number(ym[1]);
+        const m = Number(ym[2]);
+        const utcMs = endOfDay
+            ? Date.UTC(y, m, 0, 23, 59, 59, 999)
+            : Date.UTC(y, m - 1, 1, 0, 0, 0, 0);
+        return utcMs - tzHours * 3_600_000;
+    }
+    // --- 纯日期 YYYY-MM-DD ---
+    const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+    if (ymd) {
+        const y = Number(ymd[1]);
+        const m = Number(ymd[2]);
+        const d = Number(ymd[3]);
+        const utcMs = endOfDay
+            ? Date.UTC(y, m - 1, d, 23, 59, 59, 999)
+            : Date.UTC(y, m - 1, d, 0, 0, 0, 0);
+        return utcMs - tzHours * 3_600_000;
+    }
+    // --- 无时区后缀的日期时间 YYYY-MM-DD HH:mm[:ss] ---
+    const ymdHms = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(text);
+    if (ymdHms) {
+        const utcMs = Date.UTC(Number(ymdHms[1]), Number(ymdHms[2]) - 1, Number(ymdHms[3]), Number(ymdHms[4]), Number(ymdHms[5]), Number(ymdHms[6] ?? 0), 0);
+        return utcMs - tzHours * 3_600_000;
+    }
+    const parsed = Date.parse(text);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+/**
+ * --- 对 Slider 滑块执行数值设置（校验边界并按 step 对齐） ---
+ * @param el 滑块根元素
+ * @param ctrl 滑块控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+function performSliderInput(el, ctrl, options) {
+    const raw = Number(options.value);
+    if (!Number.isFinite(raw)) {
+        return 'Slider value must be a finite number';
+    }
+    const props = ctrl?.['props'] ?? {};
+    const min = Number(ctrl?.['minComp'] ?? props['min'] ?? 0);
+    const max = Number(ctrl?.['maxComp'] ?? props['max'] ?? 100);
+    const step = Number(ctrl?.['stepComp'] ?? props['step'] ?? 1);
+    const clamped = Math.min(max, Math.max(min, raw));
+    const stepped = step > 0 ? min + Math.round((clamped - min) / step) * step : clamped;
+    const finalVal = Math.min(max, Math.max(min, Number(stepped.toPrecision(12))));
+    const rangeInput = el.querySelector('input[type="range"]');
+    if (rangeInput) {
+        rangeInput.value = String(finalVal);
+    }
+    if (ctrl && typeof ctrl['emit'] === 'function') {
+        const emit = ctrl['emit'];
+        emit('update:modelValue', finalVal);
+        emit('input', finalVal);
+        emit('change', finalVal);
+    }
+    return '';
+}
+/**
+ * --- 对 Date 控件执行日期/时间设置或清空 ---
+ * @param ctrl Date 控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+function performDateInput(ctrl, options) {
+    if (!ctrl) {
+        return 'Date control instance is not available';
+    }
+    const emit = typeof ctrl['emit'] === 'function'
+        ? (ev, val) => {
+            ctrl['emit'](ev, val);
+        }
+        : () => { };
+    if (options.clear || options.value === '') {
+        if (typeof ctrl['clear'] === 'function') {
+            ctrl['clear']();
+        }
+        else {
+            const before = ctrl['timestamp'];
+            ctrl['timestamp'] = undefined;
+            emit('update:modelValue', undefined);
+            emit('changed', { 'detail': { 'before': before, 'value': undefined } });
+        }
+        return '';
+    }
+    if (typeof options.value !== 'string' && typeof options.value !== 'number') {
+        return 'Date value must be a date string or timestamp';
+    }
+    const tzHours = Number.isFinite(Number(ctrl['tzData'])) ? Number(ctrl['tzData']) : 0;
+    const ts = parseDateValue(options.value, tzHours, false);
+    if (ts === null) {
+        return `Invalid date value "${String(options.value)}"`;
+    }
+    const before = ctrl['timestamp'];
+    ctrl['timestamp'] = ts;
+    const wall = new Date(ts + tzHours * 3_600_000);
+    ctrl['dateObj'] = wall;
+    ctrl['dateStr'] = `${wall.getUTCFullYear()}-${String(wall.getUTCMonth() + 1).padStart(2, '0')}-${String(wall.getUTCDate()).padStart(2, '0')}`;
+    ctrl['timeStr'] = `${String(wall.getUTCHours()).padStart(2, '0')}:${String(wall.getUTCMinutes()).padStart(2, '0')}:${String(wall.getUTCSeconds()).padStart(2, '0')}`;
+    emit('update:modelValue', ts);
+    emit('changed', { 'detail': { 'before': before, 'value': ts } });
+    return '';
+}
+/** --- DateRange 内置快捷项白名单 --- */
+const DATERANGE_SHORTCUTS = new Set([
+    'today', 'last3days', 'last7days', 'thismonth', 'last1month', 'last3months', 'last6months',
+]);
+/**
+ * --- 对 DateRange 控件执行快捷区间选择、自定义起止范围设置或清空 ---
+ * @param ctrl DateRange 控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+function performDateRangeSelect(ctrl, options) {
+    if (!ctrl) {
+        return 'DateRange control instance is not available';
+    }
+    const commit = (range) => {
+        if (typeof ctrl['commitRange'] === 'function') {
+            ctrl['commitRange'](range);
+        }
+        else if (typeof ctrl['emit'] === 'function') {
+            ctrl['value'] = range;
+            const emit = ctrl['emit'];
+            emit('update:modelValue', [...range]);
+            emit('changed');
+        }
+    };
+    if (options.clear) {
+        commit([]);
+        return '';
+    }
+    const rawStr = typeof options.value === 'string'
+        ? options.value.trim()
+        : (typeof options.label === 'string' ? options.label.trim() : '');
+    const shortcutKey = rawStr.toLowerCase();
+    if (shortcutKey && DATERANGE_SHORTCUTS.has(shortcutKey)) {
+        if (typeof ctrl['selectShortcut'] === 'function') {
+            ctrl['selectShortcut'](shortcutKey);
+            return '';
+        }
+        return 'DateRange shortcut handler is unavailable';
+    }
+    const tzHours = Number.isFinite(Number(ctrl['tzData'])) ? Number(ctrl['tzData']) : 0;
+    let parts = [];
+    if (Array.isArray(options.value) && options.value.length === 2) {
+        parts = options.value;
+    }
+    else if (rawStr) {
+        const split = rawStr.split(/\s*(?:~|to|,)\s*/i).filter(Boolean);
+        if (split.length === 2) {
+            parts = split;
+        }
+    }
+    if (parts.length !== 2) {
+        return 'DateRange requires a shortcut (e.g. "last7days") or two dates (e.g. "2026-12-01 ~ 2026-12-26")';
+    }
+    const startTs = parseDateValue(parts[0], tzHours, false);
+    const endTs = parseDateValue(parts[1], tzHours, true);
+    if (startTs === null || endTs === null || startTs > endTs) {
+        return `Invalid date range "${rawStr || parts.join(' ~ ')}"`;
+    }
+    commit([startTs, endTs]);
+    return '';
+}
+/**
+ * --- 对 Page 分页控件执行翻页或每页条数切换 ---
+ * @param ctrl Page 控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+function performPageSelect(ctrl, options) {
+    if (!ctrl) {
+        return 'Page control instance is not available';
+    }
+    const raw = (options.value !== undefined ? String(options.value) : (options.label ?? '')).trim();
+    if (!raw) {
+        return 'Page action requires a page number, "next", "prev", "first", "last", or "count:<N>"';
+    }
+    const lower = raw.toLowerCase();
+    if (lower.startsWith('count:')) {
+        const nextCount = Number(lower.slice(6).trim());
+        if (!Number.isInteger(nextCount) || nextCount <= 0) {
+            return `Invalid page size "${raw}"`;
+        }
+        const countSel = Array.isArray(ctrl['countSelect']) ? ctrl['countSelect'] : [];
+        countSel[0] = String(nextCount);
+        ctrl['countSelect'] = countSel;
+        if (typeof ctrl['changed'] === 'function') {
+            ctrl['changed']();
+        }
+        else if (typeof ctrl['emit'] === 'function') {
+            const emit = ctrl['emit'];
+            emit('update:count', nextCount);
+            emit('countchanged', nextCount);
+        }
+        return '';
+    }
+    const curPage = Number(ctrl['page'] ?? 1);
+    const maxPage = Math.max(1, Number(ctrl['maxPage'] ?? 1));
+    let nextPage = curPage;
+    if (lower === 'next') {
+        nextPage = Math.min(maxPage, curPage + 1);
+    }
+    else if (lower === 'prev' || lower === 'previous') {
+        nextPage = Math.max(1, curPage - 1);
+    }
+    else if (lower === 'first') {
+        nextPage = 1;
+    }
+    else if (lower === 'last') {
+        nextPage = maxPage;
+    }
+    else {
+        const parsed = Number(raw);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > maxPage) {
+            return `Page "${raw}" is out of range (1..${maxPage})`;
+        }
+        nextPage = parsed;
+    }
+    if (nextPage !== curPage) {
+        ctrl['page'] = nextPage;
+        if (typeof ctrl['emit'] === 'function') {
+            const emit = ctrl['emit'];
+            emit('update:modelValue', nextPage);
+            emit('change', nextPage);
+        }
+        if (typeof ctrl['refresh'] === 'function') {
+            ctrl['refresh']();
+        }
+    }
+    return '';
+}
+/**
+ * --- 对 Colorist 取色器执行颜色设置 ---
+ * @param ctrl Colorist 控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+function performColoristInput(ctrl, options) {
+    const val = typeof options.value === 'string' ? options.value.trim() : '';
+    if (!val) {
+        return 'Color value is required';
+    }
+    if (!ctrl) {
+        return 'Colorist control instance is not available';
+    }
+    ctrl['color'] = val;
+    const pc = ctrl['paletteChanged'];
+    if (pc?.detail) {
+        pc.detail['value'] = val;
+    }
+    if (typeof ctrl['ok'] === 'function') {
+        ctrl['ok']();
+    }
+    else if (typeof ctrl['emit'] === 'function') {
+        ctrl['value'] = val;
+        const emit = ctrl['emit'];
+        emit('update:modelValue', val);
+        emit('changed', { 'detail': { 'value': val } });
+    }
+    return '';
+}
+/**
+ * --- 对 MDEditor 执行 Markdown 文本写入 ---
+ * @param ctrl MDEditor 控件实例
+ * @param text 目标 Markdown 正文
+ * @returns 错误消息或空串
+ */
+function performMdeditorInput(ctrl, text) {
+    if (!ctrl) {
+        return 'MDEditor control instance is not available';
+    }
+    const access = ctrl['access'];
+    if (typeof access?.instance?.setValue === 'function') {
+        access.instance.setValue(text);
+    }
+    if (typeof ctrl['emit'] === 'function') {
+        ctrl['emit']('update:modelValue', text);
+    }
+    return '';
+}
+/**
+ * --- 对 LevelSelect 级联选择器执行层级值选择或清空 ---
+ * @param ctrl LevelSelect 控件实例
+ * @param options 动作选项
+ * @returns 错误消息或空串
+ */
+async function performLevelSelect(ctrl, options) {
+    if (!ctrl || typeof ctrl['selectLevelValue'] !== 'function') {
+        return 'LevelSelect control instance is not available';
+    }
+    if (options.clear) {
+        await ctrl['selectLevelValue']([]);
+        return '';
+    }
+    let path = [];
+    if (Array.isArray(options.value)) {
+        path = options.value.map(v => String(v).trim()).filter(Boolean);
+    }
+    else if (typeof options.value === 'string' && options.value.trim()) {
+        path = options.value.split(/\s*(?:\/|,|>)\s*/).map(v => v.trim()).filter(Boolean);
+    }
+    if (!path.length) {
+        return 'LevelSelect requires a path array or slash-separated values (e.g. "cn/bj")';
+    }
+    await ctrl['selectLevelValue'](path);
+    return '';
+}
+/**
  * --- 执行滚动容器的定向滚动 ---
  * @param el 目标容器元素
  * @param direction 滚动方向
@@ -498,14 +1077,19 @@ export async function executeAction(target, options, hooks) {
         ? (element.firstElementChild ?? element)
         : element;
     const isNavSelect = node.control === 'nav' && action === 'select';
-    if (!isNavSelect) {
+    const isPopupMenuSelect = (node.control === 'link' ||
+        node.control === 'button' ||
+        node.control === 'menu-item' ||
+        node.control === 'menu') && action === 'select';
+    const handledExternally = isNavSelect || isPopupMenuSelect;
+    if (!handledExternally) {
         ensureInView(visualEl);
     }
     const rect = getElementRect(visualEl);
     const showPointer = options.showPointer !== false;
     const duration = typeof options.duration === 'number' ? Math.max(0, options.duration) : 420;
     const actText = actionDisplayName(action, resolved.taskId);
-    if (showPointer && !isNavSelect) {
+    if (showPointer && !handledExternally) {
         lOverlay.setHighlight(rect, node.danger && action !== 'read');
         lOverlay.setCursorLabel(`${actText} · ${node.name}`);
         await lOverlay.moveCursor(rect.x + rect.width / 2, rect.y + rect.height / 2, duration, signal);
@@ -513,72 +1097,35 @@ export async function executeAction(target, options, hooks) {
             return lCommand.failure('user-aborted', 'Automation session was aborted by user');
         }
     }
-    // --- 高危硬拦截：优先交由已注册的内联确认处理器（如 <chat> 底部卡片），未承接时回退框架默认确认框 ---
+    // --- 高危硬拦截：弹出菜单项的高危确认延后至打开菜单并高亮具体菜单项时执行 ---
     let confirmed = false;
-    if (node.danger && action !== 'read') {
-        lOverlay.setHighlight(getElementRect(visualEl), true);
-        const loc = getLocale(resolved.taskId);
-        const warnMsg = (node.dangerMessage && node.dangerMessage.length > 0)
-            ? node.dangerMessage
-            : loc.dangerDefault;
-        const confirmReq = {
+    if (node.danger && action !== 'read' && !isPopupMenuSelect) {
+        const approved = await requestDangerConfirm({
+            'sysId': hooks.sysId,
             'taskId': resolved.taskId,
             'formId': resolved.formId,
             'node': node,
+            'visualEl': visualEl,
             'action': action,
-            'actionLabel': actText,
-            'title': loc.dangerTitle,
-            'message': warnMsg,
-            ...(options.reason ? { 'reason': options.reason } : {}),
-            ...(options.value !== undefined ? { 'value': options.value } : {}),
-            'okText': loc.confirm,
-            'cancelText': loc.cancel,
-            ...(signal ? { 'signal': signal } : {}),
-        };
-        hooks.pauseIdle?.();
-        let decision;
-        try {
-            if (hooks.confirmDanger) {
-                try {
-                    decision = await hooks.confirmDanger(confirmReq);
-                }
-                catch {
-                    // --- 外部确认处理器异常按安全默认拒绝执行 ---
-                    decision = false;
-                }
-            }
-            if (decision === null || decision === undefined) {
-                const metaRows = [
-                    `<div>${lTool.escapeHTML(loc.dangerTarget)}: ${lTool.escapeHTML(node.name)}</div>`,
-                    `<div>${lTool.escapeHTML(loc.dangerAction)}: ${lTool.escapeHTML(actText)}</div>`,
-                ];
-                if (options.reason) {
-                    metaRows.push(`<div>${lTool.escapeHTML(options.reason)}</div>`);
-                }
-                const html = `<div class="cg-confirm-msg">${lTool.escapeHTML(warnMsg)}</div>` +
-                    `<div class="cg-confirm-meta">${metaRows.join('')}</div>`;
-                decision = await lFormSystem.superConfirm(hooks.sysId, html, {
-                    'title': loc.dangerTitle,
-                    'okText': loc.confirm,
-                    'cancelText': loc.cancel,
-                    'danger': true,
-                    'signal': signal,
-                });
-            }
-        }
-        finally {
-            hooks.touchActivity?.();
-        }
-        if (!decision || signal?.aborted) {
+            'actText': actText,
+            'reason': options.reason,
+            'value': options.value,
+            'signal': signal,
+            'pauseIdle': hooks.pauseIdle,
+            'touchActivity': hooks.touchActivity,
+            'confirmDanger': hooks.confirmDanger,
+        });
+        if (!approved) {
             return lCommand.failure(signal?.aborted ? 'user-aborted' : 'user-cancelled', `High-risk action "${actText}" on "${node.name}" was cancelled by user`);
         }
         confirmed = true;
     }
-    if (showPointer && action !== 'read' && !isNavSelect) {
+    if (showPointer && action !== 'read' && !handledExternally) {
         lOverlay.pulseClick(node.danger);
     }
     const rec = control;
     let errMsg = '';
+    let popupResult = null;
     switch (action) {
         case 'read': {
             break;
@@ -588,6 +1135,10 @@ export async function executeAction(target, options, hooks) {
                 node.control === 'nav-item') && typeof rec?.['click'] === 'function') {
                 await rec['click']();
             }
+            else if (node.control === 'menulist-item') {
+                const clickTarget = element.firstElementChild ?? element;
+                triggerElementClick(clickTarget);
+            }
             else {
                 triggerElementClick(visualEl);
             }
@@ -595,7 +1146,27 @@ export async function executeAction(target, options, hooks) {
         }
         case 'input': {
             const text = options.value === undefined ? '' : String(options.value);
-            errMsg = await performTextInput(element, rec, text, showPointer && duration > 0, signal);
+            if (node.control === 'slider') {
+                errMsg = performSliderInput(element, rec, options);
+            }
+            else if (node.control === 'date') {
+                errMsg = performDateInput(rec, options);
+            }
+            else if (node.control === 'colorist') {
+                errMsg = performColoristInput(rec, options);
+            }
+            else if (node.control === 'mdeditor') {
+                errMsg = performMdeditorInput(rec, text);
+            }
+            else {
+                errMsg = await performTextInput(element, rec, text, showPointer && duration > 0, signal);
+                if (!errMsg && node.control === 'number') {
+                    if (typeof rec?.['checkNumber'] === 'function') {
+                        rec['checkNumber']();
+                    }
+                    element.querySelector('input')?.blur();
+                }
+            }
             break;
         }
         case 'select': {
@@ -609,6 +1180,28 @@ export async function executeAction(target, options, hooks) {
                     'taskId': resolved.taskId,
                 }, signal);
             }
+            else if (node.control === 'daterange') {
+                errMsg = performDateRangeSelect(rec, options);
+            }
+            else if (node.control === 'page') {
+                errMsg = performPageSelect(rec, options);
+            }
+            else if (node.control === 'levelselect') {
+                errMsg = await performLevelSelect(rec, options);
+            }
+            else if (isPopupMenuSelect) {
+                const res = await performPopupMenuSelect(element, rec, node, options, {
+                    'showPointer': showPointer,
+                    'duration': duration,
+                    'taskId': resolved.taskId,
+                    'formId': resolved.formId,
+                }, hooks, signal);
+                if (!res.ok) {
+                    return lCommand.failure(res.code, res.message);
+                }
+                confirmed = res.confirmed;
+                popupResult = { 'value': res.value, 'label': res.label };
+            }
             else {
                 errMsg = await performSelect(rec, options, signal);
             }
@@ -618,7 +1211,10 @@ export async function executeAction(target, options, hooks) {
             const curChecked = Boolean(node.checked);
             const wanted = typeof options.value === 'boolean' ? options.value : !curChecked;
             if (wanted !== curChecked) {
-                if (typeof rec?.['click'] === 'function') {
+                if (node.control === 'accordion-item' && typeof rec?.['toggle'] === 'function') {
+                    rec['toggle']();
+                }
+                else if (typeof rec?.['click'] === 'function') {
                     await rec['click']();
                 }
                 else {
@@ -648,14 +1244,20 @@ export async function executeAction(target, options, hooks) {
         'control': updated.control,
         'action': action,
     };
-    if (updated.value !== undefined) {
-        result.value = updated.value;
+    if (popupResult) {
+        result.value = popupResult.value;
+        result.label = popupResult.label;
     }
-    if (updated.checked !== undefined) {
-        result.checked = updated.checked;
-    }
-    if (updated.label !== undefined) {
-        result.label = updated.label;
+    else {
+        if (updated.value !== undefined) {
+            result.value = updated.value;
+        }
+        if (updated.checked !== undefined) {
+            result.checked = updated.checked;
+        }
+        if (updated.label !== undefined) {
+            result.label = updated.label;
+        }
     }
     if (confirmed) {
         result.confirmed = true;

@@ -111,8 +111,8 @@ export interface IActOptions {
     'ref'?: string;
     /** --- 控件语义名称（ai-name），与 ref 二选一 --- */
     'name'?: string;
-    /** --- 输入文本、下拉选值、多选值数组或开关目标布尔值 --- */
-    'value'?: string | boolean | string[];
+    /** --- 输入文本、数值、下拉选值、多选值数组或开关目标布尔值 --- */
+    'value'?: string | number | boolean | string[];
     /** --- 下拉选择或页签切换时按展示标签匹配 --- */
     'label'?: string;
     /** --- 下拉选择时是否先清空当前已选项 --- */
@@ -220,7 +220,7 @@ export interface IDangerConfirmRequest {
     /** --- 可选的本次动作附加说明（来自 options.reason） --- */
     'reason'?: string;
     /** --- 即将输入或切换的目标值（如有） --- */
-    'value'?: string | boolean | string[];
+    'value'?: string | number | boolean | string[];
     /** --- 本地化后的确认按钮文案 --- */
     'okText': string;
     /** --- 本地化后的取消按钮文案 --- */

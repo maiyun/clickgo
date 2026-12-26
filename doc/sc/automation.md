@@ -27,6 +27,10 @@
   - 叶子项总数 > 100 时自动降级为**可见层级渐进模式**：仅导出顶层与已展开分组内的可见项，分组带 `(collapsed, N items)` / `(expanded)` 状态标注；
   - `act` 对 `<nav>` 只需传单值 `value`（自动匹配路由名、菜单标题或完整路径，无需额外传 `action` 或 `label`）：命中叶子项时若小屏抽屉收起或父分组折叠，会先自动打开抽屉并逐层移动虚拟指针点击展开父分组，再点击目标叶子项；命中分组项时点击切换展开/折叠；
   - 单独标注 `<nav-item ai-name="...">` 同样支持（折叠父分组内的隐藏子项不会暴露为顶层散落节点）。
+- **弹出菜单与顶栏菜单（`<link #pop>` / `<button #pop>` / `<menu-item>` / `<menu>`）**：
+  - 在触发控件 `<link ai-name="...">`、`<button ai-name="...">`、`<menu-item ai-name="...">` 或整条顶栏 `<menu ai-name="...">` 上标注后，`snapshot()` 会自动穿透 `<teleport to="system">` 读取 `#pop` 内的 `<menulist-item>` 树（含嵌套子菜单路径如 `File / Export / Export JSON`，自动过滤禁用项，高危项附带 `[danger]` 提示）；
+  - `act()` 传入 `value`（匹配菜单项 `ai-name`、`label` 或完整路径）后，虚拟指针自动移动到对应触发控件点击展开浮层、逐层展开子菜单并指向目标 `<menulist-item>`；若目标菜单项或触发器标有 `ai-danger`，弹出层保持打开且目标菜单项红色高亮，经真人确认后才点击（取消或按 `Esc` 时自动收起浮层并中止）；不传 `value` 时按普通点击处理。
+- **表单与列表交互控件**：原生覆盖 `text`（含密码脱敏）、`number`（自动触发范围校验）、`slider`（自动按步长对齐）、`select`（含多选/远程搜索）、`levelselect`（支持数组或 `/` 分隔层级路径及清空）、`date`（支持日期/时间串、时间戳与清空）、`daterange`（支持 7 项内置快捷区间、起止日期范围与清空）、`page`（支持页码、`next`/`prev`/`first`/`last` 与 `count:<N>`）、`colorist`、`mdeditor`、`switch`、`check`、`radio`、`tab`、`accordion-item`、`button`、`link`、`table`（只读摘要）。
 
 ## 自动暴露为命令（WebMCP / Native MCP）
 

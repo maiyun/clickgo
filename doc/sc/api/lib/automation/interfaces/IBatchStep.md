@@ -178,11 +178,11 @@ action='wait' 时的等待超时毫秒数，默认 5000
 
 ### value?
 
-> `optional` **value?**: `string` \| `boolean` \| `string`[]
+> `optional` **value?**: `string` \| `number` \| `boolean` \| `string`[]
 
 Defined in: [lib/automation/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L115)
 
-输入文本、下拉选值、多选值数组或开关目标布尔值
+输入文本、数值、下拉选值、多选值数组或开关目标布尔值
 
 #### Inherited from
 

@@ -389,6 +389,168 @@ function extractTableSummary(el) {
     return preview.join('\n');
 }
 /**
+ * --- 读取控件实例持有的 #pop 弹出层根元素（兼容 <teleport to="system"> 传送至窗体外的浮层） ---
+ * @param rec 控件实例对象
+ * @returns 弹出层 DOM 元素，不存在时返回 null
+ */
+export function getPopupRoot(rec) {
+    const refs = rec?.['refs'];
+    if (!refs || typeof refs !== 'object') {
+        return null;
+    }
+    const pop = refs['pop'];
+    if (pop instanceof HTMLElement) {
+        return pop;
+    }
+    if (pop && typeof pop === 'object' && '$el' in pop) {
+        const el = pop.$el;
+        if (el instanceof HTMLElement) {
+            return el;
+        }
+    }
+    return null;
+}
+/**
+ * --- 读取单个 menulist-item 的主体显示文案（排除右侧快捷键与悬停操作插槽） ---
+ * @param itemEl 菜单项 DOM 根元素
+ * @param itemRec 菜单项控件实例
+ * @returns 菜单项展示文本
+ */
+function extractMenuItemLabel(itemEl, itemRec) {
+    const inner = itemEl.querySelector('[class$="_inner"], .inner');
+    if (inner) {
+        const txt = (inner.textContent ?? '').trim();
+        if (txt) {
+            return txt;
+        }
+    }
+    const props = itemRec?.['props'] ?? {};
+    const propLabel = toScalarText(props['label']).trim();
+    const rawText = (itemEl.textContent ?? '').trim();
+    return rawText || propLabel;
+}
+/**
+ * --- 递归遍历 link/button #pop 浮层内的 <menulist-item> 树，供 snapshot 与 act 统一消费 ---
+ * 支持通过 <teleport to="system"> 传送至窗体外的弹出菜单及任意层嵌套子菜单。
+ * @param triggerRec 触发控件（link/button）实例
+ * @returns 叶子菜单项元数据列表（含父级子菜单链、禁用与高危标记）
+ */
+export function collectPopupMenuEntries(triggerRec) {
+    const rootPop = getPopupRoot(triggerRec);
+    if (!rootPop) {
+        return [];
+    }
+    const entries = [];
+    const visited = new Set();
+    const walk = (popEl, parentPath, ancestors) => {
+        if (visited.has(popEl)) {
+            return;
+        }
+        visited.add(popEl);
+        const candidates = popEl.querySelectorAll('[data-cg-control="menulist-item"]');
+        for (const itemEl of candidates) {
+            // --- 仅处理当前浮层直属菜单项（避免未传送测试 DOM 中重复扫入嵌套子菜单） ---
+            const parentMenuItem = itemEl.parentElement?.closest('[data-cg-control="menulist-item"]');
+            if (parentMenuItem && popEl.contains(parentMenuItem)) {
+                continue;
+            }
+            if (itemEl.closest('[data-cg-automation-ignore]') || itemEl.style.display === 'none') {
+                continue;
+            }
+            const itemCtrl = lControl.getControlInstance(itemEl);
+            const itemRec = itemCtrl;
+            const props = itemRec?.['props'] ?? {};
+            const disabled = itemEl.hasAttribute('disabled') ||
+                itemEl.hasAttribute('data-cg-disabled') ||
+                Boolean(itemEl.firstElementChild?.hasAttribute('data-cg-disabled')) ||
+                Boolean(typeof itemRec?.['propBoolean'] === 'function' &&
+                    itemRec['propBoolean']('disabled'));
+            const aiName = (getSemanticAttr(itemEl, 'name') ?? '').trim();
+            const propLabel = toScalarText(props['label']).trim();
+            const itemLabel = extractMenuItemLabel(itemEl, itemRec) || aiName || propLabel;
+            const fullPath = parentPath ? `${parentPath} / ${itemLabel}` : itemLabel;
+            const subPop = getPopupRoot(itemRec);
+            if (subPop && !visited.has(subPop) && subPop.querySelector('[data-cg-control="menulist-item"]')) {
+                if (!disabled) {
+                    walk(subPop, fullPath, [
+                        ...ancestors,
+                        {
+                            'element': itemEl,
+                            'control': itemCtrl,
+                            'label': itemLabel,
+                            'popEl': subPop,
+                        },
+                    ]);
+                }
+                continue;
+            }
+            const dangerInfo = parseBoolAttr(getSemanticAttr(itemEl, 'danger'));
+            const value = aiName || propLabel || fullPath;
+            if (!value && !itemLabel) {
+                continue;
+            }
+            entries.push({
+                'element': itemEl,
+                'control': itemCtrl,
+                'value': value,
+                'label': itemLabel,
+                'fullPath': fullPath,
+                'disabled': disabled,
+                'danger': dangerInfo.enabled,
+                'dangerMessage': dangerInfo.text,
+                'ancestors': ancestors,
+            });
+        }
+    };
+    walk(rootPop, '', []);
+    return entries;
+}
+/**
+ * --- 收集顶部菜单栏 <menu> 下所有 <menu-item> 及其 #pop 下拉菜单树 ---
+ * @param menuEl <menu> 根元素
+ * @returns 完整顶栏菜单项列表（含对应顶层 menu-item 触发器信息）
+ */
+export function collectMenuBarEntries(menuEl) {
+    const entries = [];
+    const topItems = menuEl.querySelectorAll('[data-cg-control="menu-item"]');
+    for (const topEl of topItems) {
+        if (topEl.closest('[data-cg-automation-ignore]') || topEl.style.display === 'none') {
+            continue;
+        }
+        const topCtrl = lControl.getControlInstance(topEl);
+        const topRec = topCtrl;
+        const topDisabled = topEl.hasAttribute('disabled') ||
+            topEl.hasAttribute('data-cg-disabled') ||
+            Boolean(topEl.firstElementChild?.hasAttribute('data-cg-disabled')) ||
+            Boolean(typeof topRec?.['propBoolean'] === 'function' &&
+                topRec['propBoolean']('disabled'));
+        if (topDisabled) {
+            continue;
+        }
+        const popEl = getPopupRoot(topRec);
+        if (!popEl) {
+            continue;
+        }
+        const topLabel = extractMenuItemLabel(topEl, topRec) || (getSemanticAttr(topEl, 'name') ?? '').trim();
+        const subEntries = collectPopupMenuEntries(topRec);
+        for (const sub of subEntries) {
+            const fullPath = topLabel ? `${topLabel} / ${sub.fullPath}` : sub.fullPath;
+            entries.push({
+                ...sub,
+                'fullPath': fullPath,
+                'value': sub.value === sub.fullPath ? fullPath : sub.value,
+                'menuTrigger': {
+                    'element': topEl,
+                    'control': topCtrl,
+                    'label': topLabel,
+                    'popEl': popEl,
+                },
+            });
+        }
+    }
+    return entries;
+}
+/**
  * --- 读取单个语义控件的当前状态、值与展示文本 ---
  * @param el 控件 DOM 根元素
  * @param ctrl 控件实例（可能为 null）
@@ -506,6 +668,186 @@ export function inspectControlNode(el, ctrl, ref, panelInfo) {
                 disabled = rec['isDisabled'];
             }
             label = (el.textContent ?? '').trim();
+            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
+            if (menuEntries.length) {
+                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
+                    'value': entry.value,
+                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
+                }));
+            }
+            break;
+        }
+        case 'link': {
+            label = (el.textContent ?? '').trim();
+            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
+            if (menuEntries.length) {
+                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
+                    'value': entry.value,
+                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
+                }));
+            }
+            break;
+        }
+        case 'menu-item': {
+            label = extractMenuItemLabel(el, rec);
+            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
+            if (menuEntries.length) {
+                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
+                    'value': entry.value,
+                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
+                }));
+            }
+            break;
+        }
+        case 'menu': {
+            const barEntries = collectMenuBarEntries(el).filter(entry => !entry.disabled);
+            if (barEntries.length) {
+                options = barEntries.slice(0, MAX_NAV_OPTIONS).map(entry => ({
+                    'value': entry.value,
+                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
+                }));
+            }
+            break;
+        }
+        case 'number': {
+            const nativeInput = el.querySelector('input');
+            value = typeof rec?.['value'] === 'string'
+                ? rec['value']
+                : (nativeInput?.value ?? toScalarText(props['modelValue']));
+            const hints = [];
+            const placeholder = toScalarText(props['placeholder'], nativeInput?.placeholder ?? '').trim();
+            if (placeholder) {
+                hints.push(placeholder);
+            }
+            if (props['min'] !== undefined || props['max'] !== undefined) {
+                hints.push(`[${toScalarText(props['min'], '-inf')}..${toScalarText(props['max'], '+inf')}]`);
+            }
+            if (hints.length) {
+                label = hints.join(' ');
+            }
+            break;
+        }
+        case 'slider': {
+            const cur = rec?.['valueComp'] ?? props['modelValue'] ?? 0;
+            value = toScalarText(cur);
+            const minVal = toScalarText(rec?.['minComp'] ?? props['min'], '0');
+            const maxVal = toScalarText(rec?.['maxComp'] ?? props['max'], '100');
+            const stepVal = toScalarText(rec?.['stepComp'] ?? props['step'], '1');
+            label = `${minVal}..${maxVal} (step ${stepVal})`;
+            break;
+        }
+        case 'date': {
+            const ts = rec?.['timestamp'] ?? props['modelValue'];
+            value = ts !== undefined && ts !== null && ts !== '' ? toScalarText(ts) : '';
+            const dStr = toScalarText(rec?.['dateStr']).trim();
+            const tStr = toScalarText(rec?.['timeStr']).trim();
+            const combined = [dStr, tStr].filter(Boolean).join(' ');
+            if (combined) {
+                label = combined;
+            }
+            break;
+        }
+        case 'daterange': {
+            const rawArr = Array.isArray(rec?.['value'])
+                ? rec['value'].map(v => toScalarText(v))
+                : [];
+            value = rawArr;
+            const display = Array.isArray(rec?.['display'])
+                ? rec['display'].map(v => toScalarText(v)).filter(Boolean)
+                : [];
+            if (display.length === 2) {
+                label = `${display[0]} ~ ${display[1]}`;
+            }
+            options = [
+                { 'value': 'today', 'label': 'Today' },
+                { 'value': 'last3days', 'label': 'Last 3 days' },
+                { 'value': 'last7days', 'label': 'Last 7 days' },
+                { 'value': 'thismonth', 'label': 'This month' },
+                { 'value': 'last1month', 'label': 'Past 1 month' },
+                { 'value': 'last3months', 'label': 'Last 3 months' },
+                { 'value': 'last6months', 'label': 'Last 6 months' },
+            ];
+            break;
+        }
+        case 'page': {
+            const curPage = Number(rec?.['page'] ?? props['modelValue'] ?? 1);
+            const maxPage = Number(rec?.['maxPage'] ?? 1);
+            const totalItems = Number(props['total'] ?? 0);
+            const countSel = Array.isArray(rec?.['countSelect']) ? toScalarText(rec['countSelect'][0]) : toScalarText(props['count'], '20');
+            value = String(curPage);
+            label = `Page ${curPage} / ${maxPage} (total ${totalItems}, ${countSel}/page)`;
+            const pageOpts = [];
+            if (curPage > 1) {
+                pageOpts.push({ 'value': 'prev', 'label': 'Previous page' });
+                pageOpts.push({ 'value': 'first', 'label': 'First page (1)' });
+            }
+            if (curPage < maxPage) {
+                pageOpts.push({ 'value': 'next', 'label': 'Next page' });
+                pageOpts.push({ 'value': 'last', 'label': `Last page (${maxPage})` });
+            }
+            const countsComp = Array.isArray(rec?.['countsComp'])
+                ? rec['countsComp']
+                : [];
+            for (const c of countsComp) {
+                pageOpts.push({ 'value': `count:${c.value}`, 'label': c.label });
+            }
+            if (pageOpts.length) {
+                options = pageOpts;
+            }
+            break;
+        }
+        case 'colorist': {
+            value = toScalarText(rec?.['value'] ?? props['modelValue']);
+            const mode = toScalarText(props['mode']).trim();
+            if (mode) {
+                label = `mode: ${mode}`;
+            }
+            break;
+        }
+        case 'mdeditor': {
+            const mdVal = toScalarText(props['modelValue']);
+            value = mdVal.length > 500 ? `${mdVal.slice(0, 500)}...` : mdVal;
+            const mode = toScalarText(rec?.['currentMode'] ?? props['mode'], 'split');
+            label = `mode: ${mode} (${mdVal.length} chars)`;
+            break;
+        }
+        case 'levelselect': {
+            const rawVals = Array.isArray(rec?.['value'])
+                ? rec['value'].map(v => toScalarText(v)).filter(Boolean)
+                : [];
+            const rawLbls = Array.isArray(rec?.['label'])
+                ? rec['label'].map(v => toScalarText(v)).filter(Boolean)
+                : [];
+            value = rawVals;
+            if (rawLbls.length) {
+                label = rawLbls.join(' / ');
+            }
+            const nowList = rec?.['nowlistComp'] ?? props['data'];
+            if (Array.isArray(nowList) && nowList.length) {
+                const mapCfg = props['map'] ?? {};
+                const vKey = mapCfg['value'] || 'value';
+                const lKey = mapCfg['label'] || 'label';
+                options = nowList.slice(0, MAX_OPTIONS).map((item) => {
+                    if (item && typeof item === 'object') {
+                        const obj = item;
+                        const v = toScalarText(obj[vKey] ?? obj[lKey]);
+                        return { 'value': v, 'label': toScalarText(obj[lKey], v) };
+                    }
+                    const s = toScalarText(item);
+                    return { 'value': s, 'label': s };
+                });
+            }
+            break;
+        }
+        case 'accordion-item': {
+            if (typeof rec?.['isDisabled'] === 'boolean') {
+                disabled = rec['isDisabled'];
+            }
+            checked = Boolean(rec?.['expanded']);
+            const titleTxt = toScalarText(props['title'] ?? props['label']).trim();
+            if (titleTxt) {
+                label = titleTxt;
+            }
             break;
         }
         case 'table': {

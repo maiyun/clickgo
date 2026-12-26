@@ -21,6 +21,10 @@ export default class extends clickgo.form.AbstractForm {
 
     public includeArchived = false;
 
+    public maxRows = '50';
+
+    public dateRange: number[] = [];
+
     public filterSummary = 'No filter applied yet';
 
     public purgeCount = 0;
@@ -54,8 +58,25 @@ export default class extends clickgo.form.AbstractForm {
 
     public applyFilter(): void {
         const regionText = this.regionOptions.find(o => o.value === this.region[0])?.label ?? this.region.join(',');
-        this.filterSummary = `Applied: "${this.keyword || '*'}" · ${regionText || 'All'} · sync=${this.autoSync ? 'ON' : 'OFF'} · archived=${this.includeArchived ? 'YES' : 'NO'}`;
+        const rangeText = this.dateRange.length === 2 ? 'range=SET' : 'range=ANY';
+        this.filterSummary = `Applied: "${this.keyword || '*'}" · ${regionText || 'All'} · max=${this.maxRows} · ${rangeText} · sync=${this.autoSync ? 'ON' : 'OFF'} · archived=${this.includeArchived ? 'YES' : 'NO'}`;
         this._log(`Filter applied -> ${this.filterSummary}`);
+    }
+
+    public runMenuAction(action: string): void {
+        this.filterSummary = `Menu action executed: ${action}`;
+        this._log(`Menu action -> ${action}`);
+    }
+
+    public resetFilters(): void {
+        this.keyword = '';
+        this.region = ['cn'];
+        this.maxRows = '50';
+        this.dateRange = [];
+        this.autoSync = false;
+        this.includeArchived = false;
+        this.filterSummary = 'Filters reset via menu';
+        this._log('Filters reset via menu');
     }
 
     public purgeCache(): void {
@@ -102,6 +123,8 @@ export default class extends clickgo.form.AbstractForm {
     public resetAll(): void {
         this.keyword = '';
         this.region = ['cn'];
+        this.maxRows = '50';
+        this.dateRange = [];
         this.autoSync = false;
         this.includeArchived = false;
         this.filterSummary = 'No filter applied yet';
@@ -112,7 +135,7 @@ export default class extends clickgo.form.AbstractForm {
         this.inspectorText = '';
     }
 
-    /** --- 零 AI 依赖的完整脚本演示：演示一次性下发多步顺序指令（含切 Panel、wait 与高危确认） --- */
+    /** --- 零 AI 依赖的完整脚本演示：演示一次性下发多步顺序指令（含菜单栏、弹出子菜单、切 Panel、wait 与高危确认） --- */
     public async runScriptedDemo(): Promise<void> {
         if (this.running) {
             return;
@@ -131,23 +154,27 @@ export default class extends clickgo.form.AbstractForm {
             const secretNode = snap1.data.nodes.find(n => n.name === 'API Secret Token');
             const secretVal = typeof secretNode?.value === 'string' ? secretNode.value : '';
             this._log(`1. Snapshot v${snap1.data.version}: ${snap1.data.nodes.length} nodes (password masked as "${secretVal}")`);
-            this._log('2. Dispatching 11-step sequence in one act([...]) call...');
+            this._log('2. Dispatching 15-step sequence (inputs, menus, submenus, panel switch, high-risk menu gate)...');
 
             const batch = await session.act([
                 { 'name': 'Keyword Search', 'action': 'input', 'value': 'edge-gateway' },
                 { 'name': 'Region Filter', 'action': 'select', 'label': 'Asia-Pacific (AS)' },
+                { 'name': 'Max Rows', 'action': 'input', 'value': '120' },
+                { 'name': 'Time Range', 'action': 'select', 'value': 'last7days' },
                 { 'name': 'Auto Sync', 'action': 'toggle', 'value': true },
                 { 'name': 'Include Archived', 'action': 'toggle', 'value': true },
                 { 'name': 'Apply Filter', 'action': 'click' },
                 { 'name': 'Filter Result Summary', 'action': 'read' },
+                { 'name': 'Demo Menu Bar', 'value': 'File / Export / Export JSON' },
+                { 'name': 'Row More Actions', 'value': 'Repair / Pickup Address' },
                 { 'name': 'Open Settings Panel', 'action': 'click' },
                 { 'name': 'Panel Endpoint', 'action': 'wait', 'timeout': 3000 },
                 { 'name': 'Panel Endpoint', 'action': 'input', 'value': 'https://as.internal/v2' },
                 { 'name': 'Panel Strict Mode', 'action': 'toggle', 'value': true },
                 {
-                    'name': 'Purge Cache',
-                    'action': 'click',
-                    'reason': 'Scripted batch demo testing mandatory human confirmation gate',
+                    'name': 'Row More Actions',
+                    'value': 'Delete Row',
+                    'reason': 'Scripted batch demo testing high-risk popup menu confirmation',
                 },
             ]);
 

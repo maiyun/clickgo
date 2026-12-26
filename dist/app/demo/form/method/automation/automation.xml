@@ -1,5 +1,33 @@
-<form title="Library automation (Virtual Cursor & Semantic UI)" width="980" height="680" min-width="760" min-height="520" direction="v">
+<form title="Library automation (Virtual Cursor & Semantic UI)" width="980" height="720" min-width="760" min-height="520" direction="v">
     <layout direction="v" style="flex: 1; width: 100%; height: 100%; min-height: 0; min-width: 0;">
+        <!-- Top Menu Bar (demonstrates <menu> single-step automation across nested submenus) -->
+        <menu ai-name="Demo Menu Bar">
+            <menu-item>File
+                <template v-slot:pop>
+                    <menulist>
+                        <menulist-item>Export
+                            <template v-slot:pop>
+                                <menulist>
+                                    <menulist-item ai-name="Export CSV" @click="runMenuAction('Export CSV')">Export CSV</menulist-item>
+                                    <menulist-item ai-name="Export JSON" @click="runMenuAction('Export JSON')">Export JSON</menulist-item>
+                                </menulist>
+                            </template>
+                        </menulist-item>
+                        <menulist-split></menulist-split>
+                        <menulist-item ai-name="Reset Filters" @click="resetFilters()">Reset Filters</menulist-item>
+                    </menulist>
+                </template>
+            </menu-item>
+            <menu-item>Actions
+                <template v-slot:pop>
+                    <menulist>
+                        <menulist-item ai-name="Sync Now" @click="runMenuAction('Sync Now')">Sync Now</menulist-item>
+                        <menulist-item ai-name="Purge Cache" ai-danger="This high-risk menu action will purge all cached entries." @click="purgeCache()">Purge Cache</menulist-item>
+                    </menulist>
+                </template>
+            </menu-item>
+        </menu>
+
         <!-- Top Action Bar -->
         <layout class="auto-toolbar" gutter="8" align-v="center" wrap>
             <button type="cg" :disabled="running" @click="runScriptedDemo()">{{ running ? 'Running Script...' : 'Run Scripted Demo (No AI)' }}</button>
@@ -26,9 +54,20 @@
                                 <text v-model="secretToken" type="password" ai-name="API Secret Token" placeholder="Secret value"></text>
                             </layout>
 
+                            <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
+                                <layout direction="v" gutter="4" style="flex: 1; min-width: 180px;">
+                                    <label mode="tip">Region Filter (select)</label>
+                                    <select v-model="region" :data="regionOptions" search clearbtn ai-name="Region Filter" placeholder="Choose region"></select>
+                                </layout>
+                                <layout direction="v" gutter="4" style="width: 140px;">
+                                    <label mode="tip">Max Rows (number)</label>
+                                    <number v-model="maxRows" :min="10" :max="500" :step="10" ai-name="Max Rows"></number>
+                                </layout>
+                            </layout>
+
                             <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
-                                <label mode="tip">Region Filter (select — semantic option matching without pixel scrolling)</label>
-                                <select v-model="region" :data="regionOptions" search clearbtn ai-name="Region Filter" placeholder="Choose region"></select>
+                                <label mode="tip">Time Range (daterange — supports shortcuts & custom ranges)</label>
+                                <daterange v-model="dateRange" :time="false" ai-name="Time Range"></daterange>
                             </layout>
 
                             <layout gutter="16" align-v="center" wrap style="width: 100%; min-width: 0;">
@@ -39,9 +78,26 @@
                                 <check v-model="includeArchived" ai-name="Include Archived">Include Archived</check>
                             </layout>
 
-                            <layout gutter="8" align-v="center" wrap style="width: 100%; min-width: 0;">
+                            <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
                                 <button type="primary" ai-name="Apply Filter" @click="applyFilter()">Apply Filter</button>
                                 <button type="danger" plain ai-name="Purge Cache" ai-danger="This high-risk action will purge all cached entries for the selected region. Confirm to proceed." @click="purgeCache()">Purge Cache (High-Risk)</button>
+                                <link ai-name="Row More Actions">More Actions
+                                    <template v-slot:pop>
+                                        <menulist>
+                                            <menulist-item ai-name="Inspect Row" @click="runMenuAction('Inspect Row')">Inspect Row</menulist-item>
+                                            <menulist-item>Repair
+                                                <template v-slot:pop>
+                                                    <menulist>
+                                                        <menulist-item ai-name="Repair Pickup Address" @click="runMenuAction('Repair Pickup Address')">Pickup Address</menulist-item>
+                                                        <menulist-item ai-name="Repair Delivery Address" @click="runMenuAction('Repair Delivery Address')">Delivery Address</menulist-item>
+                                                    </menulist>
+                                                </template>
+                                            </menulist-item>
+                                            <menulist-split></menulist-split>
+                                            <menulist-item ai-name="Delete Row" ai-danger="This will permanently delete the selected demo row. Confirm to proceed." @click="runMenuAction('Delete Row (Confirmed)')">Delete Row</menulist-item>
+                                        </menulist>
+                                    </template>
+                                </link>
                             </layout>
                             <label mode="tip" ai-name="Filter Result Summary" class="auto-summary-line">{{ filterSummary }}</label>
                         </layout>

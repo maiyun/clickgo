@@ -124,7 +124,7 @@ Defined in: [lib/automation/types.ts:217](https://github.com/maiyun/clickgo/blob
 
 ### value?
 
-> `optional` **value?**: `string` \| `boolean` \| `string`[]
+> `optional` **value?**: `string` \| `number` \| `boolean` \| `string`[]
 
 Defined in: [lib/automation/types.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L223)
 

@@ -186,8 +186,24 @@ const autoSnapshot = await loadTs('../../lib/automation/snapshot.ts', {
     '../form/system': formSystem,
     '../task': taskRuntime,
 });
+const popupCalls = { 'shown': [], 'hidden': 0 };
+const formPopup = {
+    showPop: (el, pop, dir, opt) => {
+        popupCalls.shown.push({ el, pop, dir, opt });
+        if (pop) {
+            pop.setAttribute('data-cg-open', '');
+        }
+    },
+    hidePop: () => {
+        ++popupCalls.hidden;
+        for (const call of popupCalls.shown) {
+            call.pop?.removeAttribute('data-cg-open');
+        }
+    },
+};
 const autoActions = await loadTs('../../lib/automation/actions.ts', {
     '../command': command,
+    '../form/popup': formPopup,
     '../form/system': formSystem,
     '../tool': tool,
     './locale': autoLocale,
@@ -751,6 +767,399 @@ const fallbackRes = await fallbackPromise;
 assert.equal(fallbackRes.ok, false);
 disposeInline();
 automation.setDangerConfirmHandler(null, formId);
+
+// --- 测试 8e：link / button #pop 弹出菜单（支持 teleport 至窗体外浮层、子菜单展开、高危菜单项确认与取消关闭） ---
+const systemPopHost = doc.createElement('div');
+doc.getElementById('cg-wrap').appendChild(systemPopHost);
+
+const moreLinkEl = doc.createElement('div');
+moreLinkEl.setAttribute('data-cg-control', 'link');
+moreLinkEl.setAttribute('ai-name', 'More Actions Alice');
+moreLinkEl.textContent = 'More';
+const morePopEl = doc.createElement('div');
+morePopEl.setAttribute('data-cg-pop', '');
+systemPopHost.appendChild(morePopEl);
+
+// 菜单项 1：普通操作
+let resetPwdClicks = 0;
+const itemPwdEl = doc.createElement('div');
+itemPwdEl.setAttribute('data-cg-control', 'menulist-item');
+itemPwdEl.setAttribute('ai-name', 'Reset Password');
+const itemPwdWrap = doc.createElement('div');
+itemPwdWrap.innerHTML = '<div class="menulist-item_inner">Reset Password</div>';
+itemPwdEl.appendChild(itemPwdWrap);
+itemPwdEl.addEventListener('tap', () => { ++resetPwdClicks; });
+controlMap.set(itemPwdEl, { controlName: 'menulist-item', props: { disabled: false, label: '' }, propBoolean: () => false });
+morePopEl.appendChild(itemPwdEl);
+
+// 菜单项 2：禁用项（快照过滤且直接传值返回 disabled）
+const itemDisabledEl = doc.createElement('div');
+itemDisabledEl.setAttribute('data-cg-control', 'menulist-item');
+itemDisabledEl.setAttribute('ai-name', 'Clear MFA');
+itemDisabledEl.setAttribute('data-cg-disabled', '');
+itemDisabledEl.innerHTML = '<div><div class="menulist-item_inner">Clear MFA</div></div>';
+controlMap.set(itemDisabledEl, { controlName: 'menulist-item', props: { disabled: true, label: '' }, propBoolean: (k) => k === 'disabled' });
+morePopEl.appendChild(itemDisabledEl);
+
+// 菜单项 3：带嵌套子菜单的父项（传送到独立 systemPopHost）
+const itemSubParentEl = doc.createElement('div');
+itemSubParentEl.setAttribute('data-cg-control', 'menulist-item');
+itemSubParentEl.innerHTML = '<div><div class="menulist-item_inner">Repair</div></div>';
+const subPopEl = doc.createElement('div');
+subPopEl.setAttribute('data-cg-pop', '');
+systemPopHost.appendChild(subPopEl);
+let subLeafClicks = 0;
+const subLeafEl = doc.createElement('div');
+subLeafEl.setAttribute('data-cg-control', 'menulist-item');
+subLeafEl.setAttribute('ai-name', 'Repair Pickup');
+const subLeafWrap = doc.createElement('div');
+subLeafWrap.innerHTML = '<div class="menulist-item_inner">Pickup Address</div>';
+subLeafEl.appendChild(subLeafWrap);
+subLeafEl.addEventListener('tap', () => { ++subLeafClicks; });
+controlMap.set(subLeafEl, { controlName: 'menulist-item', props: { disabled: false, label: '' }, propBoolean: () => false });
+subPopEl.appendChild(subLeafEl);
+controlMap.set(itemSubParentEl, {
+    controlName: 'menulist-item',
+    props: { disabled: false, label: '' },
+    refs: { pop: subPopEl },
+    propBoolean: () => false,
+});
+morePopEl.appendChild(itemSubParentEl);
+
+// 菜单项 4：高危菜单项
+let removeItemClicks = 0;
+const itemRemoveEl = doc.createElement('div');
+itemRemoveEl.setAttribute('data-cg-control', 'menulist-item');
+itemRemoveEl.setAttribute('ai-name', 'Remove');
+itemRemoveEl.setAttribute('ai-danger', 'Permanently remove Alice?');
+const itemRemoveWrap = doc.createElement('div');
+itemRemoveWrap.innerHTML = '<div class="menulist-item_inner">Remove</div>';
+itemRemoveEl.appendChild(itemRemoveWrap);
+itemRemoveEl.addEventListener('tap', () => { ++removeItemClicks; });
+controlMap.set(itemRemoveEl, { controlName: 'menulist-item', props: { disabled: false, label: '' }, propBoolean: () => false });
+morePopEl.appendChild(itemRemoveEl);
+
+let moreDownCalls = 0;
+controlMap.set(moreLinkEl, {
+    controlName: 'link',
+    props: { disabled: false },
+    refs: { pop: morePopEl },
+    propBoolean: () => false,
+    down: () => {
+        ++moreDownCalls;
+        formPopup.showPop(moreLinkEl, morePopEl, 'v', { autoScroll: true });
+    },
+});
+formEl.appendChild(moreLinkEl);
+
+const snapPop = automation.snapshot(formId);
+const moreNode = snapPop.data.nodes.find(n => n.name === 'More Actions Alice');
+assert.ok(moreNode, 'link with #pop must appear in snapshot');
+assert.deepEqual(plain(moreNode.options), [
+    { value: 'Reset Password', label: 'Reset Password' },
+    { value: 'Repair Pickup', label: 'Repair / Pickup Address' },
+    { value: 'Remove', label: 'Remove [danger]' },
+]);
+
+// 1) 普通菜单项：一步打开浮层并点击
+const actMoreNormal = await automation.act(formId, { ref: moreNode.ref, value: 'Reset Password', duration: 0 });
+assert.equal(actMoreNormal.ok, true);
+assert.equal(moreDownCalls, 1);
+assert.equal(resetPwdClicks, 1);
+assert.equal(actMoreNormal.data.value, 'Reset Password');
+
+// 2) 嵌套子菜单项：自动打开主浮层 + 子浮层并点击
+const actMoreSub = await automation.act(formId, { ref: moreNode.ref, value: 'Repair / Pickup Address', duration: 0 });
+assert.equal(actMoreSub.ok, true);
+assert.equal(subLeafClicks, 1);
+assert.ok(popupCalls.shown.some(c => c.pop === subPopEl && c.dir === 'h'));
+
+// 3) 禁用菜单项直接拒绝
+const actMoreDisabled = await automation.act(formId, { ref: moreNode.ref, value: 'Clear MFA', duration: 0 });
+assert.equal(actMoreDisabled.ok, false);
+assert.equal(actMoreDisabled.error.code, 'disabled');
+
+// 4) 高危菜单项：取消时不执行且关闭弹出层；确认后执行
+const hiddenBeforeCancel = popupCalls.hidden;
+const popDangerCancel = automation.act(formId, { ref: moreNode.ref, value: 'Remove [danger]', duration: 0 });
+await new Promise(r => setTimeout(r, 80));
+assert.equal(confirmWrap.style.display, 'flex', 'dangerous popup menu item must require confirmation');
+doc.getElementById('cg-confirm-cancel').click();
+const popDangerCancelRes = await popDangerCancel;
+assert.equal(popDangerCancelRes.ok, false);
+assert.equal(popDangerCancelRes.error.code, 'user-cancelled');
+assert.equal(removeItemClicks, 0);
+assert.ok(popupCalls.hidden > hiddenBeforeCancel, 'cancelled popup danger must close popup');
+
+const popDangerOk = automation.act(formId, { ref: moreNode.ref, value: 'Remove', duration: 0 });
+await new Promise(r => setTimeout(r, 80));
+assert.equal(confirmWrap.style.display, 'flex');
+doc.getElementById('cg-confirm-ok').click();
+const popDangerOkRes = await popDangerOk;
+assert.equal(popDangerOkRes.ok, true);
+assert.equal(popDangerOkRes.data.confirmed, true);
+assert.equal(removeItemClicks, 1);
+
+// --- 测试 8f：顶栏 <menu> + <menu-item>、number、slider、date、daterange、page、colorist、mdeditor、levelselect、accordion-item ---
+// 1) 顶栏 <menu>（一步展开 <menu-item> 下拉菜单并点击）
+const menuBarEl = doc.createElement('div');
+menuBarEl.setAttribute('data-cg-control', 'menu');
+menuBarEl.setAttribute('ai-name', 'App Menu Bar');
+const fileMenuItemEl = doc.createElement('div');
+fileMenuItemEl.setAttribute('data-cg-control', 'menu-item');
+fileMenuItemEl.innerHTML = '<div><div class="menu-item_inner">File</div></div>';
+const filePopEl = doc.createElement('div');
+filePopEl.setAttribute('data-cg-pop', '');
+systemPopHost.appendChild(filePopEl);
+let saveMenuClicks = 0;
+const saveMenuEl = doc.createElement('div');
+saveMenuEl.setAttribute('data-cg-control', 'menulist-item');
+saveMenuEl.setAttribute('ai-name', 'Save Document');
+saveMenuEl.innerHTML = '<div><div class="menulist-item_inner">Save</div></div>';
+saveMenuEl.addEventListener('tap', () => { ++saveMenuClicks; });
+controlMap.set(saveMenuEl, { controlName: 'menulist-item', props: { disabled: false, label: '' }, propBoolean: () => false });
+filePopEl.appendChild(saveMenuEl);
+controlMap.set(fileMenuItemEl, {
+    controlName: 'menu-item',
+    props: { disabled: false },
+    refs: { pop: filePopEl },
+    propBoolean: () => false,
+});
+menuBarEl.appendChild(fileMenuItemEl);
+formEl.appendChild(menuBarEl);
+
+// 2) number 控件（输入并触发 checkNumber 边界裁剪）
+const numEl = doc.createElement('div');
+numEl.setAttribute('data-cg-control', 'number');
+numEl.setAttribute('ai-name', 'Max Retries');
+const numInput = doc.createElement('input');
+numEl.appendChild(numInput);
+const numCtrl = {
+    controlName: 'number',
+    props: { min: 1, max: 10, step: 1, placeholder: '1..10' },
+    value: '3',
+    propBoolean: () => false,
+    checkNumber: () => {
+        if (Number(numInput.value) > 10) {
+            numInput.value = '10';
+            numCtrl.value = '10';
+        }
+    },
+};
+numInput.addEventListener('input', () => { numCtrl.value = numInput.value; });
+controlMap.set(numEl, numCtrl);
+formEl.appendChild(numEl);
+
+// 3) slider 控件
+const sliderEl = doc.createElement('div');
+sliderEl.setAttribute('data-cg-control', 'slider');
+sliderEl.setAttribute('ai-name', 'Opacity Slider');
+const sliderInput = doc.createElement('input');
+sliderInput.type = 'range';
+sliderEl.appendChild(sliderInput);
+const sliderCtrl = {
+    controlName: 'slider',
+    props: { min: 0, max: 100, step: 5, modelValue: 20 },
+    minComp: 0,
+    maxComp: 100,
+    stepComp: 5,
+    get valueComp() { return sliderCtrl.props.modelValue; },
+    propBoolean: () => false,
+    emit: (ev, val) => {
+        if (ev === 'update:modelValue') {
+            sliderCtrl.props.modelValue = val;
+        }
+    },
+};
+controlMap.set(sliderEl, sliderCtrl);
+formEl.appendChild(sliderEl);
+
+// 4) date 控件
+const dateEl = doc.createElement('div');
+dateEl.setAttribute('data-cg-control', 'date');
+dateEl.setAttribute('ai-name', 'Publish Date');
+const dateCtrl = {
+    controlName: 'date',
+    props: { disabled: false, mode: 'date' },
+    tzData: 8,
+    timestamp: undefined,
+    dateStr: '',
+    timeStr: '',
+    propBoolean: () => false,
+    clear: () => { dateCtrl.timestamp = undefined; dateCtrl.dateStr = ''; },
+    emit: () => {},
+};
+controlMap.set(dateEl, dateCtrl);
+formEl.appendChild(dateEl);
+
+// 5) daterange 控件
+const drEl = doc.createElement('div');
+drEl.setAttribute('data-cg-control', 'daterange');
+drEl.setAttribute('ai-name', 'Report Range');
+let lastShortcut = '';
+const drCtrl = {
+    controlName: 'daterange',
+    props: { disabled: false },
+    tzData: 0,
+    value: [],
+    display: [],
+    propBoolean: () => false,
+    selectShortcut: (id) => {
+        lastShortcut = id;
+        drCtrl.value = [1700000000000, 1700604800000];
+        drCtrl.display = ['2023-11-14', '2023-11-21'];
+    },
+    commitRange: (r) => {
+        drCtrl.value = r;
+        drCtrl.display = r.length === 2 ? ['start', 'end'] : [];
+    },
+};
+controlMap.set(drEl, drCtrl);
+formEl.appendChild(drEl);
+
+// 6) page 控件
+const pageEl = doc.createElement('div');
+pageEl.setAttribute('data-cg-control', 'page');
+pageEl.setAttribute('ai-name', 'Orders Page');
+const pageCtrl = {
+    controlName: 'page',
+    props: { total: 120, count: 20 },
+    page: 1,
+    maxPage: 6,
+    countSelect: ['20'],
+    countsComp: [{ value: '20', label: '20 / Page' }, { value: '50', label: '50 / Page' }],
+    propBoolean: () => false,
+    changed: () => { pageCtrl.maxPage = Math.ceil(120 / Number(pageCtrl.countSelect[0])); },
+    refresh: () => {},
+    emit: () => {},
+};
+controlMap.set(pageEl, pageCtrl);
+formEl.appendChild(pageEl);
+
+// 7) colorist 控件
+const colorEl = doc.createElement('div');
+colorEl.setAttribute('data-cg-control', 'colorist');
+colorEl.setAttribute('ai-name', 'Brand Color');
+const colorCtrl = {
+    controlName: 'colorist',
+    props: { mode: 'hex' },
+    color: '#0066f5',
+    value: '#0066f5',
+    paletteChanged: { detail: { value: '#0066f5' } },
+    propBoolean: () => false,
+    ok: () => { colorCtrl.value = colorCtrl.color; },
+};
+controlMap.set(colorEl, colorCtrl);
+formEl.appendChild(colorEl);
+
+// 8) mdeditor 控件
+const mdEl = doc.createElement('div');
+mdEl.setAttribute('data-cg-control', 'mdeditor');
+mdEl.setAttribute('ai-name', 'Notice Editor');
+let mdMonacoVal = '';
+const mdCtrl = {
+    controlName: 'mdeditor',
+    props: { modelValue: '', mode: 'split' },
+    currentMode: 'split',
+    access: { instance: { setValue: (v) => { mdMonacoVal = v; } } },
+    propBoolean: () => false,
+    emit: (ev, val) => {
+        if (ev === 'update:modelValue') {
+            mdCtrl.props.modelValue = val;
+        }
+    },
+};
+controlMap.set(mdEl, mdCtrl);
+formEl.appendChild(mdEl);
+
+// 9) levelselect 控件
+const lsEl = doc.createElement('div');
+lsEl.setAttribute('data-cg-control', 'levelselect');
+lsEl.setAttribute('ai-name', 'Area Selector');
+const lsCtrl = {
+    controlName: 'levelselect',
+    props: { data: [{ value: 'cn', label: 'China' }] },
+    value: [],
+    label: [],
+    nowlistComp: [{ value: 'cn', label: 'China' }],
+    propBoolean: () => false,
+    selectLevelValue: async (arr) => {
+        lsCtrl.value = [...arr];
+        lsCtrl.label = [...arr];
+    },
+};
+controlMap.set(lsEl, lsCtrl);
+formEl.appendChild(lsEl);
+
+// 10) accordion-item 控件
+const accEl = doc.createElement('div');
+accEl.setAttribute('data-cg-control', 'accordion-item');
+accEl.setAttribute('ai-name', 'Advanced Section');
+const accCtrl = {
+    controlName: 'accordion-item',
+    props: { title: 'Advanced' },
+    isDisabled: false,
+    expanded: false,
+    propBoolean: () => false,
+    toggle: () => { accCtrl.expanded = !accCtrl.expanded; },
+};
+controlMap.set(accEl, accCtrl);
+formEl.appendChild(accEl);
+
+const snapExtra = automation.snapshot(formId);
+const menuBarNode = snapExtra.data.nodes.find(n => n.name === 'App Menu Bar');
+assert.deepEqual(plain(menuBarNode.options), [{ value: 'Save Document', label: 'File / Save' }]);
+
+const actMenuBar = await automation.act(formId, { ref: menuBarNode.ref, value: 'File / Save', duration: 0 });
+assert.equal(actMenuBar.ok, true);
+assert.equal(saveMenuClicks, 1);
+
+const actNum = await automation.act(formId, { name: 'Max Retries', value: 25, duration: 0 });
+assert.equal(actNum.ok, true);
+assert.equal(numCtrl.value, '10', 'number control must clamp via checkNumber');
+
+const actSlider = await automation.act(formId, { name: 'Opacity Slider', value: 43, duration: 0 });
+assert.equal(actSlider.ok, true);
+assert.equal(sliderCtrl.props.modelValue, 45, 'slider must snap to step 5');
+
+const actDate = await automation.act(formId, { name: 'Publish Date', value: '2026-12-26', duration: 0 });
+assert.equal(actDate.ok, true);
+assert.equal(dateCtrl.dateStr, '2026-12-26');
+const actDateClear = await automation.act(formId, { name: 'Publish Date', clear: true, duration: 0 });
+assert.equal(actDateClear.ok, true);
+assert.equal(dateCtrl.timestamp, undefined);
+
+const actDrShortcut = await automation.act(formId, { name: 'Report Range', value: 'last7days', duration: 0 });
+assert.equal(actDrShortcut.ok, true);
+assert.equal(lastShortcut, 'last7days');
+const actDrCustom = await automation.act(formId, { name: 'Report Range', value: '2026-12-01 ~ 2026-12-26', duration: 0 });
+assert.equal(actDrCustom.ok, true);
+assert.equal(drCtrl.value.length, 2);
+assert.ok(drCtrl.value[0] < drCtrl.value[1]);
+
+const actPageNext = await automation.act(formId, { name: 'Orders Page', value: 'next', duration: 0 });
+assert.equal(actPageNext.ok, true);
+assert.equal(pageCtrl.page, 2);
+const actPageCount = await automation.act(formId, { name: 'Orders Page', value: 'count:50', duration: 0 });
+assert.equal(actPageCount.ok, true);
+assert.equal(pageCtrl.maxPage, 3);
+
+const actColor = await automation.act(formId, { name: 'Brand Color', value: '#ff5500', duration: 0 });
+assert.equal(actColor.ok, true);
+assert.equal(colorCtrl.value, '#ff5500');
+
+const actMd = await automation.act(formId, { name: 'Notice Editor', value: '# Hello', duration: 0 });
+assert.equal(actMd.ok, true);
+assert.equal(mdMonacoVal, '# Hello');
+assert.equal(mdCtrl.props.modelValue, '# Hello');
+
+const actLs = await automation.act(formId, { name: 'Area Selector', value: 'cn/bj', duration: 0 });
+assert.equal(actLs.ok, true);
+assert.deepEqual(plain(lsCtrl.value), ['cn', 'bj']);
+
+const actAcc = await automation.act(formId, { name: 'Advanced Section', value: true, duration: 0 });
+assert.equal(actAcc.ok, true);
+assert.equal(accCtrl.expanded, true);
 
 // --- 测试 9：任务销毁时 clearOwner 自动清理会话与保留命令 ---
 automation.start(formId);
