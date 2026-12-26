@@ -8,7 +8,7 @@
 
 > **stop**(): `void`
 
-Defined in: [lib/sound.ts:463](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L463)
+Defined in: [lib/sound.ts:525](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L525)
 
 柔和中止当前全部正在播放的内置合成音，并使待恢复播放失效
 

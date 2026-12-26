@@ -87,6 +87,9 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 用于 current 更新的 timer --- */
     private _currentTimer: number = 0;
 
+    /** --- 与全局音量同步的媒体绑定句柄 --- */
+    private _volumeBinding?: clickgo.sound.ISoundMediaBinding;
+
     public currentUpdateStart(): void {
         if (this._currentTimer) {
             return;
@@ -274,11 +277,12 @@ export default class extends clickgo.control.AbstractControl {
             'immediate': true
         });
 
-        // --- 设置音量 ---
+        // --- 设置音量并联动全局 sound.volume ---
+        if (this.refs.video instanceof HTMLMediaElement) {
+            this._volumeBinding = clickgo.sound.bindMedia(this.refs.video, this.propInt('volume') / 100);
+        }
         this.watch('volume', () => {
-            this.refs.video.volume = this.propInt('volume') / 100;
-        }, {
-            'immediate': true
+            this._volumeBinding?.setVolume(this.propInt('volume') / 100);
         });
 
         // --- 监听控件显示/隐藏状态 ---
@@ -317,6 +321,8 @@ export default class extends clickgo.control.AbstractControl {
     }
 
     public onUnmounted(): void {
+        this._volumeBinding?.unbind();
+        this._volumeBinding = undefined;
         if (this.isBlob) {
             URL.revokeObjectURL(this.srcData);
         }

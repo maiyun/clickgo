@@ -9,6 +9,8 @@
 ## Interfaces
 
 - [ISoundChordOptions](interfaces/ISoundChordOptions.md)
+- [ISoundMediaBinding](interfaces/ISoundMediaBinding.md)
+- [ISoundMediaTarget](interfaces/ISoundMediaTarget.md)
 - [ISoundNote](interfaces/ISoundNote.md)
 - [ISoundPlayOptions](interfaces/ISoundPlayOptions.md)
 
@@ -24,6 +26,7 @@
 
 ## Functions
 
+- [bindMedia](functions/bindMedia.md)
 - [getVolume](functions/getVolume.md)
 - [init](functions/init.md)
 - [isSupported](functions/isSupported.md)

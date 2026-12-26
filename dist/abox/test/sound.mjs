@@ -467,4 +467,42 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
     dom.window.close();
 }
 
-console.log('Sound library, presets, volume config, superConfirm, modal block and alert bubble tests passed.');
+// --- 7. bindMedia：原生媒体按“相对音量 × 全局 sound.volume”联动与解绑 ---
+{
+    // --- 即使未创建 AudioContext，bindMedia 仍应响应全局音量变化 ---
+    const { sound } = loadSound({ config: { 'sound.volume': 0.5 } });
+    const audio = { volume: 1 };
+    const binding = sound.bindMedia(audio, 0.8);
+    assert.equal(binding.getVolume(), 0.8);
+    assert.equal(audio.volume, 0.4, 'initial bound media volume should be local * global');
+
+    // --- 全局设为 0：媒体静音，但保留其自身相对音量 ---
+    assert.equal(sound.setVolume(0), 0);
+    assert.equal(audio.volume, 0);
+    assert.equal(binding.getVolume(), 0.8);
+
+    // --- 全局恢复：媒体按原相对音量乘以新全局音量恢复 ---
+    assert.equal(sound.setVolume(0.75), 0.75);
+    assert.equal(audio.volume, 0.6);
+
+    // --- 调整媒体自身相对音量 ---
+    assert.equal(binding.setVolume(0.4), 0.4);
+    assert.equal(binding.getVolume(), 0.4);
+    assert.equal(audio.volume, 0.3);
+
+    // --- 同一元素重复绑定时以新句柄为准，旧句柄的 unbind/setVolume 不影响新绑定 ---
+    const replaced = sound.bindMedia(audio, 1);
+    assert.equal(audio.volume, 0.75);
+    binding.unbind();
+    binding.setVolume(0.1);
+    assert.equal(audio.volume, 0.75);
+    assert.equal(sound.setVolume(0.5), 0.5);
+    assert.equal(audio.volume, 0.5);
+
+    // --- 解除绑定后不再跟随全局音量 ---
+    replaced.unbind();
+    assert.equal(sound.setVolume(1), 1);
+    assert.equal(audio.volume, 0.5);
+}
+
+console.log('Sound library, presets, volume config, bindMedia, superConfirm, modal block and alert bubble tests passed.');

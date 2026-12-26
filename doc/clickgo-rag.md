@@ -7084,7 +7084,7 @@ Monaco 编辑器选项，默认 `{}`，支持动态更新，如 `wordWrap`、`ta
 
 `number` | `string`
 
-双向绑定，音量，默认 80。
+双向绑定，相对音量（0 - 100），默认 80，实际输出受全局 `sound.volume` 约束。
 
 #### play
 
@@ -10820,7 +10820,7 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 
 `number` | `string`
 
-音量，默认 50。
+相对音量（0 - 100），默认 50，实际输出受全局 `sound.volume` 约束。
 
 #### play
 
@@ -45277,6 +45277,44 @@ lib/secret/index.md
 - [remove](functions/remove.md)
 - [set](functions/set.md)
 
+lib/sound/functions/bindMedia.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / bindMedia
+
+# Function: bindMedia()
+
+> **bindMedia**(`media`, `volume?`): [`ISoundMediaBinding`](../interfaces/ISoundMediaBinding.md)
+
+Defined in: [lib/sound.ts:393](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L393)
+
+将原生音频/视频元素绑定到全局 sound.volume，按“媒体相对音量 × 全局音量”自动同步
+同一媒体元素重复绑定时会以最新绑定为准，旧句柄自动失效；组件卸载时请调用返回句柄的 unbind 释放引用。
+
+## Parameters
+
+### media
+
+[`ISoundMediaTarget`](../interfaces/ISoundMediaTarget.md)
+
+目标媒体元素（如 audio、video 或 this.refs 媒体节点，须支持 volume 属性）
+
+### volume?
+
+`number` = `DEFAULT_VOLUME`
+
+该媒体自身的相对音量（0 - 1），默认 1
+
+## Returns
+
+[`ISoundMediaBinding`](../interfaces/ISoundMediaBinding.md)
+
+用于更新相对音量或解除绑定的控制句柄
+
 lib/sound/functions/getVolume.md
 ---
 
@@ -45290,7 +45328,7 @@ lib/sound/functions/getVolume.md
 
 > **getVolume**(): `number`
 
-Defined in: [lib/sound.ts:317](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L317)
+Defined in: [lib/sound.ts:342](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L342)
 
 读取当前生效的全局声音音量（0 表示静音关闭）
 
@@ -45313,7 +45351,7 @@ lib/sound/functions/init.md
 
 > **init**(): `void`
 
-Defined in: [lib/sound.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L245)
+Defined in: [lib/sound.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L270)
 
 初始化音频手势解锁监听，由 ClickGo 启动器调用（幂等）
 
@@ -45336,7 +45374,7 @@ lib/sound/functions/isSupported.md
 
 > **isSupported**(): `boolean`
 
-Defined in: [lib/sound.ts:258](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L258)
+Defined in: [lib/sound.ts:283](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L283)
 
 检测当前运行环境是否支持 Web Audio 合成发声
 
@@ -45359,7 +45397,7 @@ lib/sound/functions/normalizeVolume.md
 
 > **normalizeVolume**(`volume`): `number`
 
-Defined in: [lib/sound.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L300)
+Defined in: [lib/sound.ts:325](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L325)
 
 将音量值归一化到 0 - 1 区间；非有限数字回退为默认音量
 
@@ -45390,7 +45428,7 @@ lib/sound/functions/noteToFrequency.md
 
 > **noteToFrequency**(`pitch`): `number` \| `null`
 
-Defined in: [lib/sound.ts:267](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L267)
+Defined in: [lib/sound.ts:292](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L292)
 
 将频率（Hz）或标准音名（如 C5、F#4、Bb4）解析为有效频率
 
@@ -45421,7 +45459,7 @@ lib/sound/functions/playChord.md
 
 > **playChord**(`pitches`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:388](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L388)
+Defined in: [lib/sound.ts:450](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L450)
 
 快捷播放和弦或柔和扫弦类和弦，自动按声部数量均衡增益防削波
 
@@ -45458,7 +45496,7 @@ lib/sound/functions/play.md
 
 > **play**(`preset`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:364](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L364)
+Defined in: [lib/sound.ts:426](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L426)
 
 播放框架内置声音预设
 
@@ -45495,7 +45533,7 @@ lib/sound/functions/playTone.md
 
 > **playTone**(`notes`, `options?`): `boolean`
 
-Defined in: [lib/sound.ts:414](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L414)
+Defined in: [lib/sound.ts:476](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L476)
 
 播放自定义柔和音符、和弦或音符序列，受全局 sound.volume 约束
 
@@ -45532,7 +45570,7 @@ lib/sound/functions/setVolume.md
 
 > **setVolume**(`volume`): `number`
 
-Defined in: [lib/sound.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L329)
+Defined in: [lib/sound.ts:354](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L354)
 
 设置全局声音音量并写入 core.config['sound.volume']；设为 0 仅将主增益静音，不中止当前正在播放的声音
 
@@ -45563,7 +45601,7 @@ lib/sound/functions/stop.md
 
 > **stop**(): `void`
 
-Defined in: [lib/sound.ts:463](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L463)
+Defined in: [lib/sound.ts:525](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L525)
 
 柔和中止当前全部正在播放的内置合成音，并使待恢复播放失效
 
@@ -45586,9 +45624,9 @@ lib/sound/functions/syncVolume.md
 
 > **syncVolume**(`volume`): `void`
 
-Defined in: [lib/sound.ts:343](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L343)
+Defined in: [lib/sound.ts:368](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L368)
 
-同步全局音量到当前主增益节点；音量为 0 时平滑降至静音而不中止当前发声
+同步全局音量到当前主增益节点及已绑定媒体元素；音量为 0 时平滑降至静音而不中止当前发声
 
 ## Parameters
 
@@ -45618,6 +45656,8 @@ lib/sound/index.md
 ## Interfaces
 
 - [ISoundChordOptions](interfaces/ISoundChordOptions.md)
+- [ISoundMediaBinding](interfaces/ISoundMediaBinding.md)
+- [ISoundMediaTarget](interfaces/ISoundMediaTarget.md)
 - [ISoundNote](interfaces/ISoundNote.md)
 - [ISoundPlayOptions](interfaces/ISoundPlayOptions.md)
 
@@ -45633,6 +45673,7 @@ lib/sound/index.md
 
 ## Functions
 
+- [bindMedia](functions/bindMedia.md)
 - [getVolume](functions/getVolume.md)
 - [init](functions/init.md)
 - [isSupported](functions/isSupported.md)
@@ -45775,6 +45816,94 @@ Defined in: [lib/sound.ts:58](https://github.com/maiyun/clickgo/blob/master/dist
 Defined in: [lib/sound.ts:72](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L72)
 
 波形类型，默认 sine
+
+lib/sound/interfaces/ISoundMediaBinding.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / ISoundMediaBinding
+
+# Interface: ISoundMediaBinding
+
+Defined in: [lib/sound.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L90)
+
+已绑定到全局音量的媒体元素控制句柄
+
+## Properties
+
+### getVolume
+
+> **getVolume**: () => `number`
+
+Defined in: [lib/sound.ts:94](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L94)
+
+读取该媒体当前记录的相对音量（0 - 1）
+
+#### Returns
+
+`number`
+
+***
+
+### setVolume
+
+> **setVolume**: (`volume`) => `number`
+
+Defined in: [lib/sound.ts:92](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L92)
+
+更新该媒体自身的相对音量（0 - 1），并按全局 sound.volume 重算实际输出音量
+
+#### Parameters
+
+##### volume
+
+`number`
+
+#### Returns
+
+`number`
+
+***
+
+### unbind
+
+> **unbind**: () => `void`
+
+Defined in: [lib/sound.ts:96](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L96)
+
+解除与全局音量的绑定并释放引用
+
+#### Returns
+
+`void`
+
+lib/sound/interfaces/ISoundMediaTarget.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/sound](../index.md) / ISoundMediaTarget
+
+# Interface: ISoundMediaTarget
+
+Defined in: [lib/sound.ts:84](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L84)
+
+可绑定到全局音量的媒体目标（兼容 HTMLAudioElement、HTMLVideoElement 及 refs 媒体元素）
+
+## Properties
+
+### volume
+
+> **volume**: `number`
+
+Defined in: [lib/sound.ts:86](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L86)
+
+媒体元素的实际输出音量（0 - 1）
 
 lib/sound/interfaces/ISoundNote.md
 ---
@@ -46004,7 +46133,7 @@ lib/sound/variables/DEFAULT_VOLUME.md
 
 > `const` **DEFAULT\_VOLUME**: `1` = `1`
 
-Defined in: [lib/sound.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L122)
+Defined in: [lib/sound.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L144)
 
 全局声音默认音量
 

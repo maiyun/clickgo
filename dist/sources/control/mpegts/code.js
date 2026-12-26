@@ -32,6 +32,8 @@ export default class extends clickgo.control.AbstractControl {
     volumeData = 0;
     /** --- 自动重置的 timer --- */
     _resetTimer = 0;
+    /** --- 与全局音量同步的媒体绑定句柄 --- */
+    _volumeBinding;
     // --- 播放状态相关事件 ---
     /** --- 正式开始播放 --- */
     toPlay() {
@@ -207,13 +209,13 @@ export default class extends clickgo.control.AbstractControl {
     volumeClick() {
         if (this.volumeData) {
             // --- 有声音变没声音 ---
-            this.refs.video.volume = 0;
+            this._volumeBinding?.setVolume(0);
             this.volumeData = 0;
             this.emit('update:volume', 0);
             return;
         }
         // --- 没声音变有声音 ---
-        this.refs.video.volume = this.volumeSave / 100;
+        this._volumeBinding?.setVolume(this.volumeSave / 100);
         this.volumeData = this.volumeSave;
         this.emit('update:volume', this.volumeData);
     }
@@ -237,14 +239,18 @@ export default class extends clickgo.control.AbstractControl {
             this.notInit = true;
             return;
         }
+        if (!(this.refs.video instanceof HTMLMediaElement)) {
+            return;
+        }
         this.access.mpegts = mpegts;
         this.access.ctx = this.refs.canvas.getContext('2d');
-        // --- 设置音量 ---
+        // --- 设置音量并联动全局 sound.volume ---
+        this._volumeBinding = clickgo.sound.bindMedia(this.refs.video, this.propInt('volume') / 100);
         this.watch('volume', () => {
             if (this.volumeData === this.propInt('volume')) {
                 return;
             }
-            this.refs.video.volume = this.propInt('volume') / 100;
+            this._volumeBinding?.setVolume(this.propInt('volume') / 100);
             this.volumeData = this.propInt('volume');
             if (!this.propInt('volume')) {
                 return;
@@ -349,6 +355,8 @@ export default class extends clickgo.control.AbstractControl {
         });
     }
     onUnmounted() {
+        this._volumeBinding?.unbind();
+        this._volumeBinding = undefined;
         if (this.hideTimer) {
             clickgo.task.removeTimer(this, this.hideTimer);
             this.hideTimer = 0;

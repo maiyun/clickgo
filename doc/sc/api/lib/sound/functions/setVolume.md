@@ -8,7 +8,7 @@
 
 > **setVolume**(`volume`): `number`
 
-Defined in: [lib/sound.ts:329](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L329)
+Defined in: [lib/sound.ts:354](https://github.com/maiyun/clickgo/blob/master/dist/lib/sound.ts#L354)
 
 设置全局声音音量并写入 core.config['sound.volume']；设为 0 仅将主增益静音，不中止当前正在播放的声音
 

@@ -113,6 +113,8 @@ let audioContext = null;
 let masterGainNode = null;
 /** --- 当前正在发声的合成节点集合 --- */
 const activeVoices = new Set();
+/** --- 已绑定到全局音量的媒体元素映射 --- */
+const boundMedias = new Map();
 /** --- 各预设最近一次触发时间戳（毫秒），用于防高频连点爆音 --- */
 const lastPresetPlayAt = {};
 /** --- 是否已绑定首次用户手势解锁监听 --- */
@@ -214,12 +216,15 @@ export function setVolume(volume) {
     return normalized;
 }
 /**
- * --- 同步全局音量到当前主增益节点；音量为 0 时平滑降至静音而不中止当前发声 ---
+ * --- 同步全局音量到当前主增益节点及已绑定媒体元素；音量为 0 时平滑降至静音而不中止当前发声 ---
  * @param volume 新的全局音量（0 - 1）
  * @returns 无返回值
  */
 export function syncVolume(volume) {
     const normalized = normalizeVolume(volume);
+    for (const record of boundMedias.values()) {
+        applyMediaVolume(record, normalized);
+    }
     if (!audioContext || !masterGainNode) {
         return;
     }
@@ -231,6 +236,39 @@ export function syncVolume(volume) {
     catch {
         return;
     }
+}
+/**
+ * --- 将原生音频/视频元素绑定到全局 sound.volume，按“媒体相对音量 × 全局音量”自动同步 ---
+ * 同一媒体元素重复绑定时会以最新绑定为准，旧句柄自动失效；组件卸载时请调用返回句柄的 unbind 释放引用。
+ * @param media 目标媒体元素（如 audio、video 或 this.refs 媒体节点，须支持 volume 属性）
+ * @param volume 该媒体自身的相对音量（0 - 1），默认 1
+ * @returns 用于更新相对音量或解除绑定的控制句柄
+ */
+export function bindMedia(media, volume = DEFAULT_VOLUME) {
+    const record = {
+        'media': media,
+        'localVolume': normalizeVolume(volume),
+    };
+    boundMedias.set(media, record);
+    applyMediaVolume(record, getVolume());
+    return {
+        setVolume: (nextVolume) => {
+            if (boundMedias.get(media) !== record) {
+                return record.localVolume;
+            }
+            record.localVolume = normalizeVolume(nextVolume);
+            applyMediaVolume(record, getVolume());
+            return record.localVolume;
+        },
+        getVolume: () => {
+            return record.localVolume;
+        },
+        unbind: () => {
+            if (boundMedias.get(media) === record) {
+                boundMedias.delete(media);
+            }
+        },
+    };
 }
 /**
  * --- 播放框架内置声音预设 ---
@@ -341,6 +379,20 @@ export function stop() {
 // ====================
 // --- 内部辅助函数 ---
 // ====================
+/**
+ * --- 按相对音量与全局音量的乘积更新绑定媒体元素的实际输出音量 ---
+ * @param record 媒体绑定记录
+ * @param globalVolume 当前全局音量（0 - 1）
+ * @returns 无返回值
+ */
+function applyMediaVolume(record, globalVolume) {
+    try {
+        record.media.volume = normalizeVolume(record.localVolume * globalVolume);
+    }
+    catch {
+        return;
+    }
+}
 /**
  * --- 获取当前环境的 AudioContext 构造函数 ---
  * @returns 构造函数，不支持时返回 null
