@@ -9,6 +9,8 @@ export default class extends clickgo.control.AbstractControl {
     };
 
     public props: {
+        /** --- direction，滑块排列方向 --- */
+        'direction': 'h' | 'v';
         /** --- disabled，是否禁用滑块交互 --- */
         'disabled': boolean | string;
         /** --- label，滑块提供给辅助技术识别的名称 --- */
@@ -26,6 +28,7 @@ export default class extends clickgo.control.AbstractControl {
         /** --- step，滑块每次调整的数值步长 --- */
         'step': number | string;
     } = {
+            'direction': 'h',
             'disabled': false,
             'label': '',
             'max': 100,
@@ -35,6 +38,11 @@ export default class extends clickgo.control.AbstractControl {
             'size': 'm',
             'step': 1
         };
+
+    /** --- 有效排列方向 --- */
+    public get directionComp(): 'h' | 'v' {
+        return this.props.direction === 'v' ? 'v' : 'h';
+    }
 
     /** --- 有效最小值 --- */
     public get minComp(): number {

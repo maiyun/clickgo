@@ -6,6 +6,7 @@ export default class extends clickgo.control.AbstractControl {
         'update:modelValue': null
     };
     props = {
+        'direction': 'h',
         'disabled': false,
         'label': '',
         'max': 100,
@@ -15,6 +16,10 @@ export default class extends clickgo.control.AbstractControl {
         'size': 'm',
         'step': 1
     };
+    /** --- 有效排列方向 --- */
+    get directionComp() {
+        return this.props.direction === 'v' ? 'v' : 'h';
+    }
     /** --- 有效最小值 --- */
     get minComp() {
         const min = this.propNumber('min');

@@ -14,7 +14,7 @@
   "types": "./dist/clickgo.d.ts",
   "scripts": {
     "sass": "sass --watch dist/:dist/ --style compressed --no-source-map",
-    "check": "tsc --noEmit --pretty false && eslint \"dist/**/*.ts\" --format stylish && npm run test:host && npm run test:automation && npm run test:command && npm run test:locale && npm run test:style && npm run test:desktop && npm run test:form && npm run test:task && npm run test:module && npm run test:sound && npm run test:vflow && npm run test:table && npm run test:scroll && npm run test:jodit && npm run test:mdeditor && npm run test:chat && npm run test:select && npm run test:date && npm run test:daterange && npm run test:nav && npm run test:svg && npm run test:breadcrumb && npm run test:objviewer && npm run test:accordion && npm run test:dock && npm run test:map && npm run test:otp && npm run test:arteditor && npm run test:progress && npm run test:slot",
+    "check": "tsc --noEmit --pretty false && eslint \"dist/**/*.ts\" --format stylish && npm run test:host && npm run test:automation && npm run test:command && npm run test:locale && npm run test:style && npm run test:desktop && npm run test:form && npm run test:task && npm run test:module && npm run test:sound && npm run test:vflow && npm run test:table && npm run test:scroll && npm run test:jodit && npm run test:mdeditor && npm run test:chat && npm run test:select && npm run test:date && npm run test:daterange && npm run test:nav && npm run test:svg && npm run test:breadcrumb && npm run test:objviewer && npm run test:accordion && npm run test:dock && npm run test:map && npm run test:otp && npm run test:arteditor && npm run test:progress && npm run test:slider && npm run test:slot",
     "test:host": "node dist/abox/test/host-provider.mjs",
     "test:automation": "node dist/abox/test/automation.mjs",
     "test:table": "node dist/abox/test/table-resize.mjs",
@@ -46,6 +46,7 @@
     "test:sound": "node dist/abox/test/sound.mjs",
     "test:breadcrumb": "node dist/abox/test/breadcrumb.mjs",
     "test:progress": "node dist/abox/test/progress.mjs",
+    "test:slider": "node dist/abox/test/slider.mjs",
     "test:slot": "node dist/abox/test/slot-label.mjs"
   },
   "devDependencies": {

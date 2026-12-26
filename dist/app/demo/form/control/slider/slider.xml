@@ -1,8 +1,8 @@
-<form title="Slider" width="520" height="590" min-width="420" min-height="500" padding="10">
+<form title="Slider" width="520" height="720" min-width="420" min-height="540" padding="10">
     <layout direction="v" gutter="10" style="flex: 1; min-width: 0; min-height: 0;">
         <!-- 当前参数组合的实时预览 -->
         <group title="Preview" direction="v" gutter="10">
-            <slider v-model="value" :disabled="disabled" :label="label" :max="max" :min="min" :show-value="showValue" :size="size[0]" :step="step" @input="onInput" @change="onChange"></slider>
+            <slider v-model="value" :direction="direction[0]" :disabled="disabled" :label="label" :max="max" :min="min" :show-value="showValue" :size="size[0]" :step="step" @input="onInput" @change="onChange"></slider>
             <label>modelValue: {{value}}, input: {{inputValue}}, change: {{changeValue}}</label>
         </group>
 
@@ -22,6 +22,9 @@
             </setting-item>
             <setting-item title="label" note="Accessible name">
                 <text v-model="label"></text>
+            </setting-item>
+            <setting-item title="direction" note="Slider orientation">
+                <select v-model="direction" :data="['h', 'v']"></select>
             </setting-item>
             <setting-item title="size" note="Thumb size">
                 <select v-model="size" :data="['s', 'm', 'l']"></select>

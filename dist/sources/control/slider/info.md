@@ -2,6 +2,12 @@
 
 ### 参数
 
+#### direction
+
+`'h'` | `'v'`
+
+排列方向，`h` 为横向、`v` 为竖向（下小上大），默认 `h`。
+
 #### disabled
 
 `boolean` | `string`
@@ -36,7 +42,7 @@
 
 `boolean` | `string`
 
-是否在滑块右侧显示当前值，默认 `false`。
+是否显示当前值（横向在右侧，竖向在下方），默认 `false`。
 
 #### size
 
@@ -64,4 +70,5 @@
 
 ```xml
 <slider v-model="zoom" min="25" max="400" step="25" show-value label="Zoom"></slider>
+<slider v-model="volume" direction="v" min="0" max="100" show-value label="Volume" style="height: 140px;"></slider>
 ```

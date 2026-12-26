@@ -722,6 +722,14 @@
                 box-shadow: var(--g-outline-shadow);
             }
         }
+        &.slider_v {
+            .slider_input {
+                background-size: 3px 100%;
+                &::-webkit-slider-runnable-track { width: 3px; height: 100%; }
+                &::-moz-range-track { width: 3px; height: 100%; }
+                &::-webkit-slider-thumb { margin-top: 0; margin-left: calc((3px - var(--slider-size)) / 2); }
+            }
+        }
     }
     .switch_wrap {
         .switch_block {

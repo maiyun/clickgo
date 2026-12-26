@@ -1,6 +1,7 @@
 import * as clickgo from 'clickgo';
 export default class extends clickgo.form.AbstractForm {
     changeValue = 35;
+    direction = ['h'];
     disabled = false;
     inputValue = 35;
     label = 'Zoom';

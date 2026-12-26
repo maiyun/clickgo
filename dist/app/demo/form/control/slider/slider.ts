@@ -4,6 +4,8 @@ export default class extends clickgo.form.AbstractForm {
 
     public changeValue: number = 35;
 
+    public direction: Array<'h' | 'v'> = ['h'];
+
     public disabled = false;
 
     public inputValue: number = 35;
