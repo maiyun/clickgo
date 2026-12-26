@@ -12,9 +12,20 @@ export default class extends clickgo.form.AbstractForm {
 
     public regionOptions = [
         { 'value': 'cn', 'label': 'China Mainland (CN)' },
+        { 'value': 'us-east', 'label': 'North America East (US-East)' },
+        { 'value': 'us-west', 'label': 'North America West (US-West)' },
+        { 'value': 'ca', 'label': 'Canada Central (CA)' },
+        { 'value': 'eu', 'label': 'Europe Frankfurt (EU)' },
+        { 'value': 'uk', 'label': 'Europe London (UK)' },
+        { 'value': 'nl', 'label': 'Europe Amsterdam (NL)' },
+        { 'value': 'fr', 'label': 'Europe Paris (FR)' },
+        { 'value': 'me', 'label': 'Middle East Dubai (ME)' },
+        { 'value': 'in', 'label': 'India Mumbai (IN)' },
+        { 'value': 'jp', 'label': 'Japan Tokyo (JP)' },
+        { 'value': 'kr', 'label': 'South Korea Seoul (KR)' },
+        { 'value': 'sg', 'label': 'Singapore (SG)' },
         { 'value': 'as', 'label': 'Asia-Pacific (AS)' },
-        { 'value': 'eu', 'label': 'Europe (EU)' },
-        { 'value': 'us', 'label': 'North America (US)' },
+        { 'value': 'au', 'label': 'Australia Sydney (AU)' },
     ];
 
     public autoSync = false;

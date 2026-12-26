@@ -213,15 +213,137 @@ async function performTextInput(
 }
 
 /**
- * --- 对 Select 控件执行语义选择（支持 value/label 匹配、单选/多选、清空与远程搜索） ---
+ * --- 将 Greatlist / List 下拉列表平滑滚动至指定行使其落入可视区域 ---
+ * @param gl Greatlist 控件实例
+ * @param rowIndex 目标行下标
+ * @param duration 动画基准时长（毫秒）
+ * @param signal 取消信号
+ * @returns 无返回值
+ */
+async function scrollGreatlistToRow(
+    gl: Record<string, unknown> | null,
+    rowIndex: number,
+    duration: number,
+    signal?: AbortSignal
+): Promise<void> {
+    if (!gl || rowIndex < 0) {
+        return;
+    }
+    const glRefs = gl['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+    const flow = glRefs?.['flow'];
+    if (!flow) {
+        return;
+    }
+    const flowEl = (flow['element'] ?? flow['$el']) as HTMLElement | undefined;
+    const getPos = typeof flow['getPos'] === 'function'
+        ? (idx: number): { 'start': number; 'end': number; } | undefined => (
+            (flow['getPos'] as (i: number) => { 'start': number; 'end': number; } | undefined)(idx)
+        )
+        : (): undefined => undefined;
+
+    // --- 首次打开虚拟列表时允许短暂等待尺寸测量完成 ---
+    let pos = getPos(rowIndex);
+    for (let retry = 0; !pos && retry < 3 && !signal?.aborted; ++retry) {
+        await sleepAbortable(duration > 0 ? 50 : 10, signal);
+        pos = getPos(rowIndex);
+    }
+    if (!pos || signal?.aborted) {
+        return;
+    }
+
+    const client = Number(gl['client'] ?? 0) || (flowEl?.clientHeight ?? 0);
+    const length = Number(gl['length'] ?? 0) || (flowEl?.scrollHeight ?? 0);
+    if (client <= 0) {
+        return;
+    }
+    const curOffset = Number(gl['offset'] ?? flowEl?.scrollTop ?? 0);
+    if (pos.start >= curOffset + 4 && pos.end <= curOffset + client - 4) {
+        return;
+    }
+
+    const maxOffset = Math.max(0, length - client);
+    const desired = Math.round(pos.start - (client - (pos.end - pos.start)) / 2);
+    const targetOffset = Math.max(0, Math.min(maxOffset, desired));
+    if (Math.abs(targetOffset - curOffset) <= 1) {
+        return;
+    }
+
+    if (duration > 0) {
+        const scrollDur = Math.min(280, Math.max(140, Math.round(duration * 0.6)));
+        const steps = 8;
+        const stepMs = Math.max(16, Math.round(scrollDur / steps));
+        for (let i = 1; i <= steps; ++i) {
+            if (signal?.aborted) {
+                return;
+            }
+            const t = i / steps;
+            const eased = 1 - Math.pow(1 - t, 3);
+            const next = Math.round(curOffset + (targetOffset - curOffset) * eased);
+            gl['offset'] = next;
+            if (flowEl) {
+                flowEl.scrollTop = next;
+            }
+            await sleepAbortable(stepMs, signal);
+        }
+    }
+    else {
+        gl['offset'] = targetOffset;
+        if (flowEl) {
+            flowEl.scrollTop = targetOffset;
+        }
+    }
+
+    // --- 等待虚拟列表 showPos 重排与 DOM 挂载 ---
+    await sleepAbortable(duration > 0 ? 45 : 0, signal);
+}
+
+/**
+ * --- 获取 Greatlist 中指定行下标当前已渲染的 DOM 行元素（兼容普通 Flow 与虚拟 VFlow） ---
+ * @param gl Greatlist 控件实例
+ * @param rowIndex 目标行下标
+ * @returns 行元素或 null
+ */
+function findGreatlistRowElement(gl: Record<string, unknown> | null, rowIndex: number): HTMLElement | null {
+    if (!gl || rowIndex < 0) {
+        return null;
+    }
+    const glRefs = gl['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+    const flow = glRefs?.['flow'];
+    if (!flow) {
+        return null;
+    }
+    const flowEl = (flow['element'] ?? flow['$el']) as HTMLElement | undefined;
+    if (!flowEl) {
+        return null;
+    }
+    const isVirtual = typeof gl['propBoolean'] === 'function'
+        ? Boolean((gl['propBoolean'] as (k: string) => boolean)('virtual'))
+        : Boolean(flow['showPos']);
+    if (isVirtual) {
+        const showPos = flow['showPos'] as { 'start'?: number; } | undefined;
+        const childIdx = 1 + (rowIndex - Number(showPos?.start ?? 0));
+        const el = flowEl.children[childIdx];
+        return el instanceof HTMLElement ? el : null;
+    }
+    const el = flowEl.children[rowIndex];
+    if (el instanceof HTMLElement && !el.className.includes('selection')) {
+        return el;
+    }
+    return null;
+}
+
+/**
+ * --- 对 Select 控件执行语义选择（支持展开下拉、平滑滚动定位选项、虚拟指针点击、多选与远程搜索） ---
  * @param ctrl Select 控件实例
  * @param options 动作入参
+ * @param visual 虚拟指针动画配置
  * @param signal 取消信号
  * @returns 错误消息或空串
  */
 async function performSelect(
     ctrl: Record<string, unknown> | null,
     options: IActOptions,
+    visual: { 'showPointer': boolean; 'duration': number; 'taskId': string; },
     signal?: AbortSignal
 ): Promise<string> {
     if (!ctrl) {
@@ -258,109 +380,264 @@ async function performSelect(
     }
     const wantedLabel = typeof options.label === 'string' ? options.label.trim() : '';
 
-    // --- 远程搜索 Select：若当前列表找不到，自动触发一次远程搜索 ---
-    let allOptions = extractSelectOptions(ctrl);
-    const findOpt = (
-        token: string,
-        byLabel: boolean
-    ): { 'value': string; 'label': string; 'disabled'?: boolean; } | undefined => {
-        if (!byLabel) {
-            const byVal = allOptions.find(o => o.value === token);
-            if (byVal) {
-                return byVal;
-            }
+    const refs = ctrl['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+    const gs = refs?.['gs'];
+    const list = refs?.['list'];
+    const canAnimatePop = visual.showPointer && typeof gs?.['showPop'] === 'function';
+    let popOpened = false;
+
+    const closePop = (): void => {
+        if (typeof gs?.['hidePop'] === 'function') {
+            (gs['hidePop'] as () => void)();
         }
-        const lower = token.toLowerCase();
-        return allOptions.find(o => (
-            o.label === token || o.label.toLowerCase() === lower || o.value.toLowerCase() === lower
-        ));
+        popOpened = false;
     };
 
-    const probe = wantedLabel || wantedValues[0] || '';
-    if (probe && !findOpt(probe, Boolean(wantedLabel)) && isRemote && isSearch && typeof ctrl['updateSearchValue'] === 'function') {
-        await (ctrl['updateSearchValue'] as (v: string) => Promise<void>)(probe);
-        const deadline = Date.now() + 2000;
-        while (Number(ctrl['searching'] ?? 0) !== 0 && Date.now() < deadline && !signal?.aborted) {
-            await sleepAbortable(60, signal);
+    try {
+        // --- 1. 展开 Select 下拉面板，让用户看见列表弹出与滚动选择过程 ---
+        if (canAnimatePop) {
+            (gs['showPop'] as () => void)();
+            popOpened = true;
+            await sleepAbortable(visual.duration > 0 ? 180 : 30, signal);
+            if (signal?.aborted) {
+                return 'Action was cancelled';
+            }
         }
-        allOptions = extractSelectOptions(ctrl);
-    }
 
-    const nextValues: string[] = [];
-    const nextLabels: string[] = [];
-
-    if (wantedLabel && wantedValues.length === 0) {
-        const hit = findOpt(wantedLabel, true);
-        if (!hit) {
-            return `Select option "${wantedLabel}" was not found`;
-        }
-        if (hit.disabled) {
-            return `Select option "${wantedLabel}" is disabled`;
-        }
-        nextValues.push(hit.value);
-        nextLabels.push(hit.label);
-    }
-    else {
-        for (const token of wantedValues) {
-            const hit = findOpt(token, false);
-            if (!hit) {
-                if (propBoolean('editable')) {
-                    nextValues.push(token);
-                    nextLabels.push(token);
-                    continue;
+        // --- 2. 远程搜索 Select：若当前列表找不到，自动触发一次远程搜索 ---
+        let allOptions = extractSelectOptions(ctrl);
+        const findOpt = (
+            token: string,
+            byLabel: boolean
+        ): { 'value': string; 'label': string; 'disabled'?: boolean; } | undefined => {
+            if (!byLabel) {
+                const byVal = allOptions.find(o => o.value === token);
+                if (byVal) {
+                    return byVal;
                 }
-                return `Select option "${token}" was not found`;
+            }
+            const lower = token.toLowerCase();
+            return allOptions.find(o => (
+                o.label === token || o.label.toLowerCase() === lower || o.value.toLowerCase() === lower
+            ));
+        };
+
+        const probe = wantedLabel || wantedValues[0] || '';
+        if (probe && !findOpt(probe, Boolean(wantedLabel)) && isRemote && isSearch &&
+            typeof ctrl['updateSearchValue'] === 'function') {
+            const gsRefs = gs?.['refs'] as Record<string, unknown> | undefined;
+            const popEl = gsRefs?.['pop'] instanceof HTMLElement ? gsRefs['pop'] : null;
+            const searchInput = popEl?.querySelector<HTMLInputElement>('input');
+            if (canAnimatePop && searchInput) {
+                const sRect = getElementRect(searchInput);
+                if (sRect.width > 0 && sRect.height > 0) {
+                    lOverlay.setHighlight(sRect, false);
+                    lOverlay.setCursorLabel(`${actionDisplayName('input', visual.taskId)} · ${probe}`);
+                    await lOverlay.moveCursor(
+                        sRect.x + sRect.width / 2,
+                        sRect.y + sRect.height / 2,
+                        Math.max(160, Math.round(visual.duration * 0.65)),
+                        signal
+                    );
+                    if (signal?.aborted) {
+                        return 'Action was cancelled';
+                    }
+                    lOverlay.pulseClick(false);
+                }
+            }
+            await (ctrl['updateSearchValue'] as (v: string) => Promise<void>)(probe);
+            const deadline = Date.now() + 2000;
+            while (Number(ctrl['searching'] ?? 0) !== 0 && Date.now() < deadline && !signal?.aborted) {
+                await sleepAbortable(60, signal);
+            }
+            allOptions = extractSelectOptions(ctrl);
+        }
+
+        if (signal?.aborted) {
+            return 'Action was cancelled';
+        }
+
+        const nextValues: string[] = [];
+        const nextLabels: string[] = [];
+
+        if (wantedLabel && wantedValues.length === 0) {
+            const hit = findOpt(wantedLabel, true);
+            if (!hit) {
+                return `Select option "${wantedLabel}" was not found`;
             }
             if (hit.disabled) {
-                return `Select option "${token}" is disabled`;
+                return `Select option "${wantedLabel}" is disabled`;
             }
-            if (!nextValues.includes(hit.value)) {
-                nextValues.push(hit.value);
-                nextLabels.push(hit.label);
+            nextValues.push(hit.value);
+            nextLabels.push(hit.label);
+        }
+        else {
+            for (const token of wantedValues) {
+                const hit = findOpt(token, false);
+                if (!hit) {
+                    if (propBoolean('editable')) {
+                        nextValues.push(token);
+                        nextLabels.push(token);
+                        continue;
+                    }
+                    return `Select option "${token}" was not found`;
+                }
+                if (hit.disabled) {
+                    return `Select option "${token}" is disabled`;
+                }
+                if (!nextValues.includes(hit.value)) {
+                    nextValues.push(hit.value);
+                    nextLabels.push(hit.label);
+                }
             }
         }
-    }
 
-    if (!nextValues.length) {
-        return 'No select option value or label provided';
-    }
+        if (!nextValues.length) {
+            return 'No select option value or label provided';
+        }
 
-    const finalValues = multi ? nextValues : [nextValues[0]];
-    const finalLabels = multi ? nextLabels : [nextLabels[0]];
-    const before = Array.isArray(ctrl['value']) ? lTool.clone(ctrl['value']) as string[] : [];
+        const finalValues = multi ? nextValues : [nextValues[0]];
+        const finalLabels = multi ? nextLabels : [nextLabels[0]];
 
-    // --- 遵循 Select 自身可取消 change 事件契约 ---
-    let allowed = true;
-    const changeEvent = {
-        'go': true,
-        preventDefault: (): void => {
-            changeEvent.go = false;
-            allowed = false;
-        },
-        'detail': { 'value': multi ? lTool.clone(finalValues) : finalValues[0] },
-    };
-    emit('change', changeEvent);
-    if (!allowed) {
-        return 'Select change was prevented by application handler';
-    }
+        // --- 3. 逐项滚动下拉列表至目标选项，移动虚拟指针并点击反馈 ---
+        if (canAnimatePop && list) {
+            const listRefs = list['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+            const gl = listRefs?.['gl'] ?? null;
+            const actText = actionDisplayName('select', visual.taskId);
+            const moveDur = Math.max(160, Math.round(visual.duration * 0.7));
+            const previewSelected: string[] = [];
 
-    ctrl['value'] = lTool.clone(finalValues);
-    ctrl['label'] = lTool.clone(finalLabels);
-    ctrl['listValue'] = lTool.clone(finalValues);
-    ctrl['listLabel'] = lTool.clone(finalLabels);
-    if (typeof ctrl['updateValue'] === 'function') {
-        (ctrl['updateValue'] as (opt?: Record<string, boolean>) => void)({ 'clearInput': true });
+            for (let i = 0; i < finalValues.length; ++i) {
+                if (signal?.aborted) {
+                    return 'Action was cancelled';
+                }
+                const targetVal = finalValues[i];
+                const targetLab = finalLabels[i];
+                if (typeof list['findFormat'] === 'function') {
+                    (list['findFormat'] as (v: string) => unknown)(targetVal);
+                    if (propBoolean('tree')) {
+                        await sleepAbortable(visual.duration > 0 ? 40 : 0, signal);
+                    }
+                }
+                let rowIndex = -1;
+                if (typeof list['findGl'] === 'function') {
+                    const idx = (list['findGl'] as (v: string) => number | undefined)(targetVal);
+                    if (typeof idx === 'number') {
+                        rowIndex = idx;
+                    }
+                }
+                if (rowIndex < 0 && Array.isArray(list['dataGl'])) {
+                    rowIndex = (list['dataGl'] as Array<{ 'value'?: string | number; }>).findIndex(
+                        row => String(row.value ?? '') === targetVal
+                    );
+                }
+                if (rowIndex >= 0 && gl) {
+                    await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
+                    if (signal?.aborted) {
+                        return 'Action was cancelled';
+                    }
+                    const itemEl = findGreatlistRowElement(gl, rowIndex);
+                    if (itemEl) {
+                        const itemRect = getElementRect(itemEl);
+                        if (itemRect.width > 0 && itemRect.height > 0) {
+                            lOverlay.setHighlight(itemRect, false);
+                            lOverlay.setCursorLabel(`${actText} · ${targetLab}`);
+                            await lOverlay.moveCursor(
+                                itemRect.x + itemRect.width / 2,
+                                itemRect.y + itemRect.height / 2,
+                                moveDur,
+                                signal
+                            );
+                            if (signal?.aborted) {
+                                return 'Action was cancelled';
+                            }
+                            lOverlay.pulseClick(false);
+                        }
+                    }
+                }
+                previewSelected.push(targetVal);
+                ctrl['listValue'] = lTool.clone(previewSelected);
+                if (multi && i < finalValues.length - 1) {
+                    await sleepAbortable(visual.duration > 0 ? 110 : 0, signal);
+                }
+            }
+        }
+
+        if (signal?.aborted) {
+            return 'Action was cancelled';
+        }
+
+        const before = Array.isArray(ctrl['value']) ? lTool.clone(ctrl['value']) as string[] : [];
+
+        // --- 4. 遵循 Select 自身可取消 change 事件契约提交选择 ---
+        let allowed = true;
+        const changeEvent = {
+            'go': true,
+            preventDefault: (): void => {
+                changeEvent.go = false;
+                allowed = false;
+            },
+            'detail': { 'value': multi ? lTool.clone(finalValues) : finalValues[0] },
+        };
+        emit('change', changeEvent);
+        if (!allowed) {
+            return 'Select change was prevented by application handler';
+        }
+
+        ctrl['value'] = lTool.clone(finalValues);
+        ctrl['label'] = lTool.clone(finalLabels);
+        ctrl['listValue'] = lTool.clone(finalValues);
+        ctrl['listLabel'] = lTool.clone(finalLabels);
+        if (typeof ctrl['updateValue'] === 'function') {
+            (ctrl['updateValue'] as (opt?: Record<string, boolean>) => void)({ 'clearInput': true });
+        }
+        else {
+            emit('update:modelValue', lTool.clone(finalValues));
+            emit('label', lTool.clone(finalLabels));
+        }
+        emit('changed', {
+            'detail': { 'before': before, 'value': lTool.clone(finalValues) },
+        });
+        if (popOpened && visual.duration > 0) {
+            await sleepAbortable(140, signal);
+        }
+        return '';
     }
-    else {
-        emit('update:modelValue', lTool.clone(finalValues));
-        emit('label', lTool.clone(finalLabels));
+    finally {
+        closePop();
     }
-    emit('changed', {
-        'detail': { 'before': before, 'value': lTool.clone(finalValues) },
-    });
-    const refs = ctrl['refs'] as Record<string, { 'hidePop'?: () => void; }> | undefined;
-    refs?.['gs']?.hidePop?.();
-    return '';
+}
+
+/**
+ * --- 解析 Tab 目标页签的标题 DOM 元素，用于将虚拟指针精准移至对应页签 ---
+ * @param el Tab 根元素
+ * @param ctrl Tab 控件实例
+ * @param options 动作入参
+ * @returns 目标页签元素或 null
+ */
+function resolveTabHeaderElement(
+    el: HTMLElement,
+    ctrl: Record<string, unknown> | null,
+    options: IActOptions
+): HTMLElement | null {
+    const tabs = Array.isArray(ctrl?.['tabsComp']) ? ctrl['tabsComp'] as Array<Record<string, unknown>> : [];
+    const wanted = typeof options.value === 'string'
+        ? options.value
+        : (typeof options.label === 'string' ? options.label : '');
+    if (!wanted) {
+        return null;
+    }
+    const idx = tabs.findIndex(t => String(t['value']) === wanted || String(t['label']) === wanted);
+    if (idx < 0) {
+        return null;
+    }
+    const tabRefs = ctrl?.['refs'] as Record<string, unknown> | undefined;
+    const tabsWrap = tabRefs?.['tabs'] instanceof HTMLElement ? tabRefs['tabs'] : null;
+    if (tabsWrap && tabsWrap.children[idx] instanceof HTMLElement) {
+        return tabsWrap.children[idx];
+    }
+    const tabItems = el.querySelectorAll<HTMLElement>('[data-cg-tab-item], .tab-item');
+    return tabItems[idx] ?? null;
 }
 
 /**
@@ -981,12 +1258,19 @@ const DATERANGE_SHORTCUTS = new Set([
 ]);
 
 /**
- * --- 对 DateRange 控件执行快捷区间选择、自定义起止范围设置或清空 ---
+ * --- 对 DateRange 控件执行快捷区间选择（支持展开面板并点击对应快捷按钮）、自定义起止范围设置或清空 ---
  * @param ctrl DateRange 控件实例
  * @param options 动作选项
+ * @param visual 虚拟指针动画配置
+ * @param signal 取消信号
  * @returns 错误消息或空串
  */
-function performDateRangeSelect(ctrl: Record<string, unknown> | null, options: IActOptions): string {
+async function performDateRangeSelect(
+    ctrl: Record<string, unknown> | null,
+    options: IActOptions,
+    visual: { 'showPointer': boolean; 'duration': number; 'taskId': string; },
+    signal?: AbortSignal
+): Promise<string> {
     if (!ctrl) {
         return 'DateRange control instance is not available';
     }
@@ -1010,11 +1294,64 @@ function performDateRangeSelect(ctrl: Record<string, unknown> | null, options: I
         : (typeof options.label === 'string' ? options.label.trim() : '');
     const shortcutKey = rawStr.toLowerCase();
     if (shortcutKey && DATERANGE_SHORTCUTS.has(shortcutKey)) {
-        if (typeof ctrl['selectShortcut'] === 'function') {
+        if (typeof ctrl['selectShortcut'] !== 'function') {
+            return 'DateRange shortcut handler is unavailable';
+        }
+        const drRefs = ctrl['refs'] as Record<string, unknown> | undefined;
+        const firstEl = drRefs?.['first'] instanceof HTMLElement ? drRefs['first'] : undefined;
+        const canAnimatePop = visual.showPointer && typeof ctrl['click'] === 'function';
+        let popOpened = false;
+        try {
+            if (canAnimatePop) {
+                if (firstEl?.dataset.cgPopOpen === undefined) {
+                    await (ctrl['click'] as (type: 'first') => Promise<void>)('first');
+                    popOpened = true;
+                }
+                await sleepAbortable(visual.duration > 0 ? 200 : 30, signal);
+                if (signal?.aborted) {
+                    return 'Action was cancelled';
+                }
+                const firstPop = drRefs?.['firstpop'] instanceof HTMLElement ? drRefs['firstpop'] : null;
+                const shortcuts = Array.isArray(ctrl['shortcuts'])
+                    ? ctrl['shortcuts'] as Array<{ 'id'?: string; }>
+                    : [];
+                const idx = shortcuts.findIndex(item => item.id === shortcutKey);
+                const container = firstPop?.querySelector<HTMLElement>('[class$="_shortcuts"], .shortcuts');
+                const btnEl = idx >= 0 && container?.children[idx] instanceof HTMLElement
+                    ? container.children[idx]
+                    : null;
+                if (btnEl) {
+                    ensureInView(btnEl);
+                    const bRect = getElementRect(btnEl);
+                    if (bRect.width > 0 && bRect.height > 0) {
+                        const btnLabel = btnEl.textContent?.trim() ?? shortcutKey;
+                        lOverlay.setHighlight(bRect, false);
+                        lOverlay.setCursorLabel(`${actionDisplayName('select', visual.taskId)} · ${btnLabel}`);
+                        await lOverlay.moveCursor(
+                            bRect.x + bRect.width / 2,
+                            bRect.y + bRect.height / 2,
+                            Math.max(160, Math.round(visual.duration * 0.7)),
+                            signal
+                        );
+                        if (signal?.aborted) {
+                            return 'Action was cancelled';
+                        }
+                        lOverlay.pulseClick(false);
+                        await sleepAbortable(visual.duration > 0 ? 100 : 0, signal);
+                    }
+                }
+            }
+            if (signal?.aborted) {
+                return 'Action was cancelled';
+            }
             (ctrl['selectShortcut'] as (id: string) => void)(shortcutKey);
             return '';
         }
-        return 'DateRange shortcut handler is unavailable';
+        finally {
+            if (popOpened && firstEl?.dataset.cgPopOpen !== undefined) {
+                lFormPopup.hidePop(firstEl);
+            }
+        }
     }
     const tzHours = Number.isFinite(Number(ctrl['tzData'])) ? Number(ctrl['tzData']) : 0;
     let parts: Array<string | number> = [];
@@ -1160,12 +1497,19 @@ function performMdeditorInput(ctrl: Record<string, unknown> | null, text: string
 }
 
 /**
- * --- 对 LevelSelect 级联选择器执行层级值选择或清空 ---
+ * --- 对 LevelSelect 级联选择器执行层级值选择（支持逐层展开、滚动与指针点击）或清空 ---
  * @param ctrl LevelSelect 控件实例
  * @param options 动作选项
+ * @param visual 虚拟指针动画配置
+ * @param signal 取消信号
  * @returns 错误消息或空串
  */
-async function performLevelSelect(ctrl: Record<string, unknown> | null, options: IActOptions): Promise<string> {
+async function performLevelSelect(
+    ctrl: Record<string, unknown> | null,
+    options: IActOptions,
+    visual: { 'showPointer': boolean; 'duration': number; 'taskId': string; },
+    signal?: AbortSignal
+): Promise<string> {
     if (!ctrl || typeof ctrl['selectLevelValue'] !== 'function') {
         return 'LevelSelect control instance is not available';
     }
@@ -1183,8 +1527,97 @@ async function performLevelSelect(ctrl: Record<string, unknown> | null, options:
     if (!path.length) {
         return 'LevelSelect requires a path array or slash-separated values (e.g. "cn/bj")';
     }
-    await (ctrl['selectLevelValue'] as (list: string[]) => Promise<void>)(path);
-    return '';
+
+    const refs = ctrl['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+    const gs = refs?.['gs'];
+    const list = refs?.['list'];
+    if (!visual.showPointer || typeof gs?.['showPop'] !== 'function' ||
+        typeof ctrl['listItemClicked'] !== 'function' || !list) {
+        await (ctrl['selectLevelValue'] as (list: string[]) => Promise<void>)(path);
+        return '';
+    }
+
+    const closePop = (): void => {
+        if (typeof gs['hidePop'] === 'function') {
+            (gs['hidePop'] as () => void)();
+        }
+    };
+
+    try {
+        // --- 若当前不在顶层，先复位到顶层再逐级点选 ---
+        if (Number(ctrl['level'] ?? 0) > 0) {
+            await (ctrl['selectLevelValue'] as (list: string[]) => Promise<void>)([]);
+        }
+        (gs['showPop'] as () => void)();
+        await sleepAbortable(visual.duration > 0 ? 180 : 30, signal);
+
+        const listRefs = list['refs'] as Record<string, Record<string, unknown> | undefined> | undefined;
+        const gl = listRefs?.['gl'] ?? null;
+        const actText = actionDisplayName('select', visual.taskId);
+        const moveDur = Math.max(160, Math.round(visual.duration * 0.7));
+        let steppedAll = true;
+
+        for (const seg of path) {
+            if (signal?.aborted) {
+                return 'Action was cancelled';
+            }
+            const dataGl = Array.isArray(list['dataGl'])
+                ? list['dataGl'] as Array<{ 'value'?: string | number; 'label'?: string | number; }>
+                : [];
+            const lower = seg.toLowerCase();
+            const rowIndex = dataGl.findIndex(r => {
+                const v = String(r.value ?? '');
+                const l = String(r.label ?? '');
+                return v === seg || l === seg || v.toLowerCase() === lower || l.toLowerCase() === lower;
+            });
+            if (rowIndex < 0) {
+                steppedAll = false;
+                break;
+            }
+            const matchedVal = String(dataGl[rowIndex].value ?? seg);
+            const matchedLab = String(dataGl[rowIndex].label ?? matchedVal);
+            if (gl) {
+                await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
+                if (signal?.aborted) {
+                    return 'Action was cancelled';
+                }
+                const itemEl = findGreatlistRowElement(gl, rowIndex);
+                if (itemEl) {
+                    const itemRect = getElementRect(itemEl);
+                    if (itemRect.width > 0 && itemRect.height > 0) {
+                        lOverlay.setHighlight(itemRect, false);
+                        lOverlay.setCursorLabel(`${actText} · ${matchedLab}`);
+                        await lOverlay.moveCursor(
+                            itemRect.x + itemRect.width / 2,
+                            itemRect.y + itemRect.height / 2,
+                            moveDur,
+                            signal
+                        );
+                        if (signal?.aborted) {
+                            return 'Action was cancelled';
+                        }
+                        lOverlay.pulseClick(false);
+                    }
+                }
+            }
+            await (ctrl['listItemClicked'] as (ev: { 'detail': { 'value': string; 'arrow': boolean; }; }) => Promise<void>)({
+                'detail': { 'value': matchedVal, 'arrow': false },
+            });
+            const deadline = Date.now() + 2000;
+            while (Boolean(ctrl['loading']) && Date.now() < deadline && !signal?.aborted) {
+                await sleepAbortable(60, signal);
+            }
+            await sleepAbortable(visual.duration > 0 ? 150 : 0, signal);
+        }
+
+        if (!steppedAll && !signal?.aborted) {
+            await (ctrl['selectLevelValue'] as (list: string[]) => Promise<void>)(path);
+        }
+        return signal?.aborted ? 'Action was cancelled' : '';
+    }
+    finally {
+        closePop();
+    }
 }
 
 /**
@@ -1246,9 +1679,12 @@ export async function executeAction(
     }
 
     hooks.touchActivity?.();
+    const controlRec = control as unknown as Record<string, unknown> | null;
     const visualEl = node.control === 'nav-item'
         ? ((element.firstElementChild as HTMLElement | null) ?? element)
-        : element;
+        : (node.control === 'tab' && action === 'select'
+            ? (resolveTabHeaderElement(element, controlRec, options) ?? element)
+            : element);
     const isNavSelect = node.control === 'nav' && action === 'select';
     const isPopupMenuSelect = (
         node.control === 'link' ||
@@ -1370,13 +1806,21 @@ export async function executeAction(
                 }, signal);
             }
             else if (node.control === 'daterange') {
-                errMsg = performDateRangeSelect(rec, options);
+                errMsg = await performDateRangeSelect(rec, options, {
+                    'showPointer': showPointer,
+                    'duration': duration,
+                    'taskId': resolved.taskId,
+                }, signal);
             }
             else if (node.control === 'page') {
                 errMsg = performPageSelect(rec, options);
             }
             else if (node.control === 'levelselect') {
-                errMsg = await performLevelSelect(rec, options);
+                errMsg = await performLevelSelect(rec, options, {
+                    'showPointer': showPointer,
+                    'duration': duration,
+                    'taskId': resolved.taskId,
+                }, signal);
             }
             else if (isPopupMenuSelect) {
                 const res = await performPopupMenuSelect(element, rec, node, options, {
@@ -1392,7 +1836,11 @@ export async function executeAction(
                 popupResult = { 'value': res.value, 'label': res.label };
             }
             else {
-                errMsg = await performSelect(rec, options, signal);
+                errMsg = await performSelect(rec, options, {
+                    'showPointer': showPointer,
+                    'duration': duration,
+                    'taskId': resolved.taskId,
+                }, signal);
             }
             break;
         }

@@ -1161,6 +1161,63 @@ const actAcc = await automation.act(formId, { name: 'Advanced Section', value: t
 assert.equal(actAcc.ok, true);
 assert.equal(accCtrl.expanded, true);
 
+// --- 测试 8g：Select 展开下拉、平滑滚动定位目标项并关闭浮层 + DateRange 展开快捷浮层 ---
+let scrollSelShowPop = 0;
+let scrollSelHidePop = 0;
+const scrollSelEl = doc.createElement('div');
+scrollSelEl.setAttribute('data-cg-control', 'select');
+scrollSelEl.setAttribute('ai-name', 'Long Region List');
+const scrollFlowEl = doc.createElement('div');
+const scrollData = Array.from({ length: 16 }, (_, i) => {
+    const rowEl = doc.createElement('div');
+    rowEl.className = 'item';
+    rowEl.getBoundingClientRect = () => ({ left: 100, top: 200 + i * 32, width: 180, height: 32, right: 280, bottom: 232 + i * 32 });
+    scrollFlowEl.appendChild(rowEl);
+    return { value: `r${i}`, label: `Region ${i}` };
+});
+const scrollGlCtrl = {
+    offset: 0,
+    client: 160,
+    length: 16 * 32,
+    propBoolean: () => false,
+    refs: {
+        flow: {
+            element: scrollFlowEl,
+            getPos: (idx) => ({ start: idx * 32, end: (idx + 1) * 32 }),
+        },
+    },
+};
+const scrollSelCtrl = {
+    controlName: 'select',
+    value: ['r0'],
+    label: ['Region 0'],
+    listValue: ['r0'],
+    listLabel: ['Region 0'],
+    props: { data: scrollData },
+    propBoolean: () => false,
+    emit: () => {},
+    refs: {
+        gs: {
+            showPop: () => { ++scrollSelShowPop; },
+            hidePop: () => { ++scrollSelHidePop; },
+        },
+        list: {
+            dataGl: scrollData,
+            findGl: (val) => scrollData.findIndex(r => r.value === val),
+            refs: { gl: scrollGlCtrl },
+        },
+    },
+};
+controlMap.set(scrollSelEl, scrollSelCtrl);
+formEl.appendChild(scrollSelEl);
+
+const actScrollSel = await automation.act(formId, { name: 'Long Region List', value: 'r13', duration: 0 });
+assert.equal(actScrollSel.ok, true);
+assert.equal(scrollSelShowPop, 1, 'select must open dropdown pop during pointer interaction');
+assert.ok(scrollGlCtrl.offset > 200, 'select must scroll greatlist offset to bring offscreen row into view');
+assert.equal(scrollSelHidePop, 1, 'select must close dropdown pop after selection');
+assert.deepEqual(plain(scrollSelCtrl.value), ['r13']);
+
 // --- 测试 9：任务销毁时 clearOwner 自动清理会话与保留命令 ---
 automation.start(formId);
 assert.equal(automation.isActive(formId), true);

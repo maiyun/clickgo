@@ -497,7 +497,7 @@ automation.md
 - **弹出菜单与顶栏菜单（`<link #pop>` / `<button #pop>` / `<menu-item>` / `<menu>`）**：
   - 在触发控件 `<link ai-name="...">`、`<button ai-name="...">`、`<menu-item ai-name="...">` 或整条顶栏 `<menu ai-name="...">` 上标注后，`snapshot()` 会自动穿透 `<teleport to="system">` 读取 `#pop` 内的 `<menulist-item>` 树（含嵌套子菜单路径如 `File / Export / Export JSON`，自动过滤禁用项，高危项附带 `[danger]` 提示）；
   - `act()` 传入 `value`（匹配菜单项 `ai-name`、`label` 或完整路径）后，虚拟指针自动移动到对应触发控件点击展开浮层、逐层展开子菜单并指向目标 `<menulist-item>`；若目标菜单项或触发器标有 `ai-danger`，弹出层保持打开且目标菜单项红色高亮，经真人确认后才点击（取消或按 `Esc` 时自动收起浮层并中止）；不传 `value` 时按普通点击处理。
-- **表单与列表交互控件**：原生覆盖 `text`（含密码脱敏）、`number`（自动触发范围校验）、`slider`（自动按步长对齐）、`select`（含多选/远程搜索）、`levelselect`（支持数组或 `/` 分隔层级路径及清空）、`date`（支持日期/时间串、时间戳与清空）、`daterange`（支持 7 项内置快捷区间、起止日期范围与清空）、`page`（支持页码、`next`/`prev`/`first`/`last` 与 `count:<N>`）、`colorist`、`mdeditor`、`switch`、`check`、`radio`、`tab`、`accordion-item`、`button`、`link`、`table`（只读摘要）。
+- **表单与列表交互控件**：原生覆盖 `text`（含密码脱敏）、`number`（自动触发范围校验）、`slider`（自动按步长对齐）、`select`（展开下拉列表并平滑滚动定位选项后点击、含多选/远程搜索）、`levelselect`（逐层展开、滚动点选或按 `/` 路径与清空）、`date`（支持日期/时间串、时间戳与清空）、`daterange`（7 项内置快捷区间自动展开面板点击快捷按钮，同时支持起止日期范围与清空）、`page`（支持页码、`next`/`prev`/`first`/`last` 与 `count:<N>`）、`colorist`、`mdeditor`、`switch`、`check`、`radio`、`tab`（指针精准指向目标页签头）、`accordion-item`、`button`、`link`、`table`（只读摘要）。
 
 ## 自动暴露为命令（WebMCP / Native MCP）
 
