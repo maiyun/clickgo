@@ -2141,10 +2141,25 @@ export default class extends clickgo.control.AbstractControl {
             },
         });
     }
-    /** --- 拦截消息内链接点击，支持业务按需改为应用内跳转 --- */
+    /** --- 拦截消息内链接点击，支持业务按需改为应用内跳转（穿透 Shadow DOM 查找 <cg-marked> 内 <a>） --- */
     onContentClick(msg, e) {
-        const target = e.target;
-        const anchor = target?.closest?.('a');
+        let anchor = null;
+        if (typeof e.composedPath === 'function') {
+            for (const node of e.composedPath()) {
+                if (node instanceof HTMLAnchorElement) {
+                    anchor = node;
+                    break;
+                }
+                if (node instanceof HTMLElement && node.tagName === 'A') {
+                    anchor = node;
+                    break;
+                }
+            }
+        }
+        if (!anchor) {
+            const target = e.target;
+            anchor = target?.closest?.('a') ?? null;
+        }
         if (!anchor) {
             return;
         }

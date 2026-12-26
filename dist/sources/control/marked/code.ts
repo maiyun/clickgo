@@ -44,7 +44,7 @@ function sanitizeMarkdownHtml(raw: string): string {
     }
     return raw
         .replace(/(href|src)\s*=\s*(['"])\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^'"]*\2/gi, '$1="#"')
-        .replace(/<a\b(?![^>]*\btarget\s*=)/gi, '<a target="_blank" rel="noopener noreferrer"');
+        .replace(/<a\b(?![^>]*\btarget\s*=)(?![^>]*\bhref\s*=\s*['"]#)/gi, '<a target="_blank" rel="noopener noreferrer"');
 }
 
 export default class extends clickgo.control.AbstractControl {

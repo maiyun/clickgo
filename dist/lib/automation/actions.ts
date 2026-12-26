@@ -6,7 +6,7 @@ import { getLocale } from './locale';
 import * as lOverlay from './overlay';
 import {
     collectMenuBarEntries, collectNavEntries, collectPopupMenuEntries, extractSelectOptions,
-    getElementRect, getPopupRoot, inspectControlNode, resolveBinding,
+    getElementRect, getPopupRoot, inspectControlNode, resolveBinding, resolveForm,
 } from './snapshot';
 import type {
     IActOptions, IActResult, IDangerConfirmRequest, ISnapshotNode, TAction,
@@ -1640,6 +1640,44 @@ function performScroll(el: HTMLElement, direction: TScrollDirection, distance: n
     }
 }
 
+/** --- 判断目标窗体当前是否处于全局 loading 遮罩态 --- */
+export function isFormLoading(target: TTarget): boolean {
+    const resolved = resolveForm(target);
+    if (!resolved) {
+        return false;
+    }
+    if (resolved.vroot['loading'] === true) {
+        return true;
+    }
+    return Boolean(resolved.rootEl.querySelector('.form_loading.form_show'));
+}
+
+/** --- 等待目标窗体全局 loading 遮罩结束（超时或取消即止） --- */
+export async function waitForFormIdle(
+    target: TTarget,
+    timeoutMs: number = 5000,
+    signal?: AbortSignal,
+    touchActivity?: () => void
+): Promise<boolean> {
+    if (!isFormLoading(target)) {
+        return true;
+    }
+    const deadline = Date.now() + Math.max(0, timeoutMs);
+    while (isFormLoading(target)) {
+        if (signal?.aborted) {
+            return false;
+        }
+        if (Date.now() >= deadline) {
+            return false;
+        }
+        touchActivity?.();
+        await sleepAbortable(80, signal);
+    }
+    // --- loading 结束后留出短暂渲染帧，让控件的 :disabled="loading" 绑定完成更新 ---
+    await sleepAbortable(60, signal);
+    return !signal?.aborted;
+}
+
 /**
  * --- 执行单次语义控件操作（含虚拟指针动画、高亮框、高危程序级硬确认与事件回放） ---
  * @param target 目标窗体、面板或任务
@@ -1663,13 +1701,42 @@ export async function executeAction(
         return lCommand.failure('user-aborted', 'Automation session was aborted by user');
     }
 
-    const boundRes = resolveBinding(target, options.ref, options.name);
+    if (options.action !== 'read' && isFormLoading(target)) {
+        await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
+        if (signal?.aborted) {
+            return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+        }
+    }
+
+    let boundRes = resolveBinding(target, options.ref, options.name);
     if (!boundRes.ok) {
         return boundRes;
     }
-    const binding = boundRes.data;
+    let binding = boundRes.data;
+    let action = inferAction(binding.node.control, options);
+
+    // --- 兼容局部异步加载导致控件短暂 disabled（未开启整窗 loading 遮罩）：给予 1.5s 宽限等待 ---
+    if (action !== 'read' && binding.node.disabled) {
+        const disabledDeadline = Date.now() + 1500;
+        while (binding.node.disabled && Date.now() < disabledDeadline) {
+            if (signal?.aborted) {
+                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+            }
+            hooks.touchActivity?.();
+            await sleepAbortable(80, signal);
+            if (signal?.aborted) {
+                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+            }
+            boundRes = resolveBinding(target, options.ref, options.name);
+            if (!boundRes.ok) {
+                return boundRes;
+            }
+            binding = boundRes.data;
+            action = inferAction(binding.node.control, options);
+        }
+    }
+
     const { element, control, node, resolved } = binding;
-    const action = inferAction(node.control, options);
 
     if (action !== 'read' && node.disabled) {
         return lCommand.failure('disabled', `Control "${node.name}" is disabled`);

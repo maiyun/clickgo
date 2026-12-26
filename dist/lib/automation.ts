@@ -1,6 +1,6 @@
 import * as lCommand from './command';
 import * as lControl from './control';
-import { executeAction } from './automation/actions';
+import { executeAction, isFormLoading } from './automation/actions';
 import { captureForm } from './automation/capture';
 import * as lOverlay from './automation/overlay';
 import {
@@ -411,7 +411,7 @@ export async function waitFor(
         }
         const found = snap.data.nodes.find(n => n.name === wanted) ??
             snap.data.nodes.find(n => n.name.toLowerCase() === wantedLower);
-        if (found) {
+        if (found && !found.disabled && !isFormLoading(target)) {
             touchActiveSession();
             return { 'ok': true, 'data': found };
         }
