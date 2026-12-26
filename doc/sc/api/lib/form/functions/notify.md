@@ -8,7 +8,7 @@
 
 > **notify**(`opt`): `number`
 
-Defined in: [lib/form/notification.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L178)
+Defined in: [lib/form/notification.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L184)
 
 弹出右下角信息框
 

@@ -2,7 +2,7 @@ import * as clickgo from '../../clickgo';
 import * as lCore from '../core';
 import * as lTask from '../task';
 import * as lTool from '../tool';
-import { info, state } from './state';
+import { info, recordFormNotice, state } from './state';
 import { AbstractForm } from './abstract-form';
 import { close } from './window';
 import { create } from './create';
@@ -37,6 +37,14 @@ export function dialog(current, opt) {
         runtime.dialogCreating++;
         const locale = t.locale.lang || lCore.config.locale;
         nopt.buttons ??= [info.locale[locale]?.ok ?? info.locale['en'].ok];
+        const plainDialogMsg = String(nopt.content ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (plainDialogMsg) {
+            recordFormNotice({
+                'kind': 'dialog',
+                'taskId': current,
+                'message': plainDialogMsg,
+            });
+        }
         const cls = class extends AbstractForm {
             buttons = nopt.buttons;
             dialogWidth = nopt.width;

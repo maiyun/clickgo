@@ -2,10 +2,11 @@ import * as lCommand from '../command';
 import * as lControl from '../control';
 import * as lForm from '../form';
 import * as lFormWindow from '../form/window';
+import * as lFormState from '../form/state';
 import * as lFormSystem from '../form/system';
 import * as lTask from '../task';
 import type {
-    IOptionSummary, IRect, ISnapshotNode, ISnapshotPanel, ISnapshotResult,
+    IAutomationNotice, IOptionSummary, IRect, ISnapshotNode, ISnapshotPanel, ISnapshotResult,
     TAutomationResult, TTarget,
 } from './types';
 
@@ -167,9 +168,36 @@ export function resolveForm(target: TTarget): IResolvedForm | null {
     if (!formId) {
         return null;
     }
-    const formOrigin = task.forms[formId];
+    let formOrigin = task.forms[formId];
     if (!formOrigin || formOrigin.closed) {
         return null;
+    }
+    // --- 当目标窗体被同任务内的模态子窗体（如 dialog / confirm）遮罩时，自动穿透至顶层模态窗 ---
+    if (Boolean((formOrigin.vroot as Record<string, unknown> | undefined)?.['isMask'])) {
+        let topModalId = '';
+        let topModalZ = -Infinity;
+        for (const fid in task.forms) {
+            if (fid === formId) {
+                continue;
+            }
+            const candidate = task.forms[fid];
+            if (!candidate || candidate.closed) {
+                continue;
+            }
+            const el = candidate.vapp?._container as HTMLElement | undefined;
+            if (el?.style.display === 'none') {
+                continue;
+            }
+            const z = el ? (parseInt(el.style.zIndex, 10) || 0) : 0;
+            if (z >= topModalZ) {
+                topModalZ = z;
+                topModalId = fid;
+            }
+        }
+        if (topModalId && task.forms[topModalId]) {
+            formId = topModalId;
+            formOrigin = task.forms[topModalId];
+        }
     }
     const rootEl = (formOrigin.vapp?._container ?? formOrigin.vroot?.$el) as HTMLElement | undefined;
     if (!rootEl) {
@@ -714,6 +742,10 @@ export function inspectControlNode(
 
     let disabled = el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
     let readonly = readonlyAttr || el.hasAttribute('readonly');
+    let required = el.hasAttribute('require') || el.hasAttribute('required') || el.getAttribute('aria-required') === 'true';
+    let maxlength: number | undefined;
+    let multi: boolean | undefined;
+    let remote: boolean | undefined;
     let value: string | string[] | undefined;
     let checked: boolean | undefined;
     let label: string | undefined;
@@ -728,6 +760,15 @@ export function inspectControlNode(
         }
         if ('readonly' in props && propBool('readonly')) {
             readonly = true;
+        }
+        if (('require' in props && propBool('require')) || ('required' in props && propBool('required'))) {
+            required = true;
+        }
+    }
+    if (!required && el.parentElement) {
+        const mustLabel = el.parentElement.querySelector(':scope > cg-label.must, :scope > label.must');
+        if (mustLabel) {
+            required = true;
         }
     }
 
@@ -744,6 +785,10 @@ export function inspectControlNode(
             if (placeholder) {
                 label = placeholder;
             }
+            const rawMax = Number(props['maxlength'] ?? el.getAttribute('maxlength') ?? nativeInput?.maxLength ?? 0);
+            if (Number.isFinite(rawMax) && rawMax > 0) {
+                maxlength = rawMax;
+            }
             break;
         }
         case 'select': {
@@ -756,6 +801,12 @@ export function inspectControlNode(
             value = rawValues;
             if (rawLabels.length) {
                 label = rawLabels.join(', ');
+            }
+            if (propBool?.('multi')) {
+                multi = true;
+            }
+            if (propBool?.('remote')) {
+                remote = true;
             }
             if (rec) {
                 const opts = extractSelectOptions(rec);
@@ -1083,6 +1134,18 @@ export function inspectControlNode(
     if (checked !== undefined) {
         node.checked = checked;
     }
+    if (required) {
+        node.required = true;
+    }
+    if (maxlength !== undefined) {
+        node.maxlength = maxlength;
+    }
+    if (multi) {
+        node.multi = true;
+    }
+    if (remote) {
+        node.remote = true;
+    }
     if (label !== undefined && label !== '') {
         node.label = label;
     }
@@ -1208,6 +1271,12 @@ export function collectSnapshot(
     }
     const formHash = typeof resolved.vroot['formHash'] === 'string' ? resolved.vroot['formHash'] : '';
 
+    const recentNotices: IAutomationNotice[] = lFormState.getRecentFormNotices(8000, resolved.taskId).map(n => ({
+        'kind': n.kind,
+        ...(n.type ? { 'type': n.type } : {}),
+        'message': n.message,
+    }));
+
     return {
         'ok': true,
         'data': {
@@ -1220,6 +1289,7 @@ export function collectSnapshot(
             'panels': panels,
             'commands': commands,
             'nodes': nodes,
+            ...(recentNotices.length ? { 'notices': recentNotices } : {}),
         },
     };
 }

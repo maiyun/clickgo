@@ -6,7 +6,7 @@
 
 # Interface: ISession
 
-Defined in: [lib/automation/types.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L247)
+Defined in: [lib/automation/types.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L269)
 
 自动化会话句柄，封装起止、快照、动作、截屏与等待
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:247](https://github.com/maiyun/clickgo/blob
 
 > **act**: [`ISessionAct`](ISessionAct.md)
 
-Defined in: [lib/automation/types.ts:253](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L253)
+Defined in: [lib/automation/types.ts:275](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L275)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/automation/types.ts:253](https://github.com/maiyun/clickgo/blob
 
 > **capture**: (`options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ICaptureResult`](ICaptureResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L254)
+Defined in: [lib/automation/types.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L276)
 
 #### Parameters
 
@@ -42,7 +42,7 @@ Defined in: [lib/automation/types.ts:254](https://github.com/maiyun/clickgo/blob
 
 > **formId**: `string`
 
-Defined in: [lib/automation/types.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L249)
+Defined in: [lib/automation/types.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L271)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [lib/automation/types.ts:249](https://github.com/maiyun/clickgo/blob
 
 > **isActive**: () => `boolean`
 
-Defined in: [lib/automation/types.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L251)
+Defined in: [lib/automation/types.ts:273](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L273)
 
 #### Returns
 
@@ -62,7 +62,7 @@ Defined in: [lib/automation/types.ts:251](https://github.com/maiyun/clickgo/blob
 
 > **signal**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L250)
+Defined in: [lib/automation/types.ts:272](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L272)
 
 ***
 
@@ -70,7 +70,7 @@ Defined in: [lib/automation/types.ts:250](https://github.com/maiyun/clickgo/blob
 
 > **snapshot**: () => [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](ISnapshotResult.md)\>
 
-Defined in: [lib/automation/types.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L252)
+Defined in: [lib/automation/types.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L274)
 
 #### Returns
 
@@ -82,7 +82,7 @@ Defined in: [lib/automation/types.ts:252](https://github.com/maiyun/clickgo/blob
 
 > **stop**: () => `void`
 
-Defined in: [lib/automation/types.ts:256](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L256)
+Defined in: [lib/automation/types.ts:278](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L278)
 
 #### Returns
 
@@ -94,7 +94,7 @@ Defined in: [lib/automation/types.ts:256](https://github.com/maiyun/clickgo/blob
 
 > **taskId**: `string`
 
-Defined in: [lib/automation/types.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L248)
+Defined in: [lib/automation/types.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L270)
 
 ***
 
@@ -102,7 +102,7 @@ Defined in: [lib/automation/types.ts:248](https://github.com/maiyun/clickgo/blob
 
 > **waitFor**: (`name`, `options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](ISnapshotNode.md)\>\>
 
-Defined in: [lib/automation/types.ts:255](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L255)
+Defined in: [lib/automation/types.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L277)
 
 #### Parameters
 

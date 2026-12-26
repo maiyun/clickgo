@@ -35,6 +35,16 @@ export interface ISnapshotPanel {
     'qs': Record<string, string>;
 }
 
+/** --- 动作执行或快照采集到的前端提示/弹窗反馈 --- */
+export interface IAutomationNotice {
+    /** --- 反馈来源：toast 提示或模态弹窗 --- */
+    'kind': 'alert' | 'dialog';
+    /** --- 可选提示语义类型（如 warning/danger/primary） --- */
+    'type'?: string;
+    /** --- 提示或报错正文 --- */
+    'message': string;
+}
+
 /** --- 语义快照中的单个可见控件节点 --- */
 export interface ISnapshotNode {
     /** --- 本轮快照分配的确定性引用（如 e1、e2） --- */
@@ -57,6 +67,14 @@ export interface ISnapshotNode {
     'label'?: string;
     /** --- Select / Tab 等可用选项列表（最多截断至前 50 项） --- */
     'options'?: IOptionSummary[];
+    /** --- 是否必填（取自 require/required 属性或相邻 .must 标签） --- */
+    'required'?: boolean;
+    /** --- 文本/编辑器最大字符数（若声明） --- */
+    'maxlength'?: number;
+    /** --- 下拉控件是否多选 --- */
+    'multi'?: boolean;
+    /** --- 下拉控件是否远程搜索（需输入关键词检索） --- */
+    'remote'?: boolean;
     /** --- 是否禁用 --- */
     'disabled': boolean;
     /** --- 是否只读（含 ai-readonly 或控件自身 readonly） --- */
@@ -89,6 +107,8 @@ export interface ISnapshotResult {
     'commands': string[];
     /** --- 当前可见且已声明语义的控件节点列表 --- */
     'nodes': ISnapshotNode[];
+    /** --- 最近几秒内弹出的提示或报错反馈（如前端校验 alert / 后端错误 dialog） --- */
+    'notices'?: IAutomationNotice[];
 }
 
 /** --- 启动可视化自动化会话选项 --- */
@@ -142,6 +162,8 @@ export interface IActResult {
     'label'?: string;
     /** --- 命中 ai-danger 且经用户亲自确认后为 true --- */
     'confirmed'?: boolean;
+    /** --- 本步执行期间新产生的前端提示或后端报错弹窗文案 --- */
+    'notices'?: IAutomationNotice[];
 }
 
 /** --- 批量顺序执行的单条指令（支持普通控件动作或 wait 等待目标出现） --- */

@@ -8,7 +8,7 @@
 
 > **notifyProgress**(`notifyId`, `per`): `void`
 
-Defined in: [lib/form/notification.ts:240](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L240)
+Defined in: [lib/form/notification.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L246)
 
 修改 notify 的进度条进度
 

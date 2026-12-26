@@ -7,7 +7,7 @@ import type {
     IFormDialogOptions, IFormDialogSelectEvent, IFormConfirmOptions,
     IFormCaptchaOptions, IFormPromptOptions, IFormPromptSelectEvent,
 } from './types';
-import { info, state } from './state';
+import { info, recordFormNotice, state } from './state';
 import { AbstractForm } from './abstract-form';
 import { close } from './window';
 import { create } from './create';
@@ -43,6 +43,14 @@ export function dialog(current: lCore.TCurrent, opt: string | IFormDialogOptions
         runtime.dialogCreating++;
         const locale = t.locale.lang || lCore.config.locale;
         nopt.buttons ??= [info.locale[locale]?.ok ?? info.locale['en'].ok];
+        const plainDialogMsg = String(nopt.content ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (plainDialogMsg) {
+            recordFormNotice({
+                'kind': 'dialog',
+                'taskId': current,
+                'message': plainDialogMsg,
+            });
+        }
         const cls = class extends AbstractForm {
             public buttons = nopt.buttons;
 

@@ -13036,6 +13036,7 @@ lib/automation/index.md
 
 - [IActOptions](interfaces/IActOptions.md)
 - [IActResult](interfaces/IActResult.md)
+- [IAutomationNotice](interfaces/IAutomationNotice.md)
 - [IBatchResult](interfaces/IBatchResult.md)
 - [IBatchStep](interfaces/IBatchStep.md)
 - [ICaptureOptions](interfaces/ICaptureOptions.md)
@@ -13089,7 +13090,7 @@ lib/automation/interfaces/IActOptions.md
 
 # Interface: IActOptions
 
-Defined in: [lib/automation/types.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L107)
+Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L127)
 
 执行单个语义动作的选项
 
@@ -13099,7 +13100,7 @@ Defined in: [lib/automation/types.ts:107](https://github.com/maiyun/clickgo/blob
 
 > `optional` **action?**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: [lib/automation/types.ts:109](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L109)
+Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L129)
 
 动作类型；省略时按控件类型自动推断（button->click，text->input，select->select，switch/check->toggle，其余->read）
 
@@ -13109,7 +13110,7 @@ Defined in: [lib/automation/types.ts:109](https://github.com/maiyun/clickgo/blob
 
 > `optional` **clear?**: `boolean`
 
-Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L119)
+Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L139)
 
 下拉选择时是否先清空当前已选项
 
@@ -13119,7 +13120,7 @@ Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob
 
 > `optional` **duration?**: `number`
 
-Defined in: [lib/automation/types.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L125)
+Defined in: [lib/automation/types.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L145)
 
 指针移动动画时长（毫秒），0 表示瞬间完成，默认 420
 
@@ -13129,7 +13130,7 @@ Defined in: [lib/automation/types.ts:125](https://github.com/maiyun/clickgo/blob
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L117)
+Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L137)
 
 下拉选择或页签切换时按展示标签匹配
 
@@ -13139,7 +13140,7 @@ Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/automation/types.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L113)
+Defined in: [lib/automation/types.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L133)
 
 控件语义名称（ai-name），与 ref 二选一
 
@@ -13149,7 +13150,7 @@ Defined in: [lib/automation/types.ts:113](https://github.com/maiyun/clickgo/blob
 
 > `optional` **reason?**: `string`
 
-Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L129)
+Defined in: [lib/automation/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L149)
 
 高危操作的自定义确认说明（不能覆盖/取消控件本身的 ai-danger 拦截）
 
@@ -13159,7 +13160,7 @@ Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob
 
 > `optional` **ref?**: `string`
 
-Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L111)
+Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L131)
 
 快照分配的引用（如 "e1"），与 name 二选一
 
@@ -13169,7 +13170,7 @@ Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scrollDirection?**: [`TScrollDirection`](../type-aliases/TScrollDirection.md)
 
-Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L121)
+Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L141)
 
 滚动方向（action='scroll' 时生效，默认 'down'）
 
@@ -13179,7 +13180,7 @@ Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scrollDistance?**: `number`
 
-Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L123)
+Defined in: [lib/automation/types.ts:143](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L143)
 
 滚动像素距离（action='scroll' 时生效，默认 240）
 
@@ -13189,7 +13190,7 @@ Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob
 
 > `optional` **showPointer?**: `boolean`
 
-Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L127)
+Defined in: [lib/automation/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L147)
 
 是否启用虚拟指针与高亮视觉反馈，默认 true
 
@@ -13199,7 +13200,7 @@ Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L131)
+Defined in: [lib/automation/types.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L151)
 
 取消信号
 
@@ -13209,7 +13210,7 @@ Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob
 
 > `optional` **value?**: `string` \| `number` \| `boolean` \| `string`[]
 
-Defined in: [lib/automation/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L115)
+Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L135)
 
 输入文本、数值、下拉选值、多选值数组或开关目标布尔值
 
@@ -13224,7 +13225,7 @@ lib/automation/interfaces/IActResult.md
 
 # Interface: IActResult
 
-Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L135)
+Defined in: [lib/automation/types.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L155)
 
 单次语义动作执行结果
 
@@ -13234,7 +13235,7 @@ Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob
 
 > **action**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L139)
+Defined in: [lib/automation/types.ts:159](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L159)
 
 ***
 
@@ -13242,7 +13243,7 @@ Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L141)
+Defined in: [lib/automation/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L161)
 
 ***
 
@@ -13250,7 +13251,7 @@ Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob
 
 > `optional` **confirmed?**: `boolean`
 
-Defined in: [lib/automation/types.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L144)
+Defined in: [lib/automation/types.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L164)
 
 命中 ai-danger 且经用户亲自确认后为 true
 
@@ -13260,7 +13261,7 @@ Defined in: [lib/automation/types.ts:144](https://github.com/maiyun/clickgo/blob
 
 > **control**: `string`
 
-Defined in: [lib/automation/types.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L138)
+Defined in: [lib/automation/types.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L158)
 
 ***
 
@@ -13268,7 +13269,7 @@ Defined in: [lib/automation/types.ts:138](https://github.com/maiyun/clickgo/blob
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L142)
+Defined in: [lib/automation/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L162)
 
 ***
 
@@ -13276,7 +13277,17 @@ Defined in: [lib/automation/types.ts:142](https://github.com/maiyun/clickgo/blob
 
 > **name**: `string`
 
-Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L137)
+Defined in: [lib/automation/types.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L157)
+
+***
+
+### notices?
+
+> `optional` **notices?**: [`IAutomationNotice`](IAutomationNotice.md)[]
+
+Defined in: [lib/automation/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L166)
+
+本步执行期间新产生的前端提示或后端报错弹窗文案
 
 ***
 
@@ -13284,7 +13295,7 @@ Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob
 
 > **ref**: `string`
 
-Defined in: [lib/automation/types.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L136)
+Defined in: [lib/automation/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L156)
 
 ***
 
@@ -13292,7 +13303,52 @@ Defined in: [lib/automation/types.ts:136](https://github.com/maiyun/clickgo/blob
 
 > `optional` **value?**: `string` \| `string`[]
 
-Defined in: [lib/automation/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L140)
+Defined in: [lib/automation/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L160)
+
+lib/automation/interfaces/IAutomationNotice.md
+---
+
+[**Documents for clickgo**](../../../index.md)
+
+***
+
+[Documents for clickgo](../../../index.md) / [lib/automation](../index.md) / IAutomationNotice
+
+# Interface: IAutomationNotice
+
+Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L39)
+
+动作执行或快照采集到的前端提示/弹窗反馈
+
+## Properties
+
+### kind
+
+> **kind**: `"dialog"` \| `"alert"`
+
+Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L41)
+
+反馈来源：toast 提示或模态弹窗
+
+***
+
+### message
+
+> **message**: `string`
+
+Defined in: [lib/automation/types.ts:45](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L45)
+
+提示或报错正文
+
+***
+
+### type?
+
+> `optional` **type?**: `string`
+
+Defined in: [lib/automation/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L43)
+
+可选提示语义类型（如 warning/danger/primary）
 
 lib/automation/interfaces/IBatchResult.md
 ---
@@ -13305,7 +13361,7 @@ lib/automation/interfaces/IBatchResult.md
 
 # Interface: IBatchResult
 
-Defined in: [lib/automation/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L156)
+Defined in: [lib/automation/types.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L178)
 
 批量顺序执行结果（遇错、取消或 Esc 接管即停，保留已完成步骤与中断位置）
 
@@ -13315,7 +13371,7 @@ Defined in: [lib/automation/types.ts:156](https://github.com/maiyun/clickgo/blob
 
 > **completed**: `number`
 
-Defined in: [lib/automation/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L160)
+Defined in: [lib/automation/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L182)
 
 已成功完成的步数
 
@@ -13325,7 +13381,7 @@ Defined in: [lib/automation/types.ts:160](https://github.com/maiyun/clickgo/blob
 
 > **done**: `boolean`
 
-Defined in: [lib/automation/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L162)
+Defined in: [lib/automation/types.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L184)
 
 是否全部执行完成
 
@@ -13335,7 +13391,7 @@ Defined in: [lib/automation/types.ts:162](https://github.com/maiyun/clickgo/blob
 
 > **results**: [`IActResult`](IActResult.md)[]
 
-Defined in: [lib/automation/types.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L164)
+Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L186)
 
 已完成步骤的逐条执行结果
 
@@ -13345,7 +13401,7 @@ Defined in: [lib/automation/types.ts:164](https://github.com/maiyun/clickgo/blob
 
 > `optional` **stoppedAt?**: `object`
 
-Defined in: [lib/automation/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L166)
+Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L188)
 
 提前停止时的步骤索引、错误码与说明（done=false 时存在）
 
@@ -13367,7 +13423,7 @@ Defined in: [lib/automation/types.ts:166](https://github.com/maiyun/clickgo/blob
 
 > **total**: `number`
 
-Defined in: [lib/automation/types.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L158)
+Defined in: [lib/automation/types.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L180)
 
 指令总条数
 
@@ -13382,7 +13438,7 @@ lib/automation/interfaces/IBatchStep.md
 
 # Interface: IBatchStep
 
-Defined in: [lib/automation/types.ts:148](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L148)
+Defined in: [lib/automation/types.ts:170](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L170)
 
 批量顺序执行的单条指令（支持普通控件动作或 wait 等待目标出现）
 
@@ -13396,7 +13452,7 @@ Defined in: [lib/automation/types.ts:148](https://github.com/maiyun/clickgo/blob
 
 > `optional` **action?**: [`TAction`](../type-aliases/TAction.md) \| `"wait"`
 
-Defined in: [lib/automation/types.ts:150](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L150)
+Defined in: [lib/automation/types.ts:172](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L172)
 
 动作类型；传 'wait' 时等待指定 name 的控件在视图中出现
 
@@ -13406,7 +13462,7 @@ Defined in: [lib/automation/types.ts:150](https://github.com/maiyun/clickgo/blob
 
 > `optional` **clear?**: `boolean`
 
-Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L119)
+Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L139)
 
 下拉选择时是否先清空当前已选项
 
@@ -13420,7 +13476,7 @@ Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob
 
 > `optional` **duration?**: `number`
 
-Defined in: [lib/automation/types.ts:125](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L125)
+Defined in: [lib/automation/types.ts:145](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L145)
 
 指针移动动画时长（毫秒），0 表示瞬间完成，默认 420
 
@@ -13434,7 +13490,7 @@ Defined in: [lib/automation/types.ts:125](https://github.com/maiyun/clickgo/blob
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L117)
+Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L137)
 
 下拉选择或页签切换时按展示标签匹配
 
@@ -13448,7 +13504,7 @@ Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob
 
 > `optional` **name?**: `string`
 
-Defined in: [lib/automation/types.ts:113](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L113)
+Defined in: [lib/automation/types.ts:133](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L133)
 
 控件语义名称（ai-name），与 ref 二选一
 
@@ -13462,7 +13518,7 @@ Defined in: [lib/automation/types.ts:113](https://github.com/maiyun/clickgo/blob
 
 > `optional` **reason?**: `string`
 
-Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L129)
+Defined in: [lib/automation/types.ts:149](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L149)
 
 高危操作的自定义确认说明（不能覆盖/取消控件本身的 ai-danger 拦截）
 
@@ -13476,7 +13532,7 @@ Defined in: [lib/automation/types.ts:129](https://github.com/maiyun/clickgo/blob
 
 > `optional` **ref?**: `string`
 
-Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L111)
+Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L131)
 
 快照分配的引用（如 "e1"），与 name 二选一
 
@@ -13490,7 +13546,7 @@ Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scrollDirection?**: [`TScrollDirection`](../type-aliases/TScrollDirection.md)
 
-Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L121)
+Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L141)
 
 滚动方向（action='scroll' 时生效，默认 'down'）
 
@@ -13504,7 +13560,7 @@ Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scrollDistance?**: `number`
 
-Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L123)
+Defined in: [lib/automation/types.ts:143](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L143)
 
 滚动像素距离（action='scroll' 时生效，默认 240）
 
@@ -13518,7 +13574,7 @@ Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob
 
 > `optional` **showPointer?**: `boolean`
 
-Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L127)
+Defined in: [lib/automation/types.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L147)
 
 是否启用虚拟指针与高亮视觉反馈，默认 true
 
@@ -13532,7 +13588,7 @@ Defined in: [lib/automation/types.ts:127](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L131)
+Defined in: [lib/automation/types.ts:151](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L151)
 
 取消信号
 
@@ -13546,7 +13602,7 @@ Defined in: [lib/automation/types.ts:131](https://github.com/maiyun/clickgo/blob
 
 > `optional` **timeout?**: `number`
 
-Defined in: [lib/automation/types.ts:152](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L152)
+Defined in: [lib/automation/types.ts:174](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L174)
 
 action='wait' 时的等待超时毫秒数，默认 5000
 
@@ -13556,7 +13612,7 @@ action='wait' 时的等待超时毫秒数，默认 5000
 
 > `optional` **value?**: `string` \| `number` \| `boolean` \| `string`[]
 
-Defined in: [lib/automation/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L115)
+Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L135)
 
 输入文本、数值、下拉选值、多选值数组或开关目标布尔值
 
@@ -13575,7 +13631,7 @@ lib/automation/interfaces/ICaptureOptions.md
 
 # Interface: ICaptureOptions
 
-Defined in: [lib/automation/types.ts:174](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L174)
+Defined in: [lib/automation/types.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L196)
 
 窗体截屏选项
 
@@ -13585,7 +13641,7 @@ Defined in: [lib/automation/types.ts:174](https://github.com/maiyun/clickgo/blob
 
 > `optional` **format?**: `"jpeg"` \| `"png"` \| `"webp"`
 
-Defined in: [lib/automation/types.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L178)
+Defined in: [lib/automation/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L200)
 
 输出图片格式，默认 'png'
 
@@ -13595,7 +13651,7 @@ Defined in: [lib/automation/types.ts:178](https://github.com/maiyun/clickgo/blob
 
 > `optional` **includePointer?**: `boolean`
 
-Defined in: [lib/automation/types.ts:176](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L176)
+Defined in: [lib/automation/types.ts:198](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L198)
 
 是否把当前可见虚拟指针与高亮框叠入截图，默认 false
 
@@ -13605,7 +13661,7 @@ Defined in: [lib/automation/types.ts:176](https://github.com/maiyun/clickgo/blob
 
 > `optional` **quality?**: `number`
 
-Defined in: [lib/automation/types.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L180)
+Defined in: [lib/automation/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L202)
 
 有损格式压缩质量（0.1-1），默认 0.92
 
@@ -13615,7 +13671,7 @@ Defined in: [lib/automation/types.ts:180](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scale?**: `number`
 
-Defined in: [lib/automation/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L182)
+Defined in: [lib/automation/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L204)
 
 渲染缩放倍率，默认不超过 2
 
@@ -13630,7 +13686,7 @@ lib/automation/interfaces/ICaptureResult.md
 
 # Interface: ICaptureResult
 
-Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L186)
+Defined in: [lib/automation/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L208)
 
 窗体截屏结果
 
@@ -13640,7 +13696,7 @@ Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob
 
 > **blob**: `Blob`
 
-Defined in: [lib/automation/types.ts:187](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L187)
+Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L209)
 
 ***
 
@@ -13648,7 +13704,7 @@ Defined in: [lib/automation/types.ts:187](https://github.com/maiyun/clickgo/blob
 
 > **dataUrl**: `string`
 
-Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L188)
+Defined in: [lib/automation/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L210)
 
 ***
 
@@ -13656,7 +13712,7 @@ Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob
 
 > **height**: `number`
 
-Defined in: [lib/automation/types.ts:190](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L190)
+Defined in: [lib/automation/types.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L212)
 
 ***
 
@@ -13664,7 +13720,7 @@ Defined in: [lib/automation/types.ts:190](https://github.com/maiyun/clickgo/blob
 
 > **mimeType**: `string`
 
-Defined in: [lib/automation/types.ts:191](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L191)
+Defined in: [lib/automation/types.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L213)
 
 ***
 
@@ -13672,7 +13728,7 @@ Defined in: [lib/automation/types.ts:191](https://github.com/maiyun/clickgo/blob
 
 > **width**: `number`
 
-Defined in: [lib/automation/types.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L189)
+Defined in: [lib/automation/types.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L211)
 
 lib/automation/interfaces/IDangerConfirmRequest.md
 ---
@@ -13685,7 +13741,7 @@ lib/automation/interfaces/IDangerConfirmRequest.md
 
 # Interface: IDangerConfirmRequest
 
-Defined in: [lib/automation/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L205)
+Defined in: [lib/automation/types.ts:227](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L227)
 
 命中 ai-danger 控件时交由外部确认器（如 <chat> 底部内联确认卡片）的请求信息
 
@@ -13695,7 +13751,7 @@ Defined in: [lib/automation/types.ts:205](https://github.com/maiyun/clickgo/blob
 
 > **action**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: [lib/automation/types.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L213)
+Defined in: [lib/automation/types.ts:235](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L235)
 
 即将执行的语义动作
 
@@ -13705,7 +13761,7 @@ Defined in: [lib/automation/types.ts:213](https://github.com/maiyun/clickgo/blob
 
 > **actionLabel**: `string`
 
-Defined in: [lib/automation/types.ts:215](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L215)
+Defined in: [lib/automation/types.ts:237](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L237)
 
 按当前任务语种本地化后的动作展示名
 
@@ -13715,7 +13771,7 @@ Defined in: [lib/automation/types.ts:215](https://github.com/maiyun/clickgo/blob
 
 > **cancelText**: `string`
 
-Defined in: [lib/automation/types.ts:227](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L227)
+Defined in: [lib/automation/types.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L249)
 
 本地化后的取消按钮文案
 
@@ -13725,7 +13781,7 @@ Defined in: [lib/automation/types.ts:227](https://github.com/maiyun/clickgo/blob
 
 > **formId**: `string`
 
-Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L209)
+Defined in: [lib/automation/types.ts:231](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L231)
 
 目标窗体 ID
 
@@ -13735,7 +13791,7 @@ Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob
 
 > **message**: `string`
 
-Defined in: [lib/automation/types.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L219)
+Defined in: [lib/automation/types.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L241)
 
 最终高危提示文案（优先 ai-danger 属性值，缺省用框架本地化默认文案）
 
@@ -13745,7 +13801,7 @@ Defined in: [lib/automation/types.ts:219](https://github.com/maiyun/clickgo/blob
 
 > **node**: [`ISnapshotNode`](ISnapshotNode.md)
 
-Defined in: [lib/automation/types.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L211)
+Defined in: [lib/automation/types.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L233)
 
 目标控件的语义快照节点（含 name、control、label、value、rect、dangerMessage 等）
 
@@ -13755,7 +13811,7 @@ Defined in: [lib/automation/types.ts:211](https://github.com/maiyun/clickgo/blob
 
 > **okText**: `string`
 
-Defined in: [lib/automation/types.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L225)
+Defined in: [lib/automation/types.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L247)
 
 本地化后的确认按钮文案
 
@@ -13765,7 +13821,7 @@ Defined in: [lib/automation/types.ts:225](https://github.com/maiyun/clickgo/blob
 
 > `optional` **reason?**: `string`
 
-Defined in: [lib/automation/types.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L221)
+Defined in: [lib/automation/types.ts:243](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L243)
 
 可选的本次动作附加说明（来自 options.reason）
 
@@ -13775,7 +13831,7 @@ Defined in: [lib/automation/types.ts:221](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L229)
+Defined in: [lib/automation/types.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L251)
 
 取消信号（用户按 Esc 接管或会话结束时触发）
 
@@ -13785,7 +13841,7 @@ Defined in: [lib/automation/types.ts:229](https://github.com/maiyun/clickgo/blob
 
 > **taskId**: `string`
 
-Defined in: [lib/automation/types.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L207)
+Defined in: [lib/automation/types.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L229)
 
 所属 App 任务 ID
 
@@ -13795,7 +13851,7 @@ Defined in: [lib/automation/types.ts:207](https://github.com/maiyun/clickgo/blob
 
 > **title**: `string`
 
-Defined in: [lib/automation/types.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L217)
+Defined in: [lib/automation/types.ts:239](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L239)
 
 本地化后的确认标题
 
@@ -13805,7 +13861,7 @@ Defined in: [lib/automation/types.ts:217](https://github.com/maiyun/clickgo/blob
 
 > `optional` **value?**: `string` \| `number` \| `boolean` \| `string`[]
 
-Defined in: [lib/automation/types.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L223)
+Defined in: [lib/automation/types.ts:245](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L245)
 
 即将输入或切换的目标值（如有）
 
@@ -13906,7 +13962,7 @@ lib/automation/interfaces/ISessionAct.md
 
 # Interface: ISessionAct()
 
-Defined in: [lib/automation/types.ts:241](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L241)
+Defined in: [lib/automation/types.ts:263](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L263)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 
@@ -13914,7 +13970,7 @@ Defined in: [lib/automation/types.ts:241](https://github.com/maiyun/clickgo/blob
 
 > **ISessionAct**(`options`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IActResult`](IActResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L242)
+Defined in: [lib/automation/types.ts:264](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L264)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 
@@ -13932,7 +13988,7 @@ Defined in: [lib/automation/types.ts:242](https://github.com/maiyun/clickgo/blob
 
 > **ISessionAct**(`steps`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IBatchResult`](IBatchResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:243](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L243)
+Defined in: [lib/automation/types.ts:265](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L265)
 
 会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
 
@@ -13963,7 +14019,7 @@ lib/automation/interfaces/ISession.md
 
 # Interface: ISession
 
-Defined in: [lib/automation/types.ts:247](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L247)
+Defined in: [lib/automation/types.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L269)
 
 自动化会话句柄，封装起止、快照、动作、截屏与等待
 
@@ -13973,7 +14029,7 @@ Defined in: [lib/automation/types.ts:247](https://github.com/maiyun/clickgo/blob
 
 > **act**: [`ISessionAct`](ISessionAct.md)
 
-Defined in: [lib/automation/types.ts:253](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L253)
+Defined in: [lib/automation/types.ts:275](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L275)
 
 ***
 
@@ -13981,7 +14037,7 @@ Defined in: [lib/automation/types.ts:253](https://github.com/maiyun/clickgo/blob
 
 > **capture**: (`options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ICaptureResult`](ICaptureResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:254](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L254)
+Defined in: [lib/automation/types.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L276)
 
 #### Parameters
 
@@ -13999,7 +14055,7 @@ Defined in: [lib/automation/types.ts:254](https://github.com/maiyun/clickgo/blob
 
 > **formId**: `string`
 
-Defined in: [lib/automation/types.ts:249](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L249)
+Defined in: [lib/automation/types.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L271)
 
 ***
 
@@ -14007,7 +14063,7 @@ Defined in: [lib/automation/types.ts:249](https://github.com/maiyun/clickgo/blob
 
 > **isActive**: () => `boolean`
 
-Defined in: [lib/automation/types.ts:251](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L251)
+Defined in: [lib/automation/types.ts:273](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L273)
 
 #### Returns
 
@@ -14019,7 +14075,7 @@ Defined in: [lib/automation/types.ts:251](https://github.com/maiyun/clickgo/blob
 
 > **signal**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:250](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L250)
+Defined in: [lib/automation/types.ts:272](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L272)
 
 ***
 
@@ -14027,7 +14083,7 @@ Defined in: [lib/automation/types.ts:250](https://github.com/maiyun/clickgo/blob
 
 > **snapshot**: () => [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](ISnapshotResult.md)\>
 
-Defined in: [lib/automation/types.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L252)
+Defined in: [lib/automation/types.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L274)
 
 #### Returns
 
@@ -14039,7 +14095,7 @@ Defined in: [lib/automation/types.ts:252](https://github.com/maiyun/clickgo/blob
 
 > **stop**: () => `void`
 
-Defined in: [lib/automation/types.ts:256](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L256)
+Defined in: [lib/automation/types.ts:278](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L278)
 
 #### Returns
 
@@ -14051,7 +14107,7 @@ Defined in: [lib/automation/types.ts:256](https://github.com/maiyun/clickgo/blob
 
 > **taskId**: `string`
 
-Defined in: [lib/automation/types.ts:248](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L248)
+Defined in: [lib/automation/types.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L270)
 
 ***
 
@@ -14059,7 +14115,7 @@ Defined in: [lib/automation/types.ts:248](https://github.com/maiyun/clickgo/blob
 
 > **waitFor**: (`name`, `options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](ISnapshotNode.md)\>\>
 
-Defined in: [lib/automation/types.ts:255](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L255)
+Defined in: [lib/automation/types.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L277)
 
 #### Parameters
 
@@ -14086,7 +14142,7 @@ lib/automation/interfaces/ISnapshotNode.md
 
 # Interface: ISnapshotNode
 
-Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L39)
+Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L49)
 
 语义快照中的单个可见控件节点
 
@@ -14096,7 +14152,7 @@ Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/automation/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L55)
+Defined in: [lib/automation/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L65)
 
 勾选/开关控件的布尔状态
 
@@ -14106,7 +14162,7 @@ Defined in: [lib/automation/types.ts:55](https://github.com/maiyun/clickgo/blob/
 
 > **control**: `string`
 
-Defined in: [lib/automation/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L43)
+Defined in: [lib/automation/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L53)
 
 ClickGo 控件名（如 button、text、select、switch、check、tab、label、table）
 
@@ -14116,7 +14172,7 @@ ClickGo 控件名（如 button、text、select、switch、check、tab、label、
 
 > **danger**: `boolean`
 
-Defined in: [lib/automation/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L65)
+Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L83)
 
 是否标记为高危操作（触发时强制弹出不可绕过的人工确认框）
 
@@ -14126,7 +14182,7 @@ Defined in: [lib/automation/types.ts:65](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **dangerMessage?**: `string`
 
-Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L67)
+Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L85)
 
 可选的高危确认提示文案
 
@@ -14136,7 +14192,7 @@ Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **desc?**: `string`
 
-Defined in: [lib/automation/types.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L47)
+Defined in: [lib/automation/types.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L57)
 
 可选补充说明（ai-desc / data-cg-ai-desc）
 
@@ -14146,7 +14202,7 @@ Defined in: [lib/automation/types.ts:47](https://github.com/maiyun/clickgo/blob/
 
 > **disabled**: `boolean`
 
-Defined in: [lib/automation/types.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L61)
+Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L79)
 
 是否禁用
 
@@ -14156,9 +14212,29 @@ Defined in: [lib/automation/types.ts:61](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L57)
+Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L67)
 
 按钮、标签、已选项的可读文案
+
+***
+
+### maxlength?
+
+> `optional` **maxlength?**: `number`
+
+Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L73)
+
+文本/编辑器最大字符数（若声明）
+
+***
+
+### multi?
+
+> `optional` **multi?**: `boolean`
+
+Defined in: [lib/automation/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L75)
+
+下拉控件是否多选
 
 ***
 
@@ -14166,7 +14242,7 @@ Defined in: [lib/automation/types.ts:57](https://github.com/maiyun/clickgo/blob/
 
 > **name**: `string`
 
-Defined in: [lib/automation/types.ts:45](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L45)
+Defined in: [lib/automation/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L55)
 
 业务声明的语义名称（ai-name / data-cg-ai-name）
 
@@ -14176,7 +14252,7 @@ Defined in: [lib/automation/types.ts:45](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **options?**: [`IOptionSummary`](IOptionSummary.md)[]
 
-Defined in: [lib/automation/types.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L59)
+Defined in: [lib/automation/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L69)
 
 Select / Tab 等可用选项列表（最多截断至前 50 项）
 
@@ -14186,7 +14262,7 @@ Select / Tab 等可用选项列表（最多截断至前 50 项）
 
 > `optional` **panelId?**: `string`
 
-Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L49)
+Defined in: [lib/automation/types.ts:59](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L59)
 
 若位于活动 Panel 内，记录所属 Panel ID
 
@@ -14196,7 +14272,7 @@ Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **panelPath?**: `string`
 
-Defined in: [lib/automation/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L51)
+Defined in: [lib/automation/types.ts:61](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L61)
 
 若位于活动 Panel 内，记录所属 Panel 路径
 
@@ -14206,7 +14282,7 @@ Defined in: [lib/automation/types.ts:51](https://github.com/maiyun/clickgo/blob/
 
 > **readonly**: `boolean`
 
-Defined in: [lib/automation/types.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L63)
+Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L81)
 
 是否只读（含 ai-readonly 或控件自身 readonly）
 
@@ -14216,7 +14292,7 @@ Defined in: [lib/automation/types.ts:63](https://github.com/maiyun/clickgo/blob/
 
 > **rect**: [`IRect`](IRect.md)
 
-Defined in: [lib/automation/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L69)
+Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L87)
 
 控件在视口中的边界框
 
@@ -14226,9 +14302,29 @@ Defined in: [lib/automation/types.ts:69](https://github.com/maiyun/clickgo/blob/
 
 > **ref**: `string`
 
-Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L41)
+Defined in: [lib/automation/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L51)
 
 本轮快照分配的确定性引用（如 e1、e2）
+
+***
+
+### remote?
+
+> `optional` **remote?**: `boolean`
+
+Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L77)
+
+下拉控件是否远程搜索（需输入关键词检索）
+
+***
+
+### required?
+
+> `optional` **required?**: `boolean`
+
+Defined in: [lib/automation/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L71)
+
+是否必填（取自 require/required 属性或相邻 .must 标签）
 
 ***
 
@@ -14236,7 +14332,7 @@ Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **value?**: `string` \| `string`[]
 
-Defined in: [lib/automation/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L53)
+Defined in: [lib/automation/types.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L63)
 
 控件当前值（password 自动脱敏为 "***"）
 
@@ -14296,7 +14392,7 @@ lib/automation/interfaces/ISnapshotResult.md
 
 # Interface: ISnapshotResult
 
-Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L73)
+Defined in: [lib/automation/types.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L91)
 
 窗体语义快照结果
 
@@ -14306,7 +14402,7 @@ Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/
 
 > **commands**: `string`[]
 
-Defined in: [lib/automation/types.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L89)
+Defined in: [lib/automation/types.ts:107](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L107)
 
 当前 App 已公开的业务命令名（不含框架保留 UI 命令），有直达命令时建议优先使用
 
@@ -14316,7 +14412,7 @@ Defined in: [lib/automation/types.ts:89](https://github.com/maiyun/clickgo/blob/
 
 > **formId**: `string`
 
-Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L79)
+Defined in: [lib/automation/types.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L97)
 
 目标窗体 ID
 
@@ -14326,7 +14422,7 @@ Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/
 
 > **hash**: `string`
 
-Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L83)
+Defined in: [lib/automation/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L101)
 
 窗体当前 formHash
 
@@ -14336,7 +14432,7 @@ Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/
 
 > **modal**: `boolean`
 
-Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L85)
+Defined in: [lib/automation/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L103)
 
 当前是否存在模态遮罩/弹窗锁定
 
@@ -14346,9 +14442,19 @@ Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/
 
 > **nodes**: [`ISnapshotNode`](ISnapshotNode.md)[]
 
-Defined in: [lib/automation/types.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L91)
+Defined in: [lib/automation/types.ts:109](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L109)
 
 当前可见且已声明语义的控件节点列表
+
+***
+
+### notices?
+
+> `optional` **notices?**: [`IAutomationNotice`](IAutomationNotice.md)[]
+
+Defined in: [lib/automation/types.ts:111](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L111)
+
+最近几秒内弹出的提示或报错反馈（如前端校验 alert / 后端错误 dialog）
 
 ***
 
@@ -14356,7 +14462,7 @@ Defined in: [lib/automation/types.ts:91](https://github.com/maiyun/clickgo/blob/
 
 > **panels**: [`ISnapshotPanel`](ISnapshotPanel.md)[]
 
-Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L87)
+Defined in: [lib/automation/types.ts:105](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L105)
 
 当前窗体中全部处于激活状态的 Panel 清单
 
@@ -14366,7 +14472,7 @@ Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/
 
 > **taskId**: `string`
 
-Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L77)
+Defined in: [lib/automation/types.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L95)
 
 所属 App 任务 ID
 
@@ -14376,7 +14482,7 @@ Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/
 
 > **title**: `string`
 
-Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L81)
+Defined in: [lib/automation/types.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L99)
 
 窗体标题
 
@@ -14386,7 +14492,7 @@ Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/
 
 > **version**: `number`
 
-Defined in: [lib/automation/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L75)
+Defined in: [lib/automation/types.ts:93](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L93)
 
 快照递增版本号，用于检测引用陈旧
 
@@ -14401,7 +14507,7 @@ lib/automation/interfaces/IStartOptions.md
 
 # Interface: IStartOptions
 
-Defined in: [lib/automation/types.ts:95](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L95)
+Defined in: [lib/automation/types.ts:115](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L115)
 
 启动可视化自动化会话选项
 
@@ -14411,7 +14517,7 @@ Defined in: [lib/automation/types.ts:95](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **idleTimeout?**: `number`
 
-Defined in: [lib/automation/types.ts:99](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L99)
+Defined in: [lib/automation/types.ts:119](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L119)
 
 无新动作后自动退出并隐藏指针的空闲毫秒数；0 表示不自动超时，默认 0（MCP 自动启动默认 15000）
 
@@ -14421,7 +14527,7 @@ Defined in: [lib/automation/types.ts:99](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:97](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L97)
+Defined in: [lib/automation/types.ts:117](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L117)
 
 顶部状态条显示的场景说明
 
@@ -14431,7 +14537,7 @@ Defined in: [lib/automation/types.ts:97](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **showStatus?**: `boolean`
 
-Defined in: [lib/automation/types.ts:101](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L101)
+Defined in: [lib/automation/types.ts:121](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L121)
 
 是否展示顶部状态条与 Esc 接管按钮，默认 true
 
@@ -14441,7 +14547,7 @@ Defined in: [lib/automation/types.ts:101](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:103](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L103)
+Defined in: [lib/automation/types.ts:123](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L123)
 
 外部取消信号
 
@@ -14456,7 +14562,7 @@ lib/automation/interfaces/IWaitOptions.md
 
 # Interface: IWaitOptions
 
-Defined in: [lib/automation/types.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L195)
+Defined in: [lib/automation/types.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L217)
 
 等待目标控件出现的选项
 
@@ -14466,7 +14572,7 @@ Defined in: [lib/automation/types.ts:195](https://github.com/maiyun/clickgo/blob
 
 > `optional` **interval?**: `number`
 
-Defined in: [lib/automation/types.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L199)
+Defined in: [lib/automation/types.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L221)
 
 轮询间隔毫秒数，默认 120
 
@@ -14476,7 +14582,7 @@ Defined in: [lib/automation/types.ts:199](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L201)
+Defined in: [lib/automation/types.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L223)
 
 外部取消信号
 
@@ -14486,7 +14592,7 @@ Defined in: [lib/automation/types.ts:201](https://github.com/maiyun/clickgo/blob
 
 > `optional` **timeout?**: `number`
 
-Defined in: [lib/automation/types.ts:197](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L197)
+Defined in: [lib/automation/types.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L219)
 
 超时毫秒数，默认 5000
 
@@ -14543,7 +14649,7 @@ lib/automation/type-aliases/TDangerConfirmHandler.md
 
 > **TDangerConfirmHandler** = (`req`) => `boolean` \| `null` \| `undefined` \| `Promise`\<`boolean` \| `null` \| `undefined`\>
 
-Defined in: [lib/automation/types.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L233)
+Defined in: [lib/automation/types.ts:255](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L255)
 
 高危控件确认处理器：返回 true 放行、false 拒绝；返回 null/undefined 时回退框架默认确认框
 
@@ -14587,7 +14693,7 @@ lib/automation/type-aliases/TTarget.md
 
 > **TTarget** = [`TCurrent`](../../core/type-aliases/TCurrent.md)
 
-Defined in: [lib/automation/types.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L238)
+Defined in: [lib/automation/types.ts:260](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L260)
 
 自动化操作目标：支持 Form、Panel、formId、taskId 或 Control
 
@@ -33930,7 +34036,7 @@ lib/form/functions/alert.md
 
 > **alert**(`content`, `type?`): `number`
 
-Defined in: [lib/form/notification.ts:90](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L90)
+Defined in: [lib/form/notification.ts:91](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L91)
 
 从下方弹出 alert
 
@@ -34062,7 +34168,7 @@ lib/form/functions/captcha.md
 
 > **captcha**(`current`, `opt`): `Promise`\<`false` \| [`ICaptchaResultEvent`](../../control/interfaces/ICaptchaResultEvent.md)\>
 
-Defined in: [lib/form/dialog.ts:116](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L116)
+Defined in: [lib/form/dialog.ts:124](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L124)
 
 显示一个验证码窗口
 
@@ -34184,7 +34290,7 @@ lib/form/functions/confirm.md
 
 > **confirm**(`current`, `opt`): `Promise`\<`number` \| `boolean`\>
 
-Defined in: [lib/form/dialog.ts:224](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L224)
+Defined in: [lib/form/dialog.ts:232](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L232)
 
 显示一个 confirm
 
@@ -34837,7 +34943,7 @@ lib/form/functions/hideNotify.md
 
 > **hideNotify**(`notifyId`): `void`
 
-Defined in: [lib/form/notification.ts:310](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L310)
+Defined in: [lib/form/notification.ts:316](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L316)
 
 隐藏 notify
 
@@ -34945,7 +35051,7 @@ lib/form/functions/initSysId.md
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/form/state.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/state.ts#L165)
+Defined in: [lib/form/state.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/state.ts#L219)
 
 初始化系统级 ID，仅能设置一次
 
@@ -35094,7 +35200,7 @@ lib/form/functions/notifyContent.md
 
 > **notifyContent**(`notifyId`, `opt`): `void`
 
-Defined in: [lib/form/notification.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L270)
+Defined in: [lib/form/notification.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L276)
 
 修改 notify 的提示信息
 
@@ -35131,7 +35237,7 @@ lib/form/functions/notify.md
 
 > **notify**(`opt`): `number`
 
-Defined in: [lib/form/notification.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L178)
+Defined in: [lib/form/notification.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L184)
 
 弹出右下角信息框
 
@@ -35162,7 +35268,7 @@ lib/form/functions/notifyProgress.md
 
 > **notifyProgress**(`notifyId`, `per`): `void`
 
-Defined in: [lib/form/notification.ts:240](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L240)
+Defined in: [lib/form/notification.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L246)
 
 修改 notify 的进度条进度
 
@@ -35199,7 +35305,7 @@ lib/form/functions/prompt.md
 
 > **prompt**(`current`, `opt`): `Promise`\<`string`\>
 
-Defined in: [lib/form/dialog.ts:261](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L261)
+Defined in: [lib/form/dialog.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/dialog.ts#L269)
 
 显示一个输入框 dialog
 
@@ -35292,7 +35398,7 @@ lib/form/functions/refreshNotifyPosition.md
 
 > **refreshNotifyPosition**(): `void`
 
-Defined in: [lib/form/notification.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L141)
+Defined in: [lib/form/notification.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L147)
 
 按当前可用区域和实际高度重新排列通知
 

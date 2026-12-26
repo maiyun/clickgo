@@ -6,7 +6,7 @@
 
 # Interface: IActResult
 
-Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L135)
+Defined in: [lib/automation/types.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L155)
 
 单次语义动作执行结果
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:135](https://github.com/maiyun/clickgo/blob
 
 > **action**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L139)
+Defined in: [lib/automation/types.ts:159](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L159)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/automation/types.ts:139](https://github.com/maiyun/clickgo/blob
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L141)
+Defined in: [lib/automation/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L161)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/automation/types.ts:141](https://github.com/maiyun/clickgo/blob
 
 > `optional` **confirmed?**: `boolean`
 
-Defined in: [lib/automation/types.ts:144](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L144)
+Defined in: [lib/automation/types.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L164)
 
 命中 ai-danger 且经用户亲自确认后为 true
 
@@ -42,7 +42,7 @@ Defined in: [lib/automation/types.ts:144](https://github.com/maiyun/clickgo/blob
 
 > **control**: `string`
 
-Defined in: [lib/automation/types.ts:138](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L138)
+Defined in: [lib/automation/types.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L158)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [lib/automation/types.ts:138](https://github.com/maiyun/clickgo/blob
 
 > `optional` **label?**: `string`
 
-Defined in: [lib/automation/types.ts:142](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L142)
+Defined in: [lib/automation/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L162)
 
 ***
 
@@ -58,7 +58,17 @@ Defined in: [lib/automation/types.ts:142](https://github.com/maiyun/clickgo/blob
 
 > **name**: `string`
 
-Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L137)
+Defined in: [lib/automation/types.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L157)
+
+***
+
+### notices?
+
+> `optional` **notices?**: [`IAutomationNotice`](IAutomationNotice.md)[]
+
+Defined in: [lib/automation/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L166)
+
+本步执行期间新产生的前端提示或后端报错弹窗文案
 
 ***
 
@@ -66,7 +76,7 @@ Defined in: [lib/automation/types.ts:137](https://github.com/maiyun/clickgo/blob
 
 > **ref**: `string`
 
-Defined in: [lib/automation/types.ts:136](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L136)
+Defined in: [lib/automation/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L156)
 
 ***
 
@@ -74,4 +84,4 @@ Defined in: [lib/automation/types.ts:136](https://github.com/maiyun/clickgo/blob
 
 > `optional` **value?**: `string` \| `string`[]
 
-Defined in: [lib/automation/types.ts:140](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L140)
+Defined in: [lib/automation/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L160)

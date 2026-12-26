@@ -16,6 +16,7 @@
 import * as lCore from '../core';
 import * as lSound from '../sound';
 import * as lTool from '../tool';
+import { recordFormNotice } from './state';
 import { elements } from './system';
 import type { INotifyOptions, INotifyContentOptions } from './types';
 
@@ -88,6 +89,11 @@ function flushEnteringQueue(): void {
  * @returns alert id
  */
 export function alert(content: string, type?: 'default' | 'primary' | 'info' | 'warning' | 'danger' | 'cg'): number {
+    recordFormNotice({
+        'kind': 'alert',
+        'type': type ?? 'default',
+        'message': String(content ?? ''),
+    });
     const nid = ++lastAlertId;
     const timeout = 3000;
     const el = document.createElement('div');

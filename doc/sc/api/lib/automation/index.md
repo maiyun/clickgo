@@ -10,6 +10,7 @@
 
 - [IActOptions](interfaces/IActOptions.md)
 - [IActResult](interfaces/IActResult.md)
+- [IAutomationNotice](interfaces/IAutomationNotice.md)
 - [IBatchResult](interfaces/IBatchResult.md)
 - [IBatchStep](interfaces/IBatchStep.md)
 - [ICaptureOptions](interfaces/ICaptureOptions.md)

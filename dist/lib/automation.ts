@@ -13,7 +13,7 @@ import type {
 } from './automation/types';
 
 export type {
-    TAction, TScrollDirection, IRect, IOptionSummary, ISnapshotPanel,
+    TAction, TScrollDirection, IRect, IOptionSummary, IAutomationNotice, ISnapshotPanel,
     ISnapshotNode, ISnapshotResult, IStartOptions, IActOptions, IActResult,
     IBatchStep, IBatchResult, ICaptureOptions, ICaptureResult, IWaitOptions,
     IDangerConfirmRequest, TDangerConfirmHandler,

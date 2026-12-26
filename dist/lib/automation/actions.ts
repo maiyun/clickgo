@@ -1,5 +1,6 @@
 import * as lCommand from '../command';
 import * as lFormPopup from '../form/popup';
+import * as lFormState from '../form/state';
 import * as lFormSystem from '../form/system';
 import * as lTool from '../tool';
 import { getLocale } from './locale';
@@ -1815,6 +1816,7 @@ export async function executeAction(
     }
 
     const rec = control as unknown as Record<string, unknown> | null;
+    const startNoticeSeq = lFormState.getFormNoticeSeq();
     let errMsg = '';
     let popupResult: { 'value': string; 'label': string; } | null = null;
 
@@ -1940,8 +1942,14 @@ export async function executeAction(
         return lCommand.failure('action-failed', errMsg);
     }
 
-    // --- 留出短暂渲染帧以同步 Vue 响应状态 ---
+    // --- 留出短暂渲染帧以同步 Vue 响应状态；若动作触发了窗体 loading（如异步提交），等待其完成以捕获后端报错 ---
     await sleepAbortable(showPointer && duration > 0 ? 120 : 0, signal);
+    if (action !== 'read' && isFormLoading(target)) {
+        await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
+        if (signal?.aborted) {
+            return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+        }
+    }
     hooks.touchActivity?.();
 
     const updated = inspectControlNode(
@@ -1973,6 +1981,14 @@ export async function executeAction(
     }
     if (confirmed) {
         result.confirmed = true;
+    }
+    const newNotices = lFormState.getFormNoticesSince(startNoticeSeq, resolved.taskId).map(n => ({
+        'kind': n.kind,
+        ...(n.type ? { 'type': n.type } : {}),
+        'message': n.message,
+    }));
+    if (newNotices.length) {
+        result.notices = newNotices;
     }
     return { 'ok': true, 'data': result };
 }

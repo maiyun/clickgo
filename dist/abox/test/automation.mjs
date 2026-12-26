@@ -178,11 +178,13 @@ const autoOverlay = await loadTs('../../lib/automation/overlay.ts', {
     '../form/system': formSystem,
     './locale': autoLocale,
 });
+const formState = await loadTs('../../lib/form/state.ts', {});
 const autoSnapshot = await loadTs('../../lib/automation/snapshot.ts', {
     '../command': command,
     '../control': controlRuntime,
     '../form': formRuntime,
     '../form/window': formWindow,
+    '../form/state': formState,
     '../form/system': formSystem,
     '../task': taskRuntime,
 });
@@ -204,6 +206,7 @@ const formPopup = {
 const autoActions = await loadTs('../../lib/automation/actions.ts', {
     '../command': command,
     '../form/popup': formPopup,
+    '../form/state': formState,
     '../form/system': formSystem,
     '../tool': tool,
     './locale': autoLocale,

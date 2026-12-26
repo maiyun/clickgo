@@ -5,6 +5,60 @@ export const state: { 'sysId': string; 'index': number; 'focusId': string | null
     'focusId': null,
 };
 
+/** --- 窗体反馈通知记录（供 UI 自动化捕获前端校验 alert 与后端报错 dialog） --- */
+export interface IFormNoticeRecord {
+    'seq': number;
+    'kind': 'alert' | 'dialog';
+    'type'?: string;
+    'taskId'?: string;
+    'message': string;
+    'time': number;
+}
+
+const MAX_NOTICE_HISTORY = 20;
+let noticeSeq = 0;
+const noticeHistory: IFormNoticeRecord[] = [];
+
+/** --- 记录一条前端 alert 或 dialog 文本反馈 --- */
+export function recordFormNotice(entry: {
+    'kind': 'alert' | 'dialog';
+    'type'?: string;
+    'taskId'?: string;
+    'message': string;
+}): void {
+    const text = entry.message.replace(/\s+/g, ' ').trim();
+    if (!text) {
+        return;
+    }
+    noticeHistory.push({
+        'seq': ++noticeSeq,
+        'kind': entry.kind,
+        ...(entry.type ? { 'type': entry.type } : {}),
+        ...(entry.taskId ? { 'taskId': entry.taskId } : {}),
+        'message': text.length > 500 ? `${text.slice(0, 500)}...` : text,
+        'time': Date.now(),
+    });
+    if (noticeHistory.length > MAX_NOTICE_HISTORY) {
+        noticeHistory.splice(0, noticeHistory.length - MAX_NOTICE_HISTORY);
+    }
+}
+
+/** --- 获取当前反馈通知游标序号 --- */
+export function getFormNoticeSeq(): number {
+    return noticeSeq;
+}
+
+/** --- 读取指定游标之后新产生的反馈通知 --- */
+export function getFormNoticesSince(sinceSeq: number, taskId?: string): IFormNoticeRecord[] {
+    return noticeHistory.filter(item => item.seq > sinceSeq && (!item.taskId || !taskId || item.taskId === taskId));
+}
+
+/** --- 读取最近指定毫秒内产生的反馈通知 --- */
+export function getRecentFormNotices(withinMs: number, taskId?: string): IFormNoticeRecord[] {
+    const cutoff = Date.now() - Math.max(0, withinMs);
+    return noticeHistory.filter(item => item.time >= cutoff && (!item.taskId || !taskId || item.taskId === taskId));
+}
+
 /** --- form 相关信息 --- */
 export const info: {
     /** --- 最后一个置底窗体层级，1000（一千）开始 --- */

@@ -8,7 +8,7 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/form/state.ts:165](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/state.ts#L165)
+Defined in: [lib/form/state.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/state.ts#L219)
 
 初始化系统级 ID，仅能设置一次
 

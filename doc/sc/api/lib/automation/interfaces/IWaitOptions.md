@@ -6,7 +6,7 @@
 
 # Interface: IWaitOptions
 
-Defined in: [lib/automation/types.ts:195](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L195)
+Defined in: [lib/automation/types.ts:217](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L217)
 
 等待目标控件出现的选项
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:195](https://github.com/maiyun/clickgo/blob
 
 > `optional` **interval?**: `number`
 
-Defined in: [lib/automation/types.ts:199](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L199)
+Defined in: [lib/automation/types.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L221)
 
 轮询间隔毫秒数，默认 120
 
@@ -26,7 +26,7 @@ Defined in: [lib/automation/types.ts:199](https://github.com/maiyun/clickgo/blob
 
 > `optional` **signal?**: `AbortSignal`
 
-Defined in: [lib/automation/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L201)
+Defined in: [lib/automation/types.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L223)
 
 外部取消信号
 
@@ -36,6 +36,6 @@ Defined in: [lib/automation/types.ts:201](https://github.com/maiyun/clickgo/blob
 
 > `optional` **timeout?**: `number`
 
-Defined in: [lib/automation/types.ts:197](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L197)
+Defined in: [lib/automation/types.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L219)
 
 超时毫秒数，默认 5000

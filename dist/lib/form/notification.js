@@ -16,6 +16,7 @@
 import * as lCore from '../core';
 import * as lSound from '../sound';
 import * as lTool from '../tool';
+import { recordFormNotice } from './state';
 import { elements } from './system';
 /** --- 下一个 alert 的纵向偏移，负值表示向上堆叠 --- */
 let alertBottom = 0;
@@ -73,6 +74,11 @@ function flushEnteringQueue() {
  * @returns alert id
  */
 export function alert(content, type) {
+    recordFormNotice({
+        'kind': 'alert',
+        'type': type ?? 'default',
+        'message': String(content ?? ''),
+    });
     const nid = ++lastAlertId;
     const timeout = 3000;
     const el = document.createElement('div');

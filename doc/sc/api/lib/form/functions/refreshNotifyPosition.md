@@ -8,7 +8,7 @@
 
 > **refreshNotifyPosition**(): `void`
 
-Defined in: [lib/form/notification.ts:141](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L141)
+Defined in: [lib/form/notification.ts:147](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/notification.ts#L147)
 
 按当前可用区域和实际高度重新排列通知
 
