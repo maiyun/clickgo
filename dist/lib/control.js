@@ -27,7 +27,7 @@ let sysId = '';
 const componentCache = new Map();
 /** --- 控件根 DOM 到当前活跃 AbstractControl 实例的弱引用索引，供自动化与诊断按元素反查 --- */
 const controlInstances = new WeakMap();
-/** --- 语义控件（带 ai-name / data-cg-ai-name）首次挂载时的框架级通知钩子 --- */
+/** --- 窗体或高危/语义标注控件首次挂载时的框架级通知钩子 --- */
 let semanticMountHandler = null;
 /**
  * --- 按控件根 DOM 获取对应的活跃 AbstractControl 实例 ---

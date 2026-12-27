@@ -44,7 +44,7 @@ let globalVersion = 0;
 const snapshotCache = new Map<string, IFormSnapshotCache>();
 
 /** --- 判断元素或其祖先是否存在 data-cg-automation-ignore 排除标记 --- */
-export function isAutomationIgnored(el: HTMLElement, stopAt?: HTMLElement | null): boolean {
+function isAutomationIgnored(el: HTMLElement, stopAt?: HTMLElement | null): boolean {
     let cur: HTMLElement | null = el;
     while (cur) {
         if (cur.hasAttribute('data-cg-automation-ignore')) {
@@ -58,8 +58,8 @@ export function isAutomationIgnored(el: HTMLElement, stopAt?: HTMLElement | null
     return false;
 }
 
-/** --- 读取元素或最近包裹控件上的语义属性（ai-* / data-cg-ai-*） --- */
-export function getSemanticAttr(el: HTMLElement, key: 'name' | 'desc' | 'danger' | 'readonly'): string | null {
+/** --- 读取元素上的可选语义属性（ai-name / ai-danger 及其 data-cg-ai-* 别名） --- */
+function getSemanticAttr(el: HTMLElement, key: 'name' | 'danger'): string | null {
     const direct = el.getAttribute(`ai-${key}`);
     if (direct !== null) {
         return direct;
@@ -68,7 +68,7 @@ export function getSemanticAttr(el: HTMLElement, key: 'name' | 'desc' | 'danger'
 }
 
 /** --- 解析布尔/文案型属性（如 ai-danger / ai-danger="提示"） --- */
-export function parseBoolAttr(raw: string | null): { 'enabled': boolean; 'text': string; } {
+function parseBoolAttr(raw: string | null): { 'enabled': boolean; 'text': string; } {
     if (raw === null) {
         return { 'enabled': false, 'text': '' };
     }
@@ -246,7 +246,7 @@ function hasModalLock(resolved: IResolvedForm): boolean {
     return Boolean(resolved.vroot['isMask']);
 }
 
-/** --- 检测目标窗体是否处于全局 loading 遮罩态 --- */
+/** --- 检测目标窗体是否处于全局 loading / aria-busy 遮罩态 --- */
 export function isFormLoading(target: TTarget): boolean {
     const resolved = resolveForm(target);
     if (!resolved) {
@@ -255,7 +255,7 @@ export function isFormLoading(target: TTarget): boolean {
     if (resolved.vroot['loading'] === true) {
         return true;
     }
-    return Boolean(resolved.rootEl.querySelector('.form_loading.form_show'));
+    return Boolean(resolved.rootEl.querySelector('[aria-busy="true"]'));
 }
 
 /** --- 采集当前窗体中所有处于激活状态的嵌套 Panel --- */
@@ -524,9 +524,7 @@ function isElementDisabled(el: HTMLElement, stopAt?: HTMLElement): boolean {
 
 /** --- 检测元素是否只读（纯标准 HTML/ARIA 属性） --- */
 function isElementReadonly(el: HTMLElement): boolean {
-    return el.hasAttribute('readonly')
-        || el.getAttribute('aria-readonly') === 'true'
-        || getSemanticAttr(el, 'readonly') !== null;
+    return el.hasAttribute('readonly') || el.getAttribute('aria-readonly') === 'true';
 }
 
 /** --- 检测元素是否必填（纯标准 HTML/ARIA 与相邻必填标签） --- */
@@ -873,7 +871,7 @@ function formatSnapshotTree(
 }
 
 /** --- 从任意节点构建完整 ISnapshotNode --- */
-export function buildNodeFromElement(
+function buildNodeFromElement(
     ref: string,
     classified: IClassifiedElement,
     stopAt: HTMLElement,

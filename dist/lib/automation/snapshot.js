@@ -14,7 +14,7 @@ let globalVersion = 0;
 /** --- 每个窗体最近一次快照的 ref -> 元素绑定缓存 --- */
 const snapshotCache = new Map();
 /** --- 判断元素或其祖先是否存在 data-cg-automation-ignore 排除标记 --- */
-export function isAutomationIgnored(el, stopAt) {
+function isAutomationIgnored(el, stopAt) {
     let cur = el;
     while (cur) {
         if (cur.hasAttribute('data-cg-automation-ignore')) {
@@ -27,8 +27,8 @@ export function isAutomationIgnored(el, stopAt) {
     }
     return false;
 }
-/** --- 读取元素或最近包裹控件上的语义属性（ai-* / data-cg-ai-*） --- */
-export function getSemanticAttr(el, key) {
+/** --- 读取元素上的可选语义属性（ai-name / ai-danger 及其 data-cg-ai-* 别名） --- */
+function getSemanticAttr(el, key) {
     const direct = el.getAttribute(`ai-${key}`);
     if (direct !== null) {
         return direct;
@@ -36,7 +36,7 @@ export function getSemanticAttr(el, key) {
     return el.getAttribute(`data-cg-ai-${key}`);
 }
 /** --- 解析布尔/文案型属性（如 ai-danger / ai-danger="提示"） --- */
-export function parseBoolAttr(raw) {
+function parseBoolAttr(raw) {
     if (raw === null) {
         return { 'enabled': false, 'text': '' };
     }
@@ -201,7 +201,7 @@ function hasModalLock(resolved) {
     }
     return Boolean(resolved.vroot['isMask']);
 }
-/** --- 检测目标窗体是否处于全局 loading 遮罩态 --- */
+/** --- 检测目标窗体是否处于全局 loading / aria-busy 遮罩态 --- */
 export function isFormLoading(target) {
     const resolved = resolveForm(target);
     if (!resolved) {
@@ -210,7 +210,7 @@ export function isFormLoading(target) {
     if (resolved.vroot['loading'] === true) {
         return true;
     }
-    return Boolean(resolved.rootEl.querySelector('.form_loading.form_show'));
+    return Boolean(resolved.rootEl.querySelector('[aria-busy="true"]'));
 }
 /** --- 采集当前窗体中所有处于激活状态的嵌套 Panel --- */
 function collectActivePanels(resolved) {
@@ -450,9 +450,7 @@ function isElementDisabled(el, stopAt) {
 }
 /** --- 检测元素是否只读（纯标准 HTML/ARIA 属性） --- */
 function isElementReadonly(el) {
-    return el.hasAttribute('readonly')
-        || el.getAttribute('aria-readonly') === 'true'
-        || getSemanticAttr(el, 'readonly') !== null;
+    return el.hasAttribute('readonly') || el.getAttribute('aria-readonly') === 'true';
 }
 /** --- 检测元素是否必填（纯标准 HTML/ARIA 与相邻必填标签） --- */
 function isElementRequired(el, siblingRequired) {
@@ -750,7 +748,7 @@ function formatSnapshotTree(title, hash, nodes, notices) {
     return lines.join('\n');
 }
 /** --- 从任意节点构建完整 ISnapshotNode --- */
-export function buildNodeFromElement(ref, classified, stopAt, inPopup, panelInfo) {
+function buildNodeFromElement(ref, classified, stopAt, inPopup, panelInfo) {
     const dangerInfo = findDangerInfo(classified.targetEl, stopAt);
     const desc = classified.targetEl.getAttribute('aria-description')
         ?? classified.targetEl.getAttribute('title');
