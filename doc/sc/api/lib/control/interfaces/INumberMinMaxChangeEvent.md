@@ -6,7 +6,7 @@
 
 # Interface: INumberMinMaxChangeEvent
 
-Defined in: [lib/control.ts:1147](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1147)
+Defined in: [lib/control.ts:1153](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1153)
 
 Custom Event
 
@@ -20,7 +20,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1148](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1148)
+Defined in: [lib/control.ts:1154](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1154)
 
 #### before
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:1148](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1116)
+Defined in: [lib/control.ts:1122](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1122)
 
 #### Inherited from
 
@@ -48,7 +48,7 @@ Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:1117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1117)
+Defined in: [lib/control.ts:1123](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1123)
 
 #### Returns
 

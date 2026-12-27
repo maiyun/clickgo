@@ -1,6 +1,6 @@
 <div class="wrap" :data-cg-disabled="propBoolean('disabled') ? '' : undefined">
     <div class="first">
-        <div @click="click('first')" ref="first">
+        <div @click="click('first')" ref="first" role="combobox" :aria-disabled="propBoolean('disabled') ? 'true' : undefined">
             <template v-if="display.length">
                 <div>{{display[0].date}}</div>
                 <div v-if="propBoolean('time')">{{display[0].time}}</div>
@@ -12,7 +12,7 @@
                 <div>{{l('please click select')}}</div>
             </template>
         </div>
-        <div v-if="propBoolean('zone')" @click="click('zone')" ref="zone">UTC{{tzData >= 0 ? '+' : ''}}{{tzData}}</div>
+        <div v-if="propBoolean('zone')" @click="click('zone')" ref="zone" role="combobox" :aria-disabled="propBoolean('disabled') ? 'true' : undefined">UTC{{tzData >= 0 ? '+' : ''}}{{tzData}}</div>
     </div>
     <button v-if="propBoolean('close') && display.length" class="clear" type="button" :disabled="propBoolean('disabled')" :tabindex="formFocus ? 0 : -1" :aria-label="l('clear')" @pointerdown.stop @click.stop="clear" @keydown.stop @keyup.stop>
         <cg-icon name="close" size="m"></cg-icon>

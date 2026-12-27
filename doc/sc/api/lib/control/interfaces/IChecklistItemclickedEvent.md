@@ -6,7 +6,7 @@
 
 # Interface: IChecklistItemclickedEvent
 
-Defined in: [lib/control.ts:1573](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1573)
+Defined in: [lib/control.ts:1579](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1579)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1573](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1574](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1574)
+Defined in: [lib/control.ts:1580](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1580)
 
 #### arrow
 

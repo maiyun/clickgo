@@ -1,19 +1,20 @@
 import * as lCommand from './command';
 import * as lControl from './control';
-import { executeAction, isFormLoading } from './automation/actions';
+import { executeAction, waitForFormIdle } from './automation/actions';
 import { captureForm } from './automation/capture';
 import * as lOverlay from './automation/overlay';
 import {
-    clearSnapshotCache, collectSnapshot, resolveForm, UI_COMMAND_PREFIX,
+    clearSnapshotCache, collectSnapshot, isFormLoading, resolveForm, UI_COMMAND_PREFIX,
 } from './automation/snapshot';
 import type {
-    IActOptions, IActResult, IBatchResult, IBatchStep, ICaptureOptions, ICaptureResult,
-    IDangerConfirmRequest, ISession, ISessionAct, ISnapshotNode, ISnapshotResult,
-    IStartOptions, IWaitOptions, TAutomationResult, TDangerConfirmHandler, TTarget,
+    IActOptions, IActResult, IBatchResult, IBatchStep,
+    ICaptureOptions, ICaptureResult, IDangerConfirmRequest, ISession, ISessionAct,
+    ISnapshotNode, ISnapshotResult, IStartOptions, IWaitOptions,
+    TAction, TAutomationResult, TDangerConfirmHandler, TScrollDirection, TTarget,
 } from './automation/types';
 
 export type {
-    TAction, TScrollDirection, IRect, IOptionSummary, IAutomationNotice, ISnapshotPanel,
+    TAction, TScrollDirection, IRect, IAutomationNotice, ISnapshotPanel,
     ISnapshotNode, ISnapshotResult, IStartOptions, IActOptions, IActResult,
     IBatchStep, IBatchResult, ICaptureOptions, ICaptureResult, IWaitOptions,
     IDangerConfirmRequest, TDangerConfirmHandler,
@@ -44,20 +45,21 @@ let sysId = '';
 /** --- 当前正在运行的可视化自动化会话 --- */
 let activeSession: IActiveSession | null = null;
 
-/** --- 已自动向 clickgo.command 挂接 UI 保留命令的 taskId 集合 --- */
+/** --- 已自动挂载 clickgo.ui.* 保留命令的任务集合 --- */
 const exposedTasks = new Set<string>();
 
-/** --- 任务级高危控件确认处理器（按 taskId 隔离，随任务销毁自动清理） --- */
+/** --- 按任务隔离的自定义高危确认处理器（应用内嵌 AI 聊天面板可借此渲染内联确认卡片） --- */
 const taskDangerConfirmHandlers = new Map<string, TDangerConfirmHandler>();
 
-/** --- 全局兜底高危控件确认处理器 --- */
+/** --- 全局兜底高危确认处理器 --- */
 let globalDangerConfirmHandler: TDangerConfirmHandler | null = null;
 
-/** --- 是否已向 control.ts 注册语义控件挂载监听 --- */
-let controlHookBound = false;
+/** --- 是否已完成生命周期挂接 --- */
+let initialized = false;
 
 /**
- * --- 初始化系统级 ID 并挂载语义控件自动发现钩子（仅初始化一次） ---
+ * --- 初始化自动化子系统（仅框架启动时调用一次） ---
+ * @internal
  * @param id 系统级 ID
  * @returns 无返回值
  */
@@ -66,20 +68,18 @@ export function initSysId(id: string): void {
         return;
     }
     sysId = id;
-    if (!controlHookBound) {
-        controlHookBound = true;
+    if (!initialized) {
+        initialized = true;
         lControl.setSemanticMountHandler((taskId) => {
             notifySemanticControl(taskId);
         });
-        lCommand.onClearOwner((taskId, formId, panelId) => {
-            if (!panelId) {
-                clearOwner(taskId, formId);
-            }
+        lCommand.onClearOwner((taskId, formId) => {
+            clearOwner(taskId, formId);
         });
     }
 }
 
-/** --- 暂停活跃会话的空闲自动结束计时器（等待人工确认期间防止误超时） --- */
+/** --- 暂停活跃会话的空闲自动结束计时器（等待人工确认高危动作期间使用） --- */
 function pauseActiveSessionIdle(): void {
     if (activeSession?.idleTimer !== undefined) {
         clearTimeout(activeSession.idleTimer);
@@ -87,28 +87,25 @@ function pauseActiveSessionIdle(): void {
     }
 }
 
-/** --- 按任务优先、全局兜底查找已注册的高危确认处理器 --- */
+/** --- 按任务路由查找并执行自定义高危确认处理器；未注册或返回 null/undefined 时回退默认确认框 --- */
 async function dispatchDangerConfirm(req: IDangerConfirmRequest): Promise<boolean | null | undefined> {
-    const taskHandler = taskDangerConfirmHandlers.get(req.taskId);
-    if (taskHandler) {
-        const res = await taskHandler(req);
-        if (res !== null && res !== undefined) {
-            return res;
-        }
+    const handler = taskDangerConfirmHandlers.get(req.taskId) ?? globalDangerConfirmHandler;
+    if (!handler) {
+        return undefined;
     }
-    if (globalDangerConfirmHandler) {
-        return globalDangerConfirmHandler(req);
+    try {
+        return await handler(req);
     }
-    return undefined;
+    catch {
+        return false;
+    }
 }
 
 /**
- * --- 注册 ai-danger 高危控件的自定义确认处理器（如路由至 <chat> 底部内联确认卡片） ---
- * 传入 target 时仅绑定到该任务，并在任务销毁时自动清理；省略 target 时作为全局兜底处理器。
- * 处理器返回 true 放行、false 拒绝；返回 null/undefined 时自动回退框架默认确认框。
- * @param handler 确认处理器；传 null 表示移除当前作用域已注册的处理器
- * @param target 可选目标窗体、面板、控件或任务 ID
- * @returns 用于解除本次注册的清理函数
+ * --- 注册自定义高危操作确认处理器（供内嵌 <chat> 面板的应用将确认渲染为底部内联确认卡片） ---
+ * @param handler 确认回调；传 null 清除。回调返回 true 放行、false 拒绝，返回 null/undefined 自动回退系统确认框
+ * @param target 可选限定目标任务或窗体；省略时作为全局兜底处理器
+ * @returns 注销函数
  */
 export function setDangerConfirmHandler(
     handler: TDangerConfirmHandler | null,
@@ -122,34 +119,29 @@ export function setDangerConfirmHandler(
             }
         };
     }
-    let taskId = '';
-    if (typeof target === 'string') {
-        const resolved = resolveForm(target);
-        taskId = resolved ? resolved.taskId : target;
+    const taskId = typeof target === 'string'
+        ? (lFormTaskId(target) ?? target)
+        : target.taskId;
+    if (!taskId) {
+        return () => {};
+    }
+    if (handler) {
+        taskDangerConfirmHandlers.set(taskId, handler);
     }
     else {
-        const resolved = resolveForm(target);
-        if (resolved) {
-            taskId = resolved.taskId;
-        }
-        else if (target && typeof target === 'object' && 'taskId' in target &&
-            typeof (target as { 'taskId'?: unknown; }).taskId === 'string') {
-            taskId = (target as { 'taskId': string; }).taskId;
-        }
-    }
-    if (!taskId) {
-        return () => { };
-    }
-    if (!handler) {
         taskDangerConfirmHandlers.delete(taskId);
-        return () => { };
     }
-    taskDangerConfirmHandlers.set(taskId, handler);
     return () => {
         if (taskDangerConfirmHandlers.get(taskId) === handler) {
             taskDangerConfirmHandlers.delete(taskId);
         }
     };
+}
+
+/** --- 将 formId 解析为所属 taskId（若本身为 taskId 则原样返回） --- */
+function lFormTaskId(id: string): string | null {
+    const resolved = resolveForm(id);
+    return resolved ? resolved.taskId : null;
 }
 
 /** --- 重置活跃会话的空闲自动结束计时器 --- */
@@ -224,24 +216,24 @@ export function stop(target?: TTarget): void {
 }
 
 /**
- * --- 采集目标窗体及其所有当前活动 Panel 的语义快照 ---
- * 仅包含显式标注了 ai-name / data-cg-ai-name 的可见控件，密码框自动脱敏。
+ * --- 采集目标窗体（及活动 Panel、Shadow DOM 与打开浮层）的通用交互快照 ---
+ * 无需逐个手写 ai-name，自动发现可见可交互元素，密码自动脱敏，同时返回紧凑文本 tree 视图。
  * @param target 目标窗体、面板、控件或任务 ID
- * @returns 语义快照结果
+ * @returns 通用交互快照结果
  */
 export function snapshot(target: TTarget): TAutomationResult<ISnapshotResult> {
     return collectSnapshot(target);
 }
 
 /**
- * --- 执行单个语义控件操作（自动驱动虚拟指针、高亮边框并在命中 ai-danger 时强制人工确认） ---
+ * --- 执行单步通用 UI 原子操作（支持 click/dblclick/rightclick/hover/type/press/drag/scroll/wait） ---
  * @param target 目标窗体、面板、控件或任务 ID
  * @param options 单步动作配置
  * @returns 单步执行结果
  */
 export function act(target: TTarget, options: IActOptions): Promise<TAutomationResult<IActResult>>;
 /**
- * --- 顺序执行一组语义指令（支持连续动画/操作与 wait 等待，遇错/取消/Esc 即停） ---
+ * --- 顺序执行一组通用 UI 指令（遇错/取消/Esc 即停） ---
  * @param target 目标窗体、面板、控件或任务 ID
  * @param steps 有序指令数组（单次最多 MAX_BATCH_STEPS 步）
  * @param options 外部取消信号
@@ -260,6 +252,9 @@ export function act(
     if (Array.isArray(input)) {
         return runBatch(target, input, options);
     }
+    if (input.action === 'wait') {
+        return runSingleWait(target, input);
+    }
     return executeAction(target, input, {
         'sysId': sysId,
         'sessionSignal': activeSession?.active ? activeSession.controller.signal : undefined,
@@ -267,6 +262,57 @@ export function act(
         'pauseIdle': pauseActiveSessionIdle,
         'confirmDanger': dispatchDangerConfirm,
     });
+}
+
+/** --- 单步 action="wait" 的统一执行器（支持等元素出现、等 loading 结束或纯延时） --- */
+async function runSingleWait(
+    target: TTarget,
+    step: IActOptions
+): Promise<TAutomationResult<IActResult>> {
+    const signal = step.signal ?? (activeSession?.active ? activeSession.controller.signal : undefined);
+    const wanted = (step.name ?? step.text ?? '').trim();
+    if (wanted) {
+        const waited = await waitFor(target, wanted, {
+            'timeout': step.timeout,
+            'signal': signal,
+        });
+        if (!waited.ok) {
+            return waited;
+        }
+        return {
+            'ok': true,
+            'data': {
+                'action': 'wait',
+                'ref': waited.data.ref,
+                'role': waited.data.role,
+                'name': waited.data.name,
+                ...(waited.data.value !== undefined ? { 'value': waited.data.value } : {}),
+            },
+        };
+    }
+    if (isFormLoading(target)) {
+        await waitForFormIdle(target, step.timeout ?? 5000, signal, touchActiveSession);
+    }
+    else if (typeof step.timeout === 'number' && step.timeout > 0) {
+        await new Promise<void>((resolve) => {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const onAbort = (): void => {
+                if (timer !== undefined) {
+                    clearTimeout(timer);
+                }
+                resolve();
+            };
+            timer = setTimeout(() => {
+                signal?.removeEventListener('abort', onAbort);
+                resolve();
+            }, Math.min(30000, step.timeout!));
+            signal?.addEventListener('abort', onAbort, { 'once': true });
+        });
+    }
+    if (signal?.aborted) {
+        return lCommand.failure('user-aborted', 'Wait was aborted');
+    }
+    return { 'ok': true, 'data': { 'action': 'wait' } };
 }
 
 /** --- 顺序执行批量 UI 指令的内部实现 --- */
@@ -302,43 +348,9 @@ async function runBatch(
             };
         }
         const step = steps[i];
-        if (step.action === 'wait') {
-            const waited = await waitFor(target, step.name ?? '', {
-                'timeout': step.timeout,
-                'signal': step.signal ?? signal,
-            });
-            if (!waited.ok) {
-                return {
-                    'ok': true,
-                    'data': {
-                        'total': steps.length,
-                        'completed': results.length,
-                        'done': false,
-                        'results': results,
-                        'stoppedAt': {
-                            'index': i,
-                            'code': waited.error.code,
-                            'message': waited.error.message,
-                        },
-                    },
-                };
-            }
-            results.push({
-                'ref': waited.data.ref,
-                'name': waited.data.name,
-                'control': waited.data.control,
-                'action': 'read',
-                ...(waited.data.value !== undefined ? { 'value': waited.data.value } : {}),
-                ...(waited.data.label !== undefined ? { 'label': waited.data.label } : {}),
-            });
-            continue;
-        }
-
-        const res = await act(target, {
-            ...step,
-            'action': step.action,
-            'signal': step.signal ?? signal,
-        });
+        const res = step.action === 'wait'
+            ? await runSingleWait(target, { ...step, 'signal': step.signal ?? signal })
+            : await act(target, { ...step, 'signal': step.signal ?? signal });
         if (!res.ok) {
             return {
                 'ok': true,
@@ -380,11 +392,11 @@ export function capture(target: TTarget, options?: ICaptureOptions): Promise<TAu
 }
 
 /**
- * --- 等待指定语义名称的控件在当前活动视图中可见 ---
+ * --- 等待指定名称的可见可交互元素就绪（同时等待窗体 loading 结束且非 disabled） ---
  * @param target 目标窗体、面板、控件或任务 ID
- * @param name 目标控件的 ai-name
+ * @param name 目标元素可读名称（支持精确或包含匹配）
  * @param options 超时、轮询间隔与取消信号
- * @returns 命中后的语义节点；超时返回 timeout
+ * @returns 命中后的节点；超时返回 timeout
  */
 export async function waitFor(
     target: TTarget,
@@ -393,11 +405,11 @@ export async function waitFor(
 ): Promise<TAutomationResult<ISnapshotNode>> {
     const wanted = name.trim();
     if (!wanted) {
-        return lCommand.failure('invalid-input', 'Control name must not be empty');
+        return lCommand.failure('invalid-input', 'Target name must not be empty');
     }
     const wantedLower = wanted.toLowerCase();
     const timeout = Math.max(0, options.timeout ?? 5000);
-    const interval = Math.max(30, options.interval ?? 120);
+    const interval = Math.max(30, options.interval ?? 100);
     const signal = options.signal ?? (activeSession?.active ? activeSession.controller.signal : undefined);
     const deadline = Date.now() + timeout;
 
@@ -409,14 +421,15 @@ export async function waitFor(
         if (!snap.ok) {
             return snap;
         }
-        const found = snap.data.nodes.find(n => n.name === wanted) ??
-            snap.data.nodes.find(n => n.name.toLowerCase() === wantedLower);
+        const found = snap.data.nodes.find(n => n.name === wanted)
+            ?? snap.data.nodes.find(n => n.name.toLowerCase() === wantedLower)
+            ?? snap.data.nodes.find(n => n.name.toLowerCase().includes(wantedLower));
         if (found && !found.disabled && !isFormLoading(target)) {
             touchActiveSession();
             return { 'ok': true, 'data': found };
         }
         if (Date.now() >= deadline) {
-            return lCommand.failure('timeout', `Timed out waiting for control "${wanted}"`);
+            return lCommand.failure('timeout', `Timed out waiting for element "${wanted}"`);
         }
         await new Promise<void>((resolve) => {
             let timer: ReturnType<typeof setTimeout> | undefined;
@@ -546,8 +559,8 @@ export async function run<T>(
 }
 
 /**
- * --- 方式 A：当某 App 挂载了任意标注 ai-name 的语义控件时，自动在 clickgo.command 挂接 UI 保留命令 ---
- * 业务零样板注册，WebMCP、Native MCP、window.clickgo.command 与内置 AI 抽屉天然复用同一套命令出口。
+ * --- 当某 App 挂载窗体或语义元素时，自动在 clickgo.command 挂接通用 clickgo.ui.* 保留命令 ---
+ * 业务零样板注册，WebMCP、Native MCP、window.clickgo.command 与内置 AI 抽屉共用同一出口。
  * @internal
  * @param taskId 所属 App 任务 ID
  * @returns 无返回值
@@ -558,18 +571,17 @@ export function notifySemanticControl(taskId: string): void {
     }
     exposedTasks.add(taskId);
 
-    // --- 1. clickgo.ui.start：显式进入可视化指针操作场景 ---
     lCommand.registerSystemCommand(taskId, {
         'name': `${UI_COMMAND_PREFIX}start`,
         'title': 'Start UI Automation',
-        'description': 'Show the top-level virtual cursor and status bar to start an interactive UI automation session on the active form.',
+        'description': 'Show the virtual cursor and status bar to start an interactive UI automation session on the active form.',
         'exposed': true,
         'inputSchema': {
             'type': 'object',
             'properties': {
-                'formId': { 'type': 'string', 'description': 'Optional target form ID; defaults to the active form of this app.' },
+                'formId': { 'type': 'string', 'description': 'Optional target form ID; defaults to the active form.' },
                 'label': { 'type': 'string', 'description': 'Optional status banner label shown to the user.' },
-                'idleTimeout': { 'type': 'integer', 'minimum': 0, 'maximum': 300000, 'description': 'Idle auto-stop timeout in ms (default 15000).' },
+                'idleTimeout': { 'type': 'integer', 'minimum': 0, 'maximum': 300000 },
             },
             'additionalProperties': false,
         },
@@ -587,17 +599,16 @@ export function notifySemanticControl(taskId: string): void {
         },
     });
 
-    // --- 2. clickgo.ui.snapshot：只读导出当前 Form 与所有活动 Panel 的语义控件树 ---
     lCommand.registerSystemCommand(taskId, {
         'name': `${UI_COMMAND_PREFIX}snapshot`,
-        'title': 'Snapshot Semantic UI',
-        'description': 'Inspect the active ClickGo form and all active nested panels, returning only semantically annotated controls (passwords masked) and exposed business commands.',
+        'title': 'Snapshot Interactive UI',
+        'description': 'Inspect the active ClickGo form, active nested panels, Shadow DOM, and open popups, returning all visible interactive elements (passwords masked), a compact tree string, recent notices, and exposed commands.',
         'exposed': true,
         'concurrent': true,
         'inputSchema': {
             'type': 'object',
             'properties': {
-                'formId': { 'type': 'string', 'description': 'Optional target form ID; defaults to the active form of this app.' },
+                'formId': { 'type': 'string', 'description': 'Optional target form ID; defaults to the active form.' },
             },
             'additionalProperties': false,
         },
@@ -608,52 +619,61 @@ export function notifySemanticControl(taskId: string): void {
         },
     });
 
-    // --- 3. clickgo.ui.act：驱动虚拟指针执行单步或一组顺序指令（steps），高危控件程序硬拦截 ---
     const commonActProps: Record<string, lCommand.ISchema> = {
-        'ref': { 'type': 'string', 'description': 'Deterministic control ref from clickgo.ui.snapshot (e.g. "e1").' },
-        'name': { 'type': 'string', 'description': 'Semantic ai-name of the control (alternative to ref).' },
-        'value': {
-            'description': 'Input text, toggle boolean, or option value/label for select, nav (auto-expands collapsed groups), and tab controls.',
-            'anyOf': [
-                { 'type': 'string' },
-                { 'type': 'boolean' },
-                { 'type': 'array', 'items': { 'type': 'string' } },
-            ],
+        'action': {
+            'type': 'string',
+            'enum': ['click', 'dblclick', 'rightclick', 'hover', 'type', 'press', 'drag', 'scroll', 'wait'],
         },
-        'label': { 'type': 'string', 'description': 'Optional alias for value when matching by option label.' },
-        'clear': { 'type': 'boolean', 'description': 'Clear existing selection before selecting.' },
-        'scrollDirection': { 'type': 'string', 'enum': ['up', 'down', 'left', 'right'] },
-        'scrollDistance': { 'type': 'integer', 'minimum': 20, 'maximum': 2000 },
-        'reason': { 'type': 'string', 'description': 'Optional explanation shown to the user if high-risk confirmation triggers.' },
+        'ref': { 'type': 'string', 'description': 'Element ref from clickgo.ui.snapshot (e.g. "e12").' },
+        'name': { 'type': 'string', 'description': 'Readable element name (alternative to ref).' },
+        'x': { 'type': 'number', 'description': 'Viewport X coordinate (for coordinate-based click/drag/scroll).' },
+        'y': { 'type': 'number', 'description': 'Viewport Y coordinate (for coordinate-based click/drag/scroll).' },
+        'text': { 'type': 'string', 'description': 'Text to type when action="type".' },
+        'clear': { 'type': 'boolean', 'description': 'Clear existing input before typing (default true).' },
+        'enter': { 'type': 'boolean', 'description': 'Press Enter after typing (default false).' },
+        'key': { 'type': 'string', 'description': 'Key to press when action="press" (e.g. "Enter", "Escape", "Control+a").' },
+        'toRef': { 'type': 'string', 'description': 'Destination element ref when action="drag".' },
+        'toName': { 'type': 'string', 'description': 'Destination element name when action="drag".' },
+        'toX': { 'type': 'number', 'description': 'Destination viewport X when action="drag".' },
+        'toY': { 'type': 'number', 'description': 'Destination viewport Y when action="drag".' },
+        'dx': { 'type': 'number', 'description': 'Relative horizontal drag offset in px.' },
+        'dy': { 'type': 'number', 'description': 'Relative vertical drag offset in px.' },
+        'direction': { 'type': 'string', 'enum': ['up', 'down', 'left', 'right'] },
+        'distance': { 'type': 'integer', 'minimum': 20, 'maximum': 3000 },
+        'timeout': { 'type': 'integer', 'minimum': 50, 'maximum': 30000 },
+        'reason': { 'type': 'string', 'description': 'Optional explanation shown if high-risk ai-danger confirmation triggers.' },
     };
     const stepItemSchema: lCommand.ISchema = {
         'type': 'object',
-        'properties': {
-            ...commonActProps,
-            'action': { 'type': 'string', 'enum': ['click', 'input', 'select', 'toggle', 'read', 'scroll', 'wait'] },
-            'timeout': { 'type': 'integer', 'minimum': 100, 'maximum': 30000, 'description': 'Wait timeout in ms when action="wait".' },
-        },
+        'properties': commonActProps,
         'additionalProperties': false,
     };
     const parseActArgs = (raw: Record<string, unknown>): IBatchStep => ({
+        'action': typeof raw['action'] === 'string' ? raw['action'] as TAction : undefined,
         'ref': typeof raw['ref'] === 'string' ? raw['ref'] : undefined,
         'name': typeof raw['name'] === 'string' ? raw['name'] : undefined,
-        'action': typeof raw['action'] === 'string' ? raw['action'] as IBatchStep['action'] : undefined,
-        'value': raw['value'] as IBatchStep['value'],
-        'label': typeof raw['label'] === 'string' ? raw['label'] : undefined,
+        'x': typeof raw['x'] === 'number' ? raw['x'] : undefined,
+        'y': typeof raw['y'] === 'number' ? raw['y'] : undefined,
+        'text': typeof raw['text'] === 'string' ? raw['text'] : undefined,
         'clear': typeof raw['clear'] === 'boolean' ? raw['clear'] : undefined,
-        'scrollDirection': typeof raw['scrollDirection'] === 'string'
-            ? raw['scrollDirection'] as IBatchStep['scrollDirection']
-            : undefined,
-        'scrollDistance': typeof raw['scrollDistance'] === 'number' ? raw['scrollDistance'] : undefined,
+        'enter': typeof raw['enter'] === 'boolean' ? raw['enter'] : undefined,
+        'key': typeof raw['key'] === 'string' ? raw['key'] : undefined,
+        'toRef': typeof raw['toRef'] === 'string' ? raw['toRef'] : undefined,
+        'toName': typeof raw['toName'] === 'string' ? raw['toName'] : undefined,
+        'toX': typeof raw['toX'] === 'number' ? raw['toX'] : undefined,
+        'toY': typeof raw['toY'] === 'number' ? raw['toY'] : undefined,
+        'dx': typeof raw['dx'] === 'number' ? raw['dx'] : undefined,
+        'dy': typeof raw['dy'] === 'number' ? raw['dy'] : undefined,
+        'direction': typeof raw['direction'] === 'string' ? raw['direction'] as TScrollDirection : undefined,
+        'distance': typeof raw['distance'] === 'number' ? raw['distance'] : undefined,
         'timeout': typeof raw['timeout'] === 'number' ? raw['timeout'] : undefined,
         'reason': typeof raw['reason'] === 'string' ? raw['reason'] : undefined,
     });
 
     lCommand.registerSystemCommand(taskId, {
         'name': `${UI_COMMAND_PREFIX}act`,
-        'title': 'Operate Semantic UI Control',
-        'description': 'Move the virtual pointer to operate one control or an ordered sequence of steps (via steps[]) with click, input, select, toggle, read, scroll, or wait. Stops on first error/cancel; controls marked ai-danger always require explicit human confirmation.',
+        'title': 'Operate UI Element',
+        'description': 'Drive the virtual pointer and keyboard to run one universal action or a sequence of steps (click, dblclick, rightclick, hover, type, press, drag, scroll, wait). Elements marked ai-danger always require explicit human confirmation.',
         'exposed': true,
         'inputSchema': {
             'type': 'object',
@@ -664,17 +684,14 @@ export function notifySemanticControl(taskId: string): void {
                     'minItems': 1,
                     'maxItems': MAX_BATCH_STEPS,
                     'items': stepItemSchema,
-                    'description': 'Optional ordered sequence of actions to play continuously in one call (stops immediately on error, Esc takeover, or cancelled high-risk confirmation).',
                 },
                 ...commonActProps,
-                'action': { 'type': 'string', 'enum': ['click', 'input', 'select', 'toggle', 'read', 'scroll'] },
             },
             'additionalProperties': false,
         },
         'annotations': { 'readOnlyHint': false, 'consequentialHint': true },
         'execute': async (args, context) => {
             const target = typeof args['formId'] === 'string' && args['formId'] ? args['formId'] : taskId;
-            // --- 若调用方未显式先调 start，自动进入带空闲收起的指针场景 ---
             if (!isActive(target)) {
                 start(target, { 'idleTimeout': DEFAULT_MCP_IDLE_MS });
             }
@@ -685,20 +702,15 @@ export function notifySemanticControl(taskId: string): void {
                         steps.push(parseActArgs(raw as Record<string, unknown>));
                     }
                 }
-                const batchRes = await act(target, steps, { 'signal': context.signal });
-                return batchRes as unknown as lCommand.TResult;
+                return await act(target, steps, { 'signal': context.signal }) as unknown as lCommand.TResult;
             }
-            const parsed = parseActArgs(args);
-            const res = await act(target, {
-                ...parsed,
-                'action': parsed.action === 'wait' ? undefined : parsed.action,
+            return await act(target, {
+                ...parseActArgs(args),
                 'signal': context.signal,
-            });
-            return res as unknown as lCommand.TResult;
+            }) as unknown as lCommand.TResult;
         },
     });
 
-    // --- 4. clickgo.ui.capture：窗体截屏并复用 clickgo.command 的 createFile 文件交付通道 ---
     lCommand.registerSystemCommand(taskId, {
         'name': `${UI_COMMAND_PREFIX}capture`,
         'title': 'Capture Form Screenshot',
@@ -709,7 +721,7 @@ export function notifySemanticControl(taskId: string): void {
             'type': 'object',
             'properties': {
                 'formId': { 'type': 'string', 'description': 'Optional target form ID.' },
-                'includePointer': { 'type': 'boolean', 'description': 'Include the virtual pointer and highlight overlay in the image.' },
+                'includePointer': { 'type': 'boolean' },
             },
             'additionalProperties': false,
         },
@@ -739,7 +751,6 @@ export function notifySemanticControl(taskId: string): void {
         },
     });
 
-    // --- 5. clickgo.ui.stop：显式结束可视化指针会话并立即收起指针 ---
     lCommand.registerSystemCommand(taskId, {
         'name': `${UI_COMMAND_PREFIX}stop`,
         'title': 'Stop UI Automation',

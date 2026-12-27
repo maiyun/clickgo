@@ -6,7 +6,7 @@
 
 # Interface: IChatSystemAction
 
-Defined in: [lib/control.ts:2090](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2090)
+Defined in: [lib/control.ts:2096](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2096)
 
 居中系统消息的行内操作按钮（如撤回后“重新编辑”）
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2090](https://github.com/maiyun/clickgo/blob/master/
 
 > **key**: `string`
 
-Defined in: [lib/control.ts:2091](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2091)
+Defined in: [lib/control.ts:2097](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2097)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: [lib/control.ts:2091](https://github.com/maiyun/clickgo/blob/master/
 
 > **label**: `string`
 
-Defined in: [lib/control.ts:2092](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2092)
+Defined in: [lib/control.ts:2098](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2098)

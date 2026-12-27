@@ -8,7 +8,7 @@
 
 > **showPop**(`el`, `pop`, `direction`, `opt?`): `void`
 
-Defined in: [lib/form/popup.ts:108](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L108)
+Defined in: [lib/form/popup.ts:122](https://github.com/maiyun/clickgo/blob/master/dist/lib/form/popup.ts#L122)
 
 获取 pop 显示出来的坐标并报系统全局记录
 

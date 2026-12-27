@@ -40,6 +40,19 @@ export function removeFromPop(el) {
     elements.popList.removeChild(el);
 }
 /**
+ * --- 读取当前处于打开状态的浮层元素列表（按层级由低到高） ---
+ * @returns 正在显示的浮层根元素数组
+ */
+export function getOpenPops() {
+    const result = [];
+    for (const pop of popInfo.list) {
+        if (pop.isConnected && !pop.hasAttribute('data-cg-pop-none')) {
+            result.push(pop);
+        }
+    }
+    return result;
+}
+/**
  * --- 获取 pop 显示出来的坐标并报系统全局记录 ---
  * @param el 响应的元素
  * @param pop 要显示 pop 元素

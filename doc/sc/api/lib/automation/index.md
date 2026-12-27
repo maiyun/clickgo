@@ -12,11 +12,9 @@
 - [IActResult](interfaces/IActResult.md)
 - [IAutomationNotice](interfaces/IAutomationNotice.md)
 - [IBatchResult](interfaces/IBatchResult.md)
-- [IBatchStep](interfaces/IBatchStep.md)
 - [ICaptureOptions](interfaces/ICaptureOptions.md)
 - [ICaptureResult](interfaces/ICaptureResult.md)
 - [IDangerConfirmRequest](interfaces/IDangerConfirmRequest.md)
-- [IOptionSummary](interfaces/IOptionSummary.md)
 - [IRect](interfaces/IRect.md)
 - [ISession](interfaces/ISession.md)
 - [ISessionAct](interfaces/ISessionAct.md)
@@ -28,6 +26,7 @@
 
 ## Type Aliases
 
+- [IBatchStep](type-aliases/IBatchStep.md)
 - [TAction](type-aliases/TAction.md)
 - [TAutomationResult](type-aliases/TAutomationResult.md)
 - [TDangerConfirmHandler](type-aliases/TDangerConfirmHandler.md)

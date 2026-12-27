@@ -6,7 +6,7 @@
 
 # Interface: ICaptureResult
 
-Defined in: [lib/automation/types.ts:208](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L208)
+Defined in: [lib/automation/types.ts:233](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L233)
 
 窗体截屏结果
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:208](https://github.com/maiyun/clickgo/blob
 
 > **blob**: `Blob`
 
-Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L209)
+Defined in: [lib/automation/types.ts:234](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L234)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob
 
 > **dataUrl**: `string`
 
-Defined in: [lib/automation/types.ts:210](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L210)
+Defined in: [lib/automation/types.ts:235](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L235)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/automation/types.ts:210](https://github.com/maiyun/clickgo/blob
 
 > **height**: `number`
 
-Defined in: [lib/automation/types.ts:212](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L212)
+Defined in: [lib/automation/types.ts:237](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L237)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/automation/types.ts:212](https://github.com/maiyun/clickgo/blob
 
 > **mimeType**: `string`
 
-Defined in: [lib/automation/types.ts:213](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L213)
+Defined in: [lib/automation/types.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L238)
 
 ***
 
@@ -48,4 +48,4 @@ Defined in: [lib/automation/types.ts:213](https://github.com/maiyun/clickgo/blob
 
 > **width**: `number`
 
-Defined in: [lib/automation/types.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L211)
+Defined in: [lib/automation/types.ts:236](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L236)

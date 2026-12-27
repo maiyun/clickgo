@@ -6,7 +6,7 @@
 
 # Interface: IMenulistItemCheckEvent
 
-Defined in: [lib/control.ts:1172](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1172)
+Defined in: [lib/control.ts:1178](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1178)
 
 Custom Event
 
@@ -20,7 +20,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1173](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1173)
+Defined in: [lib/control.ts:1179](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1179)
 
 #### label?
 
@@ -40,7 +40,7 @@ radio 模式下，当前项的 label 内容
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1116)
+Defined in: [lib/control.ts:1122](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1122)
 
 #### Inherited from
 
@@ -52,7 +52,7 @@ Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:1117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1117)
+Defined in: [lib/control.ts:1123](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1123)
 
 #### Returns
 

@@ -8,6 +8,6 @@
 
 > **TControlPackage** = `Record`\<`string`, [`IControl`](../interfaces/IControl.md)\>
 
-Defined in: [lib/control.ts:1108](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1108)
+Defined in: [lib/control.ts:1114](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1114)
 
 控件文件包

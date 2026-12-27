@@ -1,12 +1,11 @@
 import * as lCommand from '../command';
-import * as lFormPopup from '../form/popup';
 import * as lFormState from '../form/state';
 import * as lFormSystem from '../form/system';
 import * as lTool from '../tool';
 import { getLocale } from './locale';
 import * as lOverlay from './overlay';
-import { collectMenuBarEntries, collectNavEntries, collectPopupMenuEntries, extractSelectOptions, getElementRect, getPopupRoot, inspectControlNode, resolveBinding, resolveForm, } from './snapshot';
-/** --- 可取消延时，支持中途接管立即返回 --- */
+import { findDangerInfo, getElementRect, isFormLoading, readElementLiveState, resolveBinding, resolveElementAtPoint, resolveForm, } from './snapshot';
+/** --- 可取消延时，支持中途 Esc 接管立即返回 --- */
 function sleepAbortable(ms, signal) {
     if (ms <= 0 || signal?.aborted) {
         return Promise.resolve();
@@ -26,98 +25,59 @@ function sleepAbortable(ms, signal) {
         signal?.addEventListener('abort', onAbort, { 'once': true });
     });
 }
-/**
- * --- 按控件类型推断默认语义动作 ---
- * @param control ClickGo 控件名
- * @param options 动作入参
- * @returns 规范化动作类型
- */
-function inferAction(control, options) {
+/** --- 等待目标窗体全局 loading 遮罩结束（超时或取消即止） --- */
+export async function waitForFormIdle(target, timeoutMs = 5000, signal, touchActivity) {
+    if (!isFormLoading(target)) {
+        return true;
+    }
+    const deadline = Date.now() + Math.max(0, timeoutMs);
+    while (isFormLoading(target)) {
+        if (signal?.aborted || Date.now() >= deadline) {
+            return false;
+        }
+        touchActivity?.();
+        await sleepAbortable(80, signal);
+    }
+    await sleepAbortable(60, signal);
+    return !signal?.aborted;
+}
+/** --- 按调用参数推断默认原子动作 --- */
+function inferAction(options) {
     if (options.action) {
         return options.action;
     }
-    if (options.scrollDirection) {
+    if (options.text !== undefined) {
+        return 'type';
+    }
+    if (options.key !== undefined) {
+        return 'press';
+    }
+    if (options.toRef !== undefined || options.toName !== undefined ||
+        options.toX !== undefined || options.toY !== undefined ||
+        options.dx !== undefined || options.dy !== undefined) {
+        return 'drag';
+    }
+    if (options.direction !== undefined) {
         return 'scroll';
     }
-    switch (control) {
-        case 'text':
-        case 'number':
-        case 'slider':
-        case 'colorist':
-        case 'mdeditor': {
-            return options.value !== undefined ? 'input' : 'read';
-        }
-        case 'date': {
-            return (options.value !== undefined || options.clear) ? 'input' : 'read';
-        }
-        case 'select':
-        case 'list':
-        case 'daterange':
-        case 'levelselect': {
-            return (options.value !== undefined || options.label !== undefined || options.clear) ? 'select' : 'read';
-        }
-        case 'page':
-        case 'tab':
-        case 'nav':
-        case 'menu': {
-            return (options.value !== undefined || options.label !== undefined) ? 'select' : 'read';
-        }
-        case 'switch':
-        case 'check':
-        case 'accordion-item': {
-            return 'toggle';
-        }
-        case 'radio':
-        case 'menulist-item': {
-            return 'click';
-        }
-        case 'button':
-        case 'link':
-        case 'menu-item': {
-            return (options.value !== undefined || options.label !== undefined) ? 'select' : 'click';
-        }
-        case 'nav-item': {
-            return 'click';
-        }
-        default: {
-            return 'read';
-        }
-    }
+    return 'click';
 }
-/**
- * --- 将动作类型翻译为当前语种可读标签 ---
- * @param action 动作类型
- * @param taskId 任务 ID
- * @returns 可读文案
- */
+/** --- 将动作类型翻译为当前任务语言用于指针状态标签 --- */
 function actionDisplayName(action, taskId) {
     const loc = getLocale(taskId);
     switch (action) {
-        case 'click': {
-            return loc.actClick;
-        }
-        case 'input': {
-            return loc.actInput;
-        }
-        case 'select': {
-            return loc.actSelect;
-        }
-        case 'toggle': {
-            return loc.actToggle;
-        }
-        case 'scroll': {
-            return loc.actScroll;
-        }
-        default: {
-            return loc.actRead;
-        }
+        case 'click': return loc.actClick;
+        case 'dblclick': return loc.actDblClick;
+        case 'rightclick': return loc.actRightClick;
+        case 'hover': return loc.actHover;
+        case 'type': return loc.actType;
+        case 'press': return loc.actPress;
+        case 'drag': return loc.actDrag;
+        case 'scroll': return loc.actScroll;
+        default: return loc.actClick;
     }
 }
-/**
- * --- 自动将目标控件滚动到可视区域内，兼容 ClickGo flow/eflow 与原生滚动容器 ---
- * @param el 目标元素
- * @returns 无返回值
- */
+/** --- 自动将目标元素滚动进可视区域（兼容 ClickGo flow/eflow 与原生滚动容器） --- */
 function ensureInView(el) {
     if (typeof el.scrollIntoView === 'function') {
         try {
@@ -128,1748 +88,653 @@ function ensureInView(el) {
         }
     }
 }
-/**
- * --- 触发 ClickGo 控件的点击交互：同时派发 @litert/pointer 的 tap 事件与原生 click ---
- * ClickGo 模板在打包期将 @click 重写为 @tap，仅调 element.click() 不会触发业务 @click 回调。
- * @param el 目标元素
- * @returns 无返回值
- */
-function triggerElementClick(el) {
-    if (typeof CustomEvent === 'function') {
-        const tapEvent = new CustomEvent('tap', {
-            'bubbles': true,
-            'cancelable': true,
-            'detail': {},
-        });
-        el.dispatchEvent(tapEvent);
-    }
-    el.click();
-}
-/**
- * --- 对文本框执行语义输入（触发真实的 beforechange / update:modelValue / changed / input） ---
- * @param el 控件根元素
- * @param ctrl 控件实例
- * @param text 目标字符串
- * @param animate 是否播放简短逐段键入视觉效果
- * @param signal 取消信号
- * @returns 错误消息或空串
- */
-async function performTextInput(el, ctrl, text, animate, signal) {
-    const nativeInput = el.querySelector('input, textarea');
-    if (!nativeInput) {
-        if (ctrl && typeof ctrl['emit'] === 'function') {
-            ctrl['value'] = text;
-            ctrl['emit']('update:modelValue', text);
-            ctrl['emit']('changed');
-            ctrl['emit']('input');
-            return '';
-        }
-        return 'No editable input element found inside text control';
-    }
-    nativeInput.focus();
-    const applyValue = (val) => {
-        nativeInput.value = val;
-        const ev = typeof InputEvent === 'function'
-            ? new InputEvent('input', { 'bubbles': true, 'data': val })
-            : new Event('input', { 'bubbles': true });
-        nativeInput.dispatchEvent(ev);
+/** --- 构造真实 PointerEvent（降级兼容无 PointerEvent 的 JSDOM 环境） --- */
+function makePointerEvent(type, x, y, button, buttons) {
+    const init = {
+        'bubbles': true,
+        'cancelable': true,
+        'composed': true,
+        'pointerId': 1,
+        'pointerType': 'mouse',
+        'isPrimary': true,
+        'clientX': x,
+        'clientY': y,
+        'button': button,
+        'buttons': buttons,
     };
-    if (animate && text.length > 0 && text.length <= 48) {
-        const stepSize = text.length > 16 ? 2 : 1;
-        for (let i = stepSize; i <= text.length; i += stepSize) {
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
-            applyValue(text.slice(0, i));
-            await sleepAbortable(28, signal);
-        }
-        if (nativeInput.value !== text) {
-            applyValue(text);
-        }
+    if (typeof PointerEvent !== 'undefined') {
+        return new PointerEvent(type, init);
     }
-    else {
-        applyValue(text);
-    }
-    return '';
+    return new MouseEvent(type, {
+        'bubbles': true,
+        'cancelable': true,
+        'composed': true,
+        'clientX': x,
+        'clientY': y,
+        'button': button,
+        'buttons': buttons,
+    });
 }
-/**
- * --- 将 Greatlist / List 下拉列表平滑滚动至指定行使其落入可视区域 ---
- * @param gl Greatlist 控件实例
- * @param rowIndex 目标行下标
- * @param duration 动画基准时长（毫秒）
- * @param signal 取消信号
- * @returns 无返回值
- */
-async function scrollGreatlistToRow(gl, rowIndex, duration, signal) {
-    if (!gl || rowIndex < 0) {
+/** --- 构造真实 MouseEvent --- */
+function makeMouseEvent(type, x, y, button, buttons, detail = 1) {
+    return new MouseEvent(type, {
+        'bubbles': true,
+        'cancelable': true,
+        'composed': true,
+        'clientX': x,
+        'clientY': y,
+        'button': button,
+        'buttons': buttons,
+        'detail': detail,
+    });
+}
+/** --- 派发悬停事件流（兼容 @litert/pointer hover 与原生 mouseover/mouseenter） --- */
+function dispatchHover(el, x, y) {
+    el.dispatchEvent(makePointerEvent('pointerover', x, y, 0, 0));
+    el.dispatchEvent(makePointerEvent('pointerenter', x, y, 0, 0));
+    el.dispatchEvent(makePointerEvent('pointermove', x, y, 0, 0));
+    el.dispatchEvent(makeMouseEvent('mouseover', x, y, 0, 0, 0));
+    el.dispatchEvent(makeMouseEvent('mouseenter', x, y, 0, 0, 0));
+    el.dispatchEvent(makeMouseEvent('mousemove', x, y, 0, 0, 0));
+}
+/** --- 派发左键点击事件流（兼容 @litert/pointer tap；按下与抬起间隔 16ms 避免与 focus/hidePop 微任务竞态） --- */
+async function dispatchClick(el, x, y, detail = 1, signal) {
+    el.dispatchEvent(makePointerEvent('pointerover', x, y, 0, 0));
+    el.dispatchEvent(makePointerEvent('pointerdown', x, y, 0, 1));
+    el.dispatchEvent(makeMouseEvent('mousedown', x, y, 0, 1, detail));
+    if (typeof el.focus === 'function' && (el.tabIndex >= 0 || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+        try {
+            el.focus({ 'preventScroll': true });
+        }
+        catch {
+            el.focus();
+        }
+    }
+    await sleepAbortable(16, signal);
+    if (signal?.aborted) {
         return;
     }
-    const glRefs = gl['refs'];
-    const flow = glRefs?.['flow'];
-    if (!flow) {
+    el.dispatchEvent(makePointerEvent('pointerup', x, y, 0, 0));
+    el.dispatchEvent(makeMouseEvent('mouseup', x, y, 0, 0, detail));
+    el.dispatchEvent(makeMouseEvent('click', x, y, 0, 0, detail));
+}
+/** --- 派发双击事件流（触发原生 dblclick 与 @litert/pointer dblClick 的 50–300ms 窗口） --- */
+async function dispatchDblClick(el, x, y, signal) {
+    await dispatchClick(el, x, y, 1, signal);
+    await sleepAbortable(70, signal);
+    if (signal?.aborted) {
         return;
     }
-    const flowEl = (flow['element'] ?? flow['$el']);
-    const getPos = typeof flow['getPos'] === 'function'
-        ? (idx) => (flow['getPos'](idx))
-        : () => undefined;
-    // --- 首次打开虚拟列表时允许短暂等待尺寸测量完成 ---
-    let pos = getPos(rowIndex);
-    for (let retry = 0; !pos && retry < 3 && !signal?.aborted; ++retry) {
-        await sleepAbortable(duration > 0 ? 50 : 10, signal);
-        pos = getPos(rowIndex);
-    }
-    if (!pos || signal?.aborted) {
+    await dispatchClick(el, x, y, 2, signal);
+    el.dispatchEvent(makeMouseEvent('dblclick', x, y, 0, 0, 2));
+}
+/** --- 派发右键菜单事件流（兼容 @litert/pointer menu() 与原生 contextmenu；按下后等待全局 focus/hidePop 完成再触发 contextmenu） --- */
+async function dispatchRightClick(el, x, y, signal) {
+    el.dispatchEvent(makePointerEvent('pointerover', x, y, 0, 0));
+    el.dispatchEvent(makePointerEvent('pointerdown', x, y, 2, 2));
+    el.dispatchEvent(makeMouseEvent('mousedown', x, y, 2, 2, 1));
+    await sleepAbortable(20, signal);
+    if (signal?.aborted) {
         return;
     }
-    const client = Number(gl['client'] ?? 0) || (flowEl?.clientHeight ?? 0);
-    const length = Number(gl['length'] ?? 0) || (flowEl?.scrollHeight ?? 0);
-    if (client <= 0) {
+    el.dispatchEvent(makePointerEvent('pointerup', x, y, 2, 0));
+    el.dispatchEvent(makeMouseEvent('mouseup', x, y, 2, 0, 1));
+    el.dispatchEvent(makeMouseEvent('contextmenu', x, y, 2, 0, 1));
+}
+/** --- 根据当前指针坐标计算并更新原生 <input type="range"> 的步进数值（弥补浏览器忽略合成事件移动原生滑块的限制） --- */
+function updateNativeRangeByPoint(input, x, y, emitChange) {
+    const rect = input.getBoundingClientRect();
+    const min = Number.isFinite(Number(input.min)) && input.min !== '' ? Number(input.min) : 0;
+    const max = Number.isFinite(Number(input.max)) && input.max !== '' ? Number(input.max) : 100;
+    const rawStep = input.step && input.step !== 'any' ? Number(input.step) : 1;
+    const step = Number.isFinite(rawStep) && rawStep > 0 ? rawStep : 1;
+    if (max <= min) {
         return;
     }
-    const curOffset = Number(gl['offset'] ?? flowEl?.scrollTop ?? 0);
-    if (pos.start >= curOffset + 4 && pos.end <= curOffset + client - 4) {
-        return;
+    const isVertical = input.getAttribute('aria-orientation') === 'vertical'
+        || (rect.height > rect.width * 1.5 && rect.height > 0);
+    let ratio = 0.5;
+    if (isVertical && rect.height > 0) {
+        ratio = 1 - (y - rect.top) / rect.height;
     }
-    const maxOffset = Math.max(0, length - client);
-    const desired = Math.round(pos.start - (client - (pos.end - pos.start)) / 2);
-    const targetOffset = Math.max(0, Math.min(maxOffset, desired));
-    if (Math.abs(targetOffset - curOffset) <= 1) {
-        return;
+    else if (rect.width > 0) {
+        ratio = (x - rect.left) / rect.width;
     }
-    if (duration > 0) {
-        const scrollDur = Math.min(280, Math.max(140, Math.round(duration * 0.6)));
-        const steps = 8;
-        const stepMs = Math.max(16, Math.round(scrollDur / steps));
-        for (let i = 1; i <= steps; ++i) {
-            if (signal?.aborted) {
-                return;
-            }
-            const t = i / steps;
-            const eased = 1 - Math.pow(1 - t, 3);
-            const next = Math.round(curOffset + (targetOffset - curOffset) * eased);
-            gl['offset'] = next;
-            if (flowEl) {
-                flowEl.scrollTop = next;
-            }
+    ratio = Math.min(1, Math.max(0, ratio));
+    const rawVal = min + ratio * (max - min);
+    const stepped = min + Math.round((rawVal - min) / step) * step;
+    const clamped = Math.min(max, Math.max(min, Number(stepped.toPrecision(12))));
+    const nextStr = String(clamped);
+    if (input.value !== nextStr) {
+        setNativeInputValue(input, nextStr);
+        input.dispatchEvent(new Event('input', { 'bubbles': true, 'composed': true }));
+    }
+    if (emitChange) {
+        input.dispatchEvent(new Event('change', { 'bubbles': true, 'composed': true }));
+    }
+}
+/** --- 计算原生 <input type="range"> 当前滑块拇指所在的视口坐标 --- */
+function getNativeRangeThumbPoint(input, rect) {
+    const min = Number.isFinite(Number(input.min)) && input.min !== '' ? Number(input.min) : 0;
+    const max = Number.isFinite(Number(input.max)) && input.max !== '' ? Number(input.max) : 100;
+    const cur = Number.isFinite(Number(input.value)) ? Number(input.value) : min;
+    const ratio = max > min ? Math.min(1, Math.max(0, (cur - min) / (max - min))) : 0.5;
+    const isVertical = input.getAttribute('aria-orientation') === 'vertical'
+        || (rect.height > rect.width * 1.5 && rect.height > 0);
+    if (isVertical) {
+        return {
+            'x': Math.round(rect.x + rect.width / 2),
+            'y': Math.round(rect.y + (1 - ratio) * rect.height),
+        };
+    }
+    return {
+        'x': Math.round(rect.x + ratio * rect.width),
+        'y': Math.round(rect.y + rect.height / 2),
+    };
+}
+/** --- 派发平滑指针拖拽事件流（原生支持 <scroll>、<slider>/<input type="range">、拖拽排序与画布平移） --- */
+async function dispatchDrag(startEl, x1, y1, x2, y2, showPointer, duration, signal) {
+    const isNativeRange = startEl instanceof HTMLInputElement && startEl.type === 'range';
+    // --- 原生滑块将拖拽终点夹紧到轨道包围盒内，避免已在 0%/100% 边界时虚拟指针拖出轨道外 ---
+    if (isNativeRange) {
+        const r = startEl.getBoundingClientRect();
+        if (r.width > 0 || r.height > 0) {
+            x2 = Math.round(Math.min(r.right, Math.max(r.left, x2)));
+            y2 = Math.round(Math.min(r.bottom, Math.max(r.top, y2)));
+        }
+    }
+    startEl.dispatchEvent(makePointerEvent('pointerover', x1, y1, 0, 0));
+    startEl.dispatchEvent(makePointerEvent('pointerdown', x1, y1, 0, 1));
+    startEl.dispatchEvent(makeMouseEvent('mousedown', x1, y1, 0, 1, 1));
+    const steps = duration > 0 ? Math.max(8, Math.min(24, Math.round(duration / 20))) : 4;
+    const stepMs = duration > 0 ? Math.max(12, Math.round(duration / steps)) : 0;
+    const moveTarget = typeof window !== 'undefined' ? window : startEl;
+    for (let i = 1; i <= steps; ++i) {
+        if (signal?.aborted) {
+            moveTarget.dispatchEvent(makePointerEvent('pointercancel', x1, y1, 0, 0));
+            return false;
+        }
+        const t = i / steps;
+        const cx = Math.round(x1 + (x2 - x1) * t);
+        const cy = Math.round(y1 + (y2 - y1) * t);
+        if (showPointer) {
+            await lOverlay.moveCursor(cx, cy, 0, signal);
+        }
+        startEl.dispatchEvent(makePointerEvent('pointermove', cx, cy, 0, 1));
+        moveTarget.dispatchEvent(makePointerEvent('pointermove', cx, cy, 0, 1));
+        startEl.dispatchEvent(makeMouseEvent('mousemove', cx, cy, 0, 1, 0));
+        if (isNativeRange) {
+            updateNativeRangeByPoint(startEl, cx, cy, false);
+        }
+        if (stepMs > 0) {
             await sleepAbortable(stepMs, signal);
         }
     }
-    else {
-        gl['offset'] = targetOffset;
-        if (flowEl) {
-            flowEl.scrollTop = targetOffset;
-        }
+    if (isNativeRange) {
+        updateNativeRangeByPoint(startEl, x2, y2, true);
     }
-    // --- 等待虚拟列表 showPos 重排与 DOM 挂载 ---
-    await sleepAbortable(duration > 0 ? 45 : 0, signal);
+    const endEl = (typeof document !== 'undefined' && typeof document.elementFromPoint === 'function')
+        ? (document.elementFromPoint(x2, y2) ?? startEl)
+        : startEl;
+    endEl.dispatchEvent(makePointerEvent('pointerup', x2, y2, 0, 0));
+    moveTarget.dispatchEvent(makePointerEvent('pointerup', x2, y2, 0, 0));
+    endEl.dispatchEvent(makeMouseEvent('mouseup', x2, y2, 0, 0, 1));
+    return true;
 }
-/**
- * --- 获取 Greatlist 中指定行下标当前已渲染的 DOM 行元素（兼容普通 Flow 与虚拟 VFlow） ---
- * @param gl Greatlist 控件实例
- * @param rowIndex 目标行下标
- * @returns 行元素或 null
- */
-function findGreatlistRowElement(gl, rowIndex) {
-    if (!gl || rowIndex < 0) {
-        return null;
+/** --- 解析按键字符串（支持 Control+a、Shift+Tab、Enter、Escape 等组合键） --- */
+function parseKeyCombo(rawKey) {
+    const parts = rawKey.split('+').map(p => p.trim()).filter(Boolean);
+    let ctrlKey = false;
+    let shiftKey = false;
+    let altKey = false;
+    let metaKey = false;
+    let mainKey = rawKey.trim();
+    if (parts.length > 1) {
+        mainKey = parts[parts.length - 1];
+        for (let i = 0; i < parts.length - 1; ++i) {
+            const mod = parts[i].toLowerCase();
+            if (mod === 'ctrl' || mod === 'control') {
+                ctrlKey = true;
+            }
+            else if (mod === 'shift') {
+                shiftKey = true;
+            }
+            else if (mod === 'alt' || mod === 'option') {
+                altKey = true;
+            }
+            else if (mod === 'meta' || mod === 'cmd' || mod === 'command') {
+                metaKey = true;
+            }
+        }
     }
-    const glRefs = gl['refs'];
-    const flow = glRefs?.['flow'];
-    if (!flow) {
-        return null;
-    }
-    const flowEl = (flow['element'] ?? flow['$el']);
-    if (!flowEl) {
-        return null;
-    }
-    const isVirtual = typeof gl['propBoolean'] === 'function'
-        ? Boolean(gl['propBoolean']('virtual'))
-        : Boolean(flow['showPos']);
-    if (isVirtual) {
-        const showPos = flow['showPos'];
-        const childIdx = 1 + (rowIndex - Number(showPos?.start ?? 0));
-        const el = flowEl.children[childIdx];
-        return el instanceof HTMLElement ? el : null;
-    }
-    const el = flowEl.children[rowIndex];
-    if (el instanceof HTMLElement && !el.className.includes('selection')) {
-        return el;
-    }
-    return null;
+    return { 'key': mainKey, 'ctrlKey': ctrlKey, 'shiftKey': shiftKey, 'altKey': altKey, 'metaKey': metaKey };
 }
-/**
- * --- 对 Select 控件执行语义选择（支持展开下拉、平滑滚动定位选项、虚拟指针点击、多选与远程搜索） ---
- * @param ctrl Select 控件实例
- * @param options 动作入参
- * @param visual 虚拟指针动画配置
- * @param signal 取消信号
- * @returns 错误消息或空串
- */
-async function performSelect(ctrl, options, visual, signal) {
-    if (!ctrl) {
-        return 'Select control instance is not available';
-    }
-    const propBoolean = typeof ctrl['propBoolean'] === 'function'
-        ? (k) => ctrl['propBoolean'](k)
-        : () => false;
-    const emit = typeof ctrl['emit'] === 'function'
-        ? (ev, val) => {
-            ctrl['emit'](ev, val);
-        }
-        : () => { };
-    if (options.clear && typeof ctrl['clear'] === 'function') {
-        ctrl['clear']();
-        if (options.value === undefined && options.label === undefined) {
-            return '';
-        }
-    }
-    const multi = propBoolean('multi');
-    const isRemote = propBoolean('remote');
-    const isSearch = propBoolean('search');
-    const wantedValues = [];
-    if (Array.isArray(options.value)) {
-        for (const v of options.value) {
-            wantedValues.push(String(v));
-        }
-    }
-    else if (options.value !== undefined && typeof options.value !== 'boolean') {
-        wantedValues.push(String(options.value));
-    }
-    const wantedLabel = typeof options.label === 'string' ? options.label.trim() : '';
-    const refs = ctrl['refs'];
-    const gs = refs?.['gs'];
-    const list = refs?.['list'];
-    const canAnimatePop = visual.showPointer && typeof gs?.['showPop'] === 'function';
-    let popOpened = false;
-    const closePop = () => {
-        if (typeof gs?.['hidePop'] === 'function') {
-            gs['hidePop']();
-        }
-        popOpened = false;
+/** --- 派发键盘按键事件（keydown + keyup） --- */
+function dispatchKeyPress(el, rawKey) {
+    const { key, ctrlKey, shiftKey, altKey, metaKey } = parseKeyCombo(rawKey);
+    const init = {
+        'key': key,
+        'code': key.length === 1 ? `Key${key.toUpperCase()}` : key,
+        'bubbles': true,
+        'cancelable': true,
+        'composed': true,
+        'ctrlKey': ctrlKey,
+        'shiftKey': shiftKey,
+        'altKey': altKey,
+        'metaKey': metaKey,
     };
-    try {
-        // --- 1. 展开 Select 下拉面板，让用户看见列表弹出与滚动选择过程 ---
-        if (canAnimatePop) {
-            gs['showPop']();
-            popOpened = true;
-            await sleepAbortable(visual.duration > 0 ? 180 : 30, signal);
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
+    const downEvt = new KeyboardEvent('keydown', init);
+    const upEvt = new KeyboardEvent('keyup', init);
+    Object.defineProperty(downEvt, '__cgSynthetic', { 'value': true });
+    Object.defineProperty(upEvt, '__cgSynthetic', { 'value': true });
+    el.dispatchEvent(downEvt);
+    el.dispatchEvent(upEvt);
+}
+/** --- 使用原生属性 setter 写入 input / textarea 值以兼容 Vue v-model 与自定义控件 --- */
+function setNativeInputValue(input, value) {
+    const proto = input.tagName === 'TEXTAREA'
+        ? HTMLTextAreaElement.prototype
+        : HTMLInputElement.prototype;
+    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc?.set) {
+        desc.set.call(input, value);
+    }
+    else {
+        input.value = value;
+    }
+}
+/** --- 执行真实文本输入（支持原生 input / textarea / contenteditable 及任意包裹它们的控件） --- */
+async function performType(el, text, clearFirst, pressEnter, animate, signal) {
+    const editable = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.getAttribute('contenteditable') === 'true')
+        ? el
+        : el.querySelector('input:not([type="hidden"]), textarea, [contenteditable="true"]');
+    if (!editable) {
+        return 'Target element does not contain an editable input';
+    }
+    if (typeof editable.focus === 'function') {
+        try {
+            editable.focus({ 'preventScroll': true });
         }
-        // --- 2. 远程搜索 Select：若当前列表找不到，自动触发一次远程搜索 ---
-        let allOptions = extractSelectOptions(ctrl);
-        const findOpt = (token, byLabel) => {
-            if (!byLabel) {
-                const byVal = allOptions.find(o => o.value === token);
-                if (byVal) {
-                    return byVal;
-                }
-            }
-            const lower = token.toLowerCase();
-            return allOptions.find(o => (o.label === token || o.label.toLowerCase() === lower || o.value.toLowerCase() === lower));
-        };
-        const probe = wantedLabel || wantedValues[0] || '';
-        if (probe && !findOpt(probe, Boolean(wantedLabel)) && isRemote && isSearch &&
-            typeof ctrl['updateSearchValue'] === 'function') {
-            const gsRefs = gs?.['refs'];
-            const popEl = gsRefs?.['pop'] instanceof HTMLElement ? gsRefs['pop'] : null;
-            const searchInput = popEl?.querySelector('input');
-            if (canAnimatePop && searchInput) {
-                const sRect = getElementRect(searchInput);
-                if (sRect.width > 0 && sRect.height > 0) {
-                    lOverlay.setHighlight(sRect, false);
-                    lOverlay.setCursorLabel(`${actionDisplayName('input', visual.taskId)} · ${probe}`);
-                    await lOverlay.moveCursor(sRect.x + sRect.width / 2, sRect.y + sRect.height / 2, Math.max(160, Math.round(visual.duration * 0.65)), signal);
-                    if (signal?.aborted) {
-                        return 'Action was cancelled';
-                    }
-                    lOverlay.pulseClick(false);
-                }
-            }
-            await ctrl['updateSearchValue'](probe);
-            const deadline = Date.now() + 2000;
-            while (Number(ctrl['searching'] ?? 0) !== 0 && Date.now() < deadline && !signal?.aborted) {
-                await sleepAbortable(60, signal);
-            }
-            allOptions = extractSelectOptions(ctrl);
+        catch {
+            editable.focus();
         }
-        if (signal?.aborted) {
-            return 'Action was cancelled';
+    }
+    if (editable.tagName === 'INPUT' || editable.tagName === 'TEXTAREA') {
+        const input = editable;
+        const base = clearFirst ? '' : input.value;
+        if (clearFirst && input.value !== '') {
+            setNativeInputValue(input, '');
+            input.dispatchEvent(new Event('input', { 'bubbles': true, 'composed': true }));
         }
-        const nextValues = [];
-        const nextLabels = [];
-        if (wantedLabel && wantedValues.length === 0) {
-            const hit = findOpt(wantedLabel, true);
-            if (!hit) {
-                return `Select option "${wantedLabel}" was not found`;
-            }
-            if (hit.disabled) {
-                return `Select option "${wantedLabel}" is disabled`;
-            }
-            nextValues.push(hit.value);
-            nextLabels.push(hit.label);
-        }
-        else {
-            for (const token of wantedValues) {
-                const hit = findOpt(token, false);
-                if (!hit) {
-                    if (propBoolean('editable')) {
-                        nextValues.push(token);
-                        nextLabels.push(token);
-                        continue;
-                    }
-                    return `Select option "${token}" was not found`;
-                }
-                if (hit.disabled) {
-                    return `Select option "${token}" is disabled`;
-                }
-                if (!nextValues.includes(hit.value)) {
-                    nextValues.push(hit.value);
-                    nextLabels.push(hit.label);
-                }
-            }
-        }
-        if (!nextValues.length) {
-            return 'No select option value or label provided';
-        }
-        const finalValues = multi ? nextValues : [nextValues[0]];
-        const finalLabels = multi ? nextLabels : [nextLabels[0]];
-        // --- 3. 逐项滚动下拉列表至目标选项，移动虚拟指针并点击反馈 ---
-        if (canAnimatePop && list) {
-            const listRefs = list['refs'];
-            const gl = listRefs?.['gl'] ?? null;
-            const actText = actionDisplayName('select', visual.taskId);
-            const moveDur = Math.max(160, Math.round(visual.duration * 0.7));
-            const previewSelected = [];
-            for (let i = 0; i < finalValues.length; ++i) {
+        if (animate && text.length > 0 && text.length <= 64) {
+            const perChar = Math.max(12, Math.min(35, Math.round(320 / text.length)));
+            let cur = base;
+            for (const ch of text) {
                 if (signal?.aborted) {
                     return 'Action was cancelled';
                 }
-                const targetVal = finalValues[i];
-                const targetLab = finalLabels[i];
-                if (typeof list['findFormat'] === 'function') {
-                    list['findFormat'](targetVal);
-                    if (propBoolean('tree')) {
-                        await sleepAbortable(visual.duration > 0 ? 40 : 0, signal);
-                    }
-                }
-                let rowIndex = -1;
-                if (typeof list['findGl'] === 'function') {
-                    const idx = list['findGl'](targetVal);
-                    if (typeof idx === 'number') {
-                        rowIndex = idx;
-                    }
-                }
-                if (rowIndex < 0 && Array.isArray(list['dataGl'])) {
-                    rowIndex = list['dataGl'].findIndex(row => String(row.value ?? '') === targetVal);
-                }
-                if (rowIndex >= 0 && gl) {
-                    await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
-                    if (signal?.aborted) {
-                        return 'Action was cancelled';
-                    }
-                    const itemEl = findGreatlistRowElement(gl, rowIndex);
-                    if (itemEl) {
-                        const itemRect = getElementRect(itemEl);
-                        if (itemRect.width > 0 && itemRect.height > 0) {
-                            lOverlay.setHighlight(itemRect, false);
-                            lOverlay.setCursorLabel(`${actText} · ${targetLab}`);
-                            await lOverlay.moveCursor(itemRect.x + itemRect.width / 2, itemRect.y + itemRect.height / 2, moveDur, signal);
-                            if (signal?.aborted) {
-                                return 'Action was cancelled';
-                            }
-                            lOverlay.pulseClick(false);
-                        }
-                    }
-                }
-                previewSelected.push(targetVal);
-                ctrl['listValue'] = lTool.clone(previewSelected);
-                if (multi && i < finalValues.length - 1) {
-                    await sleepAbortable(visual.duration > 0 ? 110 : 0, signal);
-                }
+                cur += ch;
+                setNativeInputValue(input, cur);
+                input.dispatchEvent(new Event('input', { 'bubbles': true, 'composed': true }));
+                await sleepAbortable(perChar, signal);
             }
         }
-        if (signal?.aborted) {
-            return 'Action was cancelled';
-        }
-        const before = Array.isArray(ctrl['value']) ? lTool.clone(ctrl['value']) : [];
-        // --- 4. 遵循 Select 自身可取消 change 事件契约提交选择 ---
-        let allowed = true;
-        const changeEvent = {
-            'go': true,
-            preventDefault: () => {
-                changeEvent.go = false;
-                allowed = false;
-            },
-            'detail': { 'value': multi ? lTool.clone(finalValues) : finalValues[0] },
-        };
-        emit('change', changeEvent);
-        if (!allowed) {
-            return 'Select change was prevented by application handler';
-        }
-        ctrl['value'] = lTool.clone(finalValues);
-        ctrl['label'] = lTool.clone(finalLabels);
-        ctrl['listValue'] = lTool.clone(finalValues);
-        ctrl['listLabel'] = lTool.clone(finalLabels);
-        if (typeof ctrl['updateValue'] === 'function') {
-            ctrl['updateValue']({ 'clearInput': true });
-        }
         else {
-            emit('update:modelValue', lTool.clone(finalValues));
-            emit('label', lTool.clone(finalLabels));
+            setNativeInputValue(input, base + text);
+            input.dispatchEvent(new Event('input', { 'bubbles': true, 'composed': true }));
         }
-        emit('changed', {
-            'detail': { 'before': before, 'value': lTool.clone(finalValues) },
-        });
-        if (popOpened && visual.duration > 0) {
-            await sleepAbortable(140, signal);
+        input.dispatchEvent(new Event('change', { 'bubbles': true }));
+        if (pressEnter) {
+            dispatchKeyPress(input, 'Enter');
         }
         return '';
     }
-    finally {
-        closePop();
-    }
-}
-/**
- * --- 解析 Tab 目标页签的标题 DOM 元素，用于将虚拟指针精准移至对应页签 ---
- * @param el Tab 根元素
- * @param ctrl Tab 控件实例
- * @param options 动作入参
- * @returns 目标页签元素或 null
- */
-function resolveTabHeaderElement(el, ctrl, options) {
-    const tabs = Array.isArray(ctrl?.['tabsComp']) ? ctrl['tabsComp'] : [];
-    const wanted = typeof options.value === 'string'
-        ? options.value
-        : (typeof options.label === 'string' ? options.label : '');
-    if (!wanted) {
-        return null;
-    }
-    const idx = tabs.findIndex(t => String(t['value']) === wanted || String(t['label']) === wanted);
-    if (idx < 0) {
-        return null;
-    }
-    const tabRefs = ctrl?.['refs'];
-    const tabsWrap = tabRefs?.['tabs'] instanceof HTMLElement ? tabRefs['tabs'] : null;
-    if (tabsWrap && tabsWrap.children[idx] instanceof HTMLElement) {
-        return tabsWrap.children[idx];
-    }
-    const tabItems = el.querySelectorAll('[data-cg-tab-item], .tab-item');
-    return tabItems[idx] ?? null;
-}
-/**
- * --- 对 Tab 控件执行页签切换 ---
- * @param el Tab 根元素
- * @param ctrl Tab 控件实例
- * @param options 动作入参
- * @returns 错误消息或空串
- */
-function performTabSelect(el, ctrl, options) {
-    const tabs = Array.isArray(ctrl?.['tabsComp']) ? ctrl['tabsComp'] : [];
-    const wanted = typeof options.value === 'string'
-        ? options.value
-        : (typeof options.label === 'string' ? options.label : '');
-    if (!wanted) {
-        return 'Tab selection requires "value" or "label"';
-    }
-    const idx = tabs.findIndex(t => String(t['value']) === wanted || String(t['label']) === wanted);
-    if (idx < 0) {
-        return `Tab "${wanted}" was not found`;
-    }
-    if (typeof ctrl?.['changeTab'] === 'function') {
-        ctrl['changeTab'](String(tabs[idx]['value']));
-        return '';
-    }
-    const tabItems = el.querySelectorAll('[data-cg-tab-item], .tab-item');
-    if (tabItems[idx]) {
-        tabItems[idx].click();
-        return '';
-    }
-    if (ctrl && typeof ctrl['emit'] === 'function') {
-        const val = String(tabs[idx]['value']);
-        ctrl['value'] = val;
-        ctrl['emit']('update:modelValue', val);
-        ctrl['emit']('changed', { 'detail': { 'value': val } });
-        return '';
-    }
-    return 'Unable to switch tab';
-}
-/**
- * --- 对 Nav 导航控件执行菜单选择：支持单值同时匹配路由名/菜单文案/层级路径，并自动逐层展开折叠父分组 ---
- * @param navEl Nav 根元素
- * @param navCtrl Nav 控件实例
- * @param options 动作入参
- * @param visual 虚拟指针动画配置
- * @param signal 取消信号
- * @returns 错误消息或空串
- */
-async function performNavSelect(navEl, navCtrl, options, visual, signal) {
-    const rawWanted = typeof options.value === 'string'
-        ? options.value.trim()
-        : (typeof options.label === 'string' ? options.label.trim() : '');
-    if (!rawWanted) {
-        return 'Nav selection requires "value" (route name or menu label)';
-    }
-    const entries = collectNavEntries(navEl);
-    const cleanedWanted = rawWanted.replace(/\s+\((?:expanded|collapsed,\s*\d+\s+items?)\)$/i, '').trim();
-    const matchFrom = (pool, candidate) => {
-        if (!candidate) {
-            return undefined;
-        }
-        const lower = candidate.toLowerCase();
-        return pool.find(e => e.value === candidate) ??
-            pool.find(e => e.fullPath === candidate) ??
-            pool.find(e => e.label === candidate) ??
-            pool.find(e => (e.value.toLowerCase() === lower ||
-                e.label.toLowerCase() === lower ||
-                e.fullPath.toLowerCase() === lower));
-    };
-    const leaves = entries.filter(e => !e.isGroup);
-    const groups = entries.filter(e => e.isGroup);
-    const target = matchFrom(leaves, rawWanted) ??
-        matchFrom(leaves, cleanedWanted) ??
-        matchFrom(groups, rawWanted) ??
-        matchFrom(groups, cleanedWanted);
-    if (!target) {
-        return `Nav menu item "${rawWanted}" was not found`;
-    }
-    // --- 小屏抽屉模式下若侧栏收起，先展开侧栏 ---
-    if (navCtrl && Boolean(navCtrl['layer']) && !Boolean(navCtrl['showData'])) {
-        navCtrl['showData'] = true;
-        if (typeof navCtrl['emit'] === 'function') {
-            navCtrl['emit']('update:show', true);
-        }
-        await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 0, signal);
-    }
-    const actText = actionDisplayName('click', visual.taskId);
-    // --- 逐层展开处于折叠状态的父级分组 ---
-    for (const anc of target.ancestors) {
-        if (signal?.aborted) {
-            return 'Action was cancelled';
-        }
-        const ancRec = anc.control;
-        if (ancRec && Boolean(ancRec['showData'])) {
-            continue;
-        }
-        const headerEl = anc.element.firstElementChild ?? anc.element;
-        ensureInView(headerEl);
-        if (visual.showPointer) {
-            const ancRect = getElementRect(headerEl);
-            const ancProps = ancRec?.['props'] ?? {};
-            const ancTitle = typeof ancProps['label'] === 'string' && ancProps['label']
-                ? ancProps['label']
-                : (headerEl.textContent?.trim() ?? '');
-            lOverlay.setHighlight(ancRect, false);
-            lOverlay.setCursorLabel(`${actText} · ${ancTitle}`);
-            await lOverlay.moveCursor(ancRect.x + ancRect.width / 2, ancRect.y + ancRect.height / 2, visual.duration, signal);
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
-            lOverlay.pulseClick(false);
-        }
-        if (typeof ancRec?.['click'] === 'function') {
-            ancRec['click']();
-        }
-        else {
-            triggerElementClick(headerEl);
-        }
-        await sleepAbortable(visual.showPointer && visual.duration > 0 ? 300 : 0, signal);
-    }
-    if (signal?.aborted) {
-        return 'Action was cancelled';
-    }
-    // --- 移动虚拟指针至目标菜单标题行并点击（叶子项触发导航选中，分组项切换展开/折叠） ---
-    const targetHeader = target.element.firstElementChild ?? target.element;
-    ensureInView(targetHeader);
-    if (visual.showPointer) {
-        const targetRect = getElementRect(targetHeader);
-        lOverlay.setHighlight(targetRect, false);
-        lOverlay.setCursorLabel(`${actText} · ${target.label}`);
-        await lOverlay.moveCursor(targetRect.x + targetRect.width / 2, targetRect.y + targetRect.height / 2, visual.duration, signal);
-        if (signal?.aborted) {
-            return 'Action was cancelled';
-        }
-        lOverlay.pulseClick(false);
-    }
-    const targetRec = target.control;
-    if (typeof targetRec?.['click'] === 'function') {
-        targetRec['click']();
-    }
-    else {
-        triggerElementClick(targetHeader);
-    }
-    if (target.isGroup) {
-        await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 0, signal);
+    // --- contenteditable 富文本容器 ---
+    editable.textContent = clearFirst ? text : `${editable.textContent ?? ''}${text}`;
+    editable.dispatchEvent(new Event('input', { 'bubbles': true, 'composed': true }));
+    if (pressEnter) {
+        dispatchKeyPress(editable, 'Enter');
     }
     return '';
 }
-/**
- * --- 统一高危操作确认流程（优先交由内联确认处理器，未承接时回退 #cg-confirm 系统确认框） ---
- * @param params 目标节点、动作信息、确认钩子与取消信号
- * @returns 用户批准返回 true，取消或中断返回 false
- */
+/** --- 查找目标元素或最近可滚动祖先并执行定向滚动（同时派发 wheel 事件） --- */
+function performScroll(el, x, y, direction, distance) {
+    const dx = direction === 'left' ? -distance : (direction === 'right' ? distance : 0);
+    const dy = direction === 'up' ? -distance : (direction === 'down' ? distance : 0);
+    // --- 先尝试向上找最近的可滚动容器（兼容 ClickGo flow/eflow/greatlist 的 [data-cg-scroll]） ---
+    let scrollable = el.querySelector('[data-cg-scroll]');
+    if (!scrollable) {
+        let cur = el;
+        while (cur) {
+            if (cur.hasAttribute('data-cg-scroll')) {
+                scrollable = cur;
+                break;
+            }
+            const canY = dy !== 0 && cur.scrollHeight > cur.clientHeight + 1;
+            const canX = dx !== 0 && cur.scrollWidth > cur.clientWidth + 1;
+            if (canY || canX) {
+                scrollable = cur;
+                break;
+            }
+            cur = cur.parentElement;
+        }
+    }
+    const target = scrollable ?? el;
+    if (typeof WheelEvent !== 'undefined') {
+        target.dispatchEvent(new WheelEvent('wheel', {
+            'deltaX': dx,
+            'deltaY': dy,
+            'clientX': x,
+            'clientY': y,
+            'bubbles': true,
+            'cancelable': true,
+            'composed': true,
+        }));
+    }
+    if (typeof target.scrollBy === 'function') {
+        target.scrollBy({ 'left': dx, 'top': dy, 'behavior': 'smooth' });
+    }
+    else {
+        target.scrollLeft += dx;
+        target.scrollTop += dy;
+    }
+}
+/** --- 触发高危操作程序级硬确认（优先走应用内联确认处理器，返回 null/undefined 自动回退系统确认框 #cg-confirm） --- */
 async function requestDangerConfirm(params) {
-    lOverlay.setHighlight(getElementRect(params.visualEl), true);
     const loc = getLocale(params.taskId);
-    const warnMsg = (params.node.dangerMessage && params.node.dangerMessage.length > 0)
-        ? params.node.dangerMessage
-        : loc.dangerDefault;
-    const confirmReq = {
+    const dangerMsg = params.node.dangerMessage ?? loc.dangerDefault;
+    const req = {
         'taskId': params.taskId,
         'formId': params.formId,
         'node': params.node,
         'action': params.action,
         'actionLabel': params.actText,
         'title': loc.dangerTitle,
-        'message': warnMsg,
+        'message': dangerMsg,
         ...(params.reason ? { 'reason': params.reason } : {}),
-        ...(params.value !== undefined ? { 'value': params.value } : {}),
         'okText': loc.confirm,
         'cancelText': loc.cancel,
-        ...(params.signal ? { 'signal': params.signal } : {}),
+        'signal': params.signal,
     };
     params.pauseIdle?.();
-    let decision;
+    lOverlay.setHighlight(getElementRect(params.visualEl), true);
+    lOverlay.setCursorLabel(`${loc.dangerTitle} · ${params.node.name}`);
     try {
         if (params.confirmDanger) {
-            try {
-                decision = await params.confirmDanger(confirmReq);
-            }
-            catch {
-                // --- 外部确认处理器异常按安全默认拒绝执行 ---
-                decision = false;
+            const custom = await params.confirmDanger(req);
+            if (typeof custom === 'boolean') {
+                return custom;
             }
         }
-        if (decision === null || decision === undefined) {
-            const metaRows = [
-                `<div>${lTool.escapeHTML(loc.dangerTarget)}: ${lTool.escapeHTML(params.node.name)}</div>`,
-                `<div>${lTool.escapeHTML(loc.dangerAction)}: ${lTool.escapeHTML(params.actText)}</div>`,
-            ];
-            if (params.reason) {
-                metaRows.push(`<div>${lTool.escapeHTML(params.reason)}</div>`);
-            }
-            const html = `<div class="cg-confirm-msg">${lTool.escapeHTML(warnMsg)}</div>` +
-                `<div class="cg-confirm-meta">${metaRows.join('')}</div>`;
-            decision = await lFormSystem.superConfirm(params.sysId, html, {
-                'title': loc.dangerTitle,
-                'okText': loc.confirm,
-                'cancelText': loc.cancel,
-                'danger': true,
-                'signal': params.signal,
-            });
-        }
+        const safeName = lTool.escapeHTML(params.node.name || params.node.role);
+        const safeAct = lTool.escapeHTML(params.actText);
+        const safeMsg = lTool.escapeHTML(dangerMsg);
+        const safeReason = params.reason ? `<p>${lTool.escapeHTML(params.reason)}</p>` : '';
+        const html = `<p>${safeMsg}</p>` +
+            `<p><strong>${lTool.escapeHTML(loc.dangerTarget)}:</strong> ${safeName} · ` +
+            `<strong>${lTool.escapeHTML(loc.dangerAction)}:</strong> ${safeAct}</p>${safeReason}`;
+        return await lFormSystem.superConfirm(params.sysId, html, {
+            'title': loc.dangerTitle,
+            'danger': true,
+            'okText': loc.confirm,
+            'cancelText': loc.cancel,
+            'signal': params.signal,
+        });
     }
     finally {
         params.touchActivity?.();
     }
-    return Boolean(decision && !params.signal?.aborted);
 }
 /**
- * --- 打开 link / button 的弹出菜单，按需逐层展开嵌套子菜单并点击目标菜单项（含高危确认） ---
- * @param triggerEl 触发器 DOM 根元素
- * @param triggerRec 触发器控件实例
- * @param node 触发器快照节点
+ * --- 执行单步通用 UI 自动化原子动作（完全事件驱动，零控件私有方法耦合，保留 ai-danger 硬拦截） ---
+ * @param target 目标窗体、面板、控件或任务 ID
  * @param options 动作配置
- * @param visual 指针动画与宿主上下文
- * @param hooks 确认与活动回调
- * @param signal 取消信号
- * @returns 执行结果或失败原因
- */
-async function performPopupMenuSelect(triggerEl, triggerRec, node, options, visual, hooks, signal) {
-    const rawWanted = options.value !== undefined
-        ? String(options.value).trim()
-        : (options.label ?? '').trim();
-    if (!rawWanted) {
-        return { 'ok': false, 'code': 'action-failed', 'message': 'Menu item value or label is required' };
-    }
-    const cleanedWanted = rawWanted.replace(/\s+\[danger\]$/i, '').trim();
-    const entries = node.control === 'menu'
-        ? collectMenuBarEntries(triggerEl)
-        : collectPopupMenuEntries(triggerRec);
-    if (!entries.length) {
-        return { 'ok': false, 'code': 'action-failed', 'message': `Control "${node.name}" has no popup menu items` };
-    }
-    const matchEntry = (candidate) => {
-        const lower = candidate.toLowerCase();
-        return entries.find(e => e.value === candidate) ??
-            entries.find(e => e.fullPath === candidate) ??
-            entries.find(e => e.label === candidate) ??
-            entries.find(e => (e.value.toLowerCase() === lower ||
-                e.fullPath.toLowerCase() === lower ||
-                e.label.toLowerCase() === lower));
-    };
-    const target = matchEntry(rawWanted) ?? matchEntry(cleanedWanted);
-    if (!target) {
-        return { 'ok': false, 'code': 'action-failed', 'message': `Menu item "${rawWanted}" was not found` };
-    }
-    if (target.disabled) {
-        return { 'ok': false, 'code': 'disabled', 'message': `Menu item "${target.label}" is disabled` };
-    }
-    const popEl = target.menuTrigger?.popEl ?? getPopupRoot(triggerRec);
-    if (!popEl) {
-        return { 'ok': false, 'code': 'action-failed', 'message': `Popup container for "${node.name}" is unavailable` };
-    }
-    const actText = actionDisplayName('click', visual.taskId);
-    const props = triggerRec?.['props'] ?? {};
-    const refs = triggerRec?.['refs'] ?? {};
-    const buttonArea = node.control === 'button' && typeof props['area'] === 'string' ? props['area'] : 'all';
-    const anchorEl = target.menuTrigger?.element ??
-        ((node.control === 'button' && (buttonArea === 'split' || buttonArea === 'mark') &&
-            refs['arrow'] instanceof HTMLElement)
-            ? refs['arrow']
-            : triggerEl);
-    const triggerLabel = target.menuTrigger?.label ?? node.name;
-    // --- 1. 虚拟指针移动到触发控件（如“更多”/下拉按钮/顶栏菜单项）并打开弹出菜单 ---
-    ensureInView(anchorEl);
-    if (visual.showPointer) {
-        const trigRect = getElementRect(anchorEl);
-        lOverlay.setHighlight(trigRect, false);
-        lOverlay.setCursorLabel(`${actText} · ${triggerLabel}`);
-        await lOverlay.moveCursor(trigRect.x + trigRect.width / 2, trigRect.y + trigRect.height / 2, visual.duration, signal);
-        if (signal?.aborted) {
-            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
-        }
-        lOverlay.pulseClick(false);
-    }
-    if (node.control === 'link' && typeof triggerRec?.['down'] === 'function') {
-        triggerRec['down']();
-    }
-    else if (node.control === 'menu' || node.control === 'menu-item') {
-        lFormPopup.showPop(anchorEl, popEl, 'v', { 'null': true });
-    }
-    else {
-        const dir = (node.control === 'button' && buttonArea === 'mark') ? 'h' : 'v';
-        lFormPopup.showPop(anchorEl, popEl, dir, {
-            'autoScroll': true,
-            ...(node.control === 'button' ? { 'way': 'click' } : {}),
-        });
-    }
-    await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 40, signal);
-    if (signal?.aborted) {
-        lFormPopup.hidePop();
-        return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
-    }
-    // --- 2. 若目标位于子菜单中，逐层移动虚拟指针并展开子菜单 ---
-    for (const anc of target.ancestors) {
-        ensureInView(anc.element);
-        if (visual.showPointer) {
-            const ancRect = getElementRect(anc.element);
-            lOverlay.setHighlight(ancRect, false);
-            lOverlay.setCursorLabel(`${actText} · ${anc.label}`);
-            await lOverlay.moveCursor(ancRect.x + ancRect.width / 2, ancRect.y + ancRect.height / 2, visual.duration, signal);
-            if (signal?.aborted) {
-                lFormPopup.hidePop();
-                return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
-            }
-        }
-        lFormPopup.showPop(anc.element, anc.popEl, 'h');
-        await sleepAbortable(visual.showPointer && visual.duration > 0 ? 220 : 40, signal);
-        if (signal?.aborted) {
-            lFormPopup.hidePop();
-            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
-        }
-    }
-    // --- 3. 移动虚拟指针至目标菜单项；若该项或触发器标有 ai-danger，先红框高亮并人工确认 ---
-    const isDanger = target.danger || node.danger;
-    ensureInView(target.element);
-    if (visual.showPointer) {
-        const itemRect = getElementRect(target.element);
-        lOverlay.setHighlight(itemRect, isDanger);
-        lOverlay.setCursorLabel(`${actText} · ${target.label}`);
-        await lOverlay.moveCursor(itemRect.x + itemRect.width / 2, itemRect.y + itemRect.height / 2, visual.duration, signal);
-        if (signal?.aborted) {
-            lFormPopup.hidePop();
-            return { 'ok': false, 'code': 'user-aborted', 'message': 'Automation session was aborted by user' };
-        }
-    }
-    let confirmed = false;
-    if (isDanger) {
-        const dangerNode = {
-            ...node,
-            'control': 'menulist-item',
-            'name': `${node.name} / ${target.label}`,
-            'label': target.fullPath,
-            'danger': true,
-            ...(target.dangerMessage || node.dangerMessage
-                ? { 'dangerMessage': target.dangerMessage || node.dangerMessage }
-                : {}),
-        };
-        const approved = await requestDangerConfirm({
-            'sysId': hooks.sysId,
-            'taskId': visual.taskId,
-            'formId': visual.formId,
-            'node': dangerNode,
-            'visualEl': target.element,
-            'action': 'click',
-            'actText': actText,
-            'reason': options.reason,
-            'value': target.value,
-            'signal': signal,
-            'pauseIdle': hooks.pauseIdle,
-            'touchActivity': hooks.touchActivity,
-            'confirmDanger': hooks.confirmDanger,
-        });
-        if (!approved) {
-            lFormPopup.hidePop();
-            return {
-                'ok': false,
-                'code': signal?.aborted ? 'user-aborted' : 'user-cancelled',
-                'message': `High-risk action "${actText}" on "${dangerNode.name}" was cancelled by user`,
-            };
-        }
-        confirmed = true;
-    }
-    if (visual.showPointer) {
-        lOverlay.pulseClick(isDanger);
-    }
-    const clickTarget = target.element.firstElementChild ?? target.element;
-    triggerElementClick(clickTarget);
-    return {
-        'ok': true,
-        'value': target.value,
-        'label': target.fullPath,
-        'confirmed': confirmed,
-    };
-}
-/**
- * --- 解析日期字符串或时间戳为毫秒时间戳（无显式时区时按控件时区 tzHours 折算） ---
- * @param raw 原始字符串或数字
- * @param tzHours 控件时区偏移（小时）
- * @param endOfDay 仅传日期（无时分秒）时是否归一到当日 23:59:59.999
- * @returns 毫秒时间戳，无法解析时返回 null
- */
-function parseDateValue(raw, tzHours, endOfDay = false) {
-    if (typeof raw === 'number' && Number.isFinite(raw)) {
-        return raw < 1e11 ? Math.trunc(raw * 1000) : Math.trunc(raw);
-    }
-    const text = String(raw).trim();
-    if (!text) {
-        return null;
-    }
-    if (/^-?\d+$/.test(text)) {
-        const n = Number(text);
-        if (!Number.isFinite(n)) {
-            return null;
-        }
-        return Math.abs(n) < 1e11 ? Math.trunc(n * 1000) : Math.trunc(n);
-    }
-    // --- 年月 YYYY-MM ---
-    const ym = /^(\d{4})-(\d{1,2})$/.exec(text);
-    if (ym) {
-        const y = Number(ym[1]);
-        const m = Number(ym[2]);
-        const utcMs = endOfDay
-            ? Date.UTC(y, m, 0, 23, 59, 59, 999)
-            : Date.UTC(y, m - 1, 1, 0, 0, 0, 0);
-        return utcMs - tzHours * 3_600_000;
-    }
-    // --- 纯日期 YYYY-MM-DD ---
-    const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
-    if (ymd) {
-        const y = Number(ymd[1]);
-        const m = Number(ymd[2]);
-        const d = Number(ymd[3]);
-        const utcMs = endOfDay
-            ? Date.UTC(y, m - 1, d, 23, 59, 59, 999)
-            : Date.UTC(y, m - 1, d, 0, 0, 0, 0);
-        return utcMs - tzHours * 3_600_000;
-    }
-    // --- 无时区后缀的日期时间 YYYY-MM-DD HH:mm[:ss] ---
-    const ymdHms = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(text);
-    if (ymdHms) {
-        const utcMs = Date.UTC(Number(ymdHms[1]), Number(ymdHms[2]) - 1, Number(ymdHms[3]), Number(ymdHms[4]), Number(ymdHms[5]), Number(ymdHms[6] ?? 0), 0);
-        return utcMs - tzHours * 3_600_000;
-    }
-    const parsed = Date.parse(text);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-/**
- * --- 对 Slider 滑块执行数值设置（校验边界并按 step 对齐） ---
- * @param el 滑块根元素
- * @param ctrl 滑块控件实例
- * @param options 动作选项
- * @returns 错误消息或空串
- */
-function performSliderInput(el, ctrl, options) {
-    const raw = Number(options.value);
-    if (!Number.isFinite(raw)) {
-        return 'Slider value must be a finite number';
-    }
-    const props = ctrl?.['props'] ?? {};
-    const min = Number(ctrl?.['minComp'] ?? props['min'] ?? 0);
-    const max = Number(ctrl?.['maxComp'] ?? props['max'] ?? 100);
-    const step = Number(ctrl?.['stepComp'] ?? props['step'] ?? 1);
-    const clamped = Math.min(max, Math.max(min, raw));
-    const stepped = step > 0 ? min + Math.round((clamped - min) / step) * step : clamped;
-    const finalVal = Math.min(max, Math.max(min, Number(stepped.toPrecision(12))));
-    const rangeInput = el.querySelector('input[type="range"]');
-    if (rangeInput) {
-        rangeInput.value = String(finalVal);
-    }
-    if (ctrl && typeof ctrl['emit'] === 'function') {
-        const emit = ctrl['emit'];
-        emit('update:modelValue', finalVal);
-        emit('input', finalVal);
-        emit('change', finalVal);
-    }
-    return '';
-}
-/**
- * --- 对 Date 控件执行日期/时间设置或清空 ---
- * @param ctrl Date 控件实例
- * @param options 动作选项
- * @returns 错误消息或空串
- */
-function performDateInput(ctrl, options) {
-    if (!ctrl) {
-        return 'Date control instance is not available';
-    }
-    const emit = typeof ctrl['emit'] === 'function'
-        ? (ev, val) => {
-            ctrl['emit'](ev, val);
-        }
-        : () => { };
-    if (options.clear || options.value === '') {
-        if (typeof ctrl['clear'] === 'function') {
-            ctrl['clear']();
-        }
-        else {
-            const before = ctrl['timestamp'];
-            ctrl['timestamp'] = undefined;
-            emit('update:modelValue', undefined);
-            emit('changed', { 'detail': { 'before': before, 'value': undefined } });
-        }
-        return '';
-    }
-    if (typeof options.value !== 'string' && typeof options.value !== 'number') {
-        return 'Date value must be a date string or timestamp';
-    }
-    const tzHours = Number.isFinite(Number(ctrl['tzData'])) ? Number(ctrl['tzData']) : 0;
-    const ts = parseDateValue(options.value, tzHours, false);
-    if (ts === null) {
-        return `Invalid date value "${String(options.value)}"`;
-    }
-    const before = ctrl['timestamp'];
-    ctrl['timestamp'] = ts;
-    const wall = new Date(ts + tzHours * 3_600_000);
-    ctrl['dateObj'] = wall;
-    ctrl['dateStr'] = `${wall.getUTCFullYear()}-${String(wall.getUTCMonth() + 1).padStart(2, '0')}-${String(wall.getUTCDate()).padStart(2, '0')}`;
-    ctrl['timeStr'] = `${String(wall.getUTCHours()).padStart(2, '0')}:${String(wall.getUTCMinutes()).padStart(2, '0')}:${String(wall.getUTCSeconds()).padStart(2, '0')}`;
-    emit('update:modelValue', ts);
-    emit('changed', { 'detail': { 'before': before, 'value': ts } });
-    return '';
-}
-/** --- DateRange 内置快捷项白名单 --- */
-const DATERANGE_SHORTCUTS = new Set([
-    'today', 'last3days', 'last7days', 'thismonth', 'last1month', 'last3months', 'last6months',
-]);
-/**
- * --- 对 DateRange 控件执行快捷区间选择（支持展开面板并点击对应快捷按钮）、自定义起止范围设置或清空 ---
- * @param ctrl DateRange 控件实例
- * @param options 动作选项
- * @param visual 虚拟指针动画配置
- * @param signal 取消信号
- * @returns 错误消息或空串
- */
-async function performDateRangeSelect(ctrl, options, visual, signal) {
-    if (!ctrl) {
-        return 'DateRange control instance is not available';
-    }
-    const commit = (range) => {
-        if (typeof ctrl['commitRange'] === 'function') {
-            ctrl['commitRange'](range);
-        }
-        else if (typeof ctrl['emit'] === 'function') {
-            ctrl['value'] = range;
-            const emit = ctrl['emit'];
-            emit('update:modelValue', [...range]);
-            emit('changed');
-        }
-    };
-    if (options.clear) {
-        commit([]);
-        return '';
-    }
-    const rawStr = typeof options.value === 'string'
-        ? options.value.trim()
-        : (typeof options.label === 'string' ? options.label.trim() : '');
-    const shortcutKey = rawStr.toLowerCase();
-    if (shortcutKey && DATERANGE_SHORTCUTS.has(shortcutKey)) {
-        if (typeof ctrl['selectShortcut'] !== 'function') {
-            return 'DateRange shortcut handler is unavailable';
-        }
-        const drRefs = ctrl['refs'];
-        const firstEl = drRefs?.['first'] instanceof HTMLElement ? drRefs['first'] : undefined;
-        const canAnimatePop = visual.showPointer && typeof ctrl['click'] === 'function';
-        let popOpened = false;
-        try {
-            if (canAnimatePop) {
-                if (firstEl?.dataset.cgPopOpen === undefined) {
-                    await ctrl['click']('first');
-                    popOpened = true;
-                }
-                await sleepAbortable(visual.duration > 0 ? 200 : 30, signal);
-                if (signal?.aborted) {
-                    return 'Action was cancelled';
-                }
-                const firstPop = drRefs?.['firstpop'] instanceof HTMLElement ? drRefs['firstpop'] : null;
-                const shortcuts = Array.isArray(ctrl['shortcuts'])
-                    ? ctrl['shortcuts']
-                    : [];
-                const idx = shortcuts.findIndex(item => item.id === shortcutKey);
-                const container = firstPop?.querySelector('[class$="_shortcuts"], .shortcuts');
-                const btnEl = idx >= 0 && container?.children[idx] instanceof HTMLElement
-                    ? container.children[idx]
-                    : null;
-                if (btnEl) {
-                    ensureInView(btnEl);
-                    const bRect = getElementRect(btnEl);
-                    if (bRect.width > 0 && bRect.height > 0) {
-                        const btnLabel = btnEl.textContent?.trim() ?? shortcutKey;
-                        lOverlay.setHighlight(bRect, false);
-                        lOverlay.setCursorLabel(`${actionDisplayName('select', visual.taskId)} · ${btnLabel}`);
-                        await lOverlay.moveCursor(bRect.x + bRect.width / 2, bRect.y + bRect.height / 2, Math.max(160, Math.round(visual.duration * 0.7)), signal);
-                        if (signal?.aborted) {
-                            return 'Action was cancelled';
-                        }
-                        lOverlay.pulseClick(false);
-                        await sleepAbortable(visual.duration > 0 ? 100 : 0, signal);
-                    }
-                }
-            }
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
-            ctrl['selectShortcut'](shortcutKey);
-            return '';
-        }
-        finally {
-            if (popOpened && firstEl?.dataset.cgPopOpen !== undefined) {
-                lFormPopup.hidePop(firstEl);
-            }
-        }
-    }
-    const tzHours = Number.isFinite(Number(ctrl['tzData'])) ? Number(ctrl['tzData']) : 0;
-    let parts = [];
-    if (Array.isArray(options.value) && options.value.length === 2) {
-        parts = options.value;
-    }
-    else if (rawStr) {
-        const split = rawStr.split(/\s*(?:~|to|,)\s*/i).filter(Boolean);
-        if (split.length === 2) {
-            parts = split;
-        }
-    }
-    if (parts.length !== 2) {
-        return 'DateRange requires a shortcut (e.g. "last7days") or two dates (e.g. "2026-12-01 ~ 2026-12-26")';
-    }
-    const startTs = parseDateValue(parts[0], tzHours, false);
-    const endTs = parseDateValue(parts[1], tzHours, true);
-    if (startTs === null || endTs === null || startTs > endTs) {
-        return `Invalid date range "${rawStr || parts.join(' ~ ')}"`;
-    }
-    commit([startTs, endTs]);
-    return '';
-}
-/**
- * --- 对 Page 分页控件执行翻页或每页条数切换 ---
- * @param ctrl Page 控件实例
- * @param options 动作选项
- * @returns 错误消息或空串
- */
-function performPageSelect(ctrl, options) {
-    if (!ctrl) {
-        return 'Page control instance is not available';
-    }
-    const raw = (options.value !== undefined ? String(options.value) : (options.label ?? '')).trim();
-    if (!raw) {
-        return 'Page action requires a page number, "next", "prev", "first", "last", or "count:<N>"';
-    }
-    const lower = raw.toLowerCase();
-    if (lower.startsWith('count:')) {
-        const nextCount = Number(lower.slice(6).trim());
-        if (!Number.isInteger(nextCount) || nextCount <= 0) {
-            return `Invalid page size "${raw}"`;
-        }
-        const countSel = Array.isArray(ctrl['countSelect']) ? ctrl['countSelect'] : [];
-        countSel[0] = String(nextCount);
-        ctrl['countSelect'] = countSel;
-        if (typeof ctrl['changed'] === 'function') {
-            ctrl['changed']();
-        }
-        else if (typeof ctrl['emit'] === 'function') {
-            const emit = ctrl['emit'];
-            emit('update:count', nextCount);
-            emit('countchanged', nextCount);
-        }
-        return '';
-    }
-    const curPage = Number(ctrl['page'] ?? 1);
-    const maxPage = Math.max(1, Number(ctrl['maxPage'] ?? 1));
-    let nextPage = curPage;
-    if (lower === 'next') {
-        nextPage = Math.min(maxPage, curPage + 1);
-    }
-    else if (lower === 'prev' || lower === 'previous') {
-        nextPage = Math.max(1, curPage - 1);
-    }
-    else if (lower === 'first') {
-        nextPage = 1;
-    }
-    else if (lower === 'last') {
-        nextPage = maxPage;
-    }
-    else {
-        const parsed = Number(raw);
-        if (!Number.isInteger(parsed) || parsed < 1 || parsed > maxPage) {
-            return `Page "${raw}" is out of range (1..${maxPage})`;
-        }
-        nextPage = parsed;
-    }
-    if (nextPage !== curPage) {
-        ctrl['page'] = nextPage;
-        if (typeof ctrl['emit'] === 'function') {
-            const emit = ctrl['emit'];
-            emit('update:modelValue', nextPage);
-            emit('change', nextPage);
-        }
-        if (typeof ctrl['refresh'] === 'function') {
-            ctrl['refresh']();
-        }
-    }
-    return '';
-}
-/**
- * --- 对 Colorist 取色器执行颜色设置 ---
- * @param ctrl Colorist 控件实例
- * @param options 动作选项
- * @returns 错误消息或空串
- */
-function performColoristInput(ctrl, options) {
-    const val = typeof options.value === 'string' ? options.value.trim() : '';
-    if (!val) {
-        return 'Color value is required';
-    }
-    if (!ctrl) {
-        return 'Colorist control instance is not available';
-    }
-    ctrl['color'] = val;
-    const pc = ctrl['paletteChanged'];
-    if (pc?.detail) {
-        pc.detail['value'] = val;
-    }
-    if (typeof ctrl['ok'] === 'function') {
-        ctrl['ok']();
-    }
-    else if (typeof ctrl['emit'] === 'function') {
-        ctrl['value'] = val;
-        const emit = ctrl['emit'];
-        emit('update:modelValue', val);
-        emit('changed', { 'detail': { 'value': val } });
-    }
-    return '';
-}
-/**
- * --- 对 MDEditor 执行 Markdown 文本写入 ---
- * @param ctrl MDEditor 控件实例
- * @param text 目标 Markdown 正文
- * @returns 错误消息或空串
- */
-function performMdeditorInput(ctrl, text) {
-    if (!ctrl) {
-        return 'MDEditor control instance is not available';
-    }
-    const access = ctrl['access'];
-    if (typeof access?.instance?.setValue === 'function') {
-        access.instance.setValue(text);
-    }
-    if (typeof ctrl['emit'] === 'function') {
-        ctrl['emit']('update:modelValue', text);
-    }
-    return '';
-}
-/**
- * --- 对 LevelSelect 级联选择器执行层级值选择（支持逐层展开、滚动与指针点击）或清空 ---
- * @param ctrl LevelSelect 控件实例
- * @param options 动作选项
- * @param visual 虚拟指针动画配置
- * @param signal 取消信号
- * @returns 错误消息或空串
- */
-async function performLevelSelect(ctrl, options, visual, signal) {
-    if (!ctrl || typeof ctrl['selectLevelValue'] !== 'function') {
-        return 'LevelSelect control instance is not available';
-    }
-    if (options.clear) {
-        await ctrl['selectLevelValue']([]);
-        return '';
-    }
-    let path = [];
-    if (Array.isArray(options.value)) {
-        path = options.value.map(v => String(v).trim()).filter(Boolean);
-    }
-    else if (typeof options.value === 'string' && options.value.trim()) {
-        path = options.value.split(/\s*(?:\/|,|>)\s*/).map(v => v.trim()).filter(Boolean);
-    }
-    if (!path.length) {
-        return 'LevelSelect requires a path array or slash-separated values (e.g. "cn/bj")';
-    }
-    const refs = ctrl['refs'];
-    const gs = refs?.['gs'];
-    const list = refs?.['list'];
-    if (!visual.showPointer || typeof gs?.['showPop'] !== 'function' ||
-        typeof ctrl['listItemClicked'] !== 'function' || !list) {
-        await ctrl['selectLevelValue'](path);
-        return '';
-    }
-    const closePop = () => {
-        if (typeof gs['hidePop'] === 'function') {
-            gs['hidePop']();
-        }
-    };
-    try {
-        // --- 若当前不在顶层，先复位到顶层再逐级点选 ---
-        if (Number(ctrl['level'] ?? 0) > 0) {
-            await ctrl['selectLevelValue']([]);
-        }
-        gs['showPop']();
-        await sleepAbortable(visual.duration > 0 ? 180 : 30, signal);
-        const listRefs = list['refs'];
-        const gl = listRefs?.['gl'] ?? null;
-        const actText = actionDisplayName('select', visual.taskId);
-        const moveDur = Math.max(160, Math.round(visual.duration * 0.7));
-        for (let segIdx = 0; segIdx < path.length; ++segIdx) {
-            const seg = path[segIdx];
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
-            // --- 等待异步层级加载完成并同步列表项 ---
-            const preDeadline = Date.now() + 5000;
-            while (Boolean(ctrl['loading']) && Date.now() < preDeadline && !signal?.aborted) {
-                await sleepAbortable(60, signal);
-            }
-            const rawList = Array.isArray(list['dataGl']) && list['dataGl'].length
-                ? list['dataGl']
-                : (Array.isArray(ctrl['nowlist']) ? ctrl['nowlist'] : []);
-            const dataGl = rawList;
-            const lower = seg.toLowerCase();
-            let rowIndex = dataGl.findIndex(r => {
-                const v = String(r.value ?? '');
-                const l = String(r.label ?? '');
-                return v === seg || l === seg || v.toLowerCase() === lower || l.toLowerCase() === lower;
-            });
-            if (rowIndex < 0) {
-                // --- 兼容简称匹配（如 "四川" 匹配 "四川省"、"成都" 匹配 "成都市"） ---
-                rowIndex = dataGl.findIndex(r => {
-                    const l = String(r.label ?? '').toLowerCase();
-                    return l.length > 0 && (l.startsWith(lower) || lower.startsWith(l));
-                });
-            }
-            if (rowIndex < 0) {
-                const sample = dataGl.slice(0, 8).map(r => String(r.label ?? r.value ?? '')).filter(Boolean).join(', ');
-                return sample
-                    ? `LevelSelect option "${seg}" was not found at level ${segIdx} (e.g. ${sample})`
-                    : `LevelSelect option "${seg}" was not found at level ${segIdx}`;
-            }
-            const matchedVal = String(dataGl[rowIndex].value ?? seg);
-            const matchedLab = String(dataGl[rowIndex].label ?? matchedVal);
-            if (gl) {
-                await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
-                if (signal?.aborted) {
-                    return 'Action was cancelled';
-                }
-                const itemEl = findGreatlistRowElement(gl, rowIndex);
-                if (itemEl) {
-                    const itemRect = getElementRect(itemEl);
-                    if (itemRect.width > 0 && itemRect.height > 0) {
-                        lOverlay.setHighlight(itemRect, false);
-                        lOverlay.setCursorLabel(`${actText} · ${matchedLab}`);
-                        await lOverlay.moveCursor(itemRect.x + itemRect.width / 2, itemRect.y + itemRect.height / 2, moveDur, signal);
-                        if (signal?.aborted) {
-                            return 'Action was cancelled';
-                        }
-                        lOverlay.pulseClick(false);
-                    }
-                }
-            }
-            // --- levelselect.listItemClicked() 从 listValue / listLabel 读取当前选中项 ---
-            ctrl['listValue'] = [matchedVal];
-            ctrl['listLabel'] = [matchedLab];
-            await ctrl['listItemClicked']();
-            const deadline = Date.now() + 5000;
-            while (Boolean(ctrl['loading']) && Date.now() < deadline && !signal?.aborted) {
-                await sleepAbortable(60, signal);
-            }
-            await sleepAbortable(visual.duration > 0 ? 150 : 30, signal);
-        }
-        return signal?.aborted ? 'Action was cancelled' : '';
-    }
-    finally {
-        closePop();
-    }
-}
-/**
- * --- 执行 <list> 控件的选择/勾选（支持普通列表、multi 多选、tree 树形与 check 勾选模式） ---
- * @param ctrl list 控件实例
- * @param options 动作配置
- * @param visual 可视化指针配置
- * @param signal 可选取消信号
- * @returns 错误文案；空串表示成功
- */
-async function performListSelect(ctrl, options, visual, signal) {
-    if (!ctrl) {
-        return 'List control instance is not available';
-    }
-    const emit = typeof ctrl['emit'] === 'function'
-        ? (ev, val) => {
-            ctrl['emit'](ev, val);
-        }
-        : () => { };
-    const propBool = typeof ctrl['propBoolean'] === 'function'
-        ? (k) => ctrl['propBoolean'](k)
-        : (k) => {
-            const p = ctrl['props']?.[k];
-            return p === true || p === 'true' || p === '';
-        };
-    const isCheck = propBool('check');
-    const isMulti = isCheck || propBool('multi');
-    const isTree = propBool('tree');
-    if (options.clear && options.value === undefined && options.label === undefined) {
-        ctrl['values'] = [];
-        emit('update:modelValue', []);
-        emit('label', []);
-        emit('item', []);
-        emit('changed', { 'detail': { 'value': [] } });
-        return '';
-    }
-    const allNodes = [];
-    const walk = (nodes, prefix, parents) => {
-        const leaves = [];
-        for (const entry of nodes) {
-            if (!entry || typeof entry !== 'object') {
-                continue;
-            }
-            const item = entry;
-            const rawVal = item['value'];
-            const val = typeof rawVal === 'string' || typeof rawVal === 'number' || typeof rawVal === 'boolean'
-                ? String(rawVal)
-                : '';
-            const rawLab = item['label'];
-            const lab = (typeof rawLab === 'string' || typeof rawLab === 'number' || typeof rawLab === 'boolean'
-                ? String(rawLab)
-                : val).trim() || val;
-            const fullLab = prefix ? `${prefix} / ${lab}` : lab;
-            const disabled = item['disabled'] === true || item['unavailable'] === true;
-            const fmt = item['format'];
-            const children = Array.isArray(fmt?.['children'])
-                ? fmt['children']
-                : (Array.isArray(item['children']) ? item['children'] : []);
-            const childLeaves = isTree && children.length
-                ? walk(children, fullLab, [...parents, item])
-                : [];
-            const nodeLeaves = children.length ? childLeaves : (val && !disabled ? [val] : []);
-            if (val) {
-                allNodes.push({
-                    'value': val,
-                    'label': lab,
-                    'fullLabel': fullLab,
-                    'disabled': disabled,
-                    'raw': item,
-                    'parents': parents,
-                    'leafValues': nodeLeaves,
-                });
-            }
-            leaves.push(...nodeLeaves);
-        }
-        return leaves;
-    };
-    const srcNodes = Array.isArray(ctrl['dataFormat'])
-        ? ctrl['dataFormat']
-        : (Array.isArray(ctrl['dataGl']) ? ctrl['dataGl'] : []);
-    walk(srcNodes, '', []);
-    const wantedTokens = [];
-    if (Array.isArray(options.value)) {
-        for (const v of options.value) {
-            const s = String(v).trim();
-            if (s) {
-                wantedTokens.push(s);
-            }
-        }
-    }
-    else if (typeof options.value === 'string' && options.value.trim()) {
-        for (const part of options.value.split(/\s*[,|]\s*/)) {
-            if (part.trim()) {
-                wantedTokens.push(part.trim());
-            }
-        }
-    }
-    else if (typeof options.label === 'string' && options.label.trim()) {
-        for (const part of options.label.split(/\s*[,|]\s*/)) {
-            if (part.trim()) {
-                wantedTokens.push(part.trim());
-            }
-        }
-    }
-    if (!wantedTokens.length) {
-        return 'No list item value or label provided';
-    }
-    const matchNode = (token) => {
-        const lower = token.toLowerCase();
-        return allNodes.find(n => n.value === token)
-            ?? allNodes.find(n => n.fullLabel === token || n.label === token)
-            ?? allNodes.find(n => (n.value.toLowerCase() === lower
-                || n.fullLabel.toLowerCase() === lower
-                || n.label.toLowerCase() === lower));
-    };
-    const nextValues = [];
-    const matchedNodes = [];
-    for (const token of wantedTokens) {
-        const hit = matchNode(token);
-        if (!hit) {
-            return `List option "${token}" was not found`;
-        }
-        if (hit.disabled) {
-            return `List option "${token}" is disabled`;
-        }
-        matchedNodes.push(hit);
-        const expandVals = isTree && isCheck && hit.leafValues.length ? hit.leafValues : [hit.value];
-        for (const v of expandVals) {
-            if (!nextValues.includes(v)) {
-                nextValues.push(v);
-            }
-        }
-    }
-    const finalValues = isMulti ? nextValues : [nextValues[0]];
-    const finalLabels = finalValues.map(v => allNodes.find(n => n.value === v)?.label ?? v);
-    const finalItems = finalValues.map(v => allNodes.find(n => n.value === v)?.raw).filter(Boolean);
-    // --- 展开命中项及其树父节点并滚动高亮首项，保持可视化动画反馈 ---
-    const firstHit = matchedNodes[0];
-    if (isTree) {
-        for (const hit of matchedNodes) {
-            for (const parent of hit.parents) {
-                const fmt = parent['format'];
-                if (fmt?.['tree'] === 0) {
-                    fmt['tree'] = 1;
-                }
-            }
-            const selfFmt = hit.raw['format'];
-            if (selfFmt?.['tree'] === 0) {
-                selfFmt['tree'] = 1;
-            }
-        }
-    }
-    const refs = ctrl['refs'];
-    const gl = refs?.['gl'] ?? null;
-    if (visual.showPointer && gl && firstHit && !signal?.aborted) {
-        const dataGl = Array.isArray(ctrl['dataGl']) ? ctrl['dataGl'] : [];
-        const rowIndex = dataGl.findIndex(r => String(r?.value ?? '') === firstHit.value);
-        if (rowIndex >= 0) {
-            await scrollGreatlistToRow(gl, rowIndex, visual.duration, signal);
-            if (signal?.aborted) {
-                return 'Action was cancelled';
-            }
-            const rowEl = findGreatlistRowElement(gl, rowIndex);
-            if (rowEl) {
-                const rowRect = getElementRect(rowEl);
-                if (rowRect.width > 0 && rowRect.height > 0) {
-                    const actText = actionDisplayName('select', visual.taskId);
-                    lOverlay.setHighlight(rowRect, false);
-                    lOverlay.setCursorLabel(`${actText} · ${firstHit.label}`);
-                    await lOverlay.moveCursor(rowRect.x + rowRect.width / 2, rowRect.y + rowRect.height / 2, Math.max(160, Math.round(visual.duration * 0.7)), signal);
-                    if (signal?.aborted) {
-                        return 'Action was cancelled';
-                    }
-                    lOverlay.pulseClick(false);
-                }
-            }
-        }
-    }
-    ctrl['values'] = [...finalValues];
-    emit('update:modelValue', [...finalValues]);
-    emit('label', finalLabels);
-    emit('item', finalItems);
-    emit('changed', { 'detail': { 'value': [...finalValues] } });
-    return '';
-}
-/**
- * --- 执行滚动容器的定向滚动 ---
- * @param el 目标容器元素
- * @param direction 滚动方向
- * @param distance 滚动像素距离
- * @returns 无返回值
- */
-function performScroll(el, direction, distance) {
-    const scrollable = el.querySelector('[data-cg-scroll]') ?? el;
-    const dx = direction === 'left' ? -distance : (direction === 'right' ? distance : 0);
-    const dy = direction === 'up' ? -distance : (direction === 'down' ? distance : 0);
-    if (typeof scrollable.scrollBy === 'function') {
-        scrollable.scrollBy({ 'left': dx, 'top': dy, 'behavior': 'smooth' });
-    }
-    else {
-        scrollable.scrollLeft += dx;
-        scrollable.scrollTop += dy;
-    }
-}
-/** --- 判断目标窗体当前是否处于全局 loading 遮罩态 --- */
-export function isFormLoading(target) {
-    const resolved = resolveForm(target);
-    if (!resolved) {
-        return false;
-    }
-    if (resolved.vroot['loading'] === true) {
-        return true;
-    }
-    return Boolean(resolved.rootEl.querySelector('.form_loading.form_show'));
-}
-/** --- 等待目标窗体全局 loading 遮罩结束（超时或取消即止） --- */
-export async function waitForFormIdle(target, timeoutMs = 5000, signal, touchActivity) {
-    if (!isFormLoading(target)) {
-        return true;
-    }
-    const deadline = Date.now() + Math.max(0, timeoutMs);
-    while (isFormLoading(target)) {
-        if (signal?.aborted) {
-            return false;
-        }
-        if (Date.now() >= deadline) {
-            return false;
-        }
-        touchActivity?.();
-        await sleepAbortable(80, signal);
-    }
-    // --- loading 结束后留出短暂渲染帧，让控件的 :disabled="loading" 绑定完成更新 ---
-    await sleepAbortable(60, signal);
-    return !signal?.aborted;
-}
-/**
- * --- 执行单次语义控件操作（含虚拟指针动画、高亮框、高危程序级硬确认与事件回放） ---
- * @param target 目标窗体、面板或任务
- * @param options 动作配置
- * @param hooks 可选会话取消信号与空闲续期回调
- * @returns 结构化执行结果
+ * @param hooks 会话取消信号、空闲续期与高危确认处理器
+ * @returns 结构化执行结果（含本步期间新产生的 alert/dialog 反馈 notices）
  */
 export async function executeAction(target, options, hooks) {
     const signal = options.signal ?? hooks.sessionSignal;
     if (signal?.aborted) {
         return lCommand.failure('user-aborted', 'Automation session was aborted by user');
     }
-    if (options.action !== 'read' && isFormLoading(target)) {
+    const action = inferAction(options);
+    const resolved = resolveForm(target);
+    if (!resolved) {
+        return lCommand.failure('unavailable', 'Target form is not available or has been closed');
+    }
+    // --- 动作前若窗体正处于全局 loading 遮罩，自动等待加载结束 ---
+    if (action !== 'wait' && isFormLoading(target)) {
         await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
         if (signal?.aborted) {
             return lCommand.failure('user-aborted', 'Automation session was aborted by user');
         }
     }
-    let boundRes = resolveBinding(target, options.ref, options.name);
-    if (!boundRes.ok) {
-        return boundRes;
+    const showPointer = options.showPointer !== false;
+    const duration = typeof options.duration === 'number' ? Math.max(0, options.duration) : 380;
+    const actText = actionDisplayName(action, resolved.taskId);
+    const startNoticeSeq = lFormState.getFormNoticeSeq();
+    // --- 纯按键动作（未指定 ref/name/坐标时直接作用于当前焦点元素或窗体根） ---
+    if (action === 'press' && !options.ref && !options.name && options.x === undefined) {
+        const key = (options.key ?? '').trim();
+        if (!key) {
+            return lCommand.failure('invalid-input', 'action="press" requires a non-empty "key"');
+        }
+        const activeEl = (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : resolved.rootEl);
+        hooks.touchActivity?.();
+        dispatchKeyPress(activeEl, key);
+        await sleepAbortable(showPointer && duration > 0 ? 100 : 0, signal);
+        const notices = collectNewNotices(startNoticeSeq, resolved.taskId);
+        return {
+            'ok': true,
+            'data': {
+                'action': 'press',
+                ...(notices.length ? { 'notices': notices } : {}),
+            },
+        };
     }
-    let binding = boundRes.data;
-    let action = inferAction(binding.node.control, options);
-    // --- 兼容局部异步加载导致控件短暂 disabled（未开启整窗 loading 遮罩）：给予 1.5s 宽限等待 ---
-    if (action !== 'read' && binding.node.disabled) {
-        const disabledDeadline = Date.now() + 1500;
-        while (binding.node.disabled && Date.now() < disabledDeadline) {
-            if (signal?.aborted) {
-                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+    // --- 解析目标元素与坐标（支持 ref / name / (x, y) 三种寻址） ---
+    let el;
+    let node = null;
+    let cx = 0;
+    let cy = 0;
+    const hasCoords = typeof options.x === 'number' && typeof options.y === 'number';
+    if (options.ref || options.name) {
+        let boundRes = resolveBinding(target, options.ref, options.name);
+        if (!boundRes.ok) {
+            return boundRes;
+        }
+        let binding = boundRes.data;
+        // --- 局部异步加载导致控件短暂 disabled 时给予 1.5s 宽限等待 ---
+        if (action !== 'hover' && action !== 'scroll' && binding.node.disabled) {
+            const deadline = Date.now() + 1500;
+            while (binding.node.disabled && Date.now() < deadline && !signal?.aborted) {
+                hooks.touchActivity?.();
+                await sleepAbortable(80, signal);
+                boundRes = resolveBinding(target, options.ref, options.name);
+                if (!boundRes.ok) {
+                    return boundRes;
+                }
+                binding = boundRes.data;
             }
-            hooks.touchActivity?.();
-            await sleepAbortable(80, signal);
-            if (signal?.aborted) {
-                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
-            }
-            boundRes = resolveBinding(target, options.ref, options.name);
-            if (!boundRes.ok) {
-                return boundRes;
-            }
-            binding = boundRes.data;
-            action = inferAction(binding.node.control, options);
+        }
+        if (signal?.aborted) {
+            return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+        }
+        if (action !== 'hover' && action !== 'scroll' && binding.node.disabled) {
+            return lCommand.failure('disabled', `Element "${binding.node.name}" is disabled`);
+        }
+        if (action === 'type' && binding.node.readonly) {
+            return lCommand.failure('readonly', `Element "${binding.node.name}" is read-only`);
+        }
+        el = binding.element;
+        ensureInView(el);
+        const rect = getElementRect(el);
+        node = { ...binding.node, 'rect': rect };
+        if (el instanceof HTMLInputElement && el.type === 'range') {
+            const pt = getNativeRangeThumbPoint(el, rect);
+            cx = pt.x;
+            cy = pt.y;
+        }
+        else {
+            cx = Math.round(rect.x + rect.width / 2);
+            cy = Math.round(rect.y + rect.height / 2);
         }
     }
-    const { element, control, node, resolved } = binding;
-    if (action !== 'read' && node.disabled) {
-        return lCommand.failure('disabled', `Control "${node.name}" is disabled`);
+    else if (hasCoords) {
+        cx = Math.round(options.x);
+        cy = Math.round(options.y);
+        const hitEl = resolveElementAtPoint(resolved, cx, cy);
+        if (!hitEl) {
+            return lCommand.failure('not-found', `No interactable element found at (${cx}, ${cy})`);
+        }
+        el = hitEl;
+        const dangerHit = findDangerInfo(el, resolved.rootEl);
+        node = {
+            'ref': '',
+            'role': el.getAttribute('role') ?? el.tagName.toLowerCase(),
+            'name': el.getAttribute('ai-name') ?? el.getAttribute('aria-label') ?? (el.textContent?.trim().slice(0, 60) || `(${cx}, ${cy})`),
+            'disabled': false,
+            'readonly': false,
+            'danger': dangerHit.enabled,
+            ...(dangerHit.text ? { 'dangerMessage': dangerHit.text } : {}),
+            'rect': getElementRect(el),
+        };
     }
-    if ((action === 'input' || action === 'select' || action === 'toggle') && node.readonly) {
-        return lCommand.failure('readonly', `Control "${node.name}" is read-only`);
+    else if (action === 'scroll') {
+        el = resolved.rootEl;
+        const rect = getElementRect(el);
+        cx = Math.round(rect.x + rect.width / 2);
+        cy = Math.round(rect.y + rect.height / 2);
+    }
+    else {
+        return lCommand.failure('invalid-input', 'Specify "ref", "name", or coordinates ("x", "y")');
     }
     hooks.touchActivity?.();
-    const controlRec = control;
-    const visualEl = node.control === 'nav-item'
-        ? (element.firstElementChild ?? element)
-        : (node.control === 'tab' && action === 'select'
-            ? (resolveTabHeaderElement(element, controlRec, options) ?? element)
-            : element);
-    const isNavSelect = node.control === 'nav' && action === 'select';
-    const isPopupMenuSelect = (node.control === 'link' ||
-        node.control === 'button' ||
-        node.control === 'menu-item' ||
-        node.control === 'menu') && action === 'select';
-    const handledExternally = isNavSelect || isPopupMenuSelect;
-    if (!handledExternally) {
-        ensureInView(visualEl);
-    }
-    const rect = getElementRect(visualEl);
-    const showPointer = options.showPointer !== false;
-    const duration = typeof options.duration === 'number' ? Math.max(0, options.duration) : 420;
-    const actText = actionDisplayName(action, resolved.taskId);
-    if (showPointer && !handledExternally) {
-        lOverlay.setHighlight(rect, node.danger && action !== 'read');
-        lOverlay.setCursorLabel(`${actText} · ${node.name}`);
-        await lOverlay.moveCursor(rect.x + rect.width / 2, rect.y + rect.height / 2, duration, signal);
+    // --- 移动虚拟指针并高亮目标元素 ---
+    const dangerInfo = el ? findDangerInfo(el, resolved.rootEl) : { 'enabled': false, 'text': '', 'element': null };
+    const isDangerTarget = node?.danger === true || dangerInfo.enabled;
+    if (showPointer) {
+        if (el && node) {
+            lOverlay.setHighlight(getElementRect(el), isDangerTarget && action !== 'hover');
+            lOverlay.setCursorLabel(`${actText} · ${node.name}`);
+        }
+        else {
+            lOverlay.setCursorLabel(actText);
+        }
+        await lOverlay.moveCursor(cx, cy, duration, signal);
         if (signal?.aborted) {
             return lCommand.failure('user-aborted', 'Automation session was aborted by user');
         }
     }
-    // --- 高危硬拦截：弹出菜单项的高危确认延后至打开菜单并高亮具体菜单项时执行 ---
+    // --- 不可绕过的 ai-danger 程序级硬确认（覆盖 click / dblclick / rightclick / drag / type+enter / press Enter） ---
     let confirmed = false;
-    if (node.danger && action !== 'read' && !isPopupMenuSelect) {
+    const mayMutate = action === 'click' || action === 'dblclick' || action === 'rightclick' || action === 'drag'
+        || (action === 'type' && options.enter === true)
+        || (action === 'press' && (options.key ?? '').toLowerCase() === 'enter');
+    if (isDangerTarget && mayMutate && el && node) {
+        const confirmNode = {
+            ...node,
+            'danger': true,
+            ...(dangerInfo.text && !node.dangerMessage ? { 'dangerMessage': dangerInfo.text } : {}),
+        };
         const approved = await requestDangerConfirm({
             'sysId': hooks.sysId,
             'taskId': resolved.taskId,
             'formId': resolved.formId,
-            'node': node,
-            'visualEl': visualEl,
+            'node': confirmNode,
+            'visualEl': dangerInfo.element ?? el,
             'action': action,
             'actText': actText,
             'reason': options.reason,
-            'value': options.value,
             'signal': signal,
             'pauseIdle': hooks.pauseIdle,
             'touchActivity': hooks.touchActivity,
             'confirmDanger': hooks.confirmDanger,
         });
         if (!approved) {
-            return lCommand.failure(signal?.aborted ? 'user-aborted' : 'user-cancelled', `High-risk action "${actText}" on "${node.name}" was cancelled by user`);
+            return lCommand.failure(signal?.aborted ? 'user-aborted' : 'user-cancelled', `High-risk action "${actText}" on "${confirmNode.name}" was cancelled by user`);
         }
         confirmed = true;
     }
-    if (showPointer && action !== 'read' && !handledExternally) {
-        lOverlay.pulseClick(node.danger);
+    if (showPointer && (action === 'click' || action === 'dblclick' || action === 'rightclick')) {
+        lOverlay.pulseClick(isDangerTarget);
     }
-    const rec = control;
-    const startNoticeSeq = lFormState.getFormNoticeSeq();
+    // --- 执行对应通用原子动作 ---
     let errMsg = '';
-    let popupResult = null;
     switch (action) {
-        case 'read': {
-            break;
-        }
         case 'click': {
-            if ((node.control === 'switch' || node.control === 'check' || node.control === 'radio' ||
-                node.control === 'nav-item') && typeof rec?.['click'] === 'function') {
-                await rec['click']();
-            }
-            else if (node.control === 'menulist-item') {
-                const clickTarget = element.firstElementChild ?? element;
-                triggerElementClick(clickTarget);
-            }
-            else {
-                triggerElementClick(visualEl);
-            }
+            await dispatchClick(el, cx, cy, 1, signal);
             break;
         }
-        case 'input': {
-            const text = options.value === undefined ? '' : String(options.value);
-            if (node.control === 'slider') {
-                errMsg = performSliderInput(element, rec, options);
-            }
-            else if (node.control === 'date') {
-                errMsg = performDateInput(rec, options);
-            }
-            else if (node.control === 'colorist') {
-                errMsg = performColoristInput(rec, options);
-            }
-            else if (node.control === 'mdeditor') {
-                errMsg = performMdeditorInput(rec, text);
-            }
-            else {
-                errMsg = await performTextInput(element, rec, text, showPointer && duration > 0, signal);
-                if (!errMsg && node.control === 'number') {
-                    if (typeof rec?.['checkNumber'] === 'function') {
-                        rec['checkNumber']();
-                    }
-                    element.querySelector('input')?.blur();
-                }
-            }
+        case 'dblclick': {
+            await dispatchDblClick(el, cx, cy, signal);
             break;
         }
-        case 'select': {
-            if (node.control === 'tab') {
-                errMsg = performTabSelect(element, rec, options);
-            }
-            else if (node.control === 'nav') {
-                errMsg = await performNavSelect(element, rec, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                }, signal);
-            }
-            else if (node.control === 'daterange') {
-                errMsg = await performDateRangeSelect(rec, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                }, signal);
-            }
-            else if (node.control === 'page') {
-                errMsg = performPageSelect(rec, options);
-            }
-            else if (node.control === 'levelselect') {
-                errMsg = await performLevelSelect(rec, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                }, signal);
-            }
-            else if (node.control === 'list') {
-                errMsg = await performListSelect(rec, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                }, signal);
-            }
-            else if (isPopupMenuSelect) {
-                const res = await performPopupMenuSelect(element, rec, node, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                    'formId': resolved.formId,
-                }, hooks, signal);
-                if (!res.ok) {
-                    return lCommand.failure(res.code, res.message);
-                }
-                confirmed = res.confirmed;
-                popupResult = { 'value': res.value, 'label': res.label };
-            }
-            else {
-                errMsg = await performSelect(rec, options, {
-                    'showPointer': showPointer,
-                    'duration': duration,
-                    'taskId': resolved.taskId,
-                }, signal);
-            }
+        case 'rightclick': {
+            await dispatchRightClick(el, cx, cy, signal);
             break;
         }
-        case 'toggle': {
-            const curChecked = Boolean(node.checked);
-            const wanted = typeof options.value === 'boolean' ? options.value : !curChecked;
-            if (wanted !== curChecked) {
-                if (node.control === 'accordion-item' && typeof rec?.['toggle'] === 'function') {
-                    rec['toggle']();
+        case 'hover': {
+            dispatchHover(el, cx, cy);
+            break;
+        }
+        case 'type': {
+            errMsg = await performType(el, String(options.text ?? ''), options.clear !== false, options.enter === true, showPointer && duration > 0, signal);
+            break;
+        }
+        case 'press': {
+            const key = (options.key ?? '').trim();
+            if (!key) {
+                return lCommand.failure('invalid-input', 'action="press" requires a non-empty "key"');
+            }
+            if (typeof el.focus === 'function') {
+                try {
+                    el.focus({ 'preventScroll': true });
                 }
-                else if (typeof rec?.['click'] === 'function') {
-                    await rec['click']();
+                catch {
+                    el.focus();
                 }
-                else {
-                    triggerElementClick(visualEl);
+            }
+            dispatchKeyPress(el, key);
+            break;
+        }
+        case 'drag': {
+            let tx = cx;
+            let ty = cy;
+            if (options.toRef || options.toName) {
+                const toRes = resolveBinding(target, options.toRef, options.toName);
+                if (!toRes.ok) {
+                    return toRes;
                 }
+                ensureInView(toRes.data.element);
+                const toRect = getElementRect(toRes.data.element);
+                tx = Math.round(toRect.x + toRect.width / 2);
+                ty = Math.round(toRect.y + toRect.height / 2);
+            }
+            else if (typeof options.toX === 'number' && typeof options.toY === 'number') {
+                tx = Math.round(options.toX);
+                ty = Math.round(options.toY);
+            }
+            else if (typeof options.dx === 'number' || typeof options.dy === 'number') {
+                tx = cx + Math.round(options.dx ?? 0);
+                ty = cy + Math.round(options.dy ?? 0);
+            }
+            else {
+                return lCommand.failure('invalid-input', 'action="drag" requires toRef/toName, toX/toY, or dx/dy');
+            }
+            const dragOk = await dispatchDrag(el, cx, cy, tx, ty, showPointer, duration, signal);
+            if (!dragOk) {
+                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
             }
             break;
         }
         case 'scroll': {
-            performScroll(element, options.scrollDirection ?? 'down', options.scrollDistance ?? 240);
+            performScroll(el, cx, cy, options.direction ?? 'down', Math.max(20, options.distance ?? 320));
+            break;
+        }
+        case 'wait': {
             break;
         }
     }
@@ -1879,47 +744,35 @@ export async function executeAction(target, options, hooks) {
     if (errMsg) {
         return lCommand.failure('action-failed', errMsg);
     }
-    // --- 留出短暂渲染帧以同步 Vue 响应状态；若动作触发了窗体 loading（如异步提交），等待其完成以捕获后端报错 ---
+    // --- 动作后留出渲染帧；若触发了全局 loading（如异步提交/切页加载），等待其完成以捕获后端反馈 ---
     await sleepAbortable(showPointer && duration > 0 ? 120 : 0, signal);
-    if (action !== 'read' && isFormLoading(target)) {
+    if (action !== 'hover' && isFormLoading(target)) {
         await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
         if (signal?.aborted) {
             return lCommand.failure('user-aborted', 'Automation session was aborted by user');
         }
     }
     hooks.touchActivity?.();
-    const updated = inspectControlNode(element, control, node.ref, node.panelId ? { 'panelId': node.panelId, 'panelPath': node.panelPath ?? '' } : undefined);
+    const live = el.isConnected ? readElementLiveState(el) : {};
+    const notices = collectNewNotices(startNoticeSeq, resolved.taskId);
     const result = {
-        'ref': updated.ref,
-        'name': updated.name,
-        'control': updated.control,
         'action': action,
+        ...(node?.ref ? { 'ref': node.ref } : {}),
+        ...(node?.role ? { 'role': node.role } : {}),
+        ...(node?.name ? { 'name': node.name } : {}),
+        'x': cx,
+        'y': cy,
+        ...live,
+        ...(confirmed ? { 'confirmed': true } : {}),
+        ...(notices.length ? { 'notices': notices } : {}),
     };
-    if (popupResult) {
-        result.value = popupResult.value;
-        result.label = popupResult.label;
-    }
-    else {
-        if (updated.value !== undefined) {
-            result.value = updated.value;
-        }
-        if (updated.checked !== undefined) {
-            result.checked = updated.checked;
-        }
-        if (updated.label !== undefined) {
-            result.label = updated.label;
-        }
-    }
-    if (confirmed) {
-        result.confirmed = true;
-    }
-    const newNotices = lFormState.getFormNoticesSince(startNoticeSeq, resolved.taskId).map(n => ({
+    return { 'ok': true, 'data': result };
+}
+/** --- 收集自游标序号以来新产生的前端提示与弹窗报错 --- */
+function collectNewNotices(sinceSeq, taskId) {
+    return lFormState.getFormNoticesSince(sinceSeq, taskId).map(n => ({
         'kind': n.kind,
         ...(n.type ? { 'type': n.type } : {}),
         'message': n.message,
     }));
-    if (newNotices.length) {
-        result.notices = newNotices;
-    }
-    return { 'ok': true, 'data': result };
 }

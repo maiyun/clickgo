@@ -8,24 +8,15 @@ export default class extends clickgo.form.AbstractForm {
     regionOptions = [
         { 'value': 'cn', 'label': 'China Mainland (CN)' },
         { 'value': 'us-east', 'label': 'North America East (US-East)' },
-        { 'value': 'us-west', 'label': 'North America West (US-West)' },
-        { 'value': 'ca', 'label': 'Canada Central (CA)' },
         { 'value': 'eu', 'label': 'Europe Frankfurt (EU)' },
-        { 'value': 'uk', 'label': 'Europe London (UK)' },
-        { 'value': 'nl', 'label': 'Europe Amsterdam (NL)' },
-        { 'value': 'fr', 'label': 'Europe Paris (FR)' },
-        { 'value': 'me', 'label': 'Middle East Dubai (ME)' },
-        { 'value': 'in', 'label': 'India Mumbai (IN)' },
         { 'value': 'jp', 'label': 'Japan Tokyo (JP)' },
-        { 'value': 'kr', 'label': 'South Korea Seoul (KR)' },
         { 'value': 'sg', 'label': 'Singapore (SG)' },
         { 'value': 'as', 'label': 'Asia-Pacific (AS)' },
-        { 'value': 'au', 'label': 'Australia Sydney (AU)' },
     ];
+    throttle = 30;
     autoSync = false;
     includeArchived = false;
-    maxRows = '50';
-    dateRange = [];
+    customHits = 0;
     filterSummary = 'No filter applied yet';
     purgeCount = 0;
     activePanelKey = 'overview';
@@ -46,11 +37,24 @@ export default class extends clickgo.form.AbstractForm {
     switchPanel(key) {
         this.activePanelKey = key;
     }
+    triggerCustomHtml() {
+        ++this.customHits;
+        this._log(`Custom plain HTML button clicked (#${this.customHits})`);
+    }
+    onContextRowDown(e) {
+        clickgo.modules.pointer.menu(e, (me) => {
+            const row = this.refs.ctxRow;
+            const pop = this.refs.ctxMenu;
+            if (row && pop) {
+                clickgo.form.showPop(row, pop, me);
+            }
+        });
+    }
     applyFilter() {
         const regionText = this.regionOptions.find(o => o.value === this.region[0])?.label ?? this.region.join(',');
-        const rangeText = this.dateRange.length === 2 ? 'range=SET' : 'range=ANY';
-        this.filterSummary = `Applied: "${this.keyword || '*'}" · ${regionText || 'All'} · max=${this.maxRows} · ${rangeText} · sync=${this.autoSync ? 'ON' : 'OFF'} · archived=${this.includeArchived ? 'YES' : 'NO'}`;
+        this.filterSummary = `Applied: "${this.keyword || '*'}" · ${regionText || 'All'} · throttle=${this.throttle}% · sync=${this.autoSync ? 'ON' : 'OFF'} · archived=${this.includeArchived ? 'YES' : 'NO'}`;
         this._log(`Filter applied -> ${this.filterSummary}`);
+        clickgo.form.alert('Filter applied', 'primary');
     }
     runMenuAction(action) {
         this.filterSummary = `Menu action executed: ${action}`;
@@ -59,10 +63,10 @@ export default class extends clickgo.form.AbstractForm {
     resetFilters() {
         this.keyword = '';
         this.region = ['cn'];
-        this.maxRows = '50';
-        this.dateRange = [];
+        this.throttle = 30;
         this.autoSync = false;
         this.includeArchived = false;
+        this.customHits = 0;
         this.filterSummary = 'Filters reset via menu';
         this._log('Filters reset via menu');
     }
@@ -73,9 +77,9 @@ export default class extends clickgo.form.AbstractForm {
     }
     inspectSnapshot() {
         const res = clickgo.automation.snapshot(this);
-        this.inspectorText = JSON.stringify(res, null, 2);
         if (res.ok) {
-            this._log(`Snapshot v${res.data.version}: ${res.data.nodes.length} semantic nodes, ${res.data.panels.length} active panel(s)`);
+            this.inspectorText = res.data.tree;
+            this._log(`Snapshot v${res.data.version}: ${res.data.nodes.length} nodes discovered with zero ai-name`);
         }
     }
     async captureScreen() {
@@ -104,10 +108,10 @@ export default class extends clickgo.form.AbstractForm {
     resetAll() {
         this.keyword = '';
         this.region = ['cn'];
-        this.maxRows = '50';
-        this.dateRange = [];
+        this.throttle = 30;
         this.autoSync = false;
         this.includeArchived = false;
+        this.customHits = 0;
         this.filterSummary = 'No filter applied yet';
         this.activePanelKey = 'overview';
         this.logs = [];
@@ -115,59 +119,64 @@ export default class extends clickgo.form.AbstractForm {
         this.screenshotMeta = '';
         this.inspectorText = '';
     }
-    /** --- 零 AI 依赖的完整脚本演示：演示一次性下发多步顺序指令（含菜单栏、弹出子菜单、切 Panel、wait 与高危确认） --- */
+    /** --- 零 AI 通用原语脚本演示：无 ai-name 自动发现、输入、下拉点击、拖拽、右键菜单、自定义 HTML、切 Panel 与 ai-danger 拦截 --- */
     async runScriptedDemo() {
         if (this.running) {
             return;
         }
         this.running = true;
         this.logs = [];
-        this._log('Starting zero-AI scripted batch automation session...');
+        if (this.activePanelKey !== 'overview') {
+            this.activePanelKey = 'overview';
+            await clickgo.tool.sleep(80);
+        }
+        this._log('Starting universal pointer/DOM automation demo...');
         await clickgo.automation.run(this, async (session) => {
             const snap1 = session.snapshot();
             if (!snap1.ok) {
                 this._log(`Snapshot failed: ${snap1.error.message}`);
                 return;
             }
-            this.inspectorText = JSON.stringify(snap1.data, null, 2);
-            const secretNode = snap1.data.nodes.find(n => n.name === 'API Secret Token');
-            const secretVal = typeof secretNode?.value === 'string' ? secretNode.value : '';
-            this._log(`1. Snapshot v${snap1.data.version}: ${snap1.data.nodes.length} nodes (password masked as "${secretVal}")`);
-            this._log('2. Dispatching 15-step sequence (inputs, menus, submenus, panel switch, high-risk menu gate)...');
+            this.inspectorText = snap1.data.tree;
+            const pwdNode = snap1.data.nodes.find(n => n.role === 'password');
+            this._log(`1. Snapshot v${snap1.data.version}: ${snap1.data.nodes.length} nodes (password="${pwdNode?.value ?? ''}")`);
+            this._log('2. Running universal primitives: type, popup click, drag, rightclick, custom HTML, panel switch, danger gate...');
             const batch = await session.act([
-                { 'name': 'Keyword Search', 'action': 'input', 'value': 'edge-gateway' },
-                { 'name': 'Region Filter', 'action': 'select', 'label': 'Asia-Pacific (AS)' },
-                { 'name': 'Max Rows', 'action': 'input', 'value': '120' },
-                { 'name': 'Time Range', 'action': 'select', 'value': 'last7days' },
-                { 'name': 'Auto Sync', 'action': 'toggle', 'value': true },
-                { 'name': 'Include Archived', 'action': 'toggle', 'value': true },
+                { 'name': 'Keyword Search', 'action': 'type', 'text': 'edge-gateway' },
+                { 'name': 'Region Filter', 'action': 'click' },
+                { 'name': 'Asia-Pacific (AS)', 'action': 'wait', 'timeout': 2000 },
+                { 'name': 'Asia-Pacific (AS)', 'action': 'click' },
+                { 'name': 'Throttle Limit', 'action': 'drag', 'dx': 70, 'dy': 0 },
+                { 'name': 'Auto Sync', 'action': 'click' },
+                { 'name': 'Include Archived', 'action': 'click' },
+                { 'name': 'Custom HTML Action', 'action': 'click' },
+                { 'name': 'Right-Click Target Row', 'action': 'rightclick' },
+                { 'name': 'Inspect Row', 'action': 'wait', 'timeout': 2000 },
+                { 'name': 'Inspect Row', 'action': 'click' },
                 { 'name': 'Apply Filter', 'action': 'click' },
-                { 'name': 'Filter Result Summary', 'action': 'read' },
-                { 'name': 'Demo Menu Bar', 'value': 'File / Export / Export JSON' },
-                { 'name': 'Row More Actions', 'value': 'Repair / Pickup Address' },
-                { 'name': 'Open Settings Panel', 'action': 'click' },
-                { 'name': 'Panel Endpoint', 'action': 'wait', 'timeout': 3000 },
-                { 'name': 'Panel Endpoint', 'action': 'input', 'value': 'https://as.internal/v2' },
-                { 'name': 'Panel Strict Mode', 'action': 'toggle', 'value': true },
+                { 'name': 'Switch to Settings Panel', 'action': 'click' },
+                { 'name': 'Enter target endpoint URL', 'action': 'wait', 'timeout': 3000 },
+                { 'name': 'Enter target endpoint URL', 'action': 'type', 'text': 'https://as.internal/v2' },
+                { 'name': 'Strict Mode', 'action': 'click' },
                 {
-                    'name': 'Row More Actions',
-                    'value': 'Delete Row',
-                    'reason': 'Scripted batch demo testing high-risk popup menu confirmation',
+                    'name': 'Purge Cache (High-Risk)',
+                    'action': 'click',
+                    'reason': 'Universal demo verifying ai-danger hard confirmation gate',
                 },
             ]);
             if (!batch.ok) {
                 this._log(`Batch failed: ${batch.error.code} (${batch.error.message})`);
                 return;
             }
-            this._log(`3. Batch finished: ${batch.data.completed}/${batch.data.total} steps completed (done=${String(batch.data.done)})`);
+            this._log(`3. Batch finished: ${batch.data.completed}/${batch.data.total} steps (done=${String(batch.data.done)})`);
             if (batch.data.stoppedAt) {
                 this._log(`4. Stopped at step #${batch.data.stoppedAt.index + 1}: ${batch.data.stoppedAt.code}`);
             }
             const snap2 = session.snapshot();
             if (snap2.ok) {
-                this.inspectorText = JSON.stringify(snap2.data, null, 2);
+                this.inspectorText = snap2.data.tree;
             }
-        }, { 'label': 'Scripted Batch Automation Demo' });
+        }, { 'label': 'Universal UI Automation Demo' });
         this._log('Session ended and virtual pointer hidden.');
         this.running = false;
     }

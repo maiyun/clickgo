@@ -6,7 +6,7 @@
 
 # Interface: IMdeditorImguploadEvent
 
-Defined in: [lib/control.ts:1842](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1842)
+Defined in: [lib/control.ts:1848](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1848)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1842](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1843](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1843)
+Defined in: [lib/control.ts:1849](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1849)
 
 #### callback
 

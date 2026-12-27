@@ -8,10 +8,10 @@
 
 > **snapshot**(`target`): [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](../interfaces/ISnapshotResult.md)\>
 
-Defined in: [lib/automation.ts:232](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L232)
+Defined in: [lib/automation.ts:224](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L224)
 
-采集目标窗体及其所有当前活动 Panel 的语义快照
-仅包含显式标注了 ai-name / data-cg-ai-name 的可见控件，密码框自动脱敏。
+采集目标窗体（及活动 Panel、Shadow DOM 与打开浮层）的通用交互快照
+无需逐个手写 ai-name，自动发现可见可交互元素，密码自动脱敏，同时返回紧凑文本 tree 视图。
 
 ## Parameters
 
@@ -25,4 +25,4 @@ Defined in: [lib/automation.ts:232](https://github.com/maiyun/clickgo/blob/maste
 
 [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](../interfaces/ISnapshotResult.md)\>
 
-语义快照结果
+通用交互快照结果

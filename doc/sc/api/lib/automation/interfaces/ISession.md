@@ -6,9 +6,9 @@
 
 # Interface: ISession
 
-Defined in: [lib/automation/types.ts:269](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L269)
+Defined in: [lib/automation/types.ts:297](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L297)
 
-自动化会话句柄，封装起止、快照、动作、截屏与等待
+可视化自动化会话句柄
 
 ## Properties
 
@@ -16,15 +16,39 @@ Defined in: [lib/automation/types.ts:269](https://github.com/maiyun/clickgo/blob
 
 > **act**: [`ISessionAct`](ISessionAct.md)
 
-Defined in: [lib/automation/types.ts:275](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L275)
+Defined in: [lib/automation/types.ts:303](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L303)
 
 ***
 
-### capture
+### formId
 
-> **capture**: (`options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ICaptureResult`](ICaptureResult.md)\>\>
+> `readonly` **formId**: `string`
 
-Defined in: [lib/automation/types.ts:276](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L276)
+Defined in: [lib/automation/types.ts:299](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L299)
+
+***
+
+### signal
+
+> `readonly` **signal**: `AbortSignal`
+
+Defined in: [lib/automation/types.ts:300](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L300)
+
+***
+
+### taskId
+
+> `readonly` **taskId**: `string`
+
+Defined in: [lib/automation/types.ts:298](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L298)
+
+## Methods
+
+### capture()
+
+> **capture**(`options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ICaptureResult`](ICaptureResult.md)\>\>
+
+Defined in: [lib/automation/types.ts:304](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L304)
 
 #### Parameters
 
@@ -38,19 +62,11 @@ Defined in: [lib/automation/types.ts:276](https://github.com/maiyun/clickgo/blob
 
 ***
 
-### formId
+### isActive()
 
-> **formId**: `string`
+> **isActive**(): `boolean`
 
-Defined in: [lib/automation/types.ts:271](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L271)
-
-***
-
-### isActive
-
-> **isActive**: () => `boolean`
-
-Defined in: [lib/automation/types.ts:273](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L273)
+Defined in: [lib/automation/types.ts:301](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L301)
 
 #### Returns
 
@@ -58,19 +74,11 @@ Defined in: [lib/automation/types.ts:273](https://github.com/maiyun/clickgo/blob
 
 ***
 
-### signal
+### snapshot()
 
-> **signal**: `AbortSignal`
+> **snapshot**(): [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](ISnapshotResult.md)\>
 
-Defined in: [lib/automation/types.ts:272](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L272)
-
-***
-
-### snapshot
-
-> **snapshot**: () => [`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotResult`](ISnapshotResult.md)\>
-
-Defined in: [lib/automation/types.ts:274](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L274)
+Defined in: [lib/automation/types.ts:302](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L302)
 
 #### Returns
 
@@ -78,11 +86,11 @@ Defined in: [lib/automation/types.ts:274](https://github.com/maiyun/clickgo/blob
 
 ***
 
-### stop
+### stop()
 
-> **stop**: () => `void`
+> **stop**(): `void`
 
-Defined in: [lib/automation/types.ts:278](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L278)
+Defined in: [lib/automation/types.ts:306](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L306)
 
 #### Returns
 
@@ -90,19 +98,11 @@ Defined in: [lib/automation/types.ts:278](https://github.com/maiyun/clickgo/blob
 
 ***
 
-### taskId
+### waitFor()
 
-> **taskId**: `string`
+> **waitFor**(`name`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](ISnapshotNode.md)\>\>
 
-Defined in: [lib/automation/types.ts:270](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L270)
-
-***
-
-### waitFor
-
-> **waitFor**: (`name`, `options?`) => `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](ISnapshotNode.md)\>\>
-
-Defined in: [lib/automation/types.ts:277](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L277)
+Defined in: [lib/automation/types.ts:305](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L305)
 
 #### Parameters
 

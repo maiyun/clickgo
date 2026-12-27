@@ -8,9 +8,11 @@
 
 > **initSysId**(`id`): `void`
 
-Defined in: [lib/automation.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L64)
+Defined in: [lib/automation.ts:66](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L66)
 
-初始化系统级 ID 并挂载语义控件自动发现钩子（仅初始化一次）
+**`Internal`**
+
+初始化自动化子系统（仅框架启动时调用一次）
 
 ## Parameters
 

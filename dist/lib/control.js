@@ -37,14 +37,18 @@ let semanticMountHandler = null;
 export function getControlInstance(el) {
     return controlInstances.get(el) ?? null;
 }
-/** --- 记录已挂载控件实例并触发语义控件挂载通知；多根 Fragment 或 v-if 注释节点跳过 --- */
+/** --- 记录已挂载控件实例并触发自动化命令挂载通知；任意窗体或标注元素挂载即暴露 clickgo.ui.* --- */
 function trackMountedControl(vue) {
     const element = vue.element;
     if (!(element instanceof Element)) {
         return;
     }
     controlInstances.set(element, vue);
-    if (semanticMountHandler && (element.hasAttribute('ai-name') || element.hasAttribute('data-cg-ai-name'))) {
+    if (semanticMountHandler && (element.getAttribute('data-cg-control') === 'form'
+        || element.hasAttribute('ai-name')
+        || element.hasAttribute('data-cg-ai-name')
+        || element.hasAttribute('ai-danger')
+        || element.hasAttribute('data-cg-ai-danger'))) {
         semanticMountHandler(vue.taskId);
     }
 }

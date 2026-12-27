@@ -8,9 +8,9 @@
 
 > **TDangerConfirmHandler** = (`req`) => `boolean` \| `null` \| `undefined` \| `Promise`\<`boolean` \| `null` \| `undefined`\>
 
-Defined in: [lib/automation/types.ts:255](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L255)
+Defined in: [lib/automation/types.ts:283](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L283)
 
-高危控件确认处理器：返回 true 放行、false 拒绝；返回 null/undefined 时回退框架默认确认框
+高危元素确认处理器：返回 true 放行、false 拒绝；返回 null/undefined 时回退框架默认确认框
 
 ## Parameters
 

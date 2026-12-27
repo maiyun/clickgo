@@ -2,14 +2,14 @@
     <div class="tabs-wrap">
         <div v-show="arrow" class="arrow start" @pointerdown="longDown($event, 'start')"></div>
         <div ref="tabs" class="tabs" @wheel="wheel" data-cg-scroll>
-            <div v-for="item, index of tabsComp" class="tab" :class="[value === item.value ? 'selected' : undefined]" @click="tabClick($event, item)" data-drop @drop="drop($event, index)">
+            <div v-for="item, index of tabsComp" class="tab" role="tab" :aria-selected="value === item.value ? 'true' : 'false'" :class="[value === item.value ? 'selected' : undefined]" @click="tabClick($event, item)" data-drop @drop="drop($event, index)">
                 <div v-if="item.drag" class="drag" @pointerdown="down($event, index)">&#xea02;</div>
                 <template v-if="item.before && slots['before']"><slot name="before" :item="item" :index="index"></slot></template>
                 <div v-if="item.prepend && slots['prepend']" class="prepend"><slot name="prepend" :item="item" :index="index"></slot></div>
                 <div class="content">{{item.label}}</div>
                 <div v-if="item.append && slots['append']" class="append"><slot name="append" :item="item" :index="index"></slot></div>
                 <template v-if="item.after && slots['after']"><slot name="after" :item="item" :index="index"></slot></template>
-                <div v-if="item.close" class="close" @click="tabClose($event, index, item.value)">&#xea01;</div>
+                <div v-if="item.close" class="close" role="button" :aria-label="item.label" @click="tabClose($event, index, item.value)">&#xea01;</div>
             </div>
         </div>
         <div v-show="arrow" class="arrow end" @pointerdown="longDown($event, 'end')"></div>

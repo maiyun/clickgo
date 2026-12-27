@@ -6,7 +6,7 @@
 
 # Interface: IArteditorImageItem
 
-Defined in: [lib/control.ts:2015](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2015)
+Defined in: [lib/control.ts:2021](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2021)
 
 文章编辑器图片项
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2015](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **desc?**: `string`
 
-Defined in: [lib/control.ts:2018](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2018)
+Defined in: [lib/control.ts:2024](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2024)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/control.ts:2018](https://github.com/maiyun/clickgo/blob/master/
 
 > **type**: `"img"`
 
-Defined in: [lib/control.ts:2016](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2016)
+Defined in: [lib/control.ts:2022](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2022)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [lib/control.ts:2016](https://github.com/maiyun/clickgo/blob/master/
 
 > **value**: `string`
 
-Defined in: [lib/control.ts:2017](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2017)
+Defined in: [lib/control.ts:2023](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2023)

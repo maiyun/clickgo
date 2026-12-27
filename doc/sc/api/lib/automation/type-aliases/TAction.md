@@ -6,8 +6,8 @@
 
 # Type Alias: TAction
 
-> **TAction** = `"click"` \| `"input"` \| `"select"` \| `"toggle"` \| `"read"` \| `"scroll"`
+> **TAction** = `"click"` \| `"dblclick"` \| `"rightclick"` \| `"hover"` \| `"type"` \| `"press"` \| `"drag"` \| `"scroll"` \| `"wait"`
 
-Defined in: [lib/automation/types.ts:8](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L8)
+Defined in: [lib/automation/types.ts:4](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L4)
 
-支持的界面控件语义动作类型
+通用 UI 自动化原子动作类型

@@ -6,7 +6,7 @@
 
 # Interface: IAutomationNotice
 
-Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L39)
+Defined in: [lib/automation/types.ts:37](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L37)
 
 动作执行或快照采集到的前端提示/弹窗反馈
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/
 
 > **kind**: `"dialog"` \| `"alert"`
 
-Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L41)
+Defined in: [lib/automation/types.ts:39](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L39)
 
 反馈来源：toast 提示或模态弹窗
 
@@ -26,7 +26,7 @@ Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/
 
 > **message**: `string`
 
-Defined in: [lib/automation/types.ts:45](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L45)
+Defined in: [lib/automation/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L43)
 
 提示或报错正文
 
@@ -36,6 +36,6 @@ Defined in: [lib/automation/types.ts:45](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **type?**: `string`
 
-Defined in: [lib/automation/types.ts:43](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L43)
+Defined in: [lib/automation/types.ts:41](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L41)
 
 可选提示语义类型（如 warning/danger/primary）

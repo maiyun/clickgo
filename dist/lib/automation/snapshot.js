@@ -1,42 +1,103 @@
 import * as lCommand from '../command';
 import * as lControl from '../control';
 import * as lForm from '../form';
-import * as lFormWindow from '../form/window';
+import * as lFormPopup from '../form/popup';
 import * as lFormState from '../form/state';
 import * as lFormSystem from '../form/system';
 import * as lTask from '../task';
 /** --- 框架保留 UI 命令前缀，不纳入业务命令提示列表 --- */
 export const UI_COMMAND_PREFIX = 'clickgo.ui.';
-/** --- 单次快照中 Select/Tab 选项最大保留数量 --- */
-const MAX_OPTIONS = 50;
-/** --- 单次快照中 Nav 导航菜单最大保留数量 --- */
-const MAX_NAV_OPTIONS = 100;
-/** --- 快照中表格摘要最大读取行数 --- */
-const MAX_TABLE_ROWS = 5;
-/** --- 按 formId 保存的最新快照引用表，用于确定性 ref 解析与陈旧检测 --- */
-const snapshotCache = new Map();
-/** --- 安全将未知标量转为字符串，避免对象误 stringify 为 [object Object] --- */
-function toScalarText(val, fallback = '') {
-    if (typeof val === 'string') {
-        return val;
-    }
-    if (typeof val === 'number' || typeof val === 'boolean') {
-        return String(val);
-    }
-    return fallback;
-}
-/** --- 全局递增快照版本号 --- */
+/** --- 单次快照最大导出节点数，避免超大表格/列表撑爆上下文 --- */
+const MAX_SNAPSHOT_NODES = 300;
+/** --- 递增快照版本号 --- */
 let globalVersion = 0;
+/** --- 每个窗体最近一次快照的 ref -> 元素绑定缓存 --- */
+const snapshotCache = new Map();
+/** --- 判断元素或其祖先是否存在 data-cg-automation-ignore 排除标记 --- */
+export function isAutomationIgnored(el, stopAt) {
+    let cur = el;
+    while (cur) {
+        if (cur.hasAttribute('data-cg-automation-ignore')) {
+            return true;
+        }
+        if (cur === stopAt) {
+            break;
+        }
+        cur = cur.parentElement;
+    }
+    return false;
+}
+/** --- 读取元素或最近包裹控件上的语义属性（ai-* / data-cg-ai-*） --- */
+export function getSemanticAttr(el, key) {
+    const direct = el.getAttribute(`ai-${key}`);
+    if (direct !== null) {
+        return direct;
+    }
+    return el.getAttribute(`data-cg-ai-${key}`);
+}
+/** --- 解析布尔/文案型属性（如 ai-danger / ai-danger="提示"） --- */
+export function parseBoolAttr(raw) {
+    if (raw === null) {
+        return { 'enabled': false, 'text': '' };
+    }
+    const trimmed = raw.trim();
+    if (trimmed === 'false' || trimmed === '0') {
+        return { 'enabled': false, 'text': '' };
+    }
+    if (trimmed === '' || trimmed === 'true' || trimmed === '1') {
+        return { 'enabled': true, 'text': '' };
+    }
+    return { 'enabled': true, 'text': trimmed };
+}
+/** --- 沿目标元素向上查找 ai-danger 高危标记（含坐标点击内层子元素场景，确保不可绕过） --- */
+export function findDangerInfo(el, stopAt) {
+    let cur = el;
+    while (cur) {
+        const info = parseBoolAttr(getSemanticAttr(cur, 'danger'));
+        if (info.enabled) {
+            return { 'enabled': true, 'text': info.text, 'element': cur };
+        }
+        if (cur === stopAt) {
+            break;
+        }
+        cur = cur.parentElement;
+    }
+    return { 'enabled': false, 'text': '', 'element': null };
+}
+/** --- 获取元素视口矩形坐标 --- */
+export function getElementRect(el) {
+    const r = el.getBoundingClientRect();
+    return {
+        'x': Math.round(r.left),
+        'y': Math.round(r.top),
+        'width': Math.round(r.width),
+        'height': Math.round(r.height),
+    };
+}
+/** --- 清除指定任务或窗体的快照引用缓存 --- */
+export function clearSnapshotCache(taskId, formId = '') {
+    if (formId) {
+        snapshotCache.delete(formId);
+        return;
+    }
+    const task = lTask.getOrigin(taskId);
+    if (!task) {
+        return;
+    }
+    for (const fid in task.forms) {
+        snapshotCache.delete(fid);
+    }
+}
 /**
- * --- 将任意 ClickGo 目标（Form / Panel / Control / formId / taskId）解析为目标窗体上下文 ---
- * @param target 目标实例或标识
- * @returns 解析结果；目标已关闭或不存在时返回 null
+ * --- 将调用方传入的 Form/Panel/Control/formId/taskId 统一解析为可操作窗体 ---
+ * 若目标窗体正被同任务内的模态子窗体（如 dialog / confirm / 业务弹窗）遮罩，自动穿透至顶层模态窗。
+ * @param target 目标窗体、面板、控件或任务 ID
+ * @returns 已解析窗体上下文；无效或已关闭返回 null
  */
 export function resolveForm(target) {
     let taskId = '';
     let formId = '';
     if (typeof target === 'string') {
-        // --- 优先按 formId 纯映射查找，避免把 formId 误传给 lTask.getOrigin 触发 task.get retry 告警 ---
         const ownerTaskId = lForm.getTaskId(target);
         if (ownerTaskId) {
             taskId = ownerTaskId;
@@ -95,7 +156,7 @@ export function resolveForm(target) {
     if (!formOrigin || formOrigin.closed) {
         return null;
     }
-    // --- 当目标窗体被同任务内的模态子窗体（如 dialog / confirm）遮罩时，自动穿透至顶层模态窗 ---
+    // --- 当目标窗体被同任务内的模态子窗体遮罩时，自动穿透至顶层可见模态窗 ---
     if (Boolean(formOrigin.vroot?.['isMask'])) {
         let topModalId = '';
         let topModalZ = -Infinity;
@@ -133,1028 +194,703 @@ export function resolveForm(target) {
         'vroot': formOrigin.vroot,
     };
 }
-/**
- * --- 读取控件上的语义属性值，同时兼容 ai-* 与 data-cg-ai-* 两种写法 ---
- * @param el 控件根元素
- * @param key 属性短名（如 name、desc、danger、readonly）
- * @returns 属性值或 null
- */
-export function getSemanticAttr(el, key) {
-    const direct = el.getAttribute(`ai-${key}`);
-    if (direct !== null) {
-        return direct;
+/** --- 检测目标窗体是否处于模态锁定态 --- */
+function hasModalLock(resolved) {
+    if (lFormSystem.elements.confirm?.style?.display === 'flex') {
+        return true;
     }
-    return el.getAttribute(`data-cg-ai-${key}`);
+    return Boolean(resolved.vroot['isMask']);
 }
-/**
- * --- 判断布尔型语义属性是否开启（如 ai-danger、ai-danger="确认提示"、ai-danger="false"） ---
- * @param raw 属性原文
- * @returns 开启状态与附带文案
- */
-export function parseBoolAttr(raw) {
-    if (raw === null) {
-        return { 'enabled': false, 'text': '' };
+/** --- 检测目标窗体是否处于全局 loading 遮罩态 --- */
+export function isFormLoading(target) {
+    const resolved = resolveForm(target);
+    if (!resolved) {
+        return false;
     }
-    const trimmed = raw.trim();
-    const lower = trimmed.toLowerCase();
-    if (lower === 'false' || lower === '0' || lower === 'no') {
-        return { 'enabled': false, 'text': '' };
+    if (resolved.vroot['loading'] === true) {
+        return true;
     }
-    if (trimmed === '' || lower === 'true' || lower === '1') {
-        return { 'enabled': true, 'text': '' };
-    }
-    return { 'enabled': true, 'text': trimmed };
+    return Boolean(resolved.rootEl.querySelector('.form_loading.form_show'));
 }
-/**
- * --- 获取元素在视口中的矩形区域 ---
- * @param el 目标 DOM 元素
- * @returns 视口坐标矩形
- */
-export function getElementRect(el) {
-    const r = el.getBoundingClientRect();
-    return {
-        'x': Math.round(r.left),
-        'y': Math.round(r.top),
-        'width': Math.round(r.width),
-        'height': Math.round(r.height),
-    };
+/** --- 采集当前窗体中所有处于激活状态的嵌套 Panel --- */
+function collectActivePanels(resolved) {
+    const panels = [];
+    const activeIds = new Set();
+    const byElement = new Map();
+    const panelHosts = resolved.rootEl.querySelectorAll('[data-cg-control="panel"]');
+    for (const host of panelHosts) {
+        const ctrl = lControl.getControlInstance(host);
+        if (!ctrl) {
+            continue;
+        }
+        const activeId = typeof ctrl['now'] === 'string' ? ctrl['now'] : '';
+        if (!activeId) {
+            continue;
+        }
+        activeIds.add(activeId);
+        const list = ctrl['list'];
+        const item = list?.[activeId];
+        const path = item?.path ?? '';
+        const qs = {};
+        if (item?.qs && typeof item.qs === 'object') {
+            for (const [k, v] of Object.entries(item.qs)) {
+                qs[k] = String(v ?? '');
+            }
+        }
+        panels.push({ 'panelId': activeId, 'path': path, 'qs': qs });
+        const slotEl = item?.el ?? host.querySelector(`[data-cg-panel-id="${activeId}"]`);
+        if (slotEl) {
+            byElement.set(slotEl, { 'panelId': activeId, 'panelPath': path });
+        }
+    }
+    return { 'panels': panels, 'activeIds': activeIds, 'byElement': byElement };
 }
-/**
- * --- 判断控件是否在窗体中可见，并自动过滤非活动缓存 Panel 与隐藏分支 ---
- * @param el 待检查元素
- * @param rootEl 所属窗体根节点
- * @param activePanelIds 当前窗体全部活动 Panel ID 集合
- * @param nodeVisibleCache 单次快照内复用的节点自身可见性缓存，避免重复调用 getComputedStyle
- * @returns 是否可见且可交互
- */
-export function isElementVisible(el, rootEl, activePanelIds, nodeVisibleCache) {
+/** --- 规范化可见文案（折叠空白并截断过长文本） --- */
+function normalizeText(raw, maxLen = 96) {
+    if (!raw) {
+        return '';
+    }
+    const clean = raw.replace(/\s+/g, ' ').trim();
+    if (!clean) {
+        return '';
+    }
+    return clean.length > maxLen ? `${clean.slice(0, maxLen)}...` : clean;
+}
+/** --- 判断元素在 DOM 中是否可见（兼容无真实布局引擎的 JSDOM 单测环境） --- */
+export function isElementVisible(el, stopAt, activePanelIds, hasLayout = true) {
     if (!el.isConnected) {
         return false;
     }
     let cur = el;
     while (cur) {
-        // --- 折叠态 nav-item 的子菜单区（非标题行本身）视为不可见 ---
-        if (cur !== el && cur.getAttribute('data-cg-control') === 'nav-item') {
-            const navCtrl = lControl.getControlInstance(cur);
-            if (navCtrl && Boolean(navCtrl['hasChild']) && !Boolean(navCtrl['showData'])) {
-                const headerRow = cur.firstElementChild;
-                if (!headerRow?.contains(el)) {
-                    return false;
-                }
-            }
-        }
-        let selfVisible = nodeVisibleCache?.get(cur);
-        if (selfVisible === undefined) {
-            selfVisible = true;
-            if (cur.hasAttribute('hidden') || cur.getAttribute('aria-hidden') === 'true' ||
-                cur.style.display === 'none' || cur.style.visibility === 'hidden') {
-                selfVisible = false;
-            }
-            else if (activePanelIds && activePanelIds.size > 0) {
-                const pid = cur.getAttribute('data-panel-id');
-                if (pid && !activePanelIds.has(pid)) {
-                    selfVisible = false;
-                }
-            }
-            if (selfVisible && typeof getComputedStyle === 'function') {
-                const cs = getComputedStyle(cur);
-                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') {
-                    selfVisible = false;
-                }
-            }
-            nodeVisibleCache?.set(cur, selfVisible);
-        }
-        if (!selfVisible) {
+        if (cur.hasAttribute('data-cg-automation-ignore') || cur.getAttribute('aria-hidden') === 'true') {
             return false;
         }
-        if (cur === rootEl) {
+        if (cur.hasAttribute('hidden')) {
+            return false;
+        }
+        if (activePanelIds) {
+            const pid = cur.getAttribute('data-cg-panel-id');
+            if (pid && !activePanelIds.has(pid)) {
+                return false;
+            }
+        }
+        if (cur.style.display === 'none' || cur.style.visibility === 'hidden') {
+            return false;
+        }
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+            const cs = window.getComputedStyle(cur);
+            if (cs.display === 'none' || cs.visibility === 'hidden') {
+                return false;
+            }
+        }
+        if (cur === stopAt) {
             break;
         }
         cur = cur.parentElement;
     }
+    if (hasLayout) {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 && r.height <= 0) {
+            return false;
+        }
+    }
     return true;
 }
-/**
- * --- 检测目标窗体是否存在模态遮罩或顶层系统确认框 ---
- * @param resolved 已解析窗体上下文
- * @returns 是否处于模态锁定态
- */
-function hasModalLock(resolved) {
-    if (lFormSystem.elements.confirm?.style?.display === 'flex') {
-        return true;
+/** --- 标准交互后代选择器（用于判定容器是否内部已包含具体可交互元素） --- */
+const INTERACTIVE_CHILD_SELECTOR = [
+    'input:not([type="hidden"])',
+    'textarea',
+    'select',
+    'button',
+    'a[href]',
+    '[contenteditable="true"]',
+    '[role="button"]',
+    '[role="link"]',
+    '[role="textbox"]',
+    '[role="searchbox"]',
+    '[role="combobox"]',
+    '[role="checkbox"]',
+    '[role="switch"]',
+    '[role="radio"]',
+    '[role="option"]',
+    '[role="menuitem"]',
+    '[role="tab"]',
+    '[role="treeitem"]',
+    '[role="slider"]',
+    '[role="scrollbar"]',
+].join(', ');
+/** --- 独立表单字段选择器（排除清除图标等附属按钮，避免复合控件内的清除按钮打断标签向上查找） --- */
+const FIELD_CONTROL_SELECTOR = [
+    'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
+    'textarea',
+    'select',
+    '[contenteditable="true"]',
+    '[role="textbox"]',
+    '[role="searchbox"]',
+    '[role="combobox"]',
+    '[role="checkbox"]',
+    '[role="switch"]',
+    '[role="radio"]',
+    '[role="slider"]',
+].join(', ');
+/** --- 从相邻的 label / cg-label 中推导字段名与必填状态 --- */
+function findSiblingFieldLabel(el, stopAt) {
+    let cur = el;
+    for (let depth = 0; depth < 3 && cur && cur !== stopAt; ++depth) {
+        const parent = cur.parentElement;
+        if (!parent || parent === stopAt) {
+            break;
+        }
+        const parentCg = parent.getAttribute('data-cg-control');
+        if (parentCg === 'form' || parentCg === 'panel' || parentCg === 'group') {
+            break;
+        }
+        // --- 查找当前字段容器内的直接前置标签（兼容 ClickGo <label> 与原生 <label>） ---
+        for (const child of Array.from(parent.children)) {
+            if (child === cur || !(child instanceof HTMLElement)) {
+                break;
+            }
+            const tag = child.tagName;
+            const cg = child.getAttribute('data-cg-control');
+            if (tag === 'LABEL' || tag === 'CG-LABEL' || cg === 'label') {
+                const text = normalizeText(child.textContent, 80).replace(/[:：]\s*$/, '');
+                if (text) {
+                    const required = child.classList.contains('must') || text.startsWith('*');
+                    return { 'label': text.replace(/^\*\s*/, ''), 'required': required };
+                }
+            }
+            // --- 兼容 <layout><label class="must">标题</label><label mode="tip">0/100</label></layout> ---
+            const innerLabel = child.querySelector('cg-label, label, [data-cg-control="label"]');
+            const hasNonLabelChild = Boolean(child.querySelector(`${INTERACTIVE_CHILD_SELECTOR}, [data-cg-control="tag"]`));
+            if (innerLabel && !hasNonLabelChild) {
+                const text = normalizeText(innerLabel.textContent, 80).replace(/[:：]\s*$/, '');
+                if (text) {
+                    const required = innerLabel.classList.contains('must') || text.startsWith('*');
+                    return { 'label': text.replace(/^\*\s*/, ''), 'required': required };
+                }
+            }
+        }
+        // --- 遇到字段容器或包含多个独立表单字段的布局容器即止，避免串到无关区域 ---
+        if (parent.classList.contains('app-form-field') || parentCg === 'block') {
+            break;
+        }
+        if (parent.querySelectorAll(FIELD_CONTROL_SELECTOR).length > 1) {
+            break;
+        }
+        cur = parent;
     }
-    if (Boolean(resolved.vroot['isMask'])) {
-        return true;
+    return { 'label': '', 'required': false };
+}
+/** --- 推导任意元素的无障碍可读名称（遵循标准 ARIA / HTML 优先级） --- */
+function deriveName(el, stopAt, fallbackText = '', preferSiblingBeforeText = false) {
+    const explicit = getSemanticAttr(el, 'name');
+    if (explicit?.trim()) {
+        const sib = findSiblingFieldLabel(el, stopAt);
+        return { 'name': normalizeText(explicit, 80), 'siblingRequired': sib.required };
+    }
+    const ariaLabel = el.getAttribute('aria-label');
+    if (ariaLabel?.trim()) {
+        const sib = findSiblingFieldLabel(el, stopAt);
+        return { 'name': normalizeText(ariaLabel, 80), 'siblingRequired': sib.required };
+    }
+    const labelledBy = el.getAttribute('aria-labelledby');
+    if (labelledBy?.trim()) {
+        const parts = labelledBy.trim().split(/\s+/)
+            .map(id => stopAt.querySelector(`#${CSS.escape(id)}`)?.textContent ?? '')
+            .filter(Boolean);
+        if (parts.length) {
+            return { 'name': normalizeText(parts.join(' '), 80), 'siblingRequired': false };
+        }
+    }
+    const id = el.getAttribute('id');
+    if (id) {
+        const forLabel = stopAt.querySelector(`label[for="${CSS.escape(id)}"]`);
+        if (forLabel?.textContent?.trim()) {
+            return {
+                'name': normalizeText(forLabel.textContent, 80).replace(/[:：]\s*$/, ''),
+                'siblingRequired': forLabel.classList.contains('must'),
+            };
+        }
+    }
+    if (!preferSiblingBeforeText && fallbackText) {
+        return { 'name': normalizeText(fallbackText, 80), 'siblingRequired': false };
+    }
+    const sib = findSiblingFieldLabel(el, stopAt);
+    if (sib.label) {
+        return { 'name': sib.label, 'siblingRequired': sib.required };
+    }
+    if (fallbackText) {
+        return { 'name': normalizeText(fallbackText, 80), 'siblingRequired': false };
+    }
+    const placeholder = el.getAttribute('placeholder');
+    if (placeholder?.trim()) {
+        return { 'name': normalizeText(placeholder, 80), 'siblingRequired': false };
+    }
+    const title = el.getAttribute('title');
+    if (title?.trim()) {
+        return { 'name': normalizeText(title, 80), 'siblingRequired': false };
+    }
+    return { 'name': normalizeText(el.textContent, 80), 'siblingRequired': false };
+}
+/** --- 检测元素是否禁用（纯标准属性与祖先禁用态） --- */
+function isElementDisabled(el, stopAt) {
+    let cur = el;
+    for (let depth = 0; depth < 3 && cur; ++depth) {
+        if (cur.hasAttribute('disabled') || cur.hasAttribute('data-cg-disabled') ||
+            cur.getAttribute('aria-disabled') === 'true') {
+            return true;
+        }
+        if (cur === stopAt) {
+            break;
+        }
+        cur = cur.parentElement;
     }
     return false;
 }
-/**
- * --- 从 Select 控件读取最多 MAX_OPTIONS 条选项摘要 ---
- * @param ctrl Select 控件实例
- * @returns 选项摘要列表
- */
-export function extractSelectOptions(ctrl) {
-    const props = ctrl['props'] ?? {};
-    const map = props['map'] ?? {};
-    const valueKey = map['value'] || 'value';
-    const labelKey = map['label'] || 'label';
-    const source = ctrl['dataComp'] ?? props['data'];
-    const result = [];
-    if (Array.isArray(source)) {
-        for (const raw of source) {
-            if (result.length >= MAX_OPTIONS) {
-                break;
-            }
-            if (raw === null || raw === undefined) {
-                continue;
-            }
-            if (typeof raw === 'object') {
-                const item = raw;
-                if (item['control'] === 'split') {
-                    continue;
-                }
-                const val = toScalarText(item[valueKey]);
-                const lbl = toScalarText(item[labelKey], val);
-                const opt = { 'value': val, 'label': lbl };
-                if (item['disabled'] === true || item['unavailable'] === true) {
-                    opt.disabled = true;
-                }
-                result.push(opt);
-            }
-            else {
-                const text = String(raw);
-                result.push({ 'value': text, 'label': text });
-            }
-        }
-    }
-    else if (source && typeof source === 'object') {
-        for (const [k, v] of Object.entries(source)) {
-            if (result.length >= MAX_OPTIONS) {
-                break;
-            }
-            result.push({ 'value': k, 'label': toScalarText(v, k) });
-        }
-    }
-    return result;
+/** --- 检测元素是否只读（纯标准 HTML/ARIA 属性） --- */
+function isElementReadonly(el) {
+    return el.hasAttribute('readonly')
+        || el.getAttribute('aria-readonly') === 'true'
+        || getSemanticAttr(el, 'readonly') !== null;
 }
-/**
- * --- 遍历 Nav 控件下的全部菜单节点（包含分组与叶子项，含可见性、展开状态与祖先链） ---
- * @param navEl Nav 根元素
- * @returns 导航菜单节点列表
- */
-export function collectNavEntries(navEl) {
-    const items = navEl.querySelectorAll('[data-cg-control="nav-item"]');
-    const entries = [];
-    const entryByEl = new Map();
-    const metaByEl = new Map();
-    for (const itemEl of items) {
-        // --- querySelectorAll 按文档顺序返回，只需上寻最近父级 nav-item 并复用其已计算的祖先链与路径 ---
-        let parentEl = null;
-        let cur = itemEl.parentElement;
-        while (cur && cur !== navEl) {
-            if (cur.getAttribute('data-cg-control') === 'nav-item') {
-                parentEl = cur;
-                break;
-            }
-            cur = cur.parentElement;
-        }
-        const parentMeta = parentEl ? metaByEl.get(parentEl) : undefined;
-        if (parentMeta?.entry && !parentMeta.entry.isGroup) {
-            parentMeta.entry.isGroup = true;
-            parentMeta.entry.expanded = parentMeta.showData;
-            if (!parentMeta.explicitName) {
-                parentMeta.entry.value = parentMeta.entry.fullPath || parentMeta.entry.label;
-            }
-        }
-        const ctrl = lControl.getControlInstance(itemEl);
-        const rec = ctrl;
-        const props = rec?.['props'] ?? {};
-        const label = toScalarText(props['label']).trim() ||
-            (itemEl.firstElementChild?.textContent?.trim() ?? '');
-        const hasRec = Boolean(rec);
-        const showData = Boolean(rec?.['showData']);
-        const ancestors = parentMeta
-            ? [...parentMeta.ancestors, { 'element': parentEl, 'control': parentMeta.control }]
-            : [];
-        const pathParts = parentMeta
-            ? (parentMeta.label ? [...parentMeta.pathParts, parentMeta.label] : [...parentMeta.pathParts])
-            : [];
-        const visible = parentMeta
-            ? (parentMeta.visible && (!parentMeta.hasRec || parentMeta.showData))
-            : true;
-        const explicitName = toScalarText(rec?.['overName'], toScalarText(props['name'])).trim();
-        const meta = {
-            'control': ctrl,
-            'label': label,
-            'explicitName': explicitName,
-            'showData': showData,
-            'hasRec': hasRec,
-            'ancestors': ancestors,
-            'pathParts': pathParts,
-            'visible': visible,
-        };
-        metaByEl.set(itemEl, meta);
-        if (itemEl.hasAttribute('hidden') || itemEl.style.display === 'none') {
-            continue;
-        }
-        const isGroup = Boolean(rec?.['hasChild']);
-        const expanded = isGroup ? showData : false;
-        const fullPath = (label ? [...pathParts, label] : pathParts).join(' / ') || label;
-        const value = explicitName || (isGroup ? fullPath : label);
-        if (!value && !label) {
-            continue;
-        }
-        const entry = {
-            'element': itemEl,
-            'control': ctrl,
-            'value': value || label,
-            'label': label || value,
-            'fullPath': fullPath || value,
-            'isGroup': isGroup,
-            'expanded': expanded,
-            'leafCount': 0,
-            'visible': visible,
-            'ancestors': ancestors,
-        };
-        meta.entry = entry;
-        entries.push(entry);
-        entryByEl.set(itemEl, entry);
-    }
-    // --- 统计每个分组下的叶子菜单总数，供超大菜单按层展示时给出体量提示 ---
-    for (const entry of entries) {
-        if (entry.isGroup) {
-            continue;
-        }
-        for (const anc of entry.ancestors) {
-            const parentEntry = entryByEl.get(anc.element);
-            if (parentEntry) {
-                parentEntry.leafCount += 1;
-            }
-        }
-    }
-    return entries;
+/** --- 检测元素是否必填（纯标准 HTML/ARIA 与相邻必填标签） --- */
+function isElementRequired(el, siblingRequired) {
+    return siblingRequired
+        || el.hasAttribute('required')
+        || el.hasAttribute('require')
+        || el.getAttribute('aria-required') === 'true';
 }
-/**
- * --- 读取表格控件的紧凑表头与前若干行摘要 ---
- * @param el Table 根元素
- * @returns 可读文本摘要
- */
-function extractTableSummary(el) {
-    const headers = [...el.querySelectorAll('th')].map(th => (th.textContent ?? '').trim()).filter(Boolean);
-    const rows = [...el.querySelectorAll('tbody tr')];
-    const preview = [];
-    if (headers.length) {
-        preview.push(`Columns: ${headers.join(' | ')}`);
+const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'LINK', 'META', 'BR', 'HR']);
+/** --- 判断普通 HTML 元素是否具备用户交互特征 --- */
+function hasPointerCursor(el) {
+    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+        return false;
     }
-    const count = Math.min(rows.length, MAX_TABLE_ROWS);
-    for (let i = 0; i < count; ++i) {
-        const cells = [...rows[i].querySelectorAll('td')].map(td => (td.textContent ?? '').trim());
-        preview.push(cells.join(' | '));
-    }
-    if (rows.length > MAX_TABLE_ROWS) {
-        preview.push(`... (${rows.length} rows total)`);
-    }
-    return preview.join('\n');
+    return window.getComputedStyle(el).cursor === 'pointer';
 }
-/**
- * --- 读取控件实例持有的 #pop 弹出层根元素（兼容 <teleport to="system"> 传送至窗体外的浮层） ---
- * @param rec 控件实例对象
- * @returns 弹出层 DOM 元素，不存在时返回 null
- */
-export function getPopupRoot(rec) {
-    const refs = rec?.['refs'];
-    if (!refs || typeof refs !== 'object') {
+/** --- 判断元素是否具有打开浮层状态（标准 aria-expanded 或浮层触发标记） --- */
+function readExpandedState(el, defaultCollapsed = false) {
+    const aria = el.getAttribute('aria-expanded');
+    if (aria === 'true') {
+        return true;
+    }
+    if (aria === 'false') {
+        return false;
+    }
+    if (el.dataset.cgPopOpen !== undefined || Boolean(el.closest('[data-cg-pop-open]'))) {
+        return true;
+    }
+    return defaultCollapsed ? false : undefined;
+}
+/** --- 纯 Web 标准 DOM/WAI-ARIA 节点分类器（零控件私有特判与类名耦合） --- */
+function classifyElement(el, stopAt, inPopup) {
+    const tag = el.tagName;
+    if (IGNORED_TAGS.has(tag)) {
         return null;
     }
-    const pop = refs['pop'];
-    if (pop instanceof HTMLElement) {
-        return pop;
+    const ariaRole = (el.getAttribute('role') ?? '').trim().toLowerCase();
+    // --- 1. 原生表单与编辑元素（input / textarea / select / contenteditable） ---
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.getAttribute('contenteditable') === 'true') {
+        if (tag === 'INPUT' && el.type === 'hidden') {
+            return null;
+        }
+        let role = 'textbox';
+        let value;
+        let checked;
+        let placeholder;
+        let maxlength;
+        if (tag === 'INPUT') {
+            const inp = el;
+            const inputType = (inp.type || 'text').toLowerCase();
+            if (inputType === 'password') {
+                role = 'password';
+                value = inp.value ? '***' : '';
+            }
+            else if (inputType === 'checkbox') {
+                role = 'checkbox';
+                checked = inp.checked;
+            }
+            else if (inputType === 'radio') {
+                role = 'radio';
+                checked = inp.checked;
+            }
+            else if (inputType === 'range') {
+                role = 'slider';
+                value = inp.value;
+            }
+            else if (inputType === 'submit' || inputType === 'button' || inputType === 'reset') {
+                role = 'button';
+            }
+            else {
+                role = inputType === 'search' ? 'searchbox' : 'textbox';
+                value = inp.value;
+            }
+            if (inp.placeholder) {
+                placeholder = inp.placeholder;
+            }
+            if (inp.maxLength > 0) {
+                maxlength = inp.maxLength;
+            }
+        }
+        else if (tag === 'TEXTAREA') {
+            const ta = el;
+            value = ta.value;
+            if (ta.placeholder) {
+                placeholder = ta.placeholder;
+            }
+            if (ta.maxLength > 0) {
+                maxlength = ta.maxLength;
+            }
+        }
+        else if (tag === 'SELECT') {
+            const sel = el;
+            role = 'combobox';
+            value = sel.selectedOptions[0]?.textContent?.trim() ?? sel.value;
+        }
+        else {
+            value = normalizeText(el.textContent, 160);
+        }
+        const { name, siblingRequired } = deriveName(el, stopAt, role === 'button' ? el.value : '');
+        return {
+            'role': role,
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || (placeholder ?? '') || role,
+            ...(value !== undefined ? { 'value': value } : {}),
+            ...(placeholder ? { 'placeholder': placeholder } : {}),
+            ...(checked !== undefined ? { 'checked': checked } : {}),
+            ...(maxlength !== undefined ? { 'maxlength': maxlength } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': true,
+        };
     }
-    if (pop && typeof pop === 'object' && '$el' in pop) {
-        const el = pop.$el;
-        if (el instanceof HTMLElement) {
-            return el;
+    // --- 2. 原生按钮 / 链接与标准 WAI-ARIA 角色 ---
+    if (tag === 'BUTTON' || ariaRole === 'button') {
+        const text = normalizeText(el.textContent, 80);
+        const { name, siblingRequired } = deriveName(el, stopAt, text);
+        const pressed = el.getAttribute('aria-pressed') === 'true';
+        const expanded = readExpandedState(el);
+        const hasChildInteractive = Boolean(el.querySelector(INTERACTIVE_CHILD_SELECTOR));
+        return {
+            'role': 'button',
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || 'Button',
+            ...(pressed ? { 'checked': true } : {}),
+            ...(expanded !== undefined ? { 'expanded': expanded } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': !hasChildInteractive,
+        };
+    }
+    if ((tag === 'A' && el.hasAttribute('href')) || ariaRole === 'link') {
+        const text = normalizeText(el.textContent, 80);
+        const { name, siblingRequired } = deriveName(el, stopAt, text);
+        const href = el.getAttribute('href') ?? '';
+        const expanded = readExpandedState(el);
+        return {
+            'role': 'link',
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || href || 'Link',
+            ...(expanded !== undefined ? { 'expanded': expanded } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': true,
+        };
+    }
+    if (ariaRole === 'combobox') {
+        const displayVal = normalizeText(el.getAttribute('aria-valuetext') ?? el.textContent, 120);
+        const { name, siblingRequired } = deriveName(el, stopAt, '', true);
+        const expanded = readExpandedState(el, true);
+        const placeholder = el.getAttribute('placeholder') ?? '';
+        const value = displayVal && displayVal !== placeholder ? displayVal : '';
+        return {
+            'role': 'combobox',
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || placeholder || 'Combobox',
+            'value': value,
+            ...(placeholder ? { 'placeholder': placeholder } : {}),
+            ...(expanded !== undefined ? { 'expanded': expanded } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': false,
+        };
+    }
+    if (ariaRole === 'switch' || ariaRole === 'checkbox' || ariaRole === 'radio') {
+        const text = normalizeText(el.textContent, 80);
+        const { name, siblingRequired } = deriveName(el, stopAt, text, ariaRole === 'switch');
+        const ariaChecked = el.getAttribute('aria-checked');
+        return {
+            'role': ariaRole,
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || ariaRole,
+            'checked': ariaChecked === 'true',
+            'siblingRequired': siblingRequired,
+            'skipChildren': true,
+        };
+    }
+    if (ariaRole === 'option' || ariaRole === 'row' || ariaRole === 'menuitem' ||
+        ariaRole === 'tab' || ariaRole === 'treeitem') {
+        const text = normalizeText(el.textContent, 120);
+        const { name, siblingRequired } = deriveName(el, stopAt, text);
+        const hasChildInteractive = Boolean(el.querySelector(INTERACTIVE_CHILD_SELECTOR));
+        const selected = el.getAttribute('aria-selected') === 'true';
+        const expanded = readExpandedState(el);
+        const checkedAttr = el.getAttribute('aria-checked');
+        const effectiveRole = (ariaRole === 'option' && !inPopup && hasChildInteractive) ? 'row' : ariaRole;
+        return {
+            'role': effectiveRole,
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || effectiveRole,
+            ...(checkedAttr !== null ? { 'checked': checkedAttr === 'true' } : {}),
+            ...(selected ? { 'selected': true } : {}),
+            ...(expanded !== undefined ? { 'expanded': expanded } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': !hasChildInteractive,
+        };
+    }
+    if (ariaRole === 'slider' || ariaRole === 'scrollbar') {
+        const { name, siblingRequired } = deriveName(el, stopAt, '', true);
+        const val = el.getAttribute('aria-valuenow') ?? undefined;
+        return {
+            'role': ariaRole,
+            'targetEl': el,
+            'tag': tag.toLowerCase(),
+            'name': name || (ariaRole === 'scrollbar' ? 'Scrollbar' : 'Slider'),
+            ...(val !== undefined ? { 'value': val } : {}),
+            'siblingRequired': siblingRequired,
+            'skipChildren': true,
+        };
+    }
+    // --- 3. 通用兜底：显式 ai-name / ai-danger、或不含嵌套交互元素的可聚焦/可点自定义元素 ---
+    const hasExplicitAttr = getSemanticAttr(el, 'name') !== null || getSemanticAttr(el, 'danger') !== null;
+    const hasChildInteractive = Boolean(el.querySelector(INTERACTIVE_CHILD_SELECTOR));
+    const hasTabIndex = el.getAttribute('tabindex') === '0' && !hasChildInteractive;
+    const hasOnClick = el.hasAttribute('onclick') && !hasChildInteractive;
+    const isClickableLeaf = !hasExplicitAttr && !hasTabIndex && !hasOnClick
+        && !hasChildInteractive
+        && hasPointerCursor(el)
+        && el.children.length <= 2;
+    if (hasExplicitAttr || hasTabIndex || hasOnClick || isClickableLeaf) {
+        const text = normalizeText(el.textContent, 80);
+        const { name, siblingRequired } = deriveName(el, stopAt, text);
+        if (name) {
+            const isExplicitReadonlyStatus = hasExplicitAttr
+                && getSemanticAttr(el, 'danger') === null
+                && !hasTabIndex
+                && !hasOnClick
+                && !hasPointerCursor(el);
+            return {
+                'role': isExplicitReadonlyStatus ? 'status' : 'button',
+                'targetEl': el,
+                'tag': tag.toLowerCase(),
+                'name': name,
+                ...(isExplicitReadonlyStatus ? { 'value': normalizeText(el.textContent, 240) } : {}),
+                'siblingRequired': siblingRequired,
+                'skipChildren': !hasChildInteractive,
+            };
         }
     }
     return null;
 }
-/**
- * --- 读取单个 menulist-item 的主体显示文案（排除右侧快捷键与悬停操作插槽） ---
- * @param itemEl 菜单项 DOM 根元素
- * @param itemRec 菜单项控件实例
- * @returns 菜单项展示文本
- */
-function extractMenuItemLabel(itemEl, itemRec) {
-    const inner = itemEl.querySelector('[class$="_inner"], .inner');
-    if (inner) {
-        const txt = (inner.textContent ?? '').trim();
-        if (txt) {
-            return txt;
+/** --- 将节点列表格式化为极简、低 token 的可读交互树文本 --- */
+function formatSnapshotTree(title, hash, nodes, notices) {
+    const lines = [];
+    lines.push(`form "${title}"${hash ? ` (#${hash})` : ''}`);
+    let emittedPopupHeader = false;
+    for (const n of nodes) {
+        if (n.inPopup && !emittedPopupHeader) {
+            emittedPopupHeader = true;
+            lines.push('--- open popup ---');
+        }
+        const parts = [`[${n.ref}]`, n.role];
+        if (n.name) {
+            parts.push(JSON.stringify(n.name));
+        }
+        if (n.required) {
+            parts.push('required');
+        }
+        if (n.disabled) {
+            parts.push('disabled');
+        }
+        if (n.readonly) {
+            parts.push('readonly');
+        }
+        if (n.value !== undefined && n.value !== '') {
+            parts.push(`value=${JSON.stringify(n.value)}`);
+        }
+        else if (n.role === 'textbox' || n.role === 'searchbox' || n.role === 'password' || n.role === 'combobox') {
+            parts.push('value=""');
+        }
+        if (n.placeholder && n.placeholder !== n.name && !n.value) {
+            parts.push(`placeholder=${JSON.stringify(n.placeholder)}`);
+        }
+        if (n.checked !== undefined) {
+            parts.push(`checked=${String(n.checked)}`);
+        }
+        if (n.selected) {
+            parts.push('selected');
+        }
+        if (n.expanded !== undefined) {
+            parts.push(n.expanded ? 'expanded' : 'collapsed');
+        }
+        if (n.danger) {
+            parts.push(n.dangerMessage ? `[danger: ${n.dangerMessage}]` : '[danger]');
+        }
+        lines.push(`  ${parts.join(' ')}`);
+    }
+    if (notices.length) {
+        lines.push('--- notices ---');
+        for (const notice of notices) {
+            lines.push(`  [${notice.kind}${notice.type ? `:${notice.type}` : ''}] ${notice.message}`);
         }
     }
-    const props = itemRec?.['props'] ?? {};
-    const propLabel = toScalarText(props['label']).trim();
-    const rawText = (itemEl.textContent ?? '').trim();
-    return rawText || propLabel;
+    return lines.join('\n');
 }
-/**
- * --- 递归遍历 link/button #pop 浮层内的 <menulist-item> 树，供 snapshot 与 act 统一消费 ---
- * 支持通过 <teleport to="system"> 传送至窗体外的弹出菜单及任意层嵌套子菜单。
- * @param triggerRec 触发控件（link/button）实例
- * @returns 叶子菜单项元数据列表（含父级子菜单链、禁用与高危标记）
- */
-export function collectPopupMenuEntries(triggerRec) {
-    const rootPop = getPopupRoot(triggerRec);
-    if (!rootPop) {
-        return [];
-    }
-    const entries = [];
-    const visited = new Set();
-    const walk = (popEl, parentPath, ancestors) => {
-        if (visited.has(popEl)) {
-            return;
-        }
-        visited.add(popEl);
-        const candidates = popEl.querySelectorAll('[data-cg-control="menulist-item"]');
-        for (const itemEl of candidates) {
-            // --- 仅处理当前浮层直属菜单项（避免未传送测试 DOM 中重复扫入嵌套子菜单） ---
-            const parentMenuItem = itemEl.parentElement?.closest('[data-cg-control="menulist-item"]');
-            if (parentMenuItem && popEl.contains(parentMenuItem)) {
-                continue;
-            }
-            if (itemEl.closest('[data-cg-automation-ignore]') || itemEl.style.display === 'none') {
-                continue;
-            }
-            const itemCtrl = lControl.getControlInstance(itemEl);
-            const itemRec = itemCtrl;
-            const props = itemRec?.['props'] ?? {};
-            const disabled = itemEl.hasAttribute('disabled') ||
-                itemEl.hasAttribute('data-cg-disabled') ||
-                Boolean(itemEl.firstElementChild?.hasAttribute('data-cg-disabled')) ||
-                Boolean(typeof itemRec?.['propBoolean'] === 'function' &&
-                    itemRec['propBoolean']('disabled'));
-            const aiName = (getSemanticAttr(itemEl, 'name') ?? '').trim();
-            const propLabel = toScalarText(props['label']).trim();
-            const itemLabel = extractMenuItemLabel(itemEl, itemRec) || aiName || propLabel;
-            const fullPath = parentPath ? `${parentPath} / ${itemLabel}` : itemLabel;
-            const subPop = getPopupRoot(itemRec);
-            if (subPop && !visited.has(subPop) && subPop.querySelector('[data-cg-control="menulist-item"]')) {
-                if (!disabled) {
-                    walk(subPop, fullPath, [
-                        ...ancestors,
-                        {
-                            'element': itemEl,
-                            'control': itemCtrl,
-                            'label': itemLabel,
-                            'popEl': subPop,
-                        },
-                    ]);
-                }
-                continue;
-            }
-            const dangerInfo = parseBoolAttr(getSemanticAttr(itemEl, 'danger'));
-            const value = aiName || propLabel || fullPath;
-            if (!value && !itemLabel) {
-                continue;
-            }
-            entries.push({
-                'element': itemEl,
-                'control': itemCtrl,
-                'value': value,
-                'label': itemLabel,
-                'fullPath': fullPath,
-                'disabled': disabled,
-                'danger': dangerInfo.enabled,
-                'dangerMessage': dangerInfo.text,
-                'ancestors': ancestors,
-            });
-        }
-    };
-    walk(rootPop, '', []);
-    return entries;
-}
-/**
- * --- 收集顶部菜单栏 <menu> 下所有 <menu-item> 及其 #pop 下拉菜单树 ---
- * @param menuEl <menu> 根元素
- * @returns 完整顶栏菜单项列表（含对应顶层 menu-item 触发器信息）
- */
-export function collectMenuBarEntries(menuEl) {
-    const entries = [];
-    const topItems = menuEl.querySelectorAll('[data-cg-control="menu-item"]');
-    for (const topEl of topItems) {
-        if (topEl.closest('[data-cg-automation-ignore]') || topEl.style.display === 'none') {
-            continue;
-        }
-        const topCtrl = lControl.getControlInstance(topEl);
-        const topRec = topCtrl;
-        const topDisabled = topEl.hasAttribute('disabled') ||
-            topEl.hasAttribute('data-cg-disabled') ||
-            Boolean(topEl.firstElementChild?.hasAttribute('data-cg-disabled')) ||
-            Boolean(typeof topRec?.['propBoolean'] === 'function' &&
-                topRec['propBoolean']('disabled'));
-        if (topDisabled) {
-            continue;
-        }
-        const popEl = getPopupRoot(topRec);
-        if (!popEl) {
-            continue;
-        }
-        const topLabel = extractMenuItemLabel(topEl, topRec) || (getSemanticAttr(topEl, 'name') ?? '').trim();
-        const subEntries = collectPopupMenuEntries(topRec);
-        for (const sub of subEntries) {
-            const fullPath = topLabel ? `${topLabel} / ${sub.fullPath}` : sub.fullPath;
-            entries.push({
-                ...sub,
-                'fullPath': fullPath,
-                'value': sub.value === sub.fullPath ? fullPath : sub.value,
-                'menuTrigger': {
-                    'element': topEl,
-                    'control': topCtrl,
-                    'label': topLabel,
-                    'popEl': popEl,
-                },
-            });
-        }
-    }
-    return entries;
-}
-/**
- * --- 读取单个语义控件的当前状态、值与展示文本 ---
- * @param el 控件 DOM 根元素
- * @param ctrl 控件实例（可能为 null）
- * @param ref 本轮快照引用编号
- * @param panelInfo 所属活动 Panel 信息（若位于 Panel 内）
- * @returns 标准化语义节点
- */
-export function inspectControlNode(el, ctrl, ref, panelInfo) {
-    const rawControl = el.getAttribute('data-cg-control');
-    let controlName = 'element';
-    if (rawControl !== null && rawControl !== '') {
-        controlName = rawControl;
-    }
-    else if (ctrl?.controlName) {
-        controlName = ctrl.controlName;
-    }
-    const name = (getSemanticAttr(el, 'name') ?? '').trim();
-    const desc = (getSemanticAttr(el, 'desc') ?? '').trim();
-    const dangerInfo = parseBoolAttr(getSemanticAttr(el, 'danger'));
-    const readonlyAttr = parseBoolAttr(getSemanticAttr(el, 'readonly')).enabled;
-    const rec = ctrl;
-    const props = rec?.['props'] ?? {};
-    let disabled = el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
-    let readonly = readonlyAttr || el.hasAttribute('readonly');
-    let required = el.hasAttribute('require') || el.hasAttribute('required') || el.getAttribute('aria-required') === 'true';
-    let maxlength;
-    let multi;
-    let remote;
-    let value;
-    let checked;
-    let label;
-    let options;
-    const propBool = rec && typeof rec['propBoolean'] === 'function'
-        ? (key) => rec['propBoolean'](key)
-        : null;
-    if (propBool) {
-        if ('disabled' in props && propBool('disabled')) {
-            disabled = true;
-        }
-        if ('readonly' in props && propBool('readonly')) {
-            readonly = true;
-        }
-        if (('require' in props && propBool('require')) || ('required' in props && propBool('required'))) {
-            required = true;
-        }
-    }
-    if (!required && el.parentElement) {
-        const mustLabel = el.parentElement.querySelector(':scope > cg-label.must, :scope > label.must');
-        if (mustLabel) {
-            required = true;
-        }
-    }
-    switch (controlName) {
-        case 'text': {
-            const inputType = toScalarText(props['type'], 'text');
-            const nativeInput = el.querySelector('input, textarea');
-            const rawVal = typeof rec?.['value'] === 'string'
-                ? rec['value']
-                : (nativeInput?.value ?? toScalarText(props['modelValue']));
-            // --- 密码输入框强制脱敏，禁止向快照或 AI 泄露明文 ---
-            value = inputType === 'password' ? (rawVal ? '***' : '') : rawVal;
-            const placeholder = toScalarText(props['placeholder'], nativeInput?.placeholder ?? '').trim();
-            if (placeholder) {
-                label = placeholder;
-            }
-            const rawMax = Number(props['maxlength'] ?? el.getAttribute('maxlength') ?? nativeInput?.maxLength ?? 0);
-            if (Number.isFinite(rawMax) && rawMax > 0) {
-                maxlength = rawMax;
-            }
-            break;
-        }
-        case 'select': {
-            const rawValues = Array.isArray(rec?.['value'])
-                ? rec['value'].map(v => toScalarText(v))
-                : (Array.isArray(props['modelValue']) ? props['modelValue'].map(v => toScalarText(v)) : []);
-            const rawLabels = Array.isArray(rec?.['label'])
-                ? rec['label'].map(v => toScalarText(v))
-                : [];
-            value = rawValues;
-            if (rawLabels.length) {
-                label = rawLabels.join(', ');
-            }
-            if (propBool?.('multi')) {
-                multi = true;
-            }
-            if (propBool?.('remote')) {
-                remote = true;
-            }
-            if (rec) {
-                const opts = extractSelectOptions(rec);
-                if (opts.length) {
-                    options = opts;
-                }
-            }
-            break;
-        }
-        case 'switch': {
-            const mapComp = rec?.['mapComp'] ?? { 'true': true, 'false': false };
-            const curVal = rec?.['value'] ?? props['modelValue'];
-            checked = curVal === mapComp.true;
-            value = toScalarText(curVal);
-            break;
-        }
-        case 'check': {
-            checked = Boolean(rec?.['value'] ?? props['modelValue']);
-            const txt = (el.textContent ?? '').trim();
-            if (txt) {
-                label = txt;
-            }
-            break;
-        }
-        case 'radio': {
-            const optVal = toScalarText(props['value']);
-            checked = props['modelValue'] === props['value'];
-            value = optVal;
-            const txt = (el.textContent ?? '').trim();
-            if (txt) {
-                label = txt;
-            }
-            break;
-        }
-        case 'list': {
-            const rawValues = Array.isArray(rec?.['values'])
-                ? rec['values'].map(v => toScalarText(v)).filter(Boolean)
-                : (Array.isArray(props['modelValue'])
-                    ? props['modelValue'].map(v => toScalarText(v)).filter(Boolean)
-                    : (typeof props['modelValue'] === 'string' && props['modelValue'] ? [props['modelValue']] : []));
-            value = rawValues;
-            if (propBool?.('multi') || propBool?.('check')) {
-                multi = true;
-            }
-            const isTree = Boolean(propBool?.('tree'));
-            const flatOpts = [];
-            const labelMap = new Map();
-            const walkList = (nodes, prefix) => {
-                for (const raw of nodes) {
-                    if (!raw || typeof raw !== 'object') {
-                        continue;
-                    }
-                    const item = raw;
-                    const itemVal = toScalarText(item['value']);
-                    const itemLab = toScalarText(item['label'], itemVal).trim() || itemVal;
-                    const fullLab = prefix ? `${prefix} / ${itemLab}` : itemLab;
-                    if (itemVal) {
-                        labelMap.set(itemVal, fullLab);
-                    }
-                    const fmt = item['format'];
-                    const children = Array.isArray(fmt?.['children'])
-                        ? fmt['children']
-                        : (Array.isArray(item['children']) ? item['children'] : []);
-                    if (flatOpts.length < MAX_NAV_OPTIONS && itemVal) {
-                        const opt = {
-                            'value': itemVal,
-                            'label': fullLab,
-                        };
-                        if (item['disabled'] === true || item['unavailable'] === true) {
-                            opt.disabled = true;
-                        }
-                        flatOpts.push(opt);
-                    }
-                    if (isTree && children.length) {
-                        walkList(children, fullLab);
-                    }
-                }
-            };
-            const srcNodes = Array.isArray(rec?.['dataFormat'])
-                ? rec['dataFormat']
-                : (Array.isArray(rec?.['dataGl']) ? rec['dataGl'] : []);
-            walkList(srcNodes, '');
-            if (flatOpts.length) {
-                options = flatOpts;
-            }
-            if (rawValues.length) {
-                const selectedLabels = rawValues.map(v => labelMap.get(v) ?? v);
-                label = selectedLabels.length <= 6
-                    ? selectedLabels.join(', ')
-                    : `${selectedLabels.slice(0, 6).join(', ')} (+${selectedLabels.length - 6})`;
-            }
-            break;
-        }
-        case 'tab': {
-            value = toScalarText(rec?.['value'] ?? props['modelValue']);
-            const tabs = Array.isArray(rec?.['tabsComp']) ? rec['tabsComp'] : [];
-            if (tabs.length) {
-                options = tabs.slice(0, MAX_OPTIONS).map((t) => {
-                    const tv = toScalarText(t['value']);
-                    return {
-                        'value': tv,
-                        'label': toScalarText(t['label'], tv),
-                    };
-                });
-            }
-            break;
-        }
-        case 'button': {
-            if (typeof rec?.['isDisabled'] === 'boolean') {
-                disabled = rec['isDisabled'];
-            }
-            label = (el.textContent ?? '').trim();
-            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
-            if (menuEntries.length) {
-                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
-                    'value': entry.value,
-                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
-                }));
-            }
-            break;
-        }
-        case 'link': {
-            label = (el.textContent ?? '').trim();
-            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
-            if (menuEntries.length) {
-                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
-                    'value': entry.value,
-                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
-                }));
-            }
-            break;
-        }
-        case 'menu-item': {
-            label = extractMenuItemLabel(el, rec);
-            const menuEntries = collectPopupMenuEntries(rec).filter(entry => !entry.disabled);
-            if (menuEntries.length) {
-                options = menuEntries.slice(0, MAX_OPTIONS).map(entry => ({
-                    'value': entry.value,
-                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
-                }));
-            }
-            break;
-        }
-        case 'menu': {
-            const barEntries = collectMenuBarEntries(el).filter(entry => !entry.disabled);
-            if (barEntries.length) {
-                options = barEntries.slice(0, MAX_NAV_OPTIONS).map(entry => ({
-                    'value': entry.value,
-                    'label': entry.danger ? `${entry.fullPath} [danger]` : entry.fullPath,
-                }));
-            }
-            break;
-        }
-        case 'number': {
-            const nativeInput = el.querySelector('input');
-            value = typeof rec?.['value'] === 'string'
-                ? rec['value']
-                : (nativeInput?.value ?? toScalarText(props['modelValue']));
-            const hints = [];
-            const placeholder = toScalarText(props['placeholder'], nativeInput?.placeholder ?? '').trim();
-            if (placeholder) {
-                hints.push(placeholder);
-            }
-            if (props['min'] !== undefined || props['max'] !== undefined) {
-                hints.push(`[${toScalarText(props['min'], '-inf')}..${toScalarText(props['max'], '+inf')}]`);
-            }
-            if (hints.length) {
-                label = hints.join(' ');
-            }
-            break;
-        }
-        case 'slider': {
-            const cur = rec?.['valueComp'] ?? props['modelValue'] ?? 0;
-            value = toScalarText(cur);
-            const minVal = toScalarText(rec?.['minComp'] ?? props['min'], '0');
-            const maxVal = toScalarText(rec?.['maxComp'] ?? props['max'], '100');
-            const stepVal = toScalarText(rec?.['stepComp'] ?? props['step'], '1');
-            label = `${minVal}..${maxVal} (step ${stepVal})`;
-            break;
-        }
-        case 'date': {
-            const ts = rec?.['timestamp'] ?? props['modelValue'];
-            value = ts !== undefined && ts !== null && ts !== '' ? toScalarText(ts) : '';
-            const dStr = toScalarText(rec?.['dateStr']).trim();
-            const tStr = toScalarText(rec?.['timeStr']).trim();
-            const combined = [dStr, tStr].filter(Boolean).join(' ');
-            if (combined) {
-                label = combined;
-            }
-            break;
-        }
-        case 'daterange': {
-            const rawArr = Array.isArray(rec?.['value'])
-                ? rec['value'].map(v => toScalarText(v))
-                : [];
-            value = rawArr;
-            const display = Array.isArray(rec?.['display'])
-                ? rec['display'].map(v => toScalarText(v)).filter(Boolean)
-                : [];
-            if (display.length === 2) {
-                label = `${display[0]} ~ ${display[1]}`;
-            }
-            options = [
-                { 'value': 'today', 'label': 'Today' },
-                { 'value': 'last3days', 'label': 'Last 3 days' },
-                { 'value': 'last7days', 'label': 'Last 7 days' },
-                { 'value': 'thismonth', 'label': 'This month' },
-                { 'value': 'last1month', 'label': 'Past 1 month' },
-                { 'value': 'last3months', 'label': 'Last 3 months' },
-                { 'value': 'last6months', 'label': 'Last 6 months' },
-            ];
-            break;
-        }
-        case 'page': {
-            const curPage = Number(rec?.['page'] ?? props['modelValue'] ?? 1);
-            const maxPage = Number(rec?.['maxPage'] ?? 1);
-            const totalItems = Number(props['total'] ?? 0);
-            const countSel = Array.isArray(rec?.['countSelect']) ? toScalarText(rec['countSelect'][0]) : toScalarText(props['count'], '20');
-            value = String(curPage);
-            label = `Page ${curPage} / ${maxPage} (total ${totalItems}, ${countSel}/page)`;
-            const pageOpts = [];
-            if (curPage > 1) {
-                pageOpts.push({ 'value': 'prev', 'label': 'Previous page' });
-                pageOpts.push({ 'value': 'first', 'label': 'First page (1)' });
-            }
-            if (curPage < maxPage) {
-                pageOpts.push({ 'value': 'next', 'label': 'Next page' });
-                pageOpts.push({ 'value': 'last', 'label': `Last page (${maxPage})` });
-            }
-            const countsComp = Array.isArray(rec?.['countsComp'])
-                ? rec['countsComp']
-                : [];
-            for (const c of countsComp) {
-                pageOpts.push({ 'value': `count:${c.value}`, 'label': c.label });
-            }
-            if (pageOpts.length) {
-                options = pageOpts;
-            }
-            break;
-        }
-        case 'colorist': {
-            value = toScalarText(rec?.['value'] ?? props['modelValue']);
-            const mode = toScalarText(props['mode']).trim();
-            if (mode) {
-                label = `mode: ${mode}`;
-            }
-            break;
-        }
-        case 'mdeditor': {
-            const mdVal = toScalarText(props['modelValue']);
-            value = mdVal.length > 500 ? `${mdVal.slice(0, 500)}...` : mdVal;
-            const mode = toScalarText(rec?.['currentMode'] ?? props['mode'], 'split');
-            label = `mode: ${mode} (${mdVal.length} chars)`;
-            break;
-        }
-        case 'levelselect': {
-            const rawVals = Array.isArray(rec?.['value'])
-                ? rec['value'].map(v => toScalarText(v)).filter(Boolean)
-                : [];
-            const rawLbls = Array.isArray(rec?.['label'])
-                ? rec['label'].map(v => toScalarText(v)).filter(Boolean)
-                : [];
-            value = rawVals;
-            if (rawLbls.length) {
-                label = rawLbls.join(' / ');
-            }
-            const nowList = rec?.['nowlistComp'] ?? props['data'];
-            if (Array.isArray(nowList) && nowList.length) {
-                const mapCfg = props['map'] ?? {};
-                const vKey = mapCfg['value'] || 'value';
-                const lKey = mapCfg['label'] || 'label';
-                options = nowList.slice(0, MAX_OPTIONS).map((item) => {
-                    if (item && typeof item === 'object') {
-                        const obj = item;
-                        const v = toScalarText(obj[vKey] ?? obj[lKey]);
-                        return { 'value': v, 'label': toScalarText(obj[lKey], v) };
-                    }
-                    const s = toScalarText(item);
-                    return { 'value': s, 'label': s };
-                });
-            }
-            break;
-        }
-        case 'accordion-item': {
-            if (typeof rec?.['isDisabled'] === 'boolean') {
-                disabled = rec['isDisabled'];
-            }
-            checked = Boolean(rec?.['expanded']);
-            const titleTxt = toScalarText(props['title'] ?? props['label']).trim();
-            if (titleTxt) {
-                label = titleTxt;
-            }
-            break;
-        }
-        case 'table': {
-            readonly = true;
-            label = extractTableSummary(el);
-            break;
-        }
-        case 'panel': {
-            readonly = true;
-            const activeId = toScalarText(rec?.['activeId']);
-            const mapSelected = toScalarText(rec?.['mapSelected']);
-            value = mapSelected || activeId;
-            const panelMap = props['map'];
-            if (panelMap && typeof panelMap === 'object') {
-                options = Object.keys(panelMap).slice(0, MAX_OPTIONS).map(k => ({ 'value': k, 'label': k }));
-            }
-            break;
-        }
-        case 'nav': {
-            value = toScalarText(rec?.['selected'] ?? props['modelValue']);
-            const allEntries = collectNavEntries(el);
-            const leafEntries = allEntries.filter(entry => !entry.isGroup);
-            if (leafEntries.length <= MAX_NAV_OPTIONS) {
-                if (leafEntries.length) {
-                    options = leafEntries.map(entry => ({
-                        'value': entry.value,
-                        'label': entry.fullPath,
-                    }));
-                }
-            }
-            else {
-                // --- 超过 100 个叶子项时自动降级为按层渐进展开：仅导出当前可见层（含可展开/折叠的分组） ---
-                const visibleEntries = allEntries.filter(entry => entry.visible);
-                options = visibleEntries.slice(0, MAX_NAV_OPTIONS).map((entry) => {
-                    if (entry.isGroup) {
-                        const stateTag = entry.expanded
-                            ? 'expanded'
-                            : `collapsed, ${entry.leafCount} items`;
-                        return {
-                            'value': entry.value,
-                            'label': `${entry.fullPath} (${stateTag})`,
-                        };
-                    }
-                    return {
-                        'value': entry.value,
-                        'label': entry.fullPath,
-                    };
-                });
-                label = `Progressive tree (${visibleEntries.length} visible / ${leafEntries.length} total items; pass a group value to expand or collapse)`;
-            }
-            break;
-        }
-        case 'nav-item': {
-            const itemLabel = toScalarText(props['label']).trim() ||
-                (el.firstElementChild?.textContent?.trim() ?? '');
-            value = toScalarText(rec?.['overName'], toScalarText(props['name'], itemLabel));
-            label = itemLabel;
-            checked = Boolean(rec?.['hasChild']) ? Boolean(rec?.['showData']) : Boolean(rec?.['isSelected']);
-            break;
-        }
-        default: {
-            const txt = (el.textContent ?? '').trim();
-            if (txt) {
-                label = txt.length > 240 ? `${txt.slice(0, 240)}...` : txt;
-            }
-            break;
-        }
-    }
-    const rectEl = controlName === 'nav-item'
-        ? (el.firstElementChild ?? el)
-        : el;
+/** --- 从任意节点构建完整 ISnapshotNode --- */
+export function buildNodeFromElement(ref, classified, stopAt, inPopup, panelInfo) {
+    const dangerInfo = findDangerInfo(classified.targetEl, stopAt);
+    const desc = classified.targetEl.getAttribute('aria-description')
+        ?? classified.targetEl.getAttribute('title');
+    const disabled = isElementDisabled(classified.targetEl, stopAt);
+    const readonly = isElementReadonly(classified.targetEl);
+    const required = isElementRequired(classified.targetEl, classified.siblingRequired);
     const node = {
         'ref': ref,
-        'control': controlName,
-        'name': name,
+        'role': classified.role,
+        'name': classified.name,
+        'tag': classified.tag,
         'disabled': disabled,
         'readonly': readonly,
         'danger': dangerInfo.enabled,
-        'rect': getElementRect(rectEl),
+        'rect': getElementRect(classified.targetEl),
     };
-    if (desc) {
-        node.desc = desc;
+    if (desc?.trim() && desc.trim() !== classified.name) {
+        node.desc = normalizeText(desc, 120);
     }
     if (panelInfo) {
         node.panelId = panelInfo.panelId;
         node.panelPath = panelInfo.panelPath;
     }
-    if (value !== undefined) {
-        node.value = value;
+    if (classified.value !== undefined) {
+        node.value = classified.value;
     }
-    if (checked !== undefined) {
-        node.checked = checked;
+    if (classified.placeholder) {
+        node.placeholder = classified.placeholder;
+    }
+    if (classified.checked !== undefined) {
+        node.checked = classified.checked;
+    }
+    if (classified.selected !== undefined) {
+        node.selected = classified.selected;
+    }
+    if (classified.expanded !== undefined) {
+        node.expanded = classified.expanded;
     }
     if (required) {
         node.required = true;
     }
-    if (maxlength !== undefined) {
-        node.maxlength = maxlength;
-    }
-    if (multi) {
-        node.multi = true;
-    }
-    if (remote) {
-        node.remote = true;
-    }
-    if (label !== undefined && label !== '') {
-        node.label = label;
-    }
-    if (options && options.length > 0) {
-        node.options = options;
+    if (classified.maxlength !== undefined) {
+        node.maxlength = classified.maxlength;
     }
     if (dangerInfo.enabled && dangerInfo.text) {
         node.dangerMessage = dangerInfo.text;
     }
+    if (inPopup) {
+        node.inPopup = true;
+    }
     return node;
 }
 /**
- * --- 采集目标窗体及其所有当前活动 Panel 的语义快照，更新 ref 绑定表 ---
- * @param target 目标窗体、面板或任务
- * @param options 可选采集开关（如仅解析控件时跳过命令枚举）
- * @returns 结构化快照结果
+ * --- 采集目标窗体（及活动 Panel、Shadow DOM 与当前打开的浮层）的通用交互快照 ---
+ * 无需业务逐个手写 ai-name，自动发现所有可见可交互元素，密码自动脱敏，保留 ai-danger 与排除区。
+ * @param target 目标窗体、面板、控件或任务 ID
+ * @param options 可选配置（是否包含业务命令列表）
+ * @returns 通用交互快照结果
  */
 export function collectSnapshot(target, options = {}) {
     const resolved = resolveForm(target);
     if (!resolved) {
         return lCommand.failure('unavailable', 'Target form is not available or has been closed');
     }
-    // --- 收集当前窗体全部处于激活状态的 Panel 映射（自动排除被缓存隐藏的历史 Panel） ---
-    const activePanelIds = new Set(lForm.getActivePanel(resolved.formId));
-    const panelRoots = lFormWindow.getActivePanelRoots(resolved.formId);
-    const panelRootMap = new Map();
-    const panels = [];
-    for (const root of panelRoots) {
-        const rec = root;
-        const pid = toScalarText(rec['panelId']);
-        if (!pid) {
-            continue;
-        }
-        const path = toScalarText(rec['path'], toScalarText(rec['filename']));
-        const rawQs = (rec['qs'] && typeof rec['qs'] === 'object') ? rec['qs'] : {};
-        const qs = {};
-        for (const [k, v] of Object.entries(rawQs)) {
-            if (v !== undefined && v !== null) {
-                qs[k] = toScalarText(v);
-            }
-        }
-        const info = { 'panelId': pid, 'path': path, 'qs': qs };
-        panelRootMap.set(pid, info);
-        panels.push(info);
-    }
-    // --- 递归查找元素所属的最近活动 Panel ---
-    const findPanelInfo = (el) => {
-        let cur = el.parentElement;
-        while (cur && cur !== resolved.rootEl) {
-            const pid = cur.getAttribute('data-panel-id');
-            if (pid) {
-                const info = panelRootMap.get(pid);
-                return {
-                    'panelId': pid,
-                    'panelPath': info?.path ?? '',
-                };
-            }
-            cur = cur.parentElement;
-        }
-        return undefined;
-    };
-    const candidates = resolved.rootEl.querySelectorAll('[ai-name], [data-cg-ai-name]');
+    const { panels, activeIds, byElement } = collectActivePanels(resolved);
+    const rootRect = resolved.rootEl.getBoundingClientRect();
+    const hasLayout = rootRect.width > 0 || rootRect.height > 0;
     const nodes = [];
     const refs = new Map();
-    const nodeVisibleCache = new Map();
+    const visited = new WeakSet();
     let seq = 0;
-    for (const el of candidates) {
-        if (el.closest('[data-cg-automation-ignore]')) {
+    const walk = (root, stopAt, inPopup, curPanel) => {
+        if (nodes.length >= MAX_SNAPSHOT_NODES) {
+            return;
+        }
+        const children = Array.from(root.children);
+        for (const child of children) {
+            if (nodes.length >= MAX_SNAPSHOT_NODES) {
+                return;
+            }
+            const isInteractiveSvg = child.tagName.toLowerCase() === 'svg' && child.hasAttribute('role');
+            if ((!(child instanceof HTMLElement) && !isInteractiveSvg) || visited.has(child)) {
+                continue;
+            }
+            const htmlChild = child;
+            if (htmlChild.hasAttribute('data-cg-automation-ignore') || htmlChild.getAttribute('aria-hidden') === 'true') {
+                continue;
+            }
+            if (htmlChild.hasAttribute('hidden') || htmlChild.style?.display === 'none' || htmlChild.style?.visibility === 'hidden') {
+                continue;
+            }
+            const pid = htmlChild.getAttribute('data-cg-panel-id');
+            if (pid && !activeIds.has(pid)) {
+                continue;
+            }
+            if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+                const cs = window.getComputedStyle(htmlChild);
+                if (cs.display === 'none' || cs.visibility === 'hidden') {
+                    continue;
+                }
+            }
+            const nextPanel = byElement.get(htmlChild) ?? curPanel;
+            const classified = classifyElement(htmlChild, stopAt, inPopup);
+            if (classified && !visited.has(classified.targetEl)) {
+                if (isElementVisible(classified.targetEl, stopAt, inPopup ? undefined : activeIds, hasLayout)) {
+                    visited.add(classified.targetEl);
+                    const ref = `e${++seq}`;
+                    const node = buildNodeFromElement(ref, classified, stopAt, inPopup, nextPanel);
+                    nodes.push(node);
+                    refs.set(ref, {
+                        'ref': ref,
+                        'element': classified.targetEl,
+                        'node': node,
+                        'inPopup': inPopup,
+                    });
+                }
+                if (classified.skipChildren) {
+                    continue;
+                }
+            }
+            if (!isInteractiveSvg) {
+                if (htmlChild.shadowRoot) {
+                    walk(htmlChild.shadowRoot, stopAt, inPopup, nextPanel);
+                }
+                walk(htmlChild, stopAt, inPopup, nextPanel);
+            }
+        }
+    };
+    // --- 1. 扫描目标窗体主内容区（自动穿透活动 Panel 与 Shadow DOM） ---
+    walk(resolved.rootEl, resolved.rootEl, false);
+    // --- 2. 扫描当前所有处于打开状态的系统浮层（下拉菜单、右键菜单、子菜单、日期面板等） ---
+    const openPops = typeof lFormPopup.getOpenPops === 'function' ? lFormPopup.getOpenPops() : [];
+    for (const pop of openPops) {
+        if (!pop.isConnected || isAutomationIgnored(pop)) {
             continue;
         }
-        const name = (getSemanticAttr(el, 'name') ?? '').trim();
-        if (!name) {
-            continue;
-        }
-        if (!isElementVisible(el, resolved.rootEl, activePanelIds, nodeVisibleCache)) {
-            continue;
-        }
-        const ref = `e${++seq}`;
-        const ctrl = lControl.getControlInstance(el);
-        const panelInfo = findPanelInfo(el);
-        const node = inspectControlNode(el, ctrl, ref, panelInfo);
-        nodes.push(node);
-        refs.set(ref, {
-            'element': el,
-            'control': ctrl,
-            'node': node,
-            'rootEl': resolved.rootEl,
-        });
+        walk(pop, pop, true);
     }
     const version = ++globalVersion;
     snapshotCache.set(resolved.formId, { 'version': version, 'refs': refs });
-    // --- 收集当前 App 已暴露的业务命令名（不含 clickgo.ui.* 保留命令） ---
     const commands = options.includeCommands === false
         ? []
         : lCommand.list(resolved.taskId)
@@ -1169,9 +905,9 @@ export function collectSnapshot(target, options = {}) {
         formTitle = resolved.vroot['title'];
     }
     else {
-        const ctrlTitle = toScalarText(formCtrlProps['title']);
-        formTitle = ctrlTitle !== ''
-            ? ctrlTitle
+        const rawTitle = formCtrlProps['title'];
+        formTitle = typeof rawTitle === 'string' && rawTitle
+            ? rawTitle
             : (resolved.rootEl.querySelector('.cg-form-title')?.textContent?.trim() ?? '');
     }
     const formHash = typeof resolved.vroot['formHash'] === 'string' ? resolved.vroot['formHash'] : '';
@@ -1180,6 +916,10 @@ export function collectSnapshot(target, options = {}) {
         ...(n.type ? { 'type': n.type } : {}),
         'message': n.message,
     }));
+    const viewport = {
+        'width': typeof window !== 'undefined' ? window.innerWidth : 0,
+        'height': typeof window !== 'undefined' ? window.innerHeight : 0,
+    };
     return {
         'ok': true,
         'data': {
@@ -1189,37 +929,43 @@ export function collectSnapshot(target, options = {}) {
             'title': formTitle,
             'hash': formHash,
             'modal': hasModalLock(resolved),
+            'loading': isFormLoading(resolved.formId),
+            'viewport': viewport,
             'panels': panels,
             'commands': commands,
             'nodes': nodes,
+            'tree': formatSnapshotTree(formTitle, formHash, nodes, recentNotices),
             ...(recentNotices.length ? { 'notices': recentNotices } : {}),
         },
     };
 }
 /**
- * --- 按 ref 或语义 name 解析目标控件绑定，同时执行陈旧引用与可见性校验 ---
+ * --- 按 ref 或可读名称解析目标元素绑定（优先从最近快照命中，按 name 自动刷新快照） ---
  * @param target 目标窗体、面板或任务
  * @param ref 快照分配的引用（优先）
- * @param name 控件语义名称
- * @returns 成功返回绑定信息，失效返回 stale-ref 或 not-found
+ * @param name 元素可读名称（次选）
+ * @returns 成功返回绑定信息与所属窗体，失效返回 stale-ref 或 not-found
  */
 export function resolveBinding(target, ref, name) {
     const resolved = resolveForm(target);
     if (!resolved) {
         return lCommand.failure('unavailable', 'Target form is not available or has been closed');
     }
-    const activePanelIds = new Set(lForm.getActivePanel(resolved.formId));
     if (ref) {
         const cached = snapshotCache.get(resolved.formId);
         const binding = cached?.refs.get(ref);
         if (!binding) {
             return lCommand.failure('stale-ref', `Reference "${ref}" was not found. Call snapshot() first.`);
         }
-        if (!binding.element.isConnected || !resolved.rootEl.contains(binding.element) ||
-            !isElementVisible(binding.element, resolved.rootEl, activePanelIds)) {
-            return lCommand.failure('stale-ref', `Reference "${ref}" is no longer visible. Call snapshot() to refresh.`);
+        if (!binding.element.isConnected) {
+            return lCommand.failure('stale-ref', `Reference "${ref}" is no longer connected. Call snapshot() to refresh.`);
         }
-        const freshNode = inspectControlNode(binding.element, binding.control, ref, binding.node.panelId ? { 'panelId': binding.node.panelId, 'panelPath': binding.node.panelPath ?? '' } : undefined);
+        const freshNode = {
+            ...binding.node,
+            'disabled': isElementDisabled(binding.element, binding.inPopup ? binding.element : resolved.rootEl),
+            'readonly': isElementReadonly(binding.element),
+            'rect': getElementRect(binding.element),
+        };
         return {
             'ok': true,
             'data': {
@@ -1231,7 +977,7 @@ export function resolveBinding(target, ref, name) {
     }
     const wanted = (name ?? '').trim();
     if (!wanted) {
-        return lCommand.failure('invalid-input', 'Either "ref" or "name" must be specified');
+        return lCommand.failure('invalid-input', 'Either "ref", "name", or coordinates ("x", "y") must be specified');
     }
     const snap = collectSnapshot(resolved.formId, { 'includeCommands': false });
     if (!snap.ok) {
@@ -1239,26 +985,22 @@ export function resolveBinding(target, ref, name) {
     }
     const cached = snapshotCache.get(resolved.formId);
     if (!cached) {
-        return lCommand.failure('not-found', `Control "${wanted}" was not found`);
+        return lCommand.failure('not-found', `Element "${wanted}" was not found`);
     }
-    let found;
-    for (const binding of cached.refs.values()) {
-        if (binding.node.name === wanted) {
-            found = binding;
-            break;
-        }
-    }
+    // --- 优先匹配打开浮层中的条目（如刚弹出的下拉选项、右键菜单项），再匹配主窗体 ---
+    const bindings = Array.from(cached.refs.values());
+    const ordered = [
+        ...bindings.filter(b => b.inPopup),
+        ...bindings.filter(b => !b.inPopup),
+    ];
+    const lower = wanted.toLowerCase();
+    const found = ordered.find(b => b.node.name === wanted)
+        ?? ordered.find(b => b.node.name.toLowerCase() === lower)
+        ?? ordered.find(b => b.node.placeholder?.toLowerCase() === lower)
+        ?? ordered.find(b => b.node.name.toLowerCase().includes(lower))
+        ?? ordered.find(b => b.node.placeholder?.toLowerCase().includes(lower));
     if (!found) {
-        const lower = wanted.toLowerCase();
-        for (const binding of cached.refs.values()) {
-            if (binding.node.name.toLowerCase() === lower) {
-                found = binding;
-                break;
-            }
-        }
-    }
-    if (!found) {
-        return lCommand.failure('not-found', `Control "${wanted}" was not found in the active view`);
+        return lCommand.failure('not-found', `Element "${wanted}" was not found in the active view`);
     }
     return {
         'ok': true,
@@ -1268,22 +1010,64 @@ export function resolveBinding(target, ref, name) {
         },
     };
 }
-/**
- * --- 清理已销毁窗体或任务的快照引用缓存 ---
- * @param taskId 任务 ID
- * @param formId 窗体 ID，省略时清理整个任务下所有窗体
- * @returns 无返回值
- */
-export function clearSnapshotCache(taskId, formId = '') {
-    if (formId) {
-        snapshotCache.delete(formId);
-        return;
+/** --- 按视口坐标查找真实可交互目标元素（自动穿透自动化指针覆盖层 #cg-automation-layer） --- */
+export function resolveElementAtPoint(resolved, x, y) {
+    if (typeof document === 'undefined') {
+        return null;
     }
-    const task = lTask.getOrigin(taskId);
-    if (!task) {
-        return;
+    const list = typeof document.elementsFromPoint === 'function'
+        ? document.elementsFromPoint(x, y)
+        : (typeof document.elementFromPoint === 'function' ? [document.elementFromPoint(x, y)].filter(Boolean) : []);
+    for (const raw of list) {
+        if (!(raw instanceof HTMLElement)) {
+            continue;
+        }
+        if (raw.id === 'cg-automation-layer' || raw.closest('#cg-automation-layer')) {
+            continue;
+        }
+        if (isAutomationIgnored(raw)) {
+            continue;
+        }
+        return raw;
     }
-    for (const fid in task.forms) {
-        snapshotCache.delete(fid);
+    return resolved.rootEl;
+}
+/** --- 刷新单个元素的实时值与状态快照（纯标准 HTML / WAI-ARIA 读取） --- */
+export function readElementLiveState(el) {
+    if (el.tagName === 'INPUT') {
+        const inp = el;
+        const t = (inp.type || 'text').toLowerCase();
+        if (t === 'password') {
+            return { 'value': inp.value ? '***' : '' };
+        }
+        if (t === 'checkbox' || t === 'radio') {
+            return { 'checked': inp.checked };
+        }
+        return { 'value': inp.value };
     }
+    if (el.tagName === 'TEXTAREA') {
+        return { 'value': el.value };
+    }
+    if (el.tagName === 'SELECT') {
+        const sel = el;
+        return { 'value': sel.selectedOptions[0]?.textContent?.trim() ?? sel.value };
+    }
+    const ariaChecked = el.getAttribute('aria-checked');
+    if (ariaChecked !== null) {
+        return { 'checked': ariaChecked === 'true' };
+    }
+    const ariaPressed = el.getAttribute('aria-pressed');
+    if (ariaPressed !== null) {
+        return { 'checked': ariaPressed === 'true' };
+    }
+    const ariaSelected = el.getAttribute('aria-selected');
+    if (ariaSelected === 'true') {
+        return { 'selected': true };
+    }
+    const ariaVal = el.getAttribute('aria-valuenow');
+    if (ariaVal !== null) {
+        return { 'value': ariaVal };
+    }
+    const txt = normalizeText(el.textContent, 160);
+    return txt ? { 'value': txt } : {};
 }

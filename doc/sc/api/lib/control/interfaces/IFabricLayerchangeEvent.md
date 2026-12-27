@@ -6,7 +6,7 @@
 
 # Interface: IFabricLayerchangeEvent
 
-Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1870)
+Defined in: [lib/control.ts:1876](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1876)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1870](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1871](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1871)
+Defined in: [lib/control.ts:1877](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1877)
 
 #### next
 

@@ -1,4 +1,4 @@
-<div class="wrap" :class="[isSpaceDown && 'active', value && 'checked', indeterminateData && 'indeterminate']" :data-cg-disabled="propBoolean('disabled') ? '' : undefined" :tabindex="(!propBoolean('disabled') && formFocus) ? '0' : undefined" @click="click" @keydown="keydown" @keyup="keyup">
+<div class="wrap" :class="[isSpaceDown && 'active', value && 'checked', indeterminateData && 'indeterminate']" role="checkbox" :aria-checked="indeterminateData ? 'mixed' : (value ? 'true' : 'false')" :aria-disabled="propBoolean('disabled') ? 'true' : undefined" :data-cg-disabled="propBoolean('disabled') ? '' : undefined" :tabindex="(!propBoolean('disabled') && formFocus) ? '0' : undefined" @click="click" @keydown="keydown" @keyup="keyup">
     <div class="check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>

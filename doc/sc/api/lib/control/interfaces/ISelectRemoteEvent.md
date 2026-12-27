@@ -6,7 +6,7 @@
 
 # Interface: ISelectRemoteEvent
 
-Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1770)
+Defined in: [lib/control.ts:1776](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1776)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1770](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1771](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1771)
+Defined in: [lib/control.ts:1777](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1777)
 
 #### callback
 

@@ -1,16 +1,16 @@
 <div class="wrap" :data-cg-disabled="propBoolean('disabled') ? '' : undefined">
     <div class="controls">
-        <cg-button :checked="sortData === 'kind'" @click="changeSort('kind')">
+        <cg-button aria-label="Sort by Category" :checked="sortData === 'kind'" @click="changeSort('kind')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M14.5 4v16"/><path d="M7.5 9.5h4"/><path d="M7.5 14.5h3"/></svg>
         </cg-button>
-        <cg-button :checked="sortData === 'letter'" @click="changeSort('letter')">
+        <cg-button aria-label="Sort Alphabetically" :checked="sortData === 'letter'" @click="changeSort('letter')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7h8.5"/><path d="M3.5 12h6.5"/><path d="M3.5 17h4.5"/><path d="M12.5 17.5L16.5 6.5l4 11"/><path d="M14 14h5"/></svg>
         </cg-button>
         <div class="split"></div>
-        <cg-button :checked="typeData === 'property'" @click="changeType('property')">
+        <cg-button aria-label="Properties" :checked="typeData === 'property'" @click="changeType('property')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5"/><path d="M8 9.5h8"/><path d="M8 13.5h8"/><path d="M8 17h5"/></svg>
         </cg-button>
-        <cg-button :checked="typeData === 'event'" @click="changeType('event')">
+        <cg-button aria-label="Events" :checked="typeData === 'event'" @click="changeType('event')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5.5 13h6L10.5 21l8-10h-6l.5-3.5"/></svg>
         </cg-button>
     </div>
@@ -18,12 +18,12 @@
         <cg-flow direction="v">
             <template v-for="item of value">
                 <div v-if="item.title" class="bigTitle">
-                    <div class="control arrow" :class="{'open': !bigClosed.includes(item.title)}" @click="bigToggle(item.title)"></div>
+                    <div class="control arrow" role="button" :aria-label="item.title" :aria-expanded="!bigClosed.includes(item.title) ? 'true' : 'false'" :class="{'open': !bigClosed.includes(item.title)}" @click="bigToggle(item.title)"></div>
                     <div class="title">{{item.title}}</div>
                 </div>
                 <template v-if="!bigClosed.includes(item.title)" v-for="item2, i2 of item.list">
-                    <div class="line" :class="{'selected': !selectedSub && (selectedTitle === item2.title)}" @pointerdown="select(item2.title, undefined, item2.desc)">
-                        <div class="control" :class="{'arrow': item2.sub, 'open': opened.includes(item2.title)}" @click="toggle(item2.title)"></div>
+                    <div class="line" role="row" :aria-selected="!selectedSub && (selectedTitle === item2.title) ? 'true' : 'false'" :class="{'selected': !selectedSub && (selectedTitle === item2.title)}" @pointerdown="select(item2.title, undefined, item2.desc)">
+                        <div class="control" :role="item2.sub ? 'button' : undefined" :aria-label="item2.sub ? item2.title : undefined" :aria-expanded="item2.sub ? (opened.includes(item2.title) ? 'true' : 'false') : undefined" :class="{'arrow': item2.sub, 'open': opened.includes(item2.title)}" @click="toggle(item2.title)"></div>
                         <div class="title" @pointerdown="reset">{{item2.title}}</div>
                         <div class="value">
                             <template v-if="!selectedSub && (selectedTitle === item2.title)">
@@ -77,13 +77,13 @@
     </teleport>
     <teleport to="system">
         <div ref="dock" class="dock-pop pop">
-            <cg-button class="top" :checked="dockValue === 'top'" @click="dockSelect('top')"></cg-button>
+            <cg-button class="top" aria-label="Dock Top" :checked="dockValue === 'top'" @click="dockSelect('top')"></cg-button>
             <div class="center">
-                <cg-button class="left" :checked="dockValue === 'left'" @click="dockSelect('left')"></cg-button>
-                <cg-button class="fill" :checked="dockValue === 'fill'" @click="dockSelect('fill')"></cg-button>
-                <cg-button class="right" :checked="dockValue === 'right'" @click="dockSelect('right')"></cg-button>
+                <cg-button class="left" aria-label="Dock Left" :checked="dockValue === 'left'" @click="dockSelect('left')"></cg-button>
+                <cg-button class="fill" aria-label="Dock Fill" :checked="dockValue === 'fill'" @click="dockSelect('fill')"></cg-button>
+                <cg-button class="right" aria-label="Dock Right" :checked="dockValue === 'right'" @click="dockSelect('right')"></cg-button>
             </div>
-            <cg-button class="bottom" :checked="dockValue === 'bottom'" @click="dockSelect('bottom')"></cg-button>
+            <cg-button class="bottom" aria-label="Dock Bottom" :checked="dockValue === 'bottom'" @click="dockSelect('bottom')"></cg-button>
             <cg-button class="none" :checked="dockValue === 'none'" @click="dockSelect('none')">none</cg-button>
         </div>
     </teleport>

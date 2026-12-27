@@ -6,7 +6,7 @@
 
 # Interface: IListItemclickedEvent
 
-Defined in: [lib/control.ts:1609](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1609)
+Defined in: [lib/control.ts:1615](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1615)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1609](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1610](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1610)
+Defined in: [lib/control.ts:1616](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1616)
 
 #### arrow
 

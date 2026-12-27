@@ -5,6 +5,6 @@
         </div>
     </div>
     <div v-if="resolvedItems.length > 1" class="dots">
-        <div v-for="(item, index) in resolvedItems" :key="index" class="dot" :class="[currentIndex === index && 'active']" @click="go(index)"></div>
+        <div v-for="(item, index) in resolvedItems" :key="index" class="dot" role="tab" :aria-selected="currentIndex === index ? 'true' : 'false'" :aria-label="'Slide ' + (index + 1)" :class="[currentIndex === index && 'active']" @click="go(index)"></div>
     </div>
 </div>

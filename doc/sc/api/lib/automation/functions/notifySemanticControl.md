@@ -8,12 +8,12 @@
 
 > **notifySemanticControl**(`taskId`): `void`
 
-Defined in: [lib/automation.ts:555](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L555)
+Defined in: [lib/automation.ts:568](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L568)
 
 **`Internal`**
 
-方式 A：当某 App 挂载了任意标注 ai-name 的语义控件时，自动在 clickgo.command 挂接 UI 保留命令
-业务零样板注册，WebMCP、Native MCP、window.clickgo.command 与内置 AI 抽屉天然复用同一套命令出口。
+当某 App 挂载窗体或语义元素时，自动在 clickgo.command 挂接通用 clickgo.ui.* 保留命令
+业务零样板注册，WebMCP、Native MCP、window.clickgo.command 与内置 AI 抽屉共用同一出口。
 
 ## Parameters
 

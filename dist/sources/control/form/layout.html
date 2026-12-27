@@ -16,14 +16,14 @@
             <div class="icon"><img v-if="border !== 'thin' && iconDataUrl !== ''" :src="iconDataUrl" width="16" height="16" @dragstart="$event.preventDefault();"></div>
             <div class="title" @mousedown="nativeMoveMethod($event)" @pointerdown="moveMethod($event)">{{title}}</div>
             <div class="controls">
-                <div v-if="isMin" class="min" @click="minMethod">
+                <div v-if="isMin" class="min" role="button" aria-label="Minimize" @click="minMethod">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
                 </div>
-                <div v-if="isMax" class="max" @click="maxMethod">
+                <div v-if="isMax" class="max" role="button" :aria-label="stateMaxData ? 'Restore' : 'Maximize'" @click="maxMethod">
                     <svg v-if="stateMaxData" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8.5" width="11" height="11" rx="2"/><path d="M8.5 8.5V6.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"/></svg>
                     <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5H7a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5V8.5"/></svg>
                 </div>
-                <div v-if="isClose" class="close" @click="closeMethod">
+                <div v-if="isClose" class="close" role="button" aria-label="Close" @click="closeMethod">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
                 </div>
             </div>

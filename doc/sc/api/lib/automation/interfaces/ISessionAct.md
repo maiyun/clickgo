@@ -6,17 +6,17 @@
 
 # Interface: ISessionAct()
 
-Defined in: [lib/automation/types.ts:263](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L263)
+Defined in: [lib/automation/types.ts:291](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L291)
 
-会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
+会话内 act 重载签名（支持单步或批量顺序指令）
 
 ## Call Signature
 
 > **ISessionAct**(`options`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IActResult`](IActResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:264](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L264)
+Defined in: [lib/automation/types.ts:292](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L292)
 
-会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
+会话内 act 重载签名（支持单步或批量顺序指令）
 
 ### Parameters
 
@@ -32,15 +32,15 @@ Defined in: [lib/automation/types.ts:264](https://github.com/maiyun/clickgo/blob
 
 > **ISessionAct**(`steps`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IBatchResult`](IBatchResult.md)\>\>
 
-Defined in: [lib/automation/types.ts:265](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L265)
+Defined in: [lib/automation/types.ts:293](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L293)
 
-会话级 act 方法重载接口：单步返回 IActResult，数组返回 IBatchResult
+会话内 act 重载签名（支持单步或批量顺序指令）
 
 ### Parameters
 
 #### steps
 
-[`IBatchStep`](IBatchStep.md)[]
+[`IActOptions`](IActOptions.md)[]
 
 #### options?
 

@@ -8,7 +8,7 @@
 
 > **setSemanticMountHandler**(`handler`): `void`
 
-Defined in: [lib/control.ts:64](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L64)
+Defined in: [lib/control.ts:70](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L70)
 
 **`Internal`**
 

@@ -8,6 +8,6 @@
 
 > **TObjviewerStatus** = `"default"` \| `"online"` \| `"warning"` \| `"offline"`
 
-Defined in: [lib/control.ts:1907](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1907)
+Defined in: [lib/control.ts:1913](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1913)
 
 节点、分区和连接的语义状态，不依赖主题的具体颜色

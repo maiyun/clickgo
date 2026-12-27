@@ -6,7 +6,7 @@
 
 # Interface: IChatToken
 
-Defined in: [lib/control.ts:2055](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2055)
+Defined in: [lib/control.ts:2061](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2061)
 
 聊天 Token 消耗统计
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2055](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **cache?**: `number`
 
-Defined in: [lib/control.ts:2057](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2057)
+Defined in: [lib/control.ts:2063](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2063)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/control.ts:2057](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **input?**: `number`
 
-Defined in: [lib/control.ts:2056](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2056)
+Defined in: [lib/control.ts:2062](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2062)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [lib/control.ts:2056](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **output?**: `number`
 
-Defined in: [lib/control.ts:2058](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2058)
+Defined in: [lib/control.ts:2064](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2064)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [lib/control.ts:2058](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **reasoning?**: `number`
 
-Defined in: [lib/control.ts:2059](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2059)
+Defined in: [lib/control.ts:2065](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2065)
 
 ***
 
@@ -48,4 +48,4 @@ Defined in: [lib/control.ts:2059](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **total?**: `number`
 
-Defined in: [lib/control.ts:2060](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2060)
+Defined in: [lib/control.ts:2066](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2066)

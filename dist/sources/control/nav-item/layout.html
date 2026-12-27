@@ -1,5 +1,5 @@
 <div class="wrap" :class="[showData && 'show', isChild && 'child', isSelected && 'selected']" :data-nav-item-selected="isSelected ? '' : undefined">
-    <div class="text" :class="[hasChild && 'hasChild']" @click="click">
+    <div class="text" :class="[hasChild && 'hasChild']" role="treeitem" :aria-expanded="hasChild ? String(Boolean(showData)) : undefined" :aria-selected="!hasChild && isSelected ? 'true' : undefined" @click="click">
         <template v-if="icon">
             <cg-svg v-if="icon.endsWith('svg')" :src="icon" />
             <cg-img v-else :src="icon" />
@@ -9,7 +9,7 @@
             <slot name="suffix"></slot>
         </div>
     </div>
-    <div v-if="hasChild" ref="menu" class="menu">
+    <div v-if="hasChild" ref="menu" class="menu" :aria-hidden="!showData ? 'true' : undefined">
         <div>
             <slot></slot>
         </div>

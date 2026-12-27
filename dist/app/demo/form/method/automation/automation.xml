@@ -1,37 +1,37 @@
-<form title="Library automation (Virtual Cursor & Semantic UI)" width="980" height="720" min-width="760" min-height="520" direction="v">
+<form title="Library automation (Universal Pointer & DOM)" width="980" height="720" min-width="760" min-height="520" direction="v">
     <layout direction="v" style="flex: 1; width: 100%; height: 100%; min-height: 0; min-width: 0;">
-        <!-- Top Menu Bar (demonstrates <menu> single-step automation across nested submenus) -->
-        <menu ai-name="Demo Menu Bar">
+        <!-- Top Menu Bar (zero ai-name required; universal click/hover navigates popups) -->
+        <menu>
             <menu-item>File
                 <template v-slot:pop>
                     <menulist>
                         <menulist-item>Export
                             <template v-slot:pop>
                                 <menulist>
-                                    <menulist-item ai-name="Export CSV" @click="runMenuAction('Export CSV')">Export CSV</menulist-item>
-                                    <menulist-item ai-name="Export JSON" @click="runMenuAction('Export JSON')">Export JSON</menulist-item>
+                                    <menulist-item @click="runMenuAction('Export CSV')">Export CSV</menulist-item>
+                                    <menulist-item @click="runMenuAction('Export JSON')">Export JSON</menulist-item>
                                 </menulist>
                             </template>
                         </menulist-item>
                         <menulist-split></menulist-split>
-                        <menulist-item ai-name="Reset Filters" @click="resetFilters()">Reset Filters</menulist-item>
+                        <menulist-item @click="resetFilters()">Reset Filters</menulist-item>
                     </menulist>
                 </template>
             </menu-item>
             <menu-item>Actions
                 <template v-slot:pop>
                     <menulist>
-                        <menulist-item ai-name="Sync Now" @click="runMenuAction('Sync Now')">Sync Now</menulist-item>
-                        <menulist-item ai-name="Purge Cache" ai-danger="This high-risk menu action will purge all cached entries." @click="purgeCache()">Purge Cache</menulist-item>
+                        <menulist-item @click="runMenuAction('Sync Now')">Sync Now</menulist-item>
+                        <menulist-item ai-danger="This high-risk menu action will purge all cached entries." @click="purgeCache()">Purge Cache</menulist-item>
                     </menulist>
                 </template>
             </menu-item>
         </menu>
 
-        <!-- Top Action Bar -->
-        <layout class="auto-toolbar" gutter="8" align-v="center" wrap>
-            <button type="cg" :disabled="running" @click="runScriptedDemo()">{{ running ? 'Running Script...' : 'Run Scripted Demo (No AI)' }}</button>
-            <button plain @click="inspectSnapshot()">Snapshot UI</button>
+        <!-- Top Action Bar (excluded from workspace snapshot via data-cg-automation-ignore) -->
+        <layout class="auto-toolbar" gutter="8" align-v="center" wrap data-cg-automation-ignore>
+            <button type="cg" :disabled="running" @click="runScriptedDemo()">{{ running ? 'Running Script...' : 'Run Universal Demo (No AI)' }}</button>
+            <button plain @click="inspectSnapshot()">Snapshot Tree</button>
             <button plain @click="captureScreen()">Capture Screenshot</button>
             <button plain @click="inspectCommands()">Inspect MCP Commands</button>
             <button plain :disabled="running" @click="resetAll()">Reset</button>
@@ -39,67 +39,60 @@
 
         <!-- Main Split Workspace -->
         <layout class="auto-body" gutter="14" style="flex: 1; width: 100%; min-height: 0; min-width: 0;">
-            <!-- Left: Interactive Target Workspace -->
+            <!-- Left: Interactive Target Workspace (zero ai-name needed; only ai-danger on destructive actions) -->
             <flow direction="v" style="flex: 1.15; width: 0; min-width: 0;">
                 <layout direction="v" gutter="12" class="auto-pane">
-                    <group title="Annotated Form Controls" :padding="12">
+                    <group title="Zero-Annotation Universal Controls" :padding="12">
                         <layout direction="v" gutter="10" style="width: 100%; min-width: 0;">
                             <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
-                                <label mode="tip">Keyword Search (text)</label>
-                                <text v-model="keyword" ai-name="Keyword Search" ai-desc="Filter nodes by name or tag" placeholder="Type search keyword..."></text>
+                                <label class="must" mode="tip">Keyword Search</label>
+                                <text v-model="keyword" require placeholder="Type search keyword..."></text>
                             </layout>
 
                             <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
-                                <label mode="tip">API Secret Token (password — automatically masked in snapshots & screenshots)</label>
-                                <text v-model="secretToken" type="password" ai-name="API Secret Token" placeholder="Secret value"></text>
+                                <label mode="tip">API Secret Token</label>
+                                <text v-model="secretToken" type="password" placeholder="Secret value"></text>
                             </layout>
 
                             <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
                                 <layout direction="v" gutter="4" style="flex: 1; min-width: 180px;">
-                                    <label mode="tip">Region Filter (select)</label>
-                                    <select v-model="region" :data="regionOptions" search clearbtn ai-name="Region Filter" placeholder="Choose region"></select>
+                                    <label mode="tip">Region Filter</label>
+                                    <select v-model="region" :data="regionOptions" search clearbtn placeholder="Choose region"></select>
                                 </layout>
-                                <layout direction="v" gutter="4" style="width: 140px;">
-                                    <label mode="tip">Max Rows (number)</label>
-                                    <number v-model="maxRows" :min="10" :max="500" :step="10" ai-name="Max Rows"></number>
+                                <layout direction="v" gutter="4" style="width: 180px;">
+                                    <label mode="tip">Throttle Limit ({{ throttle }}%)</label>
+                                    <slider v-model="throttle" :min="0" :max="100"></slider>
                                 </layout>
-                            </layout>
-
-                            <layout direction="v" gutter="4" style="width: 100%; min-width: 0;">
-                                <label mode="tip">Time Range (daterange — supports shortcuts & custom ranges)</label>
-                                <daterange v-model="dateRange" :time="false" ai-name="Time Range"></daterange>
                             </layout>
 
                             <layout gutter="16" align-v="center" wrap style="width: 100%; min-width: 0;">
                                 <layout gutter="6" align-v="center">
                                     <label>Auto Sync</label>
-                                    <switch v-model="autoSync" ai-name="Auto Sync"></switch>
+                                    <switch v-model="autoSync"></switch>
                                 </layout>
-                                <check v-model="includeArchived" ai-name="Include Archived">Include Archived</check>
+                                <check v-model="includeArchived">Include Archived</check>
+                                <div role="button" tabindex="0" style="padding: 4px 10px; border: 1px dashed var(--g-border-color); border-radius: var(--g-radius); cursor: pointer; font-size: 12px;" @click="triggerCustomHtml()">Custom HTML Action ({{ customHits }})</div>
                             </layout>
 
-                            <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
-                                <button type="primary" ai-name="Apply Filter" @click="applyFilter()">Apply Filter</button>
-                                <button type="danger" plain ai-name="Purge Cache" ai-danger="This high-risk action will purge all cached entries for the selected region. Confirm to proceed." @click="purgeCache()">Purge Cache (High-Risk)</button>
-                                <link ai-name="Row More Actions">More Actions
-                                    <template v-slot:pop>
+                            <!-- Right-click context menu demo target -->
+                            <div ref="ctxRow" role="row" tabindex="0" style="padding: 8px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); cursor: context-menu; font-size: 13px;" @pointerdown="onContextRowDown($event)">
+                                Right-Click Target Row (Node #A-104)
+                                <teleport to="system">
+                                    <div ref="ctxMenu">
                                         <menulist>
-                                            <menulist-item ai-name="Inspect Row" @click="runMenuAction('Inspect Row')">Inspect Row</menulist-item>
-                                            <menulist-item>Repair
-                                                <template v-slot:pop>
-                                                    <menulist>
-                                                        <menulist-item ai-name="Repair Pickup Address" @click="runMenuAction('Repair Pickup Address')">Pickup Address</menulist-item>
-                                                        <menulist-item ai-name="Repair Delivery Address" @click="runMenuAction('Repair Delivery Address')">Delivery Address</menulist-item>
-                                                    </menulist>
-                                                </template>
-                                            </menulist-item>
+                                            <menulist-item @click="runMenuAction('Inspect Row via Right-Click')">Inspect Row</menulist-item>
                                             <menulist-split></menulist-split>
-                                            <menulist-item ai-name="Delete Row" ai-danger="This will permanently delete the selected demo row. Confirm to proceed." @click="runMenuAction('Delete Row (Confirmed)')">Delete Row</menulist-item>
+                                            <menulist-item ai-danger="This will permanently delete Node #A-104." @click="runMenuAction('Delete Row (Confirmed)')">Delete Row</menulist-item>
                                         </menulist>
-                                    </template>
-                                </link>
+                                    </div>
+                                </teleport>
+                            </div>
+
+                            <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
+                                <button type="primary" @click="applyFilter()">Apply Filter</button>
+                                <button type="danger" plain ai-danger="This high-risk action will purge all cached entries for the selected region. Confirm to proceed." @click="purgeCache()">Purge Cache (High-Risk)</button>
                             </layout>
-                            <label mode="tip" ai-name="Filter Result Summary" class="auto-summary-line">{{ filterSummary }}</label>
+                            <label mode="tip" class="auto-summary-line">{{ filterSummary }}</label>
                         </layout>
                     </group>
 
@@ -116,15 +109,23 @@
                 </layout>
             </flow>
 
-            <!-- Right: Live Inspector (Logs, Snapshot JSON, Screenshot Preview) -->
-            <flow direction="v" style="flex: 0.85; width: 0; min-width: 0;">
+            <!-- Right: Live Inspector (excluded from snapshot via data-cg-automation-ignore) -->
+            <flow direction="v" style="flex: 0.85; width: 0; min-width: 0;" data-cg-automation-ignore>
                 <layout direction="v" gutter="12" class="auto-pane">
                     <group title="Execution Log" :padding="10">
                         <eflow direction="v" :auto-bottom="true" class="auto-log-flow">
                             <layout direction="v" gutter="4" class="auto-log-list">
-                                <label v-if="!logs.length" mode="tip" class="auto-log-line">Click "Run Scripted Demo" to watch the virtual pointer drive controls step-by-step (press Esc anytime to take over).</label>
+                                <label v-if="!logs.length" mode="tip" class="auto-log-line">Click "Run Universal Demo" to watch real pointer, drag, right-click, popup & high-risk confirmation (press Esc anytime to take over).</label>
                                 <label v-for="(line, idx) in logs" :key="idx" class="auto-log-line">{{ line }}</label>
                             </layout>
+                        </eflow>
+                    </group>
+
+                    <group title="Inspector Output (Compact Tree / MCP Commands)" :padding="10">
+                        <eflow direction="v" class="auto-json-flow">
+                            <block class="auto-json-wrap" data-cg-efno data-cg-flow-down-cancel>
+                                <label copy class="auto-json">{{ inspectorText || 'Click "Snapshot Tree" or "Inspect MCP Commands" to inspect live output.' }}</label>
+                            </block>
                         </eflow>
                     </group>
 
@@ -133,14 +134,6 @@
                             <label mode="tip">{{ screenshotMeta }}</label>
                             <img :src="screenshotUrl" mode="contain" class="auto-shot-img" />
                         </layout>
-                    </group>
-
-                    <group title="Inspector Output (Snapshot / MCP Commands)" :padding="10">
-                        <eflow direction="v" class="auto-json-flow">
-                            <block class="auto-json-wrap" data-cg-efno data-cg-flow-down-cancel>
-                                <label copy class="auto-json">{{ inspectorText || 'Click "Snapshot UI" or "Inspect MCP Commands" to inspect live metadata.' }}</label>
-                            </block>
-                        </eflow>
                     </group>
                 </layout>
             </flow>

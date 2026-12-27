@@ -6,7 +6,7 @@
 
 # Interface: IChatInteractionSubmitEvent
 
-Defined in: [lib/control.ts:2310](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2310)
+Defined in: [lib/control.ts:2316](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2316)
 
 聊天底部内联交互卡片提交事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2310](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2311](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2311)
+Defined in: [lib/control.ts:2317](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2317)
 
 #### confirmed
 

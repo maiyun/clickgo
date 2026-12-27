@@ -3,7 +3,7 @@
         <div class="top" v-if="item.title">{{item.title}}</div>
         <cg-img :src="pre + (item.src ?? item)"></cg-img>
         <div class="bottom">
-            <div class="bitem" @click="remove(index)">
+            <div class="bitem" role="button" aria-label="Remove" @click="remove(index)">
                 <cg-icon name="trash" size="m"></cg-icon>
             </div>
             <div class="bitem drag" v-if="propBoolean('drag')" @pointerdown="down($event, index)">
@@ -11,7 +11,7 @@
             </div>
         </div>
     </div>
-    <div v-if="(propBoolean('multi') && (modelValue.length < propInt('length'))) || !modelValue.length" class="select" @click="select">
+    <div v-if="(propBoolean('multi') && (modelValue.length < propInt('length'))) || !modelValue.length" class="select" role="button" aria-label="Upload" @click="select">
         <cg-progress v-if="progress !== undefined" v-model="progress"></cg-progress>
         <cg-icon v-else name="plus" size="xl"></cg-icon>
     </div>

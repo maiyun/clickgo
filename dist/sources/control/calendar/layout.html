@@ -27,8 +27,8 @@
         <div v-if="slots['left']" class="col-left">
             <slot name="left" :row="row" :index="index"></slot>
         </div>
-        <div class="col" v-for="col of row" :style="{'color': col.month !== vmonth[0] ? 'var(--g-color-disabled)' : undefined}" :class="[{'selected': (dateValue.year !== '0') && (dateValue.year === col.year) && (dateValue.month === col.month) && (dateValue.date === col.date), 'mselected': valueSet.has(col.value)}]" @click="colClick(col)" :data-cg-disabled="isDisabled(col)">
-            <button v-if="(col.month === vmonth[0]) && (isDisabled(col) === undefined)" type="button" class="day-check" :class="[valueSet.has(col.value) && 'checked']" :aria-pressed="valueSet.has(col.value) ? 'true' : 'false'" :tabindex="formFocus && !propBoolean('disabled') ? 0 : -1" @click="checkClick($event, col)">
+        <div class="col" v-for="col of row" role="button" :aria-label="col.value" :aria-selected="valueSet.has(col.value) ? 'true' : 'false'" :aria-disabled="isDisabled(col) !== undefined ? 'true' : undefined" :style="{'color': col.month !== vmonth[0] ? 'var(--g-color-disabled)' : undefined}" :class="[{'selected': (dateValue.year !== '0') && (dateValue.year === col.year) && (dateValue.month === col.month) && (dateValue.date === col.date), 'mselected': valueSet.has(col.value)}]" @click="colClick(col)" :data-cg-disabled="isDisabled(col)">
+            <button v-if="(col.month === vmonth[0]) && (isDisabled(col) === undefined)" type="button" class="day-check" :aria-label="col.value" :class="[valueSet.has(col.value) && 'checked']" :aria-pressed="valueSet.has(col.value) ? 'true' : 'false'" :tabindex="formFocus && !propBoolean('disabled') ? 0 : -1" @click="checkClick($event, col)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
             </button>
             <div class="colh">{{col.date}}</div>

@@ -6,7 +6,7 @@
 
 # Interface: IStabChangeEvent
 
-Defined in: [lib/control.ts:1788](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1788)
+Defined in: [lib/control.ts:1794](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1794)
 
 Custom Event
 
@@ -20,7 +20,7 @@ Custom Event
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1789](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1789)
+Defined in: [lib/control.ts:1795](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1795)
 
 #### value
 
@@ -32,7 +32,7 @@ Defined in: [lib/control.ts:1789](https://github.com/maiyun/clickgo/blob/master/
 
 > **go**: `boolean`
 
-Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1116)
+Defined in: [lib/control.ts:1122](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1122)
 
 #### Inherited from
 
@@ -44,7 +44,7 @@ Defined in: [lib/control.ts:1116](https://github.com/maiyun/clickgo/blob/master/
 
 > **preventDefault**: () => `void`
 
-Defined in: [lib/control.ts:1117](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1117)
+Defined in: [lib/control.ts:1123](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1123)
 
 #### Returns
 

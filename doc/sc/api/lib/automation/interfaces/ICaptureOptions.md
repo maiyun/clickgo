@@ -6,7 +6,7 @@
 
 # Interface: ICaptureOptions
 
-Defined in: [lib/automation/types.ts:196](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L196)
+Defined in: [lib/automation/types.ts:219](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L219)
 
 窗体截屏选项
 
@@ -16,9 +16,19 @@ Defined in: [lib/automation/types.ts:196](https://github.com/maiyun/clickgo/blob
 
 > `optional` **format?**: `"jpeg"` \| `"png"` \| `"webp"`
 
-Defined in: [lib/automation/types.ts:200](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L200)
+Defined in: [lib/automation/types.ts:223](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L223)
 
 输出图片格式，默认 'png'
+
+***
+
+### includeDataUrl?
+
+> `optional` **includeDataUrl?**: `boolean`
+
+Defined in: [lib/automation/types.ts:229](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L229)
+
+是否附带 dataUrl（便于页面预览），默认 true
 
 ***
 
@@ -26,7 +36,7 @@ Defined in: [lib/automation/types.ts:200](https://github.com/maiyun/clickgo/blob
 
 > `optional` **includePointer?**: `boolean`
 
-Defined in: [lib/automation/types.ts:198](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L198)
+Defined in: [lib/automation/types.ts:221](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L221)
 
 是否把当前可见虚拟指针与高亮框叠入截图，默认 false
 
@@ -36,7 +46,7 @@ Defined in: [lib/automation/types.ts:198](https://github.com/maiyun/clickgo/blob
 
 > `optional` **quality?**: `number`
 
-Defined in: [lib/automation/types.ts:202](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L202)
+Defined in: [lib/automation/types.ts:225](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L225)
 
 有损格式压缩质量（0.1-1），默认 0.92
 
@@ -46,6 +56,6 @@ Defined in: [lib/automation/types.ts:202](https://github.com/maiyun/clickgo/blob
 
 > `optional` **scale?**: `number`
 
-Defined in: [lib/automation/types.ts:204](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L204)
+Defined in: [lib/automation/types.ts:227](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L227)
 
-渲染缩放倍率，默认不超过 2
+输出缩放倍率（0.5-2），默认跟随 DPR

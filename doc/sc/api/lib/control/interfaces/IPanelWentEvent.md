@@ -6,7 +6,7 @@
 
 # Interface: IPanelWentEvent
 
-Defined in: [lib/control.ts:1655](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1655)
+Defined in: [lib/control.ts:1661](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1661)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [lib/control.ts:1655](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:1656](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1656)
+Defined in: [lib/control.ts:1662](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L1662)
 
 #### from
 

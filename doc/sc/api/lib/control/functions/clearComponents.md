@@ -8,7 +8,7 @@
 
 > **clearComponents**(`taskId`): `void`
 
-Defined in: [lib/control.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L83)
+Defined in: [lib/control.ts:89](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L89)
 
 清理任务的控件组件定义缓存
 

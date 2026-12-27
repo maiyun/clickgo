@@ -451,6 +451,7 @@ function loadSound({ audioCtor, webkitAudioCtor, config, nowRef } = {}) {
         '../core': { config: { locale: 'en' }, getAvailArea: () => ({ left: 0, top: 0, width: 800, height: 600 }) },
         '../sound': { play: (preset) => { played.push(preset); return true; } },
         '../tool': { lang: { getDirection: () => 'ltr' }, escapeHTML: v => v },
+        './state': { recordFormNotice() {} },
         './system': { elements: { alert: alertEl, notify: notifyEl } },
     };
     const scope = {

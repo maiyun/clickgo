@@ -26,7 +26,7 @@
     <!-- 右侧 -->
     <div class="content">
         <div class="header">
-            <div class="mbutton" @click="showData=!showData;emit('update:show',showData)">
+            <div class="mbutton" role="button" aria-label="Toggle Menu" :aria-expanded="showData ? 'true' : 'false'" @click="showData=!showData;emit('update:show',showData)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M4.5 12h11.5"/><path d="M4.5 17h15"/></svg>
             </div>
             <slot name="header"></slot>

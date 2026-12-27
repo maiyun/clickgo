@@ -6,9 +6,9 @@
 
 # Interface: IActResult
 
-Defined in: [lib/automation/types.ts:155](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L155)
+Defined in: [lib/automation/types.ts:181](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L181)
 
-单次语义动作执行结果
+单步 UI 动作执行结果
 
 ## Properties
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:155](https://github.com/maiyun/clickgo/blob
 
 > **action**: [`TAction`](../type-aliases/TAction.md)
 
-Defined in: [lib/automation/types.ts:159](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L159)
+Defined in: [lib/automation/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L182)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [lib/automation/types.ts:159](https://github.com/maiyun/clickgo/blob
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/automation/types.ts:161](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L161)
+Defined in: [lib/automation/types.ts:189](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L189)
 
 ***
 
@@ -32,33 +32,17 @@ Defined in: [lib/automation/types.ts:161](https://github.com/maiyun/clickgo/blob
 
 > `optional` **confirmed?**: `boolean`
 
-Defined in: [lib/automation/types.ts:164](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L164)
+Defined in: [lib/automation/types.ts:192](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L192)
 
 命中 ai-danger 且经用户亲自确认后为 true
 
 ***
 
-### control
+### name?
 
-> **control**: `string`
+> `optional` **name?**: `string`
 
-Defined in: [lib/automation/types.ts:158](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L158)
-
-***
-
-### label?
-
-> `optional` **label?**: `string`
-
-Defined in: [lib/automation/types.ts:162](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L162)
-
-***
-
-### name
-
-> **name**: `string`
-
-Defined in: [lib/automation/types.ts:157](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L157)
+Defined in: [lib/automation/types.ts:185](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L185)
 
 ***
 
@@ -66,22 +50,54 @@ Defined in: [lib/automation/types.ts:157](https://github.com/maiyun/clickgo/blob
 
 > `optional` **notices?**: [`IAutomationNotice`](IAutomationNotice.md)[]
 
-Defined in: [lib/automation/types.ts:166](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L166)
+Defined in: [lib/automation/types.ts:194](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L194)
 
 本步执行期间新产生的前端提示或后端报错弹窗文案
 
 ***
 
-### ref
+### ref?
 
-> **ref**: `string`
+> `optional` **ref?**: `string`
 
-Defined in: [lib/automation/types.ts:156](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L156)
+Defined in: [lib/automation/types.ts:183](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L183)
+
+***
+
+### role?
+
+> `optional` **role?**: `string`
+
+Defined in: [lib/automation/types.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L184)
+
+***
+
+### selected?
+
+> `optional` **selected?**: `boolean`
+
+Defined in: [lib/automation/types.ts:190](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L190)
 
 ***
 
 ### value?
 
-> `optional` **value?**: `string` \| `string`[]
+> `optional` **value?**: `string`
 
-Defined in: [lib/automation/types.ts:160](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L160)
+Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L188)
+
+***
+
+### x?
+
+> `optional` **x?**: `number`
+
+Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L186)
+
+***
+
+### y?
+
+> `optional` **y?**: `number`
+
+Defined in: [lib/automation/types.ts:187](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L187)

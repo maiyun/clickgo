@@ -6,7 +6,7 @@
 
 # Interface: IChatPasteFilesEvent
 
-Defined in: [lib/control.ts:2302](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2302)
+Defined in: [lib/control.ts:2308](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2308)
 
 聊天输入区粘贴/拖入/选择文件事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2302](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2303](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2303)
+Defined in: [lib/control.ts:2309](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2309)
 
 #### files
 

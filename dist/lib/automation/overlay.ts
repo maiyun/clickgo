@@ -107,9 +107,9 @@ function ensureOverlay(): IOverlayDom | null {
     return dom;
 }
 
-/** --- 全局 Esc 一键接管中断监听 --- */
+/** --- 全局 Esc 一键接管中断监听（忽略自动化自身派发的合成 Escape 键） --- */
 function handleGlobalKeydown(e: KeyboardEvent): void {
-    if (e.key !== 'Escape') {
+    if (e.key !== 'Escape' || (e as unknown as Record<string, unknown>).__cgSynthetic === true) {
         return;
     }
     if (visible && onStopHandler) {

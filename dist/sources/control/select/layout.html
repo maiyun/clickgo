@@ -6,8 +6,8 @@
     <template v-else>
         <div v-if="propBoolean('multi')" ref="tags" class="tags" :class="[propBoolean('editable') && 'editable']" v-show="!propBoolean('editable') || label.length" @wheel="tagsWheel">
             <div v-for="item, index of label" class="tag" @pointerdown="tagdown">
-                <div class="label" @click="tagClick(index)">{{item}}</div>
-                <div class="close" @click="removeTag(index)">
+                <div class="label" role="button" @click="tagClick(index)">{{item}}</div>
+                <div class="close" role="button" :aria-label="l('clear') + ' ' + item" @click="removeTag(index)">
                     <cg-icon name="close" size="m"></cg-icon>
                 </div>
             </div>

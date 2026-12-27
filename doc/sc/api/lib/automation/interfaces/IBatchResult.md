@@ -6,7 +6,7 @@
 
 # Interface: IBatchResult
 
-Defined in: [lib/automation/types.ts:178](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L178)
+Defined in: [lib/automation/types.ts:201](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L201)
 
 批量顺序执行结果（遇错、取消或 Esc 接管即停，保留已完成步骤与中断位置）
 
@@ -16,7 +16,7 @@ Defined in: [lib/automation/types.ts:178](https://github.com/maiyun/clickgo/blob
 
 > **completed**: `number`
 
-Defined in: [lib/automation/types.ts:182](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L182)
+Defined in: [lib/automation/types.ts:205](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L205)
 
 已成功完成的步数
 
@@ -26,7 +26,7 @@ Defined in: [lib/automation/types.ts:182](https://github.com/maiyun/clickgo/blob
 
 > **done**: `boolean`
 
-Defined in: [lib/automation/types.ts:184](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L184)
+Defined in: [lib/automation/types.ts:207](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L207)
 
 是否全部执行完成
 
@@ -36,7 +36,7 @@ Defined in: [lib/automation/types.ts:184](https://github.com/maiyun/clickgo/blob
 
 > **results**: [`IActResult`](IActResult.md)[]
 
-Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L186)
+Defined in: [lib/automation/types.ts:209](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L209)
 
 已完成步骤的逐条执行结果
 
@@ -46,7 +46,7 @@ Defined in: [lib/automation/types.ts:186](https://github.com/maiyun/clickgo/blob
 
 > `optional` **stoppedAt?**: `object`
 
-Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L188)
+Defined in: [lib/automation/types.ts:211](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L211)
 
 提前停止时的步骤索引、错误码与说明（done=false 时存在）
 
@@ -68,6 +68,6 @@ Defined in: [lib/automation/types.ts:188](https://github.com/maiyun/clickgo/blob
 
 > **total**: `number`
 
-Defined in: [lib/automation/types.ts:180](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L180)
+Defined in: [lib/automation/types.ts:203](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L203)
 
 指令总条数

@@ -1,11 +1,11 @@
 <div class="wrap" :class="['area-' + area, isSpaceDown && 'active', propBoolean('plain') && 'plain']" :data-cg-disabled="propBoolean('disabled') ? '' : undefined" :tabindex="(!propBoolean('disabled') && formFocus) ? '0' : undefined" @keydown="keydown" @keyup="keyup" :style="{'--padding':padding==='0'?'0':`var(--g-padding${padding==='m'?'':('-'+padding)})`}">
-    <div class="content" @pointerdown="down($event, 'left')" :class="[direction]">
+    <div class="content" role="combobox" :aria-disabled="propBoolean('disabled') ? 'true' : undefined" @pointerdown="down($event, 'left')" :class="[direction]">
         <slot></slot>
     </div>
     <div v-if="slots['suffix']" class="suffix">
         <slot name="suffix"></slot>
     </div>
-    <div class="arrow" @pointerdown="down($event, 'arrow')"></div>
+    <div class="arrow" :role="area === 'arrow' ? 'button' : undefined" @pointerdown="down($event, 'arrow')"></div>
     <teleport to="system">
         <div ref="pop" class="pop">
             <cg-greatlist v-if="pop === 'greatlist'" :modelValue="modelValue" @update:modelValue="updateModelValue" :data="data" :sizes="sizes" :multi="multi" :virtual="virtual" :ctrl="false" :map="map" @add="onAdd" @remove="onRemove" @change="onChange" @changed="onChanged" @itemclicked="itemclicked" plain>

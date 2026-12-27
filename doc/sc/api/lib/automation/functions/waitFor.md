@@ -8,9 +8,9 @@
 
 > **waitFor**(`target`, `name`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](../interfaces/ISnapshotNode.md)\>\>
 
-Defined in: [lib/automation.ts:389](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L389)
+Defined in: [lib/automation.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L401)
 
-等待指定语义名称的控件在当前活动视图中可见
+等待指定名称的可见可交互元素就绪（同时等待窗体 loading 结束且非 disabled）
 
 ## Parameters
 
@@ -24,7 +24,7 @@ Defined in: [lib/automation.ts:389](https://github.com/maiyun/clickgo/blob/maste
 
 `string`
 
-目标控件的 ai-name
+目标元素可读名称（支持精确或包含匹配）
 
 ### options?
 
@@ -36,4 +36,4 @@ Defined in: [lib/automation.ts:389](https://github.com/maiyun/clickgo/blob/maste
 
 `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](../interfaces/ISnapshotNode.md)\>\>
 
-命中后的语义节点；超时返回 timeout
+命中后的节点；超时返回 timeout

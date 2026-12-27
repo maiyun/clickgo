@@ -6,11 +6,11 @@
 
 # Type Alias: TAutomationResult\<T\>
 
-> **TAutomationResult**\<`T`\> = \{ `data`: `T`; `ok`: `true`; \} \| \{ `error`: \{ `code`: `string`; `message`: `string`; \}; `ok`: `false`; \}
+> **TAutomationResult**\<`T`\> = \{ `data`: `T`; `ok`: `true`; \} \| \{ `error`: \{ `code`: `string`; `details?`: `unknown`; `message`: `string`; \}; `ok`: `false`; \}
 
-Defined in: [lib/automation/types.ts:4](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L4)
+Defined in: [lib/automation/types.ts:252](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L252)
 
-与 clickgo.command.TResult 同构的自动化执行结果
+自动化统一返回结构（与 clickgo.command 失败编码体系保持一致）
 
 ## Type Parameters
 

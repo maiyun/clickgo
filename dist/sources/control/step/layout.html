@@ -1,5 +1,5 @@
 <div class="wrap" :class="[propBoolean('plain') && 'plain']">
-    <div v-for="item, index of dataComp" class="item" :class="[(nowIndex > index) && 'end', (index === nowIndex) && 'now']" @click="clickItem(item, index)">
+    <div v-for="item, index of dataComp" class="item" role="button" :aria-current="index === nowIndex ? 'step' : undefined" :class="[(nowIndex > index) && 'end', (index === nowIndex) && 'now']" @click="clickItem(item, index)">
         <div class="icon">
             <template v-if="item.icon">
                 <cg-svg v-if="item.icon.endsWith('svg')" :src="item.icon" class="img" />

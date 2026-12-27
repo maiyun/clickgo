@@ -6,9 +6,9 @@
 
 # Interface: ISnapshotNode
 
-Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L49)
+Defined in: [lib/automation/types.ts:47](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L47)
 
-语义快照中的单个可见控件节点
+通用 DOM / Shadow DOM 快照中的单个可见可交互节点
 
 ## Properties
 
@@ -16,19 +16,9 @@ Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **checked?**: `boolean`
 
-Defined in: [lib/automation/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L65)
+Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L67)
 
 勾选/开关控件的布尔状态
-
-***
-
-### control
-
-> **control**: `string`
-
-Defined in: [lib/automation/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L53)
-
-ClickGo 控件名（如 button、text、select、switch、check、tab、label、table）
 
 ***
 
@@ -36,7 +26,7 @@ ClickGo 控件名（如 button、text、select、switch、check、tab、label、
 
 > **danger**: `boolean`
 
-Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L83)
+Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L81)
 
 是否标记为高危操作（触发时强制弹出不可绕过的人工确认框）
 
@@ -46,7 +36,7 @@ Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **dangerMessage?**: `string`
 
-Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L85)
+Defined in: [lib/automation/types.ts:83](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L83)
 
 可选的高危确认提示文案
 
@@ -58,7 +48,7 @@ Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/
 
 Defined in: [lib/automation/types.ts:57](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L57)
 
-可选补充说明（ai-desc / data-cg-ai-desc）
+可选补充说明（aria-description / title）
 
 ***
 
@@ -66,19 +56,29 @@ Defined in: [lib/automation/types.ts:57](https://github.com/maiyun/clickgo/blob/
 
 > **disabled**: `boolean`
 
-Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L79)
+Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L77)
 
 是否禁用
 
 ***
 
-### label?
+### expanded?
 
-> `optional` **label?**: `string`
+> `optional` **expanded?**: `boolean`
 
-Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L67)
+Defined in: [lib/automation/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L71)
 
-按钮、标签、已选项的可读文案
+折叠分组/下拉触发器的展开状态
+
+***
+
+### inPopup?
+
+> `optional` **inPopup?**: `boolean`
+
+Defined in: [lib/automation/types.ts:85](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L85)
+
+是否位于当前展开的系统浮层（下拉列表、右键菜单、子菜单等）内
 
 ***
 
@@ -86,19 +86,9 @@ Defined in: [lib/automation/types.ts:67](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **maxlength?**: `number`
 
-Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L73)
-
-文本/编辑器最大字符数（若声明）
-
-***
-
-### multi?
-
-> `optional` **multi?**: `boolean`
-
 Defined in: [lib/automation/types.ts:75](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L75)
 
-下拉控件是否多选
+最大字符数（若声明）
 
 ***
 
@@ -106,19 +96,9 @@ Defined in: [lib/automation/types.ts:75](https://github.com/maiyun/clickgo/blob/
 
 > **name**: `string`
 
-Defined in: [lib/automation/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L55)
+Defined in: [lib/automation/types.ts:53](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L53)
 
-业务声明的语义名称（ai-name / data-cg-ai-name）
-
-***
-
-### options?
-
-> `optional` **options?**: [`IOptionSummary`](IOptionSummary.md)[]
-
-Defined in: [lib/automation/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L69)
-
-Select / Tab 等可用选项列表（最多截断至前 50 项）
+自动推导或显式覆盖的可读名称
 
 ***
 
@@ -142,13 +122,23 @@ Defined in: [lib/automation/types.ts:61](https://github.com/maiyun/clickgo/blob/
 
 ***
 
+### placeholder?
+
+> `optional` **placeholder?**: `string`
+
+Defined in: [lib/automation/types.ts:65](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L65)
+
+输入占位提示文案
+
+***
+
 ### readonly
 
 > **readonly**: `boolean`
 
-Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L81)
+Defined in: [lib/automation/types.ts:79](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L79)
 
-是否只读（含 ai-readonly 或控件自身 readonly）
+是否只读
 
 ***
 
@@ -158,7 +148,7 @@ Defined in: [lib/automation/types.ts:81](https://github.com/maiyun/clickgo/blob/
 
 Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L87)
 
-控件在视口中的边界框
+元素在视口中的边界框
 
 ***
 
@@ -166,19 +156,9 @@ Defined in: [lib/automation/types.ts:87](https://github.com/maiyun/clickgo/blob/
 
 > **ref**: `string`
 
-Defined in: [lib/automation/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L51)
+Defined in: [lib/automation/types.ts:49](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L49)
 
 本轮快照分配的确定性引用（如 e1、e2）
-
-***
-
-### remote?
-
-> `optional` **remote?**: `boolean`
-
-Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L77)
-
-下拉控件是否远程搜索（需输入关键词检索）
 
 ***
 
@@ -186,16 +166,46 @@ Defined in: [lib/automation/types.ts:77](https://github.com/maiyun/clickgo/blob/
 
 > `optional` **required?**: `boolean`
 
-Defined in: [lib/automation/types.ts:71](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L71)
+Defined in: [lib/automation/types.ts:73](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L73)
 
-是否必填（取自 require/required 属性或相邻 .must 标签）
+是否必填（require / required / 相邻 .must 标签）
+
+***
+
+### role
+
+> **role**: `string`
+
+Defined in: [lib/automation/types.ts:51](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L51)
+
+通用语义角色（button / link / textbox / password / combobox / option / checkbox / switch / radio / tab / menuitem / treeitem / slider / scrollbar / row / scrollarea / generic）
+
+***
+
+### selected?
+
+> `optional` **selected?**: `boolean`
+
+Defined in: [lib/automation/types.ts:69](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L69)
+
+选项/页签/列表行的选中状态
+
+***
+
+### tag?
+
+> `optional` **tag?**: `string`
+
+Defined in: [lib/automation/types.ts:55](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L55)
+
+可选 ClickGo 控件名或 HTML 标签名（辅助参考，不用于硬编码分支）
 
 ***
 
 ### value?
 
-> `optional` **value?**: `string` \| `string`[]
+> `optional` **value?**: `string`
 
 Defined in: [lib/automation/types.ts:63](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation/types.ts#L63)
 
-控件当前值（password 自动脱敏为 "***"）
+元素当前值（password 自动脱敏为 "***"）
