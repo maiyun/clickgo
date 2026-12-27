@@ -554,4 +554,11 @@ chat.props.interaction = { ...chat.props.interaction, id: 'int_form_all', layout
 assert.equal(chat.isInteractionStepped, false);
 assert.equal(chat.interactionActiveFields.length, 2);
 
+// Composer locked state must not put a "disabled" class on the ancestor of the stop button
+// (otherwise @litert/pointer's ancestor /disabled/i check blocks clicking the cancel button)
+assert.ok(chatLayout.includes('class="composer-box" :class="[propBoolean(\'disabled\') && \'is-locked\']"'), 'composer-box must use is-locked instead of disabled class');
+assert.ok(!chatLayout.includes('class="composer-box" :class="[propBoolean(\'disabled\') && \'disabled\']"'), 'composer-box must not attach disabled class');
+assert.ok(chatCss.includes('.composer-box.is-locked'), 'composer-box.is-locked rule must be compiled');
+assert.ok(chatCss.includes('.composer-send.stop:disabled'), 'stop button disabled rule must be compiled');
+
 console.log('Drawer push companion and Chat control tests passed.');

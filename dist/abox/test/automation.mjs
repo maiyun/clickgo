@@ -570,4 +570,78 @@ doc.body.appendChild(popWrap);
     assert.equal(bridge.list(taskId).length, 0);
 }
 
+// =========================================================================
+// --- 测试 7：复合 combobox（内嵌 input）不重复导出无名 textbox，且支持单控件宿主 aria-label 继承 ---
+// =========================================================================
+{
+    const areaField = doc.createElement('div');
+    areaField.className = 'app-form-field';
+    areaField.innerHTML = `
+        <label>Area:</label>
+        <div class="greatselect_wrap">
+            <div class="greatselect_content" role="combobox">
+                <div class="levelselect_label">China</div>
+                <div class="text_wrap">
+                    <div class="text_single">
+                        <input type="text" placeholder="Select area" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    formEl.appendChild(areaField);
+
+    const phoneField = doc.createElement('div');
+    phoneField.className = 'app-form-field';
+    phoneField.innerHTML = `
+        <label>Phone:</label>
+        <div class="app-form-grid">
+            <div class="text_wrap" aria-label="Phone">
+                <div class="text_single">
+                    <input type="text" aria-required="true" />
+                </div>
+            </div>
+            <div class="text_wrap">
+                <div class="text_single">
+                    <input type="text" placeholder="Extension" />
+                </div>
+            </div>
+        </div>
+    `;
+    formEl.appendChild(phoneField);
+
+    const snap7 = automation.snapshot(formId);
+    assert.equal(snap7.ok, true);
+    const areaNode = snap7.data.nodes.find(n => n.role === 'combobox' && n.name === 'Area');
+    assert.ok(areaNode, 'composite combobox should resolve sibling label "Area"');
+    assert.equal(areaNode.value, 'China');
+    assert.equal(areaNode.placeholder, 'Select area');
+
+    // 内嵌 input 不得重复导出为独立 textbox
+    const phantomTextboxes = snap7.data.nodes.filter(n => n.role === 'textbox' && (n.name === 'textbox' || n.name === 'Select area' || n.name === 'Area'));
+    assert.equal(phantomTextboxes.length, 0, 'embedded combobox input must not emit a duplicate textbox node');
+
+    // 同组多输入框中带宿主 aria-label 的输入框正确继承名称
+    const phoneNode = snap7.data.nodes.find(n => n.role === 'textbox' && n.name === 'Phone');
+    assert.ok(phoneNode, 'host wrapper aria-label should be inherited by inner input');
+    assert.equal(phoneNode.required, true);
+    const extNode = snap7.data.nodes.find(n => n.role === 'textbox' && n.name === 'Extension');
+    assert.ok(extNode, 'sibling input should still derive name from placeholder');
+
+    // 对复合 combobox 执行 type 时直接写入内嵌 input，并在下一次快照反映组合值
+    const typedArea = await automation.act(formId, {
+        ref: areaNode.ref,
+        action: 'type',
+        text: 'Shaanxi',
+        duration: 0,
+    });
+    assert.equal(typedArea.ok, true);
+    const snap7After = automation.snapshot(formId);
+    const areaAfter = snap7After.data.nodes.find(n => n.role === 'combobox' && n.name === 'Area');
+    assert.equal(areaAfter.value, 'China / Shaanxi');
+
+    areaField.remove();
+    phoneField.remove();
+}
+
 console.log('automation tests passed');

@@ -581,7 +581,7 @@
         &:focus-within {
             border-color: var(--cg); box-shadow: 0 2px 12px color-mix(in srgb, var(--cg) 14%, transparent);
         }
-        &.disabled {
+        &.is-locked {
             background: var(--g-plain-background-disabled);
         }
     }
@@ -688,6 +688,9 @@
             }
             &:active:not(:disabled) {
                 background: var(--danger-active);
+            }
+            &:disabled {
+                opacity: .55; cursor: not-allowed;
             }
         }
     }

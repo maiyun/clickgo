@@ -398,10 +398,67 @@ const FIELD_CONTROL_SELECTOR = [
     '[role="slider"]',
 ].join(', ');
 
+/** --- 统计容器内独立表单字段数量（排除复合 combobox 内嵌的辅助 input/textarea） --- */
+function countLogicalFieldControls(container: HTMLElement): number {
+    let count = 0;
+    for (const node of Array.from(container.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR))) {
+        if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') {
+            const ownerCombobox = node.parentElement?.closest<HTMLElement>('[role="combobox"]');
+            if (ownerCombobox && container.contains(ownerCombobox)) {
+                continue;
+            }
+        }
+        ++count;
+    }
+    return count;
+}
+
+/** --- 不应被单控件标签向上继承的语义地标与布局容器 --- */
+const LABEL_HOST_STOP_TAGS = new Set([
+    'FORM', 'SECTION', 'NAV', 'MAIN', 'DIALOG', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER', 'FIELDSET', 'TABLE', 'UL', 'OL',
+]);
+const LABEL_HOST_STOP_CG = new Set(['form', 'panel', 'group', 'block', 'layout', 'content', 'flow', 'eflow', 'table']);
+
+/** --- 读取单控件宿主包装层上透传的显式无障碍标签（兼容自定义控件根挂载 aria-label / ai-name） --- */
+function findHostControlLabel(el: HTMLElement, stopAt: HTMLElement): string {
+    let cur: HTMLElement | null = el.parentElement;
+    for (let depth = 0; depth < 3 && cur && cur !== stopAt; ++depth) {
+        if (LABEL_HOST_STOP_TAGS.has(cur.tagName)) {
+            break;
+        }
+        const cg = cur.getAttribute('data-cg-control');
+        if (cg && LABEL_HOST_STOP_CG.has(cg)) {
+            break;
+        }
+        if (cur.classList.contains('app-form-field') || countLogicalFieldControls(cur) > 1) {
+            break;
+        }
+        const explicit = getSemanticAttr(cur, 'name');
+        if (explicit?.trim()) {
+            return normalizeText(explicit, 80);
+        }
+        const ariaLabel = cur.getAttribute('aria-label');
+        if (ariaLabel?.trim()) {
+            return normalizeText(ariaLabel, 80);
+        }
+        const labelledBy = cur.getAttribute('aria-labelledby');
+        if (labelledBy?.trim()) {
+            const parts = labelledBy.trim().split(/\s+/)
+                .map(id => stopAt.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.textContent ?? '')
+                .filter(Boolean);
+            if (parts.length) {
+                return normalizeText(parts.join(' '), 80);
+            }
+        }
+        cur = cur.parentElement;
+    }
+    return '';
+}
+
 /** --- 从相邻的 label / cg-label 中推导字段名与必填状态 --- */
 function findSiblingFieldLabel(el: HTMLElement, stopAt: HTMLElement): { 'label': string; 'required': boolean; } {
     let cur: HTMLElement | null = el;
-    for (let depth = 0; depth < 3 && cur && cur !== stopAt; ++depth) {
+    for (let depth = 0; depth < 4 && cur && cur !== stopAt; ++depth) {
         const parent: HTMLElement | null = cur.parentElement;
         if (!parent || parent === stopAt) {
             break;
@@ -441,7 +498,7 @@ function findSiblingFieldLabel(el: HTMLElement, stopAt: HTMLElement): { 'label':
         if (parent.classList.contains('app-form-field') || parentCg === 'block') {
             break;
         }
-        if (parent.querySelectorAll(FIELD_CONTROL_SELECTOR).length > 1) {
+        if (countLogicalFieldControls(parent) > 1) {
             break;
         }
         cur = parent;
@@ -484,6 +541,11 @@ function deriveName(
                 'siblingRequired': forLabel.classList.contains('must'),
             };
         }
+    }
+    const hostLabel = findHostControlLabel(el, stopAt);
+    if (hostLabel) {
+        const sib = findSiblingFieldLabel(el, stopAt);
+        return { 'name': hostLabel, 'siblingRequired': sib.required };
     }
     if (!preferSiblingBeforeText && fallbackText) {
         return { 'name': normalizeText(fallbackText, 80), 'siblingRequired': false };
@@ -593,6 +655,13 @@ function classifyElement(
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.getAttribute('contenteditable') === 'true') {
         if (tag === 'INPUT' && (el as HTMLInputElement).type === 'hidden') {
             return null;
+        }
+        // --- 复合 combobox 内部附带的搜索/输入框已由外层 combobox 统一代理，不重复暴露成无名 textbox ---
+        if (tag === 'INPUT' || tag === 'TEXTAREA') {
+            const ownerCombobox = el.parentElement?.closest<HTMLElement>('[role="combobox"]');
+            if (ownerCombobox && stopAt.contains(ownerCombobox)) {
+                return null;
+            }
         }
         let role = 'textbox';
         let value: string | undefined;
@@ -707,11 +776,17 @@ function classifyElement(
     }
 
     if (ariaRole === 'combobox') {
-        const displayVal = normalizeText(el.getAttribute('aria-valuetext') ?? el.textContent, 120);
+        const innerInput = el.querySelector<HTMLInputElement>('input:not([type="hidden"])');
+        const innerValue = innerInput ? innerInput.value.trim() : '';
+        const rawDisplay = normalizeText(el.getAttribute('aria-valuetext') ?? el.textContent, 120);
+        const elPlaceholder = (el.getAttribute('placeholder') ?? '').trim();
+        const placeholder = elPlaceholder.length > 0 ? elPlaceholder : (innerInput?.placeholder ?? '');
+        const labelVal = rawDisplay && rawDisplay !== placeholder ? rawDisplay : '';
+        const value = labelVal && innerValue && !labelVal.includes(innerValue)
+            ? `${labelVal} / ${innerValue}`
+            : (labelVal || innerValue);
         const { name, siblingRequired } = deriveName(el, stopAt, '', true);
         const expanded = readExpandedState(el, true);
-        const placeholder = el.getAttribute('placeholder') ?? '';
-        const value = displayVal && displayVal !== placeholder ? displayVal : '';
         return {
             'role': 'combobox',
             'targetEl': el,

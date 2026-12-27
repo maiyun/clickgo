@@ -477,7 +477,7 @@
                 </div>
             </div>
 
-            <div class="composer-box" :class="[propBoolean('disabled') && 'disabled']">
+            <div class="composer-box" :class="[propBoolean('disabled') && 'is-locked']">
                 <!-- 待发送附件/图片预览条（内嵌在输入胶囊顶部） -->
                 <div v-if="attachments && attachments.length" class="pending-attachments">
                     <cg-label mode="tip" class="pending-attach-count">{{attachments.length}} {{l('attachmentsUnit')}}</cg-label>
