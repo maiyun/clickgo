@@ -644,4 +644,32 @@ doc.body.appendChild(popWrap);
     phoneField.remove();
 }
 
+// =========================================================================
+// --- 测试 8：持久虚拟鼠标会话跨多步操作保持停留，且每步结束后自动清理临时高亮与动作标签 ---
+// =========================================================================
+{
+    const session = automation.start(formId, { label: 'AI Assistant', idleTimeout: 60000 });
+    assert.ok(session);
+    assert.equal(automation.isActive(formId), true);
+    assert.equal(autoOverlay.getOverlaySnapshot().visible, true);
+
+    const step1 = await session.act({ name: 'Keyword Search', action: 'type', text: 'persistent', duration: 0 });
+    assert.equal(step1.ok, true);
+    // 单步完成后：虚拟鼠标仍保持可见停留，但临时目标高亮框与动作气泡已清理
+    const overlayAfterStep1 = autoOverlay.getOverlaySnapshot();
+    assert.equal(overlayAfterStep1.visible, true, 'cursor must remain visible across multi-step AI actions');
+    assert.equal(overlayAfterStep1.highlight, null, 'temporary target highlight should clear after step finishes');
+    assert.equal(overlayAfterStep1.label, '', 'temporary action badge should clear after step finishes');
+
+    // 中间读取快照保活而不隐藏指针
+    const midSnap = session.snapshot();
+    assert.equal(midSnap.ok, true);
+    assert.equal(autoOverlay.getOverlaySnapshot().visible, true);
+
+    // 显式结束会话后虚拟鼠标才收起
+    session.stop();
+    assert.equal(automation.isActive(formId), false);
+    assert.equal(autoOverlay.getOverlaySnapshot().visible, false);
+}
+
 console.log('automation tests passed');

@@ -8,7 +8,7 @@
 
 > **waitFor**(`target`, `name`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ISnapshotNode`](../interfaces/ISnapshotNode.md)\>\>
 
-Defined in: [lib/automation.ts:401](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L401)
+Defined in: [lib/automation.ts:411](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L411)
 
 等待指定名称的可见可交互元素就绪（同时等待窗体 loading 结束且非 disabled）
 

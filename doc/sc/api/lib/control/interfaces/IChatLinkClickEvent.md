@@ -6,7 +6,7 @@
 
 # Interface: IChatLinkClickEvent
 
-Defined in: [lib/control.ts:2298](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2298)
+Defined in: [lib/control.ts:2302](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2302)
 
 聊天正文链接点击事件（可调用 preventDefault 拦截以执行应用内跳转）
 
@@ -20,7 +20,7 @@ Defined in: [lib/control.ts:2298](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2299](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2299)
+Defined in: [lib/control.ts:2303](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2303)
 
 #### event
 

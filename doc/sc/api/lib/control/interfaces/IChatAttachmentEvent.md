@@ -6,7 +6,7 @@
 
 # Interface: IChatAttachmentEvent
 
-Defined in: [lib/control.ts:2278](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2278)
+Defined in: [lib/control.ts:2282](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2282)
 
 聊天附件点击/移除事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2278](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2279](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2279)
+Defined in: [lib/control.ts:2283](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2283)
 
 #### attachment
 

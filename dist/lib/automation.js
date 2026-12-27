@@ -174,7 +174,11 @@ export function stop(target) {
  * @returns 通用交互快照结果
  */
 export function snapshot(target) {
-    return collectSnapshot(target);
+    const res = collectSnapshot(target);
+    if (res.ok && activeSession?.active && res.data.taskId === activeSession.taskId) {
+        touchActiveSession();
+    }
+    return res;
 }
 export function act(target, input, options = {}) {
     if (Array.isArray(input)) {
@@ -304,6 +308,12 @@ async function runBatch(target, steps, options = {}) {
  * @returns 含 Blob、dataUrl 与尺寸的结果
  */
 export function capture(target, options) {
+    if (activeSession?.active) {
+        const resolved = resolveForm(target);
+        if (resolved?.taskId === activeSession.taskId) {
+            touchActiveSession();
+        }
+    }
     return captureForm(target, options);
 }
 /**

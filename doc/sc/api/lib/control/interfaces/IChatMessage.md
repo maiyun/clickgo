@@ -6,7 +6,7 @@
 
 # Interface: IChatMessage
 
-Defined in: [lib/control.ts:2194](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2194)
+Defined in: [lib/control.ts:2198](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2198)
 
 通用聊天消息项（覆盖人-人 IM、AI 对话与 AI 转人工混排）
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2194](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **actions?**: [`IChatSystemAction`](IChatSystemAction.md)[]
 
-Defined in: [lib/control.ts:2243](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2243)
+Defined in: [lib/control.ts:2247](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2247)
 
 居中系统消息的行内动作
 
@@ -26,7 +26,7 @@ Defined in: [lib/control.ts:2243](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **attachments?**: [`IChatAttachment`](IChatAttachment.md)[]
 
-Defined in: [lib/control.ts:2218](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2218)
+Defined in: [lib/control.ts:2222](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2222)
 
 附带图片与文件附件列表
 
@@ -36,7 +36,7 @@ Defined in: [lib/control.ts:2218](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **collapsible?**: `boolean`
 
-Defined in: [lib/control.ts:2220](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2220)
+Defined in: [lib/control.ts:2224](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2224)
 
 单条覆写是否允许超长自动折叠
 
@@ -46,7 +46,7 @@ Defined in: [lib/control.ts:2220](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **content?**: `string`
 
-Defined in: [lib/control.ts:2204](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2204)
+Defined in: [lib/control.ts:2208](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2208)
 
 消息正文或 Markdown
 
@@ -56,7 +56,7 @@ Defined in: [lib/control.ts:2204](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **cost?**: `string`
 
-Defined in: [lib/control.ts:2247](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2247)
+Defined in: [lib/control.ts:2251](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2251)
 
 已格式化的成本文本
 
@@ -66,7 +66,7 @@ Defined in: [lib/control.ts:2247](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **data?**: `Record`\<`string`, `unknown`\>
 
-Defined in: [lib/control.ts:2251](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2251)
+Defined in: [lib/control.ts:2255](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2255)
 
 透传给业务插槽或事件的自定义扩展数据
 
@@ -76,7 +76,7 @@ Defined in: [lib/control.ts:2251](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **error?**: `object`
 
-Defined in: [lib/control.ts:2233](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2233)
+Defined in: [lib/control.ts:2237](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2237)
 
 错误或审核拦截诊断详情
 
@@ -114,7 +114,7 @@ Defined in: [lib/control.ts:2233](https://github.com/maiyun/clickgo/blob/master/
 
 > **id**: `string`
 
-Defined in: [lib/control.ts:2196](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2196)
+Defined in: [lib/control.ts:2200](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2200)
 
 稳定唯一消息 ID
 
@@ -124,7 +124,7 @@ Defined in: [lib/control.ts:2196](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **incomplete?**: `object`
 
-Defined in: [lib/control.ts:2228](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2228)
+Defined in: [lib/control.ts:2232](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2232)
 
 上游非正常结束/截断提示标签
 
@@ -142,7 +142,7 @@ Defined in: [lib/control.ts:2228](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **process?**: [`IChatProcess`](IChatProcess.md)
 
-Defined in: [lib/control.ts:2226](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2226)
+Defined in: [lib/control.ts:2230](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2230)
 
 聚合过程块数据（type='process' 时使用）
 
@@ -152,7 +152,7 @@ Defined in: [lib/control.ts:2226](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **reasoning?**: `string`
 
-Defined in: [lib/control.ts:2222](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2222)
+Defined in: [lib/control.ts:2226](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2226)
 
 附着思考过程文本
 
@@ -162,7 +162,7 @@ Defined in: [lib/control.ts:2222](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **requestId?**: `string`
 
-Defined in: [lib/control.ts:2249](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2249)
+Defined in: [lib/control.ts:2253](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2253)
 
 请求追踪 ID
 
@@ -172,7 +172,7 @@ Defined in: [lib/control.ts:2249](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **sender?**: [`IChatSender`](IChatSender.md)
 
-Defined in: [lib/control.ts:2208](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2208)
+Defined in: [lib/control.ts:2212](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2212)
 
 发送方信息
 
@@ -182,7 +182,7 @@ Defined in: [lib/control.ts:2208](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **showAvatar?**: `boolean`
 
-Defined in: [lib/control.ts:2210](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2210)
+Defined in: [lib/control.ts:2214](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2214)
 
 单条覆写是否显示头像
 
@@ -192,7 +192,7 @@ Defined in: [lib/control.ts:2210](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **showName?**: `boolean`
 
-Defined in: [lib/control.ts:2212](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2212)
+Defined in: [lib/control.ts:2216](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2216)
 
 单条覆写是否显示昵称
 
@@ -202,7 +202,7 @@ Defined in: [lib/control.ts:2212](https://github.com/maiyun/clickgo/blob/master/
 
 > **side**: `"center"` \| `"self"` \| `"peer"`
 
-Defined in: [lib/control.ts:2198](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2198)
+Defined in: [lib/control.ts:2202](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2202)
 
 排列侧：self 右侧本人、peer 左侧对方/AI、center 居中系统提示
 
@@ -212,7 +212,7 @@ Defined in: [lib/control.ts:2198](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **status?**: `"sending"` \| `"sent"` \| `"failed"`
 
-Defined in: [lib/control.ts:2216](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2216)
+Defined in: [lib/control.ts:2220](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2220)
 
 消息发送状态：sending 发送中、sent 已发送、failed 发送失败
 
@@ -222,7 +222,7 @@ Defined in: [lib/control.ts:2216](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **streaming?**: `boolean`
 
-Defined in: [lib/control.ts:2206](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2206)
+Defined in: [lib/control.ts:2210](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2210)
 
 是否正在流式输出中（开启后自动节流 Markdown 渲染并显示流式光标）
 
@@ -232,7 +232,7 @@ Defined in: [lib/control.ts:2206](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **time?**: `string` \| `number`
 
-Defined in: [lib/control.ts:2214](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2214)
+Defined in: [lib/control.ts:2218](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2218)
 
 发送时间（Unix 秒时间戳或已格式化字符串）
 
@@ -242,7 +242,7 @@ Defined in: [lib/control.ts:2214](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **token?**: [`IChatToken`](IChatToken.md)
 
-Defined in: [lib/control.ts:2245](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2245)
+Defined in: [lib/control.ts:2249](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2249)
 
 Token 统计
 
@@ -252,7 +252,7 @@ Token 统计
 
 > `optional` **tools?**: [`IChatToolCall`](IChatToolCall.md)[]
 
-Defined in: [lib/control.ts:2224](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2224)
+Defined in: [lib/control.ts:2228](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2228)
 
 关联工具调用列表
 
@@ -262,7 +262,7 @@ Defined in: [lib/control.ts:2224](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **type?**: `"error"` \| `"system"` \| `"text"` \| `"reasoning"` \| `"tool"` \| `"markdown"` \| `"process"` \| `"custom"`
 
-Defined in: [lib/control.ts:2200](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2200)
+Defined in: [lib/control.ts:2204](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2204)
 
 内容类型：text 纯文本、markdown 富文本、system 系统消息、tool 工具调用块、reasoning 独立思考块、process 聚合过程块、error 错误诊断、custom 业务自定义插槽
 
@@ -272,6 +272,6 @@ Defined in: [lib/control.ts:2200](https://github.com/maiyun/clickgo/blob/master/
 
 > `optional` **variant?**: `"flat"` \| `"bubble"`
 
-Defined in: [lib/control.ts:2202](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2202)
+Defined in: [lib/control.ts:2206](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2206)
 
 单条展示形态覆写：bubble 气泡、flat 无气泡宽幅

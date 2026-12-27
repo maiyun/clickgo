@@ -6,7 +6,7 @@
 
 # Interface: IChatSystemActionEvent
 
-Defined in: [lib/control.ts:2270](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2270)
+Defined in: [lib/control.ts:2274](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2274)
 
 居中系统消息动作点击事件
 
@@ -16,7 +16,7 @@ Defined in: [lib/control.ts:2270](https://github.com/maiyun/clickgo/blob/master/
 
 > **detail**: `object`
 
-Defined in: [lib/control.ts:2271](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2271)
+Defined in: [lib/control.ts:2275](https://github.com/maiyun/clickgo/blob/master/dist/lib/control.ts#L2275)
 
 #### action
 

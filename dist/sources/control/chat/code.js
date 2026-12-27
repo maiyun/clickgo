@@ -1302,7 +1302,7 @@ export default class extends clickgo.control.AbstractControl {
     toggleProcessReasoning(msg, step, idx) {
         this.reasoningOpen[step.id] = !this.isProcessReasoningOpen(msg, step, idx);
     }
-    /** --- 经过过程聚合后的展示消息流（开启 collapseProcess 时自动将连续思考与工具步骤归组） --- */
+    /** --- 经过过程聚合后的展示消息流（开启 collapseProcess 时将同回合内最终回复前的思考、工具与中间过渡说明统一归组） --- */
     get displayMessages() {
         const list = Array.isArray(this.props.messages) ? this.props.messages : [];
         if (!this.propBoolean('collapseProcess')) {
@@ -1311,19 +1311,61 @@ export default class extends clickgo.control.AbstractControl {
         const showReasoning = this.propBoolean('showReasoning');
         const toolMode = this.props.toolMode;
         const result = [];
-        let buf = [];
-        const flushBuf = (isAtEnd) => {
-            if (!buf.length) {
+        let turnBuf = [];
+        const isProcessCarrier = (item) => item.type === 'reasoning' || item.type === 'tool' || item.type === 'process';
+        const flushTurn = (isAtEnd) => {
+            if (!turnBuf.length) {
                 return;
             }
-            const steps = [];
+            const turn = turnBuf;
+            turnBuf = [];
+            let lastProcessIdx = -1;
+            for (let i = turn.length - 1; i >= 0; --i) {
+                if (isProcessCarrier(turn[i])) {
+                    lastProcessIdx = i;
+                    break;
+                }
+            }
+            if (lastProcessIdx === -1) {
+                for (const item of turn) {
+                    result.push(item);
+                }
+                return;
+            }
+            const head = turn.slice(0, lastProcessIdx + 1);
+            const tail = turn.slice(lastProcessIdx + 1);
+            const tailHasStreaming = tail.some(item => Boolean(item.streaming));
+            let steps = [];
+            let firstId = '';
             let hasRunning = false;
             let hasError = false;
-            for (const item of buf) {
-                if (item.streaming) {
-                    hasRunning = true;
+            const emitSegment = (segAtEnd) => {
+                if (!steps.length) {
+                    return;
                 }
+                const isRunning = hasRunning || (segAtEnd && (this.propBoolean('pending') || tailHasStreaming));
+                result.push({
+                    'id': `proc_${firstId}`,
+                    'side': 'peer',
+                    'type': 'process',
+                    'process': {
+                        'status': isRunning ? 'running' : (hasError ? 'error' : 'done'),
+                        'steps': steps,
+                    },
+                });
+                steps = [];
+                firstId = '';
+                hasRunning = false;
+                hasError = false;
+            };
+            for (const item of head) {
                 if (item.type === 'reasoning') {
+                    if (!firstId) {
+                        firstId = item.id;
+                    }
+                    if (item.streaming) {
+                        hasRunning = true;
+                    }
                     if (showReasoning && (item.content || item.streaming)) {
                         steps.push({
                             'id': item.id,
@@ -1335,6 +1377,12 @@ export default class extends clickgo.control.AbstractControl {
                     continue;
                 }
                 if (item.type === 'tool') {
+                    if (!firstId) {
+                        firstId = item.id;
+                    }
+                    if (item.streaming) {
+                        hasRunning = true;
+                    }
                     const tools = item.tools ?? [];
                     for (const t of tools) {
                         if (t.status === 'running' || t.status === 'waiting') {
@@ -1355,34 +1403,83 @@ export default class extends clickgo.control.AbstractControl {
                             'token': item.token,
                         });
                     }
+                    continue;
                 }
+                if (item.type === 'process') {
+                    if (!firstId) {
+                        firstId = item.id;
+                    }
+                    if (item.process?.status === 'running') {
+                        hasRunning = true;
+                    }
+                    else if (item.process?.status === 'error') {
+                        hasError = true;
+                    }
+                    for (const step of (item.process?.steps ?? [])) {
+                        if (step.type === 'reasoning' && !showReasoning) {
+                            continue;
+                        }
+                        if (step.type === 'tool') {
+                            for (const t of (step.tools ?? [])) {
+                                if (t.status === 'running' || t.status === 'waiting') {
+                                    hasRunning = true;
+                                }
+                                else if (t.status === 'error') {
+                                    hasError = true;
+                                }
+                            }
+                        }
+                        steps.push(step);
+                    }
+                    continue;
+                }
+                // --- 同一回合内位于后续工具/思考之前的纯文本过渡说明：运行中在过程块内可见，结束后一同折叠 ---
+                if ((item.type === 'markdown' || item.type === 'text') && !(item.attachments?.length)) {
+                    if (!firstId) {
+                        firstId = item.id;
+                    }
+                    if (item.streaming) {
+                        hasRunning = true;
+                    }
+                    if (showReasoning && item.reasoning) {
+                        steps.push({
+                            'id': `rs_${item.id}`,
+                            'type': 'reasoning',
+                            'content': item.reasoning,
+                            'token': item.token,
+                        });
+                    }
+                    if (item.content?.trim() || item.streaming) {
+                        steps.push({
+                            'id': item.id,
+                            'type': 'text',
+                            'content': item.content ?? '',
+                            'markdown': item.type === 'markdown',
+                            'token': item.token,
+                            'cost': item.cost,
+                        });
+                    }
+                    continue;
+                }
+                // --- 含附件或自定义卡片的中间消息保持独立展示，避免吞掉附件 ---
+                emitSegment(false);
+                result.push(item);
             }
-            const firstId = buf[0].id;
-            buf = [];
-            if (!steps.length) {
-                return;
+            emitSegment(isAtEnd);
+            for (const item of tail) {
+                result.push(item);
             }
-            const isRunning = hasRunning || (isAtEnd && this.propBoolean('pending'));
-            result.push({
-                'id': `proc_${firstId}`,
-                'side': 'peer',
-                'type': 'process',
-                'process': {
-                    'status': isRunning ? 'running' : (hasError ? 'error' : 'done'),
-                    'steps': steps,
-                },
-            });
         };
         for (const msg of list) {
-            if (msg.type === 'reasoning' || msg.type === 'tool') {
-                buf.push(msg);
-            }
-            else {
-                flushBuf(false);
+            if (msg.side === 'self' || msg.side === 'center' || msg.type === 'system' || msg.type === 'error') {
+                flushTurn(false);
                 result.push(msg);
             }
+            else {
+                turnBuf.push(msg);
+            }
         }
-        flushBuf(true);
+        flushTurn(true);
         return result;
     }
     /** --- 返回 process 或独立 tool 消息的步骤列表，共用同一套步骤卡片渲染 --- */

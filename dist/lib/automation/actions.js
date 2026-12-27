@@ -612,161 +612,169 @@ export async function executeAction(target, options, hooks) {
         return lCommand.failure('invalid-input', 'Specify "ref", "name", or coordinates ("x", "y")');
     }
     hooks.touchActivity?.();
-    // --- 移动虚拟指针并高亮目标元素 ---
+    // --- 移动虚拟指针并高亮目标元素（动作完成后清理临时高亮与标签，保持持久会话下的指针自然停留） ---
     const dangerInfo = el ? findDangerInfo(el, resolved.rootEl) : { 'enabled': false, 'text': '', 'element': null };
     const isDangerTarget = node?.danger === true || dangerInfo.enabled;
-    if (showPointer) {
-        if (el && node) {
-            lOverlay.setHighlight(getElementRect(el), isDangerTarget && action !== 'hover');
-            lOverlay.setCursorLabel(`${actText} · ${node.name}`);
-        }
-        else {
-            lOverlay.setCursorLabel(actText);
-        }
-        await lOverlay.moveCursor(cx, cy, duration, signal);
-        if (signal?.aborted) {
-            return lCommand.failure('user-aborted', 'Automation session was aborted by user');
-        }
-    }
-    // --- 不可绕过的 ai-danger 程序级硬确认（覆盖 click / dblclick / rightclick / drag / type+enter / press Enter） ---
-    let confirmed = false;
-    const mayMutate = action === 'click' || action === 'dblclick' || action === 'rightclick' || action === 'drag'
-        || (action === 'type' && options.enter === true)
-        || (action === 'press' && (options.key ?? '').toLowerCase() === 'enter');
-    if (isDangerTarget && mayMutate && el && node) {
-        const confirmNode = {
-            ...node,
-            'danger': true,
-            ...(dangerInfo.text && !node.dangerMessage ? { 'dangerMessage': dangerInfo.text } : {}),
-        };
-        const approved = await requestDangerConfirm({
-            'sysId': hooks.sysId,
-            'taskId': resolved.taskId,
-            'formId': resolved.formId,
-            'node': confirmNode,
-            'visualEl': dangerInfo.element ?? el,
-            'action': action,
-            'actText': actText,
-            'reason': options.reason,
-            'signal': signal,
-            'pauseIdle': hooks.pauseIdle,
-            'touchActivity': hooks.touchActivity,
-            'confirmDanger': hooks.confirmDanger,
-        });
-        if (!approved) {
-            return lCommand.failure(signal?.aborted ? 'user-aborted' : 'user-cancelled', `High-risk action "${actText}" on "${confirmNode.name}" was cancelled by user`);
-        }
-        confirmed = true;
-    }
-    if (showPointer && (action === 'click' || action === 'dblclick' || action === 'rightclick')) {
-        lOverlay.pulseClick(isDangerTarget);
-    }
-    // --- 执行对应通用原子动作 ---
-    let errMsg = '';
-    switch (action) {
-        case 'click': {
-            await dispatchClick(el, cx, cy, 1, signal);
-            break;
-        }
-        case 'dblclick': {
-            await dispatchDblClick(el, cx, cy, signal);
-            break;
-        }
-        case 'rightclick': {
-            await dispatchRightClick(el, cx, cy, signal);
-            break;
-        }
-        case 'hover': {
-            dispatchHover(el, cx, cy);
-            break;
-        }
-        case 'type': {
-            errMsg = await performType(el, String(options.text ?? ''), options.clear !== false, options.enter === true, showPointer && duration > 0, signal);
-            break;
-        }
-        case 'press': {
-            const key = (options.key ?? '').trim();
-            if (!key) {
-                return lCommand.failure('invalid-input', 'action="press" requires a non-empty "key"');
-            }
-            if (typeof el.focus === 'function') {
-                try {
-                    el.focus({ 'preventScroll': true });
-                }
-                catch {
-                    el.focus();
-                }
-            }
-            dispatchKeyPress(el, key);
-            break;
-        }
-        case 'drag': {
-            let tx = cx;
-            let ty = cy;
-            if (options.toRef || options.toName) {
-                const toRes = resolveBinding(target, options.toRef, options.toName);
-                if (!toRes.ok) {
-                    return toRes;
-                }
-                ensureInView(toRes.data.element);
-                const toRect = getElementRect(toRes.data.element);
-                tx = Math.round(toRect.x + toRect.width / 2);
-                ty = Math.round(toRect.y + toRect.height / 2);
-            }
-            else if (typeof options.toX === 'number' && typeof options.toY === 'number') {
-                tx = Math.round(options.toX);
-                ty = Math.round(options.toY);
-            }
-            else if (typeof options.dx === 'number' || typeof options.dy === 'number') {
-                tx = cx + Math.round(options.dx ?? 0);
-                ty = cy + Math.round(options.dy ?? 0);
+    try {
+        if (showPointer) {
+            if (el && node) {
+                lOverlay.setHighlight(getElementRect(el), isDangerTarget && action !== 'hover');
+                lOverlay.setCursorLabel(`${actText} · ${node.name}`);
             }
             else {
-                return lCommand.failure('invalid-input', 'action="drag" requires toRef/toName, toX/toY, or dx/dy');
+                lOverlay.setCursorLabel(actText);
             }
-            const dragOk = await dispatchDrag(el, cx, cy, tx, ty, showPointer, duration, signal);
-            if (!dragOk) {
+            await lOverlay.moveCursor(cx, cy, duration, signal);
+            if (signal?.aborted) {
                 return lCommand.failure('user-aborted', 'Automation session was aborted by user');
             }
-            break;
         }
-        case 'scroll': {
-            performScroll(el, cx, cy, options.direction ?? 'down', Math.max(20, options.distance ?? 320));
-            break;
+        // --- 不可绕过的 ai-danger 程序级硬确认（覆盖 click / dblclick / rightclick / drag / type+enter / press Enter） ---
+        let confirmed = false;
+        const mayMutate = action === 'click' || action === 'dblclick' || action === 'rightclick' || action === 'drag'
+            || (action === 'type' && options.enter === true)
+            || (action === 'press' && (options.key ?? '').toLowerCase() === 'enter');
+        if (isDangerTarget && mayMutate && el && node) {
+            const confirmNode = {
+                ...node,
+                'danger': true,
+                ...(dangerInfo.text && !node.dangerMessage ? { 'dangerMessage': dangerInfo.text } : {}),
+            };
+            const approved = await requestDangerConfirm({
+                'sysId': hooks.sysId,
+                'taskId': resolved.taskId,
+                'formId': resolved.formId,
+                'node': confirmNode,
+                'visualEl': dangerInfo.element ?? el,
+                'action': action,
+                'actText': actText,
+                'reason': options.reason,
+                'signal': signal,
+                'pauseIdle': hooks.pauseIdle,
+                'touchActivity': hooks.touchActivity,
+                'confirmDanger': hooks.confirmDanger,
+            });
+            if (!approved) {
+                return lCommand.failure(signal?.aborted ? 'user-aborted' : 'user-cancelled', `High-risk action "${actText}" on "${confirmNode.name}" was cancelled by user`);
+            }
+            confirmed = true;
         }
-        case 'wait': {
-            break;
+        if (showPointer && (action === 'click' || action === 'dblclick' || action === 'rightclick')) {
+            lOverlay.pulseClick(isDangerTarget);
         }
-    }
-    if (signal?.aborted) {
-        return lCommand.failure('user-aborted', 'Automation session was aborted by user');
-    }
-    if (errMsg) {
-        return lCommand.failure('action-failed', errMsg);
-    }
-    // --- 动作后留出渲染帧；若触发了全局 loading（如异步提交/切页加载），等待其完成以捕获后端反馈 ---
-    await sleepAbortable(showPointer && duration > 0 ? 120 : 0, signal);
-    if (action !== 'hover' && isFormLoading(target)) {
-        await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
+        // --- 执行对应通用原子动作 ---
+        let errMsg = '';
+        switch (action) {
+            case 'click': {
+                await dispatchClick(el, cx, cy, 1, signal);
+                break;
+            }
+            case 'dblclick': {
+                await dispatchDblClick(el, cx, cy, signal);
+                break;
+            }
+            case 'rightclick': {
+                await dispatchRightClick(el, cx, cy, signal);
+                break;
+            }
+            case 'hover': {
+                dispatchHover(el, cx, cy);
+                break;
+            }
+            case 'type': {
+                errMsg = await performType(el, String(options.text ?? ''), options.clear !== false, options.enter === true, showPointer && duration > 0, signal);
+                break;
+            }
+            case 'press': {
+                const key = (options.key ?? '').trim();
+                if (!key) {
+                    return lCommand.failure('invalid-input', 'action="press" requires a non-empty "key"');
+                }
+                if (typeof el.focus === 'function') {
+                    try {
+                        el.focus({ 'preventScroll': true });
+                    }
+                    catch {
+                        el.focus();
+                    }
+                }
+                dispatchKeyPress(el, key);
+                break;
+            }
+            case 'drag': {
+                let tx = cx;
+                let ty = cy;
+                if (options.toRef || options.toName) {
+                    const toRes = resolveBinding(target, options.toRef, options.toName);
+                    if (!toRes.ok) {
+                        return toRes;
+                    }
+                    ensureInView(toRes.data.element);
+                    const toRect = getElementRect(toRes.data.element);
+                    tx = Math.round(toRect.x + toRect.width / 2);
+                    ty = Math.round(toRect.y + toRect.height / 2);
+                }
+                else if (typeof options.toX === 'number' && typeof options.toY === 'number') {
+                    tx = Math.round(options.toX);
+                    ty = Math.round(options.toY);
+                }
+                else if (typeof options.dx === 'number' || typeof options.dy === 'number') {
+                    tx = cx + Math.round(options.dx ?? 0);
+                    ty = cy + Math.round(options.dy ?? 0);
+                }
+                else {
+                    return lCommand.failure('invalid-input', 'action="drag" requires toRef/toName, toX/toY, or dx/dy');
+                }
+                const dragOk = await dispatchDrag(el, cx, cy, tx, ty, showPointer, duration, signal);
+                if (!dragOk) {
+                    return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+                }
+                break;
+            }
+            case 'scroll': {
+                performScroll(el, cx, cy, options.direction ?? 'down', Math.max(20, options.distance ?? 320));
+                break;
+            }
+            case 'wait': {
+                break;
+            }
+        }
         if (signal?.aborted) {
             return lCommand.failure('user-aborted', 'Automation session was aborted by user');
         }
+        if (errMsg) {
+            return lCommand.failure('action-failed', errMsg);
+        }
+        // --- 动作后留出渲染帧；若触发了全局 loading（如异步提交/切页加载），等待其完成以捕获后端反馈 ---
+        await sleepAbortable(showPointer && duration > 0 ? 120 : 0, signal);
+        if (action !== 'hover' && isFormLoading(target)) {
+            await waitForFormIdle(target, 5000, signal, hooks.touchActivity);
+            if (signal?.aborted) {
+                return lCommand.failure('user-aborted', 'Automation session was aborted by user');
+            }
+        }
+        hooks.touchActivity?.();
+        const live = el.isConnected ? readElementLiveState(el) : {};
+        const notices = collectNewNotices(startNoticeSeq, resolved.taskId);
+        const result = {
+            'action': action,
+            ...(node?.ref ? { 'ref': node.ref } : {}),
+            ...(node?.role ? { 'role': node.role } : {}),
+            ...(node?.name ? { 'name': node.name } : {}),
+            'x': cx,
+            'y': cy,
+            ...live,
+            ...(confirmed ? { 'confirmed': true } : {}),
+            ...(notices.length ? { 'notices': notices } : {}),
+        };
+        return { 'ok': true, 'data': result };
     }
-    hooks.touchActivity?.();
-    const live = el.isConnected ? readElementLiveState(el) : {};
-    const notices = collectNewNotices(startNoticeSeq, resolved.taskId);
-    const result = {
-        'action': action,
-        ...(node?.ref ? { 'ref': node.ref } : {}),
-        ...(node?.role ? { 'role': node.role } : {}),
-        ...(node?.name ? { 'name': node.name } : {}),
-        'x': cx,
-        'y': cy,
-        ...live,
-        ...(confirmed ? { 'confirmed': true } : {}),
-        ...(notices.length ? { 'notices': notices } : {}),
-    };
-    return { 'ok': true, 'data': result };
+    finally {
+        if (showPointer) {
+            lOverlay.setHighlight(null);
+            lOverlay.setCursorLabel('');
+        }
+    }
 }
 /** --- 收集自游标序号以来新产生的前端提示与弹窗报错 --- */
 function collectNewNotices(sinceSeq, taskId) {

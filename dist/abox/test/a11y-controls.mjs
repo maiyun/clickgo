@@ -43,6 +43,7 @@ const SEMANTIC_TAGS = new Set([
 const NON_BUTTON_CLICK_ALLOWLIST = new Set([
     'button:inner',
     'chat:msg-surface',
+    'chat:process-note',
     'chat:attach-img-card',
     'chat:attach-file-card',
     'drawer:wrap',

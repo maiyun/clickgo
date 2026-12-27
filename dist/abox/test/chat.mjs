@@ -560,5 +560,57 @@ assert.ok(chatLayout.includes('class="composer-box" :class="[propBoolean(\'disab
 assert.ok(!chatLayout.includes('class="composer-box" :class="[propBoolean(\'disabled\') && \'disabled\']"'), 'composer-box must not attach disabled class');
 assert.ok(chatCss.includes('.composer-box.is-locked'), 'composer-box.is-locked rule must be compiled');
 assert.ok(chatCss.includes('.composer-send.stop:disabled'), 'stop button disabled rule must be compiled');
+assert.ok(chatCss.includes('.process-note'), 'process-note styles must be compiled');
+
+// Multi-step turn with interleaved intermediate assistant commentary:
+// stays expanded while running or tail-streaming, then collapses everything before the final reply into ONE process block
+chat.props.collapseProcess = true;
+chat.props.pending = true;
+chat.props.messages = [
+    { id: 'u2', side: 'self', type: 'text', content: 'Create an order' },
+    { id: 'm1', side: 'peer', type: 'markdown', content: 'Opening order menu first.' },
+    { id: 't1', side: 'peer', type: 'tool', tools: [{ id: 'c1', name: 'ui_act', display: 'Operate UI', status: 'done' }] },
+    { id: 'm2', side: 'peer', type: 'markdown', content: 'Checking area options next.' },
+    { id: 't2', side: 'peer', type: 'tool', tools: [{ id: 'c2', name: 'ui_capture', display: 'Capture UI', status: 'running' }] },
+];
+let turnGrouped = chat.displayMessages;
+assert.equal(turnGrouped.length, 2, 'entire running turn collapses into 1 live process block');
+assert.equal(turnGrouped[1].type, 'process');
+assert.equal(turnGrouped[1].process.status, 'running');
+assert.equal(chat.isProcessOpen(turnGrouped[1]), true, 'running turn process stays open so intermediate notes remain visible');
+assert.deepEqual(Array.from(turnGrouped[1].process.steps, s => s.type), ['text', 'tool', 'text', 'tool']);
+
+// While final reply is still streaming (pending=false because stream bubble replaces pending), keep process open
+chat.props.pending = false;
+chat.props.messages = [
+    { id: 'u2', side: 'self', type: 'text', content: 'Create an order' },
+    { id: 'm1', side: 'peer', type: 'markdown', content: 'Opening order menu first.' },
+    { id: 't1', side: 'peer', type: 'tool', tools: [{ id: 'c1', name: 'ui_act', display: 'Operate UI', status: 'done' }] },
+    { id: 'm2', side: 'peer', type: 'markdown', content: 'Checking area options next.' },
+    { id: 't2', side: 'peer', type: 'tool', tools: [{ id: 'c2', name: 'ui_capture', display: 'Capture UI', status: 'done' }] },
+    { id: 'm_stream', side: 'peer', type: 'markdown', content: 'Order created...', streaming: true },
+];
+turnGrouped = chat.displayMessages;
+assert.equal(turnGrouped.length, 3);
+assert.equal(turnGrouped[1].type, 'process');
+assert.equal(turnGrouped[1].process.status, 'running', 'process stays open while final reply is streaming');
+assert.equal(turnGrouped[2].id, 'm_stream');
+
+// Once final reply finishes, process auto-collapses into ONE summary row and ONLY final reply stays outside
+chat.props.messages = [
+    { id: 'u2', side: 'self', type: 'text', content: 'Create an order' },
+    { id: 'm1', side: 'peer', type: 'markdown', content: 'Opening order menu first.' },
+    { id: 't1', side: 'peer', type: 'tool', tools: [{ id: 'c1', name: 'ui_act', display: 'Operate UI', status: 'done' }] },
+    { id: 'm2', side: 'peer', type: 'markdown', content: 'Checking area options next.' },
+    { id: 't2', side: 'peer', type: 'tool', tools: [{ id: 'c2', name: 'ui_capture', display: 'Capture UI', status: 'done' }] },
+    { id: 'm_final', side: 'peer', type: 'markdown', content: 'Done! Order DE001 created.' },
+];
+turnGrouped = chat.displayMessages;
+assert.equal(turnGrouped.length, 3, 'completed multi-step turn renders [user, 1 collapsed process, final answer]');
+assert.equal(turnGrouped[1].type, 'process');
+assert.equal(turnGrouped[1].process.status, 'done');
+assert.equal(chat.isProcessOpen(turnGrouped[1]), false, 'completed turn auto-collapses all intermediate commentary and tools');
+assert.deepEqual(Array.from(turnGrouped[1].process.steps, s => s.type), ['text', 'tool', 'text', 'tool']);
+assert.equal(turnGrouped[2].id, 'm_final');
 
 console.log('Drawer push companion and Chat control tests passed.');

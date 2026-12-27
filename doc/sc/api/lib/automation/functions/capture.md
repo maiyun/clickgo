@@ -8,7 +8,7 @@
 
 > **capture**(`target`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`ICaptureResult`](../interfaces/ICaptureResult.md)\>\>
 
-Defined in: [lib/automation.ts:390](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L390)
+Defined in: [lib/automation.ts:394](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L394)
 
 截取目标窗体的可视化图像（零外部依赖，自动脱敏密码框内容）
 

@@ -80,6 +80,11 @@
                                         <cg-label v-else mode="tip" class="plain-text">{{step.content}}</cg-label>
                                     </div>
                                 </div>
+                                <!-- 过程内中间过渡说明（运行中随过程块实时展示，回合结束后一同折叠） -->
+                                <div v-else-if="step.type === 'text'" class="process-note" @click="onContentClick(msg, $event)">
+                                    <cg-marked v-if="step.markdown && markedReady" :modelValue="step.content || ''" :css="reasoningMarkedCss" :selectable="selectable"></cg-marked>
+                                    <cg-label v-else mode="tip" class="process-note-text">{{step.content}}</cg-label>
+                                </div>
                                 <!-- 过程内或独立工具调用步骤 -->
                                 <template v-else-if="toolMode !== 'hidden'">
                                     <div v-if="propBoolean('showReasoning') && step.reasoning" class="reasoning-box">

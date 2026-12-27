@@ -10,7 +10,7 @@
 
 > **act**(`target`, `options`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IActResult`](../interfaces/IActResult.md)\>\>
 
-Defined in: [lib/automation.ts:234](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L234)
+Defined in: [lib/automation.ts:238](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L238)
 
 执行单步通用 UI 原子操作（支持 click/dblclick/rightclick/hover/type/press/drag/scroll/wait）
 
@@ -38,7 +38,7 @@ Defined in: [lib/automation.ts:234](https://github.com/maiyun/clickgo/blob/maste
 
 > **act**(`target`, `steps`, `options?`): `Promise`\<[`TAutomationResult`](../type-aliases/TAutomationResult.md)\<[`IBatchResult`](../interfaces/IBatchResult.md)\>\>
 
-Defined in: [lib/automation.ts:242](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L242)
+Defined in: [lib/automation.ts:246](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L246)
 
 顺序执行一组通用 UI 指令（遇错/取消/Esc 即停）
 

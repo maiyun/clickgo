@@ -8,7 +8,7 @@
 
 > **start**(`target`, `options?`): [`ISession`](../interfaces/ISession.md) \| `null`
 
-Defined in: [lib/automation.ts:457](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L457)
+Defined in: [lib/automation.ts:467](https://github.com/maiyun/clickgo/blob/master/dist/lib/automation.ts#L467)
 
 启动可视化自动化会话：显示顶层虚拟指针、状态提示条并启用 Esc 一键接管
 

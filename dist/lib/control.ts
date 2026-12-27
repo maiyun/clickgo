@@ -2098,20 +2098,24 @@ export interface IChatSystemAction {
     'label': string;
 }
 
-/** --- 聊天消息流过程步骤项（思考过程或工具调用） --- */
+/** --- 聊天消息流过程步骤项（思考过程、中间过渡说明或工具调用） --- */
 export interface IChatProcessStep {
     /** --- 步骤唯一标识 --- */
     'id': string;
-    /** --- 步骤类型：reasoning 思考片段、tool 工具调用 --- */
-    'type': 'reasoning' | 'tool';
-    /** --- reasoning 类型的思考文本 --- */
+    /** --- 步骤类型：reasoning 思考片段、tool 工具调用、text 中间过渡说明 --- */
+    'type': 'reasoning' | 'tool' | 'text';
+    /** --- reasoning 或 text 类型的文本内容 --- */
     'content'?: string;
+    /** --- text 类型是否按 Markdown 渲染 --- */
+    'markdown'?: boolean;
     /** --- tool 类型的工具调用列表 --- */
     'tools'?: IChatToolCall[];
     /** --- 可选附着思考过程（兼容 tool 步自带前置思考） --- */
     'reasoning'?: string;
     /** --- 该步 Token 统计 --- */
     'token'?: IChatToken;
+    /** --- 可选已格式化的成本文本 --- */
+    'cost'?: string;
 }
 
 /** --- 聊天聚合过程块（将同一回合正文前的思考与多步工具调用折叠为一个可展开区块） --- */
