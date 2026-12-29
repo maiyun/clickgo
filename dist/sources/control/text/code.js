@@ -13,6 +13,7 @@ export default class extends clickgo.control.AbstractControl {
         'beforechange': null,
         'changed': null,
         'minmaxchange': null,
+        'paste-files': null,
         'update:modelValue': null,
         'update:scrollLeft': null,
         'update:scrollTop': null,
@@ -655,11 +656,20 @@ export default class extends clickgo.control.AbstractControl {
     async execCmd(ac) {
         this.refs.text.focus();
         if (ac === 'paste') {
-            // --- 粘贴 ---
+            // --- 粘贴（同时兼容剪贴板图片与纯文本） ---
             if (this.propBoolean('readonly')) {
                 return;
             }
-            const str = await navigator.clipboard.readText();
+            const pasted = await this._readClipboardForPaste();
+            if (pasted.files.length > 0) {
+                this.emit('paste-files', {
+                    'detail': { 'files': pasted.files, 'source': 'paste' },
+                });
+            }
+            if (!pasted.text) {
+                return;
+            }
+            const str = pasted.text;
             const start = this.getSelection().start;
             const value = this.value.slice(0, start)
                 + str
@@ -691,6 +701,51 @@ export default class extends clickgo.control.AbstractControl {
             // --- 复制、剪切 ---
             clickgo.tool.execCommand(ac);
         }
+    }
+    /**
+     * --- 从系统剪贴板读取文件与纯文本（供右键菜单“粘上”兼容图片、文件及文本粘贴） ---
+     * @returns 剪贴板中的文件列表与文本内容
+     */
+    async _readClipboardForPaste() {
+        const files = [];
+        let text = '';
+        if (typeof navigator.clipboard?.read === 'function') {
+            try {
+                const items = await navigator.clipboard.read();
+                let fileIdx = 0;
+                for (const item of items) {
+                    const fileType = item.types.find(type => !type.startsWith('text/') && !type.startsWith('web '));
+                    if (fileType) {
+                        const blob = await item.getType(fileType);
+                        const slash = fileType.indexOf('/');
+                        const subtype = slash >= 0 ? fileType.slice(slash + 1) : '';
+                        const rawExt = subtype.split('+')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+                        const ext = rawExt === 'jpeg' ? 'jpg' : (rawExt || 'bin');
+                        const prefix = fileType.startsWith('image/') ? 'pasted-image' : 'pasted-file';
+                        files.push(new File([blob], `${prefix}-${++fileIdx}.${ext}`, { 'type': blob.type || fileType }));
+                    }
+                    else if (!text && item.types.includes('text/plain')) {
+                        const textBlob = await item.getType('text/plain');
+                        text = await textBlob.text();
+                    }
+                }
+                if (files.length > 0 || text) {
+                    return { 'text': text, 'files': files };
+                }
+            }
+            catch {
+                // --- 浏览器不支持或拒绝 clipboard.read 时降级到纯文本读取 ---
+            }
+        }
+        if (typeof navigator.clipboard?.readText === 'function') {
+            try {
+                text = await navigator.clipboard.readText();
+            }
+            catch {
+                text = '';
+            }
+        }
+        return { 'text': text, 'files': files };
     }
     /** --- ref 的 text 可能经历多次卸载加载，所以需要重新判断是否正常 watch --- */
     checkWatch() {

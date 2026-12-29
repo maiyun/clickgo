@@ -515,7 +515,7 @@
                     </div>
 
                     <!-- 中部：自适应高度无边框多行输入框 -->
-                    <cg-text :modelValue="modelValue" @update:modelValue="onInputUpdate" type="multi" plain auto-height padding="0" class="composer-input" :disabled="propBoolean('disabled')" :placeholder="composerPlaceholder" @keydown="onInputKeydown" @paste="onInputPaste"></cg-text>
+                    <cg-text :modelValue="modelValue" @update:modelValue="onInputUpdate" type="multi" plain auto-height padding="0" class="composer-input" :disabled="propBoolean('disabled')" :placeholder="composerPlaceholder" @keydown="onInputKeydown" @paste="onInputPaste" @paste-files="onInputPasteFiles"></cg-text>
 
                     <!-- 右侧：业务动作插槽（如思考/语音）与圆形发送/终止图标按钮 -->
                     <div class="composer-right">

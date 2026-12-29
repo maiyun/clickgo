@@ -613,4 +613,35 @@ assert.equal(chat.isProcessOpen(turnGrouped[1]), false, 'completed turn auto-col
 assert.deepEqual(Array.from(turnGrouped[1].process.steps, s => s.type), ['text', 'tool', 'text', 'tool']);
 assert.equal(turnGrouped[2].id, 'm_final');
 
+// --- 5. Test paste from clipboardData.items and forwarded right-click paste-files ---
+chat._emitted.length = 0;
+chat.props.disabled = false;
+chat.props.readonly = false;
+let pastePrevented = false;
+const clipImageFile = { name: 'clip.png', type: 'image/png', size: 128 };
+chat.onInputPaste({
+    clipboardData: {
+        files: [],
+        items: [{ kind: 'file', getAsFile: () => clipImageFile }],
+        getData: () => '',
+    },
+    preventDefault: () => {
+        pastePrevented = true;
+    },
+});
+assert.equal(pastePrevented, true, 'pure image paste prevents default text insertion');
+assert.equal(chat._emitted.length, 1);
+assert.equal(chat._emitted[0].name, 'paste-files');
+assert.equal(chat._emitted[0].payload.detail.source, 'paste');
+assert.equal(chat._emitted[0].payload.detail.files.length, 1);
+assert.equal(chat._emitted[0].payload.detail.files[0], clipImageFile);
+
+chat._emitted.length = 0;
+chat.onInputPasteFiles({ detail: { files: [clipImageFile] } });
+assert.equal(chat._emitted.length, 1);
+assert.equal(chat._emitted[0].name, 'paste-files');
+assert.equal(chat._emitted[0].payload.detail.source, 'paste');
+assert.equal(chat._emitted[0].payload.detail.files.length, 1);
+assert.equal(chat._emitted[0].payload.detail.files[0], clipImageFile);
+
 console.log('Drawer push companion and Chat control tests passed.');

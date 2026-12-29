@@ -214,6 +214,12 @@ number 类型下增减按钮、键盘上下键及拖拽调值的步长，必须�
 
 数值超出范围时触发。
 
+#### paste-files
+
+`(e: clickgo.control.IChatPasteFilesEvent) => void`
+
+通过右键菜单“粘贴”从系统剪贴板读取到文件或图片时触发，携带 `{ files, source: 'paste' }`。
+
 ### 方法
 
 #### focus

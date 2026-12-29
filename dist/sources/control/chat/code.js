@@ -2095,15 +2095,43 @@ export default class extends clickgo.control.AbstractControl {
     get canAttach() {
         return this.propBoolean('attach') && !this.propBoolean('disabled') && !this.propBoolean('readonly');
     }
-    /** --- 监听粘贴文件/图片 --- */
+    /** --- 监听粘贴文件/图片（兼容 clipboardData.files 与 clipboardData.items） --- */
     onInputPaste(e) {
         if (this.propBoolean('disabled') || this.propBoolean('readonly')) {
             return;
         }
-        const files = e.clipboardData?.files;
-        if (files && files.length > 0) {
+        const rawFiles = e.clipboardData?.files;
+        const files = rawFiles && rawFiles.length > 0 ? Array.from(rawFiles) : [];
+        if (!files.length && e.clipboardData?.items) {
+            for (const item of Array.from(e.clipboardData.items)) {
+                if (item.kind !== 'file') {
+                    continue;
+                }
+                const f = item.getAsFile();
+                if (f) {
+                    files.push(f);
+                }
+            }
+        }
+        if (files.length > 0) {
+            const plain = e.clipboardData?.getData('text/plain') ?? '';
+            if (!plain) {
+                e.preventDefault();
+            }
             this.emit('paste-files', {
-                'detail': { 'files': Array.from(files), 'source': 'paste' },
+                'detail': { 'files': files, 'source': 'paste' },
+            });
+        }
+    }
+    /** --- 转发输入框右键菜单粘贴的文件或图片 --- */
+    onInputPasteFiles(e) {
+        if (this.propBoolean('disabled') || this.propBoolean('readonly')) {
+            return;
+        }
+        const files = e?.detail?.files;
+        if (Array.isArray(files) && files.length > 0) {
+            this.emit('paste-files', {
+                'detail': { 'files': files, 'source': 'paste' },
             });
         }
     }
