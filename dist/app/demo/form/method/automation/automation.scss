@@ -77,3 +77,13 @@
     white-space: pre-wrap;
     word-break: break-word;
 }
+
+.auto-ctx-menu {
+    color: var(--g-color);
+    font-size: var(--g-size);
+    border-radius: var(--g-radius);
+    background: var(--g-pop-background);
+    -webkit-backdrop-filter: var(--g-pop-backdrop);
+    backdrop-filter: var(--g-pop-backdrop);
+    border: var(--g-pop-border);
+}

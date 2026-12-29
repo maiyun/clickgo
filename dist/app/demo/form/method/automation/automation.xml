@@ -71,22 +71,22 @@
                                     <switch v-model="autoSync"></switch>
                                 </layout>
                                 <check v-model="includeArchived">Include Archived</check>
-                                <div role="button" tabindex="0" style="padding: 4px 10px; border: 1px dashed var(--g-border-color); border-radius: var(--g-radius); cursor: pointer; font-size: 12px;" @click="triggerCustomHtml()">Custom HTML Action ({{ customHits }})</div>
+                                <block role="button" tabindex="0" style="padding: 4px 10px; border: 1px dashed var(--g-border-color); border-radius: var(--g-radius); cursor: pointer; font-size: 12px;" @click="triggerCustomHtml()">Custom HTML Action ({{ customHits }})</block>
                             </layout>
 
                             <!-- Right-click context menu demo target -->
-                            <div ref="ctxRow" role="row" tabindex="0" style="padding: 8px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); cursor: context-menu; font-size: 13px;" @pointerdown="onContextRowDown($event)">
+                            <block ref="ctxRow" role="row" tabindex="0" style="padding: 8px 10px; border: 1px solid var(--g-border-color); border-radius: var(--g-radius); cursor: context-menu; font-size: 13px;" @pointerdown="onContextRowDown($event)">
                                 Right-Click Target Row (Node #A-104)
                                 <teleport to="system">
-                                    <div ref="ctxMenu">
+                                    <block ref="ctxMenu" class="auto-ctx-menu">
                                         <menulist>
                                             <menulist-item @click="runMenuAction('Inspect Row via Right-Click')">Inspect Row</menulist-item>
                                             <menulist-split></menulist-split>
                                             <menulist-item ai-danger="This will permanently delete Node #A-104." @click="runMenuAction('Delete Row (Confirmed)')">Delete Row</menulist-item>
                                         </menulist>
-                                    </div>
+                                    </block>
                                 </teleport>
-                            </div>
+                            </block>
 
                             <layout gutter="10" align-v="center" wrap style="width: 100%; min-width: 0;">
                                 <button type="primary" @click="applyFilter()">Apply Filter</button>

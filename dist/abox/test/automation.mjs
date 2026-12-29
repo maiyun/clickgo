@@ -47,6 +47,10 @@ async function loadTs(relPath, mocks = {}) {
         HTMLInputElement: globalThis.HTMLInputElement,
         HTMLTextAreaElement: globalThis.HTMLTextAreaElement,
         HTMLSelectElement: globalThis.HTMLSelectElement,
+        HTMLCanvasElement: globalThis.HTMLCanvasElement,
+        HTMLImageElement: globalThis.HTMLImageElement,
+        XMLSerializer: globalThis.XMLSerializer,
+        Image: globalThis.Image,
         Element: globalThis.Element,
         Node: globalThis.Node,
         CSS: globalThis.CSS,
@@ -83,7 +87,8 @@ const dom = new JSDOM('<!doctype html><html><body><div id="wrap"></div></body></
 });
 for (const key of [
     'window', 'document', 'HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement',
-    'HTMLSelectElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent',
+    'HTMLSelectElement', 'HTMLCanvasElement', 'HTMLImageElement', 'XMLSerializer',
+    'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent',
     'KeyboardEvent', 'WheelEvent',
 ]) {
     Object.defineProperty(globalThis, key, { configurable: true, value: dom.window[key] });
@@ -670,6 +675,125 @@ doc.body.appendChild(popWrap);
     session.stop();
     assert.equal(automation.isActive(formId), false);
     assert.equal(autoOverlay.getOverlaySnapshot().visible, false);
+}
+
+// =========================================================================
+// --- 测试 9：captureForm 必须内联 SVGElement 尺寸/绘制样式并同步 select/checkbox/忽略区 ---
+// =========================================================================
+{
+    let capturedSvgXml = '';
+    const prevImage = globalThis.Image;
+    const prevCreateElement = doc.createElement.bind(doc);
+
+    globalThis.Image = class MockImage {
+        set src(val) {
+            const prefix = 'data:image/svg+xml;charset=utf-8,';
+            capturedSvgXml = val.startsWith(prefix) ? decodeURIComponent(val.slice(prefix.length)) : val;
+            queueMicrotask(() => {
+                if (typeof this.onload === 'function') {
+                    this.onload();
+                }
+            });
+        }
+    };
+    doc.createElement = (tag, opts) => {
+        const el = prevCreateElement(tag, opts);
+        if (String(tag).toLowerCase() === 'canvas') {
+            el.getContext = () => ({
+                scale: () => {},
+                drawImage: () => {},
+            });
+            el.toDataURL = () => 'data:image/png;base64,MOCK';
+            el.toBlob = (cb) => cb(new Blob(['png'], { type: 'image/png' }));
+        }
+        return el;
+    };
+
+    const autoCapture = await loadTs('../../lib/automation/capture.ts', {
+        '../command': command,
+        './overlay': autoOverlay,
+        './snapshot': autoSnapshot,
+    });
+
+    const docStyle = doc.createElement('style');
+    docStyle.textContent = '.cg-btn::before { border: 1px solid var(--cg); } .cg-slider > input::-webkit-slider-thumb { border: 2px solid var(--cg); }';
+    doc.head.appendChild(docStyle);
+    wrapEl.className = 'task-scope-test';
+    wrapEl.style.setProperty('--cg', 'oklch(0.65 0.2 35)');
+
+    const svgWrap = doc.createElement('div');
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const navIcon = doc.createElementNS(svgNs, 'svg');
+    navIcon.setAttribute('viewBox', '0 0 24 24');
+    navIcon.style.width = '18px';
+    navIcon.style.height = '18px';
+    navIcon.style.flexShrink = '0';
+    navIcon.getBoundingClientRect = () => ({ left: 0, top: 0, width: 18, height: 18, right: 18, bottom: 18 });
+    const navPath = doc.createElementNS(svgNs, 'path');
+    navPath.setAttribute('d', 'M4 4h16v16H4z');
+    navPath.style.fill = 'none';
+    navPath.style.stroke = 'rgb(34, 34, 34)';
+    navPath.style.strokeWidth = '2px';
+    navIcon.appendChild(navPath);
+
+    const ignoredBar = doc.createElement('div');
+    ignoredBar.setAttribute('data-cg-automation-ignore', '');
+    ignoredBar.setAttribute('data-test-ignored-flow', '1');
+    ignoredBar.getBoundingClientRect = () => ({ left: 0, top: 0, width: 980, height: 48, right: 980, bottom: 48 });
+    ignoredBar.textContent = 'SENSITIVE_TOOLBAR_TEXT';
+
+    const ignoredOverlay = doc.createElement('div');
+    ignoredOverlay.setAttribute('data-cg-automation-ignore', '');
+    ignoredOverlay.setAttribute('data-test-ignored-overlay', '1');
+    ignoredOverlay.style.position = 'fixed';
+    ignoredOverlay.textContent = 'FLOATING_OVERLAY';
+
+    const sliderBox = doc.createElement('div');
+    sliderBox.className = 'cg-slider';
+    const rangeInput = doc.createElement('input');
+    rangeInput.type = 'range';
+    rangeInput.style.setProperty('--slider-progress', '30%');
+    sliderBox.appendChild(rangeInput);
+
+    const sel = doc.createElement('select');
+    const optA = doc.createElement('option');
+    optA.value = 'a';
+    optA.textContent = 'Alpha';
+    const optB = doc.createElement('option');
+    optB.value = 'b';
+    optB.textContent = 'Beta';
+    sel.append(optA, optB);
+    sel.value = 'b';
+
+    svgWrap.append(navIcon, ignoredBar, ignoredOverlay, sliderBox, sel);
+    formEl.appendChild(svgWrap);
+
+    const cap = await autoCapture.captureForm(formId, { includePointer: false });
+    assert.equal(cap.ok, true);
+    assert.ok(capturedSvgXml.includes('width="18"'), 'root <svg> must lock computed width attribute');
+    assert.ok(capturedSvgXml.includes('height="18"'), 'root <svg> must lock computed height attribute');
+    assert.ok(capturedSvgXml.includes('flex-shrink:0'), 'root <svg> must preserve flex-shrink');
+    assert.ok(capturedSvgXml.includes('stroke:rgb(34, 34, 34)'), 'inner SVG <path> must inline computed stroke');
+    assert.ok(capturedSvgXml.includes('stroke-width:2px'), 'inner SVG <path> must inline computed stroke-width');
+    assert.ok(capturedSvgXml.includes('data-test-ignored-flow="1"'), 'in-flow ignored container must stay as spacer');
+    assert.ok(capturedSvgXml.includes('height:48px!important'), 'in-flow ignored spacer must preserve its height');
+    assert.ok(capturedSvgXml.includes('visibility:hidden!important'), 'in-flow ignored spacer must be hidden');
+    assert.ok(!capturedSvgXml.includes('SENSITIVE_TOOLBAR_TEXT'), 'in-flow ignored content must be stripped');
+    assert.ok(!capturedSvgXml.includes('data-test-ignored-overlay'), 'fixed ignored overlay must be removed');
+    assert.ok(capturedSvgXml.includes('value="b" selected="selected"'), '<select> selected option must be preserved');
+    assert.ok(!capturedSvgXml.includes('top-secret-password'), 'password value must remain masked');
+    assert.ok(capturedSvgXml.includes('.cg-btn::before'), 'document stylesheet pseudo-element rules must be embedded');
+    assert.ok(capturedSvgXml.includes('::-webkit-slider-thumb'), 'slider thumb pseudo-element rules must be embedded');
+    assert.ok(capturedSvgXml.includes('class="task-scope-test"'), 'ancestor scope class must be preserved');
+    assert.ok(capturedSvgXml.includes('--cg:oklch(0.65 0.2 35)'), 'ancestor CSS custom properties must be preserved');
+    assert.ok(capturedSvgXml.includes('--slider-progress:30%'), 'element inline CSS custom properties must be preserved');
+
+    svgWrap.remove();
+    docStyle.remove();
+    wrapEl.className = '';
+    wrapEl.style.removeProperty('--cg');
+    doc.createElement = prevCreateElement;
+    globalThis.Image = prevImage;
 }
 
 console.log('automation tests passed');
