@@ -230,6 +230,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': '高危操作',
             'prevStep': '上一题',
             'nextStep': '下一题',
+            'copy': '复制',
+            'selectAll': '全选',
         },
         'tc': {
             'loading': '正在載入對話內容...',
@@ -290,6 +292,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': '高危操作',
             'prevStep': '上一題',
             'nextStep': '下一題',
+            'copy': '複製',
+            'selectAll': '全選',
         },
         'ja': {
             'loading': 'メッセージを読み込み中...',
@@ -350,6 +354,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': '高リスク操作',
             'prevStep': '前へ',
             'nextStep': '次へ',
+            'copy': 'コピー',
+            'selectAll': 'すべて選択',
         },
         'ko': {
             'loading': '대화를 불러오는 중...',
@@ -410,6 +416,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': '고위험 작업',
             'prevStep': '이전',
             'nextStep': '다음',
+            'copy': '복사',
+            'selectAll': '모두 선택',
         },
         'th': {
             'loading': 'กำลังโหลดข้อความ...',
@@ -470,6 +478,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'การทำงานเสี่ยงสูง',
             'prevStep': 'ก่อนหน้า',
             'nextStep': 'ถัดไป',
+            'copy': 'คัดลอก',
+            'selectAll': 'เลือกทั้งหมด',
         },
         'vi': {
             'loading': 'Đang tải cuộc trò chuyện...',
@@ -530,6 +540,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Thao tác rủi ro cao',
             'prevStep': 'Trước',
             'nextStep': 'Tiếp',
+            'copy': 'Sao chép',
+            'selectAll': 'Chọn tất cả',
         },
         'ar': {
             'loading': 'جارٍ تحميل المحادثة...',
@@ -590,6 +602,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'إجراء عالي الخطورة',
             'prevStep': 'السابق',
             'nextStep': 'التالي',
+            'copy': 'نسخ',
+            'selectAll': 'تحديد الكل',
         },
         'id': {
             'loading': 'Memuat percakapan...',
@@ -650,6 +664,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Tindakan berisiko tinggi',
             'prevStep': 'Sebelumnya',
             'nextStep': 'Berikutnya',
+            'copy': 'Salin',
+            'selectAll': 'Pilih semua',
         },
         'en': {
             'loading': 'Loading messages...',
@@ -710,6 +726,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'High-risk action',
             'prevStep': 'Previous',
             'nextStep': 'Next',
+            'copy': 'Copy',
+            'selectAll': 'Select all',
         },
         'es': {
             'loading': 'Cargando mensajes...',
@@ -770,6 +788,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Acción de alto riesgo',
             'prevStep': 'Anterior',
             'nextStep': 'Siguiente',
+            'copy': 'Copiar',
+            'selectAll': 'Seleccionar todo',
         },
         'de': {
             'loading': 'Nachrichten werden geladen...',
@@ -830,6 +850,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Riskante Aktion',
             'prevStep': 'Zurück',
             'nextStep': 'Weiter',
+            'copy': 'Kopieren',
+            'selectAll': 'Alles auswählen',
         },
         'fr': {
             'loading': 'Chargement des messages...',
@@ -890,6 +912,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Action à haut risque',
             'prevStep': 'Précédent',
             'nextStep': 'Suivant',
+            'copy': 'Copier',
+            'selectAll': 'Tout sélectionner',
         },
         'pt': {
             'loading': 'Carregando mensagens...',
@@ -950,6 +974,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Ação de alto risco',
             'prevStep': 'Anterior',
             'nextStep': 'Próximo',
+            'copy': 'Copiar',
+            'selectAll': 'Selecionar tudo',
         },
         'ru': {
             'loading': 'Загрузка сообщений...',
@@ -1010,6 +1036,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Опасное действие',
             'prevStep': 'Назад',
             'nextStep': 'Далее',
+            'copy': 'Копировать',
+            'selectAll': 'Выделить всё',
         },
         'it': {
             'loading': 'Caricamento messaggi...',
@@ -1070,6 +1098,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Azione ad alto rischio',
             'prevStep': 'Indietro',
             'nextStep': 'Avanti',
+            'copy': 'Copia',
+            'selectAll': 'Seleziona tutto',
         },
         'tr': {
             'loading': 'Mesajlar yükleniyor...',
@@ -1130,6 +1160,8 @@ export default class extends clickgo.control.AbstractControl {
             'highRisk': 'Yüksek riskli işlem',
             'prevStep': 'Önceki',
             'nextStep': 'Sonraki',
+            'copy': 'Kopyala',
+            'selectAll': 'Tümünü seç',
         },
     };
 
@@ -1166,6 +1198,12 @@ export default class extends clickgo.control.AbstractControl {
     /** --- 右键菜单当前目标消息 --- */
     public activeMenuMessage: clickgo.control.IChatMessage | null = null;
 
+    /** --- 纯文本内置右键菜单当前是否存在有效选区 --- */
+    public textMenuHasSelection: boolean = false;
+
+    /** --- 纯文本内置右键菜单当前目标是否存在可选内容 --- */
+    public textMenuHasContent: boolean = false;
+
     /** --- marked 模块是否就绪 --- */
     public markedReady: boolean = false;
 
@@ -1188,6 +1226,8 @@ export default class extends clickgo.control.AbstractControl {
         'scrollableCache'?: Map<string, boolean>;
         'streamTimerId'?: number;
         'streamLastSync'?: number;
+        'textMenuTarget'?: HTMLElement | null;
+        'textMenuSelection'?: { 'text': string; 'range': Range; } | null;
     } = {};
 
     /** --- 消息流最大宽度样式 --- */
@@ -2530,7 +2570,7 @@ export default class extends clickgo.control.AbstractControl {
         }
     }
 
-    /** --- 消息右键交互：保留局部划选优先权，支持外抛事件与原生右键菜单插槽 --- */
+    /** --- 消息右键交互：保留局部划选优先权，支持外抛事件、业务右键菜单插槽与纯文本内置复制菜单 --- */
     public onMessagePointerDown(msg: clickgo.control.IChatMessage, e: PointerEvent): void {
         if (e.pointerType === 'touch') {
             return;
@@ -2552,16 +2592,145 @@ export default class extends clickgo.control.AbstractControl {
                     clickgo.form.hidePop();
                 }
                 clickgo.form.showPop(this.element, this.refs.msgMenu, me);
+                return;
             }
+            if (!this.propBoolean('selectable') || !this.refs.textMenu) {
+                return;
+            }
+            const textTarget = this._resolvePlainTextTarget(me.target);
+            if (!textTarget) {
+                return;
+            }
+            this._openPlainTextMenu(textTarget, me);
         });
+    }
+
+    /**
+     * --- 执行纯文本内置右键菜单命令（复制选中内容或全选当前消息文本） ---
+     * @param ac 命令类型
+     */
+    public async execTextMenuCmd(ac: 'copy' | 'selectAll'): Promise<void> {
+        const target = this.access.textMenuTarget;
+        const snapshot = this.access.textMenuSelection;
+        if (!this.propBoolean('selectable') || !target) {
+            this.closeMenu();
+            return;
+        }
+        if (ac === 'selectAll') {
+            const selection = window.getSelection();
+            if (selection && (target.textContent ?? '').length > 0) {
+                const range = document.createRange();
+                range.selectNodeContents(target);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+            this.closeMenu();
+            return;
+        }
+        const live = this._getPlainTextSelection(target);
+        const text = live?.text ?? snapshot?.text ?? '';
+        this.closeMenu();
+        if (!text) {
+            return;
+        }
+        if (navigator.clipboard) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+            catch {
+                // --- 剪贴板 API 不可用或被拒时回退到 execCommand ---
+            }
+        }
+        if (!live && snapshot) {
+            const selection = window.getSelection();
+            if (selection) {
+                selection.removeAllRanges();
+                selection.addRange(snapshot.range.cloneRange());
+            }
+        }
+        clickgo.tool.execCommand('copy');
     }
 
     /** --- 关闭已打开的消息右键菜单 --- */
     public closeMenu(): void {
         this.activeMenuMessage = null;
+        this.textMenuHasSelection = false;
+        this.textMenuHasContent = false;
+        this.access.textMenuTarget = null;
+        this.access.textMenuSelection = null;
         if (this.element?.dataset?.cgPopOpen !== undefined) {
             clickgo.form.hidePop();
         }
+    }
+
+    /**
+     * --- 根据右键事件目标解析所属纯文本消息节点（避免干扰 Markdown、工具代码块与附件区） ---
+     * @param target 原始事件目标
+     * @returns 匹配的纯文本节点；未命中返回 null
+     */
+    private _resolvePlainTextTarget(target: EventTarget | null): HTMLElement | null {
+        if (!target || typeof target !== 'object') {
+            return null;
+        }
+        const node = target as { 'nodeType'?: number; 'parentElement'?: HTMLElement | null; };
+        const el = node.nodeType === 1 ? target as HTMLElement : (node.parentElement ?? null);
+        if (!el || typeof el.closest !== 'function') {
+            return null;
+        }
+        const direct = el.closest<HTMLElement>('[data-cg-chat-text]');
+        if (direct) {
+            return direct;
+        }
+        const surface = el.closest<HTMLElement>('[data-cg-chat-surface]');
+        if (!surface) {
+            return null;
+        }
+        return surface.querySelector<HTMLElement>('[data-cg-chat-text]');
+    }
+
+    /**
+     * --- 读取落在目标纯文本消息内的有效选区快照 ---
+     * @param target 纯文本消息节点
+     * @returns 选区文本与克隆范围；无有效选区时返回 null
+     */
+    private _getPlainTextSelection(target: HTMLElement): { 'text': string; 'range': Range; } | null {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+            return null;
+        }
+        const range = selection.getRangeAt(0);
+        const intersects = target.contains(range.startContainer)
+            || target.contains(range.endContainer)
+            || (typeof range.intersectsNode === 'function' && range.intersectsNode(target));
+        if (!intersects) {
+            return null;
+        }
+        const text = selection.toString();
+        if (!text) {
+            return null;
+        }
+        return {
+            'text': text,
+            'range': range.cloneRange(),
+        };
+    }
+
+    /**
+     * --- 同步选区状态并弹出纯文本内置右键菜单 ---
+     * @param target 纯文本消息节点
+     * @param me 指针菜单事件
+     */
+    private _openPlainTextMenu(target: HTMLElement, me: PointerEvent | MouseEvent): void {
+        const scoped = this._getPlainTextSelection(target);
+        this.access.textMenuTarget = target;
+        this.access.textMenuSelection = scoped;
+        this.textMenuHasSelection = scoped !== null;
+        this.textMenuHasContent = (target.textContent ?? '').length > 0;
+        if (this.element.dataset.cgPopOpen !== undefined) {
+            clickgo.form.hidePop();
+        }
+        clickgo.form.showPop(this.element, this.refs.textMenu, me);
     }
 
     /** --- 滚动消息流至底部 --- */

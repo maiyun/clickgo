@@ -211,7 +211,7 @@
                             </div>
 
                             <!-- 消息内容主体（气泡或宽幅扁平） -->
-                            <div class="msg-surface" :class="resolveVariant(msg) === 'bubble' ? 'bubble' : 'flat'" @click="onContentClick(msg, $event)">
+                            <div class="msg-surface" :class="resolveVariant(msg) === 'bubble' ? 'bubble' : 'flat'" data-cg-chat-surface @click="onContentClick(msg, $event)">
                                 <!-- 自定义业务卡片插槽 -->
                                 <slot v-if="msg.type === 'custom'" name="message" :message="msg"></slot>
 
@@ -225,7 +225,7 @@
                                 <!-- 纯文本（支持本人超长消息默认折叠展开与可选中复制） -->
                                 <template v-else-if="renderedContent(msg) || msg.streaming">
                                     <div class="text-wrap" :class="[isMessageCollapsible(msg) && !isTextExpanded(msg.id) && 'collapsed']">
-                                        <cg-label class="plain-text" :class="propBoolean('selectable') && 'selectable'" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined">{{renderedContent(msg)}}</cg-label>
+                                        <cg-label class="plain-text" :class="propBoolean('selectable') && 'selectable'" :data-cg-efno="propBoolean('selectable') ? '' : undefined" :data-cg-flow-down-cancel="propBoolean('selectable') ? '' : undefined" data-cg-chat-text>{{renderedContent(msg)}}</cg-label>
                                         <span v-if="msg.streaming" class="streaming-cursor"></span>
                                         <div v-if="isMessageCollapsible(msg) && !isTextExpanded(msg.id)" class="text-fade"></div>
                                     </div>
@@ -551,6 +551,23 @@
     <teleport v-if="slots['message-menu']" to="system">
         <div ref="msgMenu" class="pop" @mousedown.prevent>
             <slot name="message-menu" :message="activeMenuMessage"></slot>
+        </div>
+    </teleport>
+
+    <!-- 纯文本消息内置右键菜单（复制 / 全选） -->
+    <teleport v-if="propBoolean('selectable')" to="system">
+        <div ref="textMenu" class="pop" @mousedown.prevent>
+            <cg-menulist>
+                <cg-menulist-item alt="C" alt-only :disabled="!textMenuHasSelection" @click="execTextMenuCmd('copy')">
+                    <cg-icon name="copy" size="m"></cg-icon>
+                    <cg-label>{{l('copy')}}</cg-label>
+                </cg-menulist-item>
+                <cg-menulist-split></cg-menulist-split>
+                <cg-menulist-item alt="A" alt-only :disabled="!textMenuHasContent" @click="execTextMenuCmd('selectAll')">
+                    <svg class="menu-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H6a2 2 0 0 0-2 2v1"/><path d="M17 4h1a2 2 0 0 1 2 2v1"/><path d="M4 17v1a2 2 0 0 0 2 2h1"/><path d="M20 17v1a2 2 0 0 1-2 2h-1"/><path d="M8 9.5h8"/><path d="M8 14.5h5.5"/></svg>
+                    <cg-label>{{l('selectAll')}}</cg-label>
+                </cg-menulist-item>
+            </cg-menulist>
         </div>
     </teleport>
 </div>

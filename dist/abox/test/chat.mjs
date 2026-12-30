@@ -168,16 +168,26 @@ assert.equal(unwatchedCount, 1, 'unmount unsubscribes parent size watcher');
 const chatSource = await readFile(new URL('../../sources/control/chat/code.ts', import.meta.url), 'utf8');
 let showPopCalls = 0;
 let hidePopCalls = 0;
+let lastPopEl = null;
 let menuCb = null;
 let selectedTextMock = '';
+let selectedRangeMock = null;
+let clipboardWrites = [];
+let execCommandCalls = [];
 const chatClickgoMock = {
     control: { AbstractControl: MockAbstractControl },
     core: {
         getModule: async (name) => (name === 'marked' ? {} : null),
     },
+    tool: {
+        execCommand: (cmd) => {
+            execCommandCalls.push(cmd);
+        },
+    },
     form: {
-        showPop: () => {
+        showPop: (_el, popEl) => {
             ++showPopCalls;
+            lastPopEl = popEl;
         },
         hidePop: () => {
             ++hidePopCalls;
@@ -192,9 +202,39 @@ const chatClickgoMock = {
     },
 };
 
+let lastAddedRange = null;
 const ChatControl = loadControlClass(chatSource, chatClickgoMock, {
     window: {
-        getSelection: () => ({ toString: () => selectedTextMock }),
+        getSelection: () => ({
+            rangeCount: selectedRangeMock ? 1 : 0,
+            isCollapsed: !selectedTextMock,
+            getRangeAt: () => selectedRangeMock,
+            toString: () => selectedTextMock,
+            removeAllRanges: () => {
+                lastAddedRange = null;
+            },
+            addRange: (r) => {
+                lastAddedRange = r;
+            },
+        }),
+    },
+    document: {
+        createRange: () => ({
+            selectedNode: null,
+            selectNodeContents(node) {
+                this.selectedNode = node;
+            },
+            cloneRange() {
+                return this;
+            },
+        }),
+    },
+    navigator: {
+        clipboard: {
+            writeText: async (text) => {
+                clipboardWrites.push(text);
+            },
+        },
     },
 });
 const chat = new ChatControl();
@@ -643,5 +683,67 @@ assert.equal(chat._emitted[0].name, 'paste-files');
 assert.equal(chat._emitted[0].payload.detail.source, 'paste');
 assert.equal(chat._emitted[0].payload.detail.files.length, 1);
 assert.equal(chat._emitted[0].payload.detail.files[0], clipImageFile);
+
+// --- 6. Test built-in plain-text context menu (copy & selectAll) ---
+const plainTextEl = {
+    nodeType: 1,
+    textContent: 'Hello plain text',
+    closest: (sel) => (sel === '[data-cg-chat-text]' ? plainTextEl : null),
+    contains: (node) => node === plainTextEl,
+};
+const textMenuEl = { id: 'text-menu' };
+const msgMenuEl = { id: 'msg-menu' };
+chat.refs.textMenu = textMenuEl;
+chat.refs.msgMenu = msgMenuEl;
+chat.props.selectable = true;
+chat.slots = {};
+
+// Right-click unselected plain text without #message-menu opens built-in text menu with copy disabled & selectAll enabled
+selectedTextMock = '';
+selectedRangeMock = null;
+showPopCalls = 0;
+lastPopEl = null;
+chat.onMessagePointerDown(humanBubble, { pointerType: 'mouse' });
+menuCb({ clientX: 120, clientY: 200, target: plainTextEl });
+assert.equal(showPopCalls, 1, 'opens built-in text menu for plain text message');
+assert.equal(lastPopEl, textMenuEl);
+assert.equal(chat.textMenuHasSelection, false);
+assert.equal(chat.textMenuHasContent, true);
+
+// Select all selects the plain-text node contents
+lastAddedRange = null;
+await chat.execTextMenuCmd('selectAll');
+assert.equal(lastAddedRange?.selectedNode, plainTextEl, 'selectAll selects plain-text message node');
+
+// Right-click selected plain text even when #message-menu slot exists still opens built-in text menu and copies
+chat.slots = { 'message-menu': () => [] };
+selectedTextMock = 'plain text';
+selectedRangeMock = {
+    startContainer: plainTextEl,
+    endContainer: plainTextEl,
+    cloneRange() {
+        return this;
+    },
+};
+showPopCalls = 0;
+lastPopEl = null;
+clipboardWrites = [];
+chat.onMessagePointerDown(humanBubble, { pointerType: 'mouse' });
+menuCb({ clientX: 130, clientY: 210, target: plainTextEl });
+assert.equal(showPopCalls, 1);
+assert.equal(lastPopEl, textMenuEl, 'selected text takes precedence over #message-menu');
+assert.equal(chat.textMenuHasSelection, true);
+await chat.execTextMenuCmd('copy');
+assert.deepEqual(clipboardWrites, ['plain text'], 'copy writes selected text to clipboard');
+
+// Right-click unselected plain text when #message-menu slot exists opens #message-menu
+selectedTextMock = '';
+selectedRangeMock = null;
+showPopCalls = 0;
+lastPopEl = null;
+chat.onMessagePointerDown(humanBubble, { pointerType: 'mouse' });
+menuCb({ clientX: 140, clientY: 220, target: plainTextEl });
+assert.equal(showPopCalls, 1);
+assert.equal(lastPopEl, msgMenuEl, 'unselected plain text with #message-menu opens custom message menu');
 
 console.log('Drawer push companion and Chat control tests passed.');

@@ -740,6 +740,10 @@
 
 .pop {
     color: var(--g-color); border-radius: var(--g-radius); background: var(--g-pop-background); -webkit-backdrop-filter: var(--g-pop-backdrop); backdrop-filter: var(--g-pop-backdrop); border: var(--g-pop-border);
+
+    .menu-ico {
+        width: var(--g-size-m); height: var(--g-size-m); flex-shrink: 0;
+    }
 }
 
 @keyframes chat-pending-dot {
